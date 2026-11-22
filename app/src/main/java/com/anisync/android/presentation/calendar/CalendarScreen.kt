@@ -3,7 +3,6 @@ package com.anisync.android.presentation.calendar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -84,6 +83,7 @@ import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.EmptyStateWithAction
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.PaneDragHandle
@@ -588,6 +588,7 @@ private fun MonthDayCell(
             isToday -> MaterialTheme.colorScheme.primaryContainer
             else -> Color.Transparent
         },
+        animationSpec = AppMotion.rememberColorEffectsSpec(),
         label = "monthDayContainer"
     )
     val numberColor = when {
@@ -673,13 +674,16 @@ private fun DayDetailPane(
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize()
         ) {
+            val dayFadeIn = AppMotion.rememberEffectsSpec()
+            val dayFadeOut = AppMotion.rememberFastEffectsSpec()
+            val daySlide = AppMotion.rememberOffsetSpatialSpec()
             // Cross-fade the day's list as the selection changes; keying on the date also gives each
             // day a fresh LazyColumn (so the scroll position resets to the top per day).
             AnimatedContent(
                 targetState = month.selectedDate,
                 transitionSpec = {
-                    (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 14 }) togetherWith
-                        fadeOut(tween(120))
+                    (fadeIn(dayFadeIn) + slideInVertically(daySlide) { it / 14 }) togetherWith
+                        fadeOut(dayFadeOut)
                 },
                 label = "calendarDaySwitch"
             ) { date ->
@@ -850,6 +854,7 @@ private fun DayCell(
     // Animate the pill background so selection feels continuous as the pager swipes.
     val containerColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = AppMotion.rememberColorEffectsSpec(),
         label = "dayCellContainer"
     )
 
