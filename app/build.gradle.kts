@@ -62,6 +62,7 @@ abstract class RenameApksTask : DefaultTask() {
 android {
     namespace = "com.anisync.android"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.anisync.android"
