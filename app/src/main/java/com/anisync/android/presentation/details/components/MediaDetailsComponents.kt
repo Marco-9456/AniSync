@@ -1,9 +1,7 @@
 package com.anisync.android.presentation.details.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -105,6 +103,7 @@ import com.anisync.android.domain.Tag
 import com.anisync.android.presentation.components.CountedFlowRow
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
@@ -505,6 +504,7 @@ private fun ExpandAction(
 ) {
     val angle by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
+        animationSpec = AppMotion.rememberFastFloatSpatialSpec(),
         label = "tags_expand_chevron"
     )
     Row(
@@ -554,6 +554,7 @@ private fun SpoilerShutter(
     val shutterColor = MaterialTheme.colorScheme.onSurfaceVariant
     val angle by animateFloatAsState(
         targetValue = if (revealed) 180f else 0f,
+        animationSpec = AppMotion.rememberFastFloatSpatialSpec(),
         label = "spoiler_chevron"
     )
 
@@ -836,10 +837,7 @@ fun ExternalLinkChip(
 
     val confirmationScale by animateFloatAsState(
         targetValue = if (confirmationTrigger > 0) 1.05f else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.4f,
-            stiffness = 800f
-        ),
+        animationSpec = AppMotion.rememberFastFloatSpatialSpec(),
         label = "ConfirmationBounce"
     )
 
