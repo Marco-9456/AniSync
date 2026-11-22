@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -46,6 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -230,16 +234,7 @@ fun CollapsingTopBarScaffold(
     ) { if (it) 0.dp else 40.dp }
 
     var belowBarHeightPx by remember { mutableIntStateOf(0) }
-    val topBarHeightDp = with(density) { topBarHeightPx.toDp() }
     val belowBarHeightDp = with(density) { belowBarHeightPx.toDp() }
-
-    // Same lerp the collapsing top bar uses, hoisted so the below-bar strip can
-    // share it — `background` while expanded, `surfaceContainer` while collapsed.
-    val barBackgroundColor = androidx.compose.ui.graphics.lerp(
-        containerColor,
-        scrolledContainerColor,
-        collapseFraction
-    )
 
     Column(
         modifier = modifier
@@ -257,8 +252,17 @@ fun CollapsingTopBarScaffold(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(nestedScrollConnection)
+                    // The content keeps the expanded bar's padding and is moved up by however far
+                    // the bar has collapsed, so a collapsing frame relayouts it but never recomposes it.
+                    .layout { measurable, constraints ->
+                        val travelled = (maxTopBarHeightPx - topBarHeightPx).roundToInt().coerceAtLeast(0)
+                        val placeable = measurable.measure(constraints.offset(vertical = travelled))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(0, -travelled)
+                        }
+                    }
             ) {
-                content(topBarHeightDp + belowBarHeightDp)
+                content(maxTopBarHeight + belowBarHeightDp)
             }
 
             if (belowBar != null) {
@@ -267,7 +271,9 @@ fun CollapsingTopBarScaffold(
                         .fillMaxWidth()
                         .align(Alignment.TopStart)
                         .offset { IntOffset(0, topBarHeightPx.roundToInt()) }
-                        .background(barBackgroundColor)
+                        .drawBehind {
+                            drawRect(lerp(containerColor, scrolledContainerColor, collapseFraction))
+                        }
                         .onSizeChanged { belowBarHeightPx = it.height }
                 ) {
                     belowBar()
@@ -276,8 +282,8 @@ fun CollapsingTopBarScaffold(
 
             CollapsibleCommonTopBar(
                 title = title,
-                collapseFraction = collapseFraction,
-                headerHeight = topBarHeightDp,
+                collapseFraction = { collapseFraction },
+                headerHeightPx = { topBarHeightPx },
                 onBackClick = onBackClick,
                 modifier = topBarModifier,
                 containerColor = containerColor,
@@ -307,12 +313,15 @@ fun CollapsingTopBarScaffold(
  *
  * When collapsed the title leaves exactly enough room on the end for whatever [actions] measured,
  * so a long title never runs underneath the action icons.
+ *
+ * [collapseFraction] and [headerHeightPx] are read in layout, draw and the title's own scope, so a
+ * scroll frame redraws the bar without recomposing the rest of it.
  */
 @Composable
 fun CollapsibleCommonTopBar(
     title: String,
-    collapseFraction: Float,
-    headerHeight: Dp,
+    collapseFraction: () -> Float,
+    headerHeightPx: () -> Float,
     onBackClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.background,
@@ -326,17 +335,10 @@ fun CollapsibleCommonTopBar(
     collapsedTitleStartPadding: Dp = 68.dp,
     topInset: Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
 ) {
-    val density = LocalDensity.current
     // Every control in the bar starts below the status bar.
     val statusBarHeight = topInset
-    val backgroundColor = androidx.compose.ui.graphics.lerp(
-        containerColor,
-        scrolledContainerColor,
-        collapseFraction
-    )
 
     var actionsWidthPx by remember { mutableIntStateOf(0) }
-    val actionsWidthDp = with(density) { actionsWidthPx.toDp() }
 
     // At a two-pane detail ROOT the leading back arrow is replaced by a trailing close (✕), so closing
     // is within easy right-thumb reach (Material 3: a two-pane detail has no back button). Drilled
@@ -346,8 +348,17 @@ fun CollapsibleCommonTopBar(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight),
-        color = backgroundColor
+            .layout { measurable, constraints ->
+                val height = headerHeightPx().roundToInt()
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = height, maxHeight = height)
+                )
+                layout(placeable.width, height) { placeable.place(0, 0) }
+            }
+            .drawBehind {
+                drawRect(lerp(containerColor, scrolledContainerColor, collapseFraction()))
+            },
+        color = Color.Transparent
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (onBackClick != null && !paneIsRoot) {
@@ -383,68 +394,83 @@ fun CollapsibleCommonTopBar(
                 }
             }
 
-            // When there is no leading back button (none supplied, or a pane root where it moved to a
-            // trailing ✕) the title keeps its expanded start inset even once collapsed.
-            val collapsedStart =
-                if (onBackClick != null && !paneIsRoot) collapsedTitleStartPadding
-                else expandedTitleStartPadding
-            val titleStartPadding = androidx.compose.ui.unit.lerp(
-                expandedTitleStartPadding,
-                collapsedStart,
-                collapseFraction
+            CollapsingTitle(
+                title = title,
+                collapseFraction = collapseFraction,
+                // When there is no leading back button (none supplied, or a pane root where it moved
+                // to a trailing ✕) the title keeps its expanded start inset even once collapsed.
+                collapsedStartPadding = if (onBackClick != null && !paneIsRoot) {
+                    collapsedTitleStartPadding
+                } else {
+                    expandedTitleStartPadding
+                },
+                expandedStartPadding = expandedTitleStartPadding,
+                actionsWidthPx = actionsWidthPx,
+                maxLines = maxLines,
+                titleTrailing = titleTrailing,
             )
-            // Once collapsed, leave exactly enough room on the end for the measured actions.
-            val titleEndPadding = androidx.compose.ui.unit.lerp(
-                16.dp,
-                actionsWidthDp + 12.dp,
-                collapseFraction
-            )
-            val titleFontSize = androidx.compose.ui.unit.lerp(32.sp, 20.sp, collapseFraction)
-            // Expanded: hero title sits near the bottom edge. Collapsed: the title's vertical
-            // centre lines up with the back button / action icons (their centre is at
-            // statusBar + 28dp; with a ~24dp tall collapsed title in a 64dp+statusBar bar that
-            // means a 24dp bottom inset).
-            val titleBottomPadding =
-                androidx.compose.ui.unit.lerp(16.dp, 24.dp, collapseFraction)
+        }
+    }
+}
 
-            // A screen that owns its own title hands it over mid-scroll, so the swap fades
-            // rather than popping. Screens whose title is always set never leave 1f.
-            val titleAlpha by animateFloatAsState(
-                targetValue = if (title.isEmpty()) 0f else 1f,
-                label = "TopBarTitleAlpha"
-            )
-            val titleText: @Composable (Modifier) -> Unit = { textModifier ->
-                Text(
-                    text = title,
-                    fontSize = titleFontSize,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (collapseFraction > 0.8f) 1 else maxLines,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = titleFontSize * 1.2f,
-                    modifier = textModifier.graphicsLayer { alpha = titleAlpha }
-                )
-            }
-            val titleModifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(
-                    start = titleStartPadding,
-                    end = titleEndPadding,
-                    bottom = titleBottomPadding
-                )
+@Composable
+private fun BoxScope.CollapsingTitle(
+    title: String,
+    collapseFraction: () -> Float,
+    collapsedStartPadding: Dp,
+    expandedStartPadding: Dp,
+    actionsWidthPx: Int,
+    maxLines: Int,
+    titleTrailing: (@Composable () -> Unit)?,
+) {
+    val fraction = collapseFraction()
+    val actionsWidthDp = with(LocalDensity.current) { actionsWidthPx.toDp() }
+    val titleStartPadding = androidx.compose.ui.unit.lerp(expandedStartPadding, collapsedStartPadding, fraction)
+    // Once collapsed, leave exactly enough room on the end for the measured actions.
+    val titleEndPadding = androidx.compose.ui.unit.lerp(16.dp, actionsWidthDp + 12.dp, fraction)
+    val titleFontSize = androidx.compose.ui.unit.lerp(32.sp, 20.sp, fraction)
+    // Expanded: hero title sits near the bottom edge. Collapsed: the title's vertical
+    // centre lines up with the back button / action icons (their centre is at
+    // statusBar + 28dp; with a ~24dp tall collapsed title in a 64dp+statusBar bar that
+    // means a 24dp bottom inset).
+    val titleBottomPadding = androidx.compose.ui.unit.lerp(16.dp, 24.dp, fraction)
 
-            if (titleTrailing == null) {
-                titleText(titleModifier)
-            } else {
-                Row(
-                    modifier = titleModifier,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    titleText(Modifier.weight(1f, fill = false))
-                    Spacer(modifier = Modifier.width(12.dp))
-                    titleTrailing()
-                }
-            }
+    // A screen that owns its own title hands it over mid-scroll, so the swap fades
+    // rather than popping. Screens whose title is always set never leave 1f.
+    val titleAlpha by animateFloatAsState(
+        targetValue = if (title.isEmpty()) 0f else 1f,
+        label = "TopBarTitleAlpha"
+    )
+    val titleText: @Composable (Modifier) -> Unit = { textModifier ->
+        Text(
+            text = title,
+            fontSize = titleFontSize,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = if (fraction > 0.8f) 1 else maxLines,
+            overflow = TextOverflow.Ellipsis,
+            lineHeight = titleFontSize * 1.2f,
+            modifier = textModifier.graphicsLayer { alpha = titleAlpha }
+        )
+    }
+    val titleModifier = Modifier
+        .align(Alignment.BottomStart)
+        .padding(
+            start = titleStartPadding,
+            end = titleEndPadding,
+            bottom = titleBottomPadding
+        )
+
+    if (titleTrailing == null) {
+        titleText(titleModifier)
+    } else {
+        Row(
+            modifier = titleModifier,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            titleText(Modifier.weight(1f, fill = false))
+            Spacer(modifier = Modifier.width(12.dp))
+            titleTrailing()
         }
     }
 }
