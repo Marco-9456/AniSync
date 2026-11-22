@@ -81,7 +81,6 @@ private val BodyBounds = ContentLimits.ThreadBody
  * selecting a media result attaches it to the thread's `mediaCategories`
  * (a separate signal from forum [com.anisync.android.domain.ForumCategory]).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForumThreadInputScreen(
     onBackClick: () -> Unit,
@@ -160,7 +159,6 @@ fun ForumThreadInputScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThreadMetaHeader(
     title: String,
@@ -380,7 +378,6 @@ private fun CategoriesAndMediaSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MediaSearchSection(
     query: String,

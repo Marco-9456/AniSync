@@ -16,7 +16,6 @@ import com.anisync.android.presentation.util.posterGridColumns
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +37,7 @@ import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.details.components.RecommendationItem
 import com.anisync.android.presentation.util.AppMotion
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun MediaRecommendationsGridScreen(
     mediaId: Int,

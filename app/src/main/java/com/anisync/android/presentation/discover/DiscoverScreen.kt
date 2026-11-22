@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AppBarWithSearch
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -136,7 +135,6 @@ private const val TAG = "DiscoverScreen"
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class,
     FlowPreview::class
 )
@@ -346,7 +344,6 @@ fun DiscoverScreen(
  *
  * A search that is a page of its own has no [searchAnchor], and its arrow leaves through [onBack].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DiscoverSearch(
     viewModel: DiscoverSearchViewModel,
@@ -411,7 +408,6 @@ internal fun DiscoverSearch(
  * expand animation can be cancelled while a tab switch settles, so it keeps asking until the bar
  * reports Expanded.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OpenSearchOnRequest(
     request: Long,
@@ -432,7 +428,7 @@ private fun OpenSearchOnRequest(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DiscoverTopBar(
     scrollBehavior: SearchBarScrollBehavior?,
@@ -518,7 +514,6 @@ private fun DiscoverTopBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SearchInputField(
     searchBarState: SearchBarState,
@@ -624,7 +619,7 @@ private fun SearchTrailingIcons(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun DiscoverContent(
     state: DiscoverUiState,
@@ -932,7 +927,6 @@ private fun LibraryEntry.catalogueMarker(): String? {
     return listOfNotNull(format, detail).joinToString(" · ").ifEmpty { null }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DiscoverSearchOverlay(
     state: DiscoverSearchUiState,

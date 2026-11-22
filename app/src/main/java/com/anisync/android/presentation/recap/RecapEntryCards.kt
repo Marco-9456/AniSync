@@ -279,7 +279,6 @@ fun RecapShelfCard(entry: RecapEntry, onClick: () -> Unit, modifier: Modifier = 
 // --- ST3 ---
 
 /** Overview's card for the month in progress, when no recap is waiting to be opened. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RecapInProgressCard(progress: RecapProgress, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -330,7 +329,6 @@ fun RecapInProgressCard(progress: RecapProgress, modifier: Modifier = Modifier) 
 }
 
 /** The first build while it runs, the same card on Overview's shelf and in the Recaps view. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RecapBuildingCard(build: RecapBuild.Running, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -373,7 +371,6 @@ fun RecapBuildingCard(build: RecapBuild.Running, modifier: Modifier = Modifier) 
 }
 
 /** The month's days as a wavy ring, today's date over the month's length in the middle. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MonthRing(progress: RecapProgress, color: Color, track: Color, size: Dp) {
     val days = progress.month.lengthOfMonth()

@@ -12,8 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -65,7 +63,6 @@ import com.anisync.android.ui.theme.ProvideDisplaySize
  * Destructive items use the error color triplet on text + icon; selected items
  * pick up the secondaryContainer highlight from the standard expressive tokens.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Menu(
     expanded: Boolean,
@@ -100,7 +97,6 @@ fun Menu(
  * anchor implies a single grouped surface; gaps render as empty padding rather
  * than separate Surface groups.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MenuField(
     expanded: Boolean,
@@ -173,7 +169,6 @@ fun MenuField(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColumnScope.MenuGroups(groups: List<List<MenuEntry>>, scrolling: ScrollingGroup?) {
     val groupCount = groups.size
@@ -324,7 +319,6 @@ private val ScrollBarWidth = 4.dp
 private val ScrollBarInset = 4.dp
 private val ScrollBarMinLength = 24.dp
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MenuItemRow(entry: MenuEntry.Item, index: Int, count: Int) {
     val errorColor = MaterialTheme.colorScheme.error

@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +46,6 @@ import com.anisync.android.presentation.forum.components.ForumThreadCardSkeleton
  * `mediaCategory`. Reached from the media-detail Discussions section's
  * "View all". The FAB starts a thread pre-attached to this media.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForumMediaThreadsScreen(
     mediaTitle: String,

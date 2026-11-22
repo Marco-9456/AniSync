@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.AppBarScope
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -141,7 +140,6 @@ private val FormatButtonGap = 4.dp
  * pill never overflows a narrow phone (a plain [HorizontalFloatingToolbar] does not scroll its
  * content).
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditorFormatToolbar(
     textFieldState: TextFieldState,
@@ -236,7 +234,6 @@ fun RichTextCharCounter(
  * upload is in flight. Sheet-source uploads use the full [MediaAttachSheet] UI
  * instead, so this is only ever shown for [MediaAttachState.Source.Ime].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ImeUploadStrip(
     state: MediaAttachState.Uploading,

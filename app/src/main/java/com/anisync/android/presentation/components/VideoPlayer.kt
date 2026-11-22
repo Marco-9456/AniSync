@@ -142,7 +142,7 @@ private val WIDE_CONTROLS_MIN_WIDTH = 600.dp
  */
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalMaterial3Api
-@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
+@OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayer(
     url: String,

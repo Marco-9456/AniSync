@@ -24,7 +24,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -69,7 +68,6 @@ import com.anisync.android.util.getTitle
  * Uses the app's native vocabulary throughout: the flat page-toned chrome of the Calendar screen,
  * the shared [SearchField] pill, and library-style cards so it reads as part of the same app.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotesJournalScreen(
     onBackClick: () -> Unit,

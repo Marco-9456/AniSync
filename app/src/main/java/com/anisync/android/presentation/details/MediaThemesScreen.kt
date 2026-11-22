@@ -161,7 +161,6 @@ fun MediaThemesScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeListPane(
     mediaTitle: String,
@@ -341,7 +340,6 @@ private fun ThemeListPane(
  * like every other detail pane in the app, with the song title in the bar and the close affordance
  * where [LocalPaneIsRoot] puts it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeDetailPane(
     theme: MediaTheme,

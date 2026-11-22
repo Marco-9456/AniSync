@@ -51,7 +51,6 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -203,7 +202,6 @@ sealed class LibraryTab {
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class,
     kotlinx.coroutines.FlowPreview::class
 )
@@ -1093,7 +1091,6 @@ private fun LibraryPriority.titleRes(): Int = when (this) {
  * The collapsed field carries two trailing icons rather than four. Calendar and Notes navigate away
  * from the library, so they belong in the overflow, not on the search field.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LibrarySearchBarInputField(
     searchBarState: SearchBarState,

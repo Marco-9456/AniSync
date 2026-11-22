@@ -687,7 +687,6 @@ internal fun barSlots(width: Float, count: Int, maxGap: Float): BarSlots {
     return BarSlots(bar = (width - gap * (count - 1)) / count, gap = gap)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PeopleTeaserCard(teaser: PeopleTeaser, isOwnProfile: Boolean, onClick: () -> Unit) {
     Teaser(title = stringResource(R.string.stats_view_people), onClick = onClick, spacing = 8.dp) {

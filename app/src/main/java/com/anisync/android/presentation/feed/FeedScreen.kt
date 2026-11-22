@@ -22,8 +22,6 @@ import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.Edit
 import com.anisync.android.presentation.components.ScrollToTopOnRequest
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +68,6 @@ import kotlinx.coroutines.launch
 /** AniList answers 429 when the app asks faster than its budget allows. */
 private const val RATE_LIMIT_CODE = 429
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FeedScreen(
     onActivityClick: (Int) -> Unit,
