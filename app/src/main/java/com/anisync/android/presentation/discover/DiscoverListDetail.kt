@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -95,7 +95,7 @@ fun DiscoverListDetail(
     searchViewModel: DiscoverSearchViewModel = hiltViewModel(),
 ) {
     // Held here rather than in the feed: on expanded widths the search covers both panes.
-    val searchBarState = rememberSearchBarState()
+    val searchBarState = rememberContainedSearchBarState()
     val searchAnchor = remember { SearchBarAnchor() }
     val initialQuery = rememberSaveable { searchViewModel.uiState.value.searchQuery }
     val textFieldState = rememberTextFieldState(initialText = initialQuery)
