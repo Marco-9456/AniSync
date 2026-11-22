@@ -1,5 +1,6 @@
 package com.anisync.android.ui.theme
 
+import android.icu.util.ULocale
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -8,6 +9,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /*
@@ -29,6 +31,24 @@ internal val DefaultLineHeightStyle = LineHeightStyle(
     alignment = LineHeightStyle.Alignment.Center,
     trim = LineHeightStyle.Trim.None,
 )
+
+/**
+ * [DefaultLineHeightStyle] measured line by line, so a line set in a taller fallback face grows to
+ * its glyphs instead of overlapping the next one. Kept to the scripts that need it: the app font's
+ * own extents already exceed most of its line heights, so Latin text measured this way would loosen
+ * every wrapped paragraph.
+ */
+private val PerLineHeightStyle = DefaultLineHeightStyle.copy(mode = LineHeightStyle.Mode.PerLine)
+
+/** Scripts whose fallback faces stand taller than the app font's line box. */
+private val TallScripts = setOf(
+    "Arab", "Beng", "Deva", "Gujr", "Guru", "Khmr", "Knda", "Laoo",
+    "Mlym", "Mymr", "Orya", "Sinh", "Taml", "Telu", "Thai", "Tibt",
+)
+
+/** True when text in [locale] falls back to a face taller than the app font. */
+fun needsPerLineHeight(locale: Locale): Boolean =
+    ULocale.addLikelySubtags(ULocale.forLocale(locale)).script in TallScripts
 
 // FontFamilies for the *default* (no-override) typography. These public vals back the few
 // callers that reference a family directly; the live theme uses buildAppTypography() instead.
@@ -67,13 +87,14 @@ private fun textStyle(
     family: FontFamily,
     weight: FontWeight,
     token: TypeScaleToken,
+    lineHeightStyle: LineHeightStyle,
 ): TextStyle = TextStyle(
     fontFamily = family,
     fontWeight = weight,
     fontSize = token.sizeSp.sp,
     lineHeight = token.lineHeightSp.sp,
     letterSpacing = token.trackingSp.sp,
-    lineHeightStyle = DefaultLineHeightStyle,
+    lineHeightStyle = lineHeightStyle,
     platformStyle = PlatformTextStyle(includeFontPadding = false),
 )
 
@@ -82,28 +103,32 @@ private fun textStyle(
  * [overrides] from the developer font playground. Called by [AppTheme] inside a
  * `remember(overrides)` so the whole app re-renders when an axis slider moves.
  */
-fun buildAppTypography(overrides: TypographyOverrides = TypographyOverrides.None): Typography {
+fun buildAppTypography(
+    overrides: TypographyOverrides = TypographyOverrides.None,
+    perLineHeight: Boolean = false,
+): Typography {
+    val lineHeightStyle = if (perLineHeight) PerLineHeightStyle else DefaultLineHeightStyle
     val displayFamily = roleFamily(TypographyAxisConfig.display, listOf(300, 400, 500, 700, 900), overrides.display)
     val headlineFamily = roleFamily(TypographyAxisConfig.headline, listOf(400, 500, 700), overrides.headline)
     val titleFamily = roleFamily(TypographyAxisConfig.title, listOf(400, 500, 700), overrides.title)
     val bodyFamily = roleFamily(TypographyAxisConfig.body, listOf(400, 500, 700), overrides.body)
     val labelFamily = roleFamily(TypographyAxisConfig.label, listOf(400, 500, 700), overrides.label)
     return Typography(
-        displayLarge = textStyle(displayFamily, FontWeight.W400, M3TypeScale.displayLarge),
-        displayMedium = textStyle(displayFamily, FontWeight.W400, M3TypeScale.displayMedium),
-        displaySmall = textStyle(displayFamily, FontWeight.W400, M3TypeScale.displaySmall),
-        headlineLarge = textStyle(headlineFamily, FontWeight.W500, M3TypeScale.headlineLarge),
-        headlineMedium = textStyle(headlineFamily, FontWeight.W500, M3TypeScale.headlineMedium),
-        headlineSmall = textStyle(headlineFamily, FontWeight.W500, M3TypeScale.headlineSmall),
-        titleLarge = textStyle(titleFamily, FontWeight.W500, M3TypeScale.titleLarge),
-        titleMedium = textStyle(titleFamily, FontWeight.W500, M3TypeScale.titleMedium),
-        titleSmall = textStyle(titleFamily, FontWeight.W500, M3TypeScale.titleSmall),
-        bodyLarge = textStyle(bodyFamily, FontWeight.W400, M3TypeScale.bodyLarge),
-        bodyMedium = textStyle(bodyFamily, FontWeight.W400, M3TypeScale.bodyMedium),
-        bodySmall = textStyle(bodyFamily, FontWeight.W400, M3TypeScale.bodySmall),
-        labelLarge = textStyle(labelFamily, FontWeight.W500, M3TypeScale.labelLarge),
-        labelMedium = textStyle(labelFamily, FontWeight.W500, M3TypeScale.labelMedium),
-        labelSmall = textStyle(labelFamily, FontWeight.W500, M3TypeScale.labelSmall),
+        displayLarge = textStyle(displayFamily, FontWeight.W400, M3TypeScale.displayLarge, lineHeightStyle),
+        displayMedium = textStyle(displayFamily, FontWeight.W400, M3TypeScale.displayMedium, lineHeightStyle),
+        displaySmall = textStyle(displayFamily, FontWeight.W400, M3TypeScale.displaySmall, lineHeightStyle),
+        headlineLarge = textStyle(headlineFamily, FontWeight.W500, M3TypeScale.headlineLarge, lineHeightStyle),
+        headlineMedium = textStyle(headlineFamily, FontWeight.W500, M3TypeScale.headlineMedium, lineHeightStyle),
+        headlineSmall = textStyle(headlineFamily, FontWeight.W500, M3TypeScale.headlineSmall, lineHeightStyle),
+        titleLarge = textStyle(titleFamily, FontWeight.W500, M3TypeScale.titleLarge, lineHeightStyle),
+        titleMedium = textStyle(titleFamily, FontWeight.W500, M3TypeScale.titleMedium, lineHeightStyle),
+        titleSmall = textStyle(titleFamily, FontWeight.W500, M3TypeScale.titleSmall, lineHeightStyle),
+        bodyLarge = textStyle(bodyFamily, FontWeight.W400, M3TypeScale.bodyLarge, lineHeightStyle),
+        bodyMedium = textStyle(bodyFamily, FontWeight.W400, M3TypeScale.bodyMedium, lineHeightStyle),
+        bodySmall = textStyle(bodyFamily, FontWeight.W400, M3TypeScale.bodySmall, lineHeightStyle),
+        labelLarge = textStyle(labelFamily, FontWeight.W500, M3TypeScale.labelLarge, lineHeightStyle),
+        labelMedium = textStyle(labelFamily, FontWeight.W500, M3TypeScale.labelMedium, lineHeightStyle),
+        labelSmall = textStyle(labelFamily, FontWeight.W500, M3TypeScale.labelSmall, lineHeightStyle),
     )
 }
 
