@@ -45,11 +45,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.rememberAsyncImagePainter
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryStatus
@@ -297,6 +299,8 @@ fun ProfileContent(
             if (showShareFab) ProfileShareFab(uiState, onShareStats = shareStats, onShareFavourites = shareFavourites)
         }
     } else {
+    // One request feeds the banner in the header and the copy a pull holds still behind it.
+    val bannerPainter = rememberAsyncImagePainter(profile.bannerUrl, contentScale = ContentScale.Crop)
     Box(modifier = modifier.fillMaxSize()) {
     AppPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
@@ -310,6 +314,7 @@ fun ProfileContent(
                 isOwnProfile = isOwnProfile,
                 onSettingsClick = onSettingsClick,
                 onBackClick = onBackClick,
+                bannerPainter = bannerPainter,
                 modifier = Modifier.shownWhilePulled()
             )
         }
@@ -348,7 +353,8 @@ fun ProfileContent(
                     onPeopleClick = { socialTab ->
                         if (socialTab != null) onAction(ProfileAction.SelectSocialTab(socialTab))
                         onAction(ProfileAction.SelectTab(ProfileTab.SOCIAL))
-                    }
+                    },
+                    bannerPainter = bannerPainter
                 )
                 if (uiState.isShowingSavedCopy) SavedCopyNotice(onRetry = { onAction(ProfileAction.Refresh()) })
             }

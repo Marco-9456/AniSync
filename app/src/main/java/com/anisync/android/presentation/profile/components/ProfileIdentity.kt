@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.profile.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,6 +66,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -85,7 +87,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import coil3.compose.rememberAsyncImagePainter
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.UserProfile
@@ -139,7 +141,9 @@ fun ProfileBannerSurface(
     /** The controls' row, which keeps them as far from its sides as from its top. */
     chromeHeight: Dp = 72.dp,
     /** False for a card that does not reach the status bar, which has no system icons to carry. */
-    statusScrim: Boolean = true
+    statusScrim: Boolean = true,
+    /** Shared with another copy of this banner, so both draw from one request. */
+    painter: Painter? = null
 ) {
     Box(
         modifier = modifier
@@ -149,8 +153,8 @@ fun ProfileBannerSurface(
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         if (profile.bannerUrl != null) {
-            AsyncImage(
-                model = profile.bannerUrl,
+            Image(
+                painter = painter ?: rememberAsyncImagePainter(profile.bannerUrl, contentScale = ContentScale.Crop),
                 contentDescription = stringResource(R.string.content_description_cover, profile.name),
                 contentScale = ContentScale.Crop,
                 // Anchor the crop to the top so the banner shows from above — banners often carry the
