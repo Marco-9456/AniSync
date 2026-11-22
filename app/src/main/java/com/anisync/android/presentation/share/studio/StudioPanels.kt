@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
+import com.anisync.android.presentation.components.rememberControlledSliderState
 import com.anisync.android.data.CardSize
 import com.anisync.android.presentation.components.SegmentedTabGroup
 import com.anisync.android.presentation.share.cards.CardBackground
@@ -339,7 +340,7 @@ private fun BackgroundPanel(
                 )
             }
             Slider(
-                value = state.spec.dim,
+                state = rememberControlledSliderState(value = state.spec.dim),
                 onValueChange = { onAction(ShareStudioAction.SetDim(it)) },
                 enabled = state.dimAllowed,
                 modifier = Modifier.fillMaxWidth(),
