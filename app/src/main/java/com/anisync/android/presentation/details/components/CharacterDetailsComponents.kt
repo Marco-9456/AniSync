@@ -1,5 +1,8 @@
 package com.anisync.android.presentation.details.components
 
+import android.os.Build
+import coil3.request.transformations
+import com.anisync.android.presentation.share.cards.ArtworkBlur
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.url
@@ -119,11 +122,14 @@ fun DetailHeroImage(
             .wrapContentHeight()
             .padding(bottom = 24.dp)
     ) {
-        // Background Banner
+        // Background Banner. Modifier.blur does nothing below Android 12, so there the portrait
+        // standing in for a backdrop is blurred in the bitmap instead.
+        val bakedBlur = backdropUrl == null && Build.VERSION.SDK_INT < Build.VERSION_CODES.S
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(bannerImageUrl)
                 .crossfade(true)
+                .apply { if (bakedBlur) transformations(ArtworkBlur()) }
                 .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
