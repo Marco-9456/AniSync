@@ -3,9 +3,7 @@ package com.anisync.android.presentation.details
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -565,10 +564,11 @@ private fun PersonTwoPane(
 
     val scope = rememberCoroutineScope()
     var settleJob by remember { mutableStateOf<Job?>(null) }
+    val settleSpec = AppMotion.rememberFloatSpatialSpec()
     fun settleTo(target: Float) {
         settleJob?.cancel()
         settleJob = scope.launch {
-            animate(initialValue = leadingFraction, targetValue = target) { value, _ ->
+            animate(initialValue = leadingFraction, targetValue = target, animationSpec = settleSpec) { value, _ ->
                 leadingFraction = value
             }
         }
@@ -824,6 +824,7 @@ private fun rememberPersonCollapseConnection(
  */
 @Composable
 private fun PersonCollapseSettler(collapse: PersonCollapseState, scrollState: ScrollState) {
+    val settleSpec by rememberUpdatedState(AppMotion.rememberFloatSpatialSpec())
     LaunchedEffect(collapse, scrollState) {
         snapshotFlow { scrollState.isScrollInProgress }.collectLatest { scrolling ->
             if (scrolling) return@collectLatest
@@ -833,7 +834,7 @@ private fun PersonCollapseSettler(collapse: PersonCollapseState, scrollState: Sc
                 animate(
                     initialValue = collapse.collapsedPx,
                     targetValue = target,
-                    animationSpec = spring(stiffness = Spring.StiffnessMedium)
+                    animationSpec = settleSpec
                 ) { value, _ -> collapse.snapTo(value) }
             }
         }
