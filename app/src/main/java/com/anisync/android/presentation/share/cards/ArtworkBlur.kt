@@ -8,7 +8,8 @@ import kotlin.math.roundToInt
 
 /**
  * Blurs a card's artwork in software. Modifier.blur does nothing below Android 12, and a card has to
- * look the same on every device it is saved from, so the blur is baked into the bitmap instead.
+ * look the same on every device it is saved from, so the blur is baked into the bitmap instead. The
+ * character page uses it for the same reason when a portrait stands in for its backdrop.
  *
  * The image is shrunk first, which keeps the blur cheap and lets three box passes stand in for the
  * frames' Gaussian. Compose stretches the result back up with bilinear filtering.
