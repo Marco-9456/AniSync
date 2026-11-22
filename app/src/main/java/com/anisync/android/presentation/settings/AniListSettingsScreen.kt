@@ -18,8 +18,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.PersonAddAlt
 import com.anisync.android.presentation.components.AppAlertDialog
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +42,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.data.account.Account
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.login.AniListAuth
-import com.anisync.android.ui.theme.ProvideDisplaySize
 import com.anisync.android.util.AniListUrls
 import com.anisync.android.util.AppLinksUtil
 
@@ -263,41 +261,33 @@ private fun AccountRow(
                             contentDescription = null
                         )
                     }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        ProvideDisplaySize {
-                            if (account.isExpired) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.account_reauthenticate)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onReauthenticate()
-                                    }
-                                )
-                            } else {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.account_switch)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onSwitch()
-                                    }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(R.string.account_remove),
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                },
+                    Menu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        if (account.isExpired) {
+                            item(
+                                text = stringResource(R.string.account_reauthenticate),
                                 onClick = {
                                     menuExpanded = false
-                                    onRemove()
+                                    onReauthenticate()
+                                }
+                            )
+                        } else {
+                            item(
+                                text = stringResource(R.string.account_switch),
+                                onClick = {
+                                    menuExpanded = false
+                                    onSwitch()
                                 }
                             )
                         }
+                        gap()
+                        item(
+                            text = stringResource(R.string.account_remove),
+                            onClick = {
+                                menuExpanded = false
+                                onRemove()
+                            },
+                            destructive = true
+                        )
                     }
                 }
             }
