@@ -269,6 +269,7 @@ class MainActivity : AppCompatActivity() {
                 // instead of flashing the defaults.
                 val themeMode by appSettings.themeMode.collectAsStateWithLifecycle()
                 val amoledEnabled by appSettings.amoledEnabled.collectAsStateWithLifecycle()
+                val motionStyle by appSettings.motionStyle.collectAsStateWithLifecycle()
                 val selectedPaletteId by appSettings.selectedPaletteId.collectAsStateWithLifecycle()
                 val customSeedColor by appSettings.customSeedColor.collectAsStateWithLifecycle()
                 val paletteStyle by appSettings.paletteStyle.collectAsStateWithLifecycle()
@@ -319,7 +320,8 @@ class MainActivity : AppCompatActivity() {
                             amoled = amoledEnabled,
                             seedColor = seedColor,
                             paletteStyle = paletteStyle,
-                            typographyOverrides = typographyOverrides
+                            typographyOverrides = typographyOverrides,
+                            motionStyle = motionStyle
                         ) {
                             Surface(
                                 modifier = Modifier.fillMaxSize(),

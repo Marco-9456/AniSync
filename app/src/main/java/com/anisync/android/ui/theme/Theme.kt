@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.anisync.android.data.MotionStyle
 import com.anisync.android.data.ThemeMode
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
@@ -377,6 +378,8 @@ fun AppTheme(
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     // Live per-category variable-font axis overrides from the developer font playground
     typographyOverrides: TypographyOverrides = TypographyOverrides.None,
+    // Which Material motion scheme every scheme-driven animation springs on
+    motionStyle: MotionStyle = MotionStyle.EXPRESSIVE,
     content: @Composable () -> Unit
 ) {
     // AMOLED is a dark-only treatment; ignore it in light mode so toggling it can't blacken a
@@ -447,7 +450,7 @@ fun AppTheme(
             colorScheme = colorScheme,
             typography = typography,
             shapes = AppShapes,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = motionStyle.toMotionScheme(),
             content = content
         )
     }
@@ -542,4 +545,10 @@ fun widgetColorScheme(
     }
     // AMOLED is dark-only, matching AppTheme.
     return if (amoled && dark) base.toAmoled() else base
+}
+
+/** The Material motion scheme [this] style stands for. Both are shared instances, so this allocates nothing. */
+fun MotionStyle.toMotionScheme(): MotionScheme = when (this) {
+    MotionStyle.EXPRESSIVE -> MotionScheme.expressive()
+    MotionStyle.STANDARD -> MotionScheme.standard()
 }
