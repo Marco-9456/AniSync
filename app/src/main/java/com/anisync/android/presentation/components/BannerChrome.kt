@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.anisync.android.presentation.util.AppMotion
 
 /**
  * Top-bar chrome for a detail screen whose header is a banner. While the bar is transparent the
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun bannerChromeTint(overBanner: Boolean): Color = animateColorAsState(
     if (overBanner) Color.White else MaterialTheme.colorScheme.onSurface,
+    animationSpec = AppMotion.rememberColorEffectsSpec(),
     label = "bannerChromeTint"
 ).value
 
@@ -30,6 +32,7 @@ fun bannerChromeTint(overBanner: Boolean): Color = animateColorAsState(
 @Composable
 fun bannerChromeContainer(overBanner: Boolean): Color = animateColorAsState(
     if (overBanner) Color.Black.copy(alpha = 0.36f) else Color.Transparent,
+    animationSpec = AppMotion.rememberColorEffectsSpec(),
     label = "bannerChromeScrim"
 ).value
 

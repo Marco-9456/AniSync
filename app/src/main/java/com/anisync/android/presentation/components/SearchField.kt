@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.anisync.android.R
+import com.anisync.android.presentation.util.AppMotion
 
 /**
  * The app's filled pill search field, with a clear button once something is typed. A field on a
@@ -52,8 +53,8 @@ fun SearchField(
         trailingIcon = {
             AnimatedVisibility(
                 visible = query.isNotEmpty(),
-                enter = fadeIn(),
-                exit = fadeOut()
+                enter = fadeIn(AppMotion.rememberFastEffectsSpec()),
+                exit = fadeOut(AppMotion.rememberFastEffectsSpec())
             ) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(

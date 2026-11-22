@@ -1,7 +1,6 @@
 package com.anisync.android.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +24,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.anisync.android.presentation.util.AppMotion
 
 /**
  * Reusable empty state component with animated entrance and optional CTA button.
@@ -54,7 +54,7 @@ fun EmptyStateWithAction(
     
     val alpha by animateFloatAsState(
         targetValue = if (isVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = AppMotion.rememberEffectsSpec(),
         label = "empty_state_alpha"
     )
     
