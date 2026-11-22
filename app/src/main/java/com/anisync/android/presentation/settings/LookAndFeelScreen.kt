@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -48,9 +49,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -157,14 +160,23 @@ fun LookAndFeelScreen(
     // The top bar re-clamps over the next few frames, so the tiles are re-pinned until it settles.
     var displaySizeTilesY by remember { mutableFloatStateOf(0f) }
     var displaySizeAnchorY by remember { mutableStateOf<Float?>(null) }
+    // The section's place in the list, which is still known when the relayout pushes it out of
+    // view and its tiles are no longer placed to report where they are.
+    var displaySizeIndex by remember { mutableIntStateOf(0) }
+    var displaySizeSectionOffset by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     LaunchedEffect(density) {
         val anchor = displaySizeAnchorY ?: return@LaunchedEffect
         displaySizeAnchorY = null
         repeat(DISPLAY_SIZE_SETTLE_FRAMES) {
             withFrameNanos { }
-            val drift = displaySizeTilesY - anchor
-            if (abs(drift) >= 1f) listState.scrollBy(drift)
+            if (listState.layoutInfo.visibleItemsInfo.none { it.index == displaySizeIndex }) {
+                listState.scrollToItem(displaySizeIndex)
+                listState.scrollBy(-displaySizeSectionOffset.toFloat())
+            } else {
+                val drift = displaySizeTilesY - anchor
+                if (abs(drift) >= 1f) listState.scrollBy(drift)
+            }
         }
     }
 
@@ -194,175 +206,188 @@ fun LookAndFeelScreen(
         )
     }
 
-    val pinned: @Composable ColumnScope.() -> Unit = {
-        SettingsSectionLabel(stringResource(R.string.preview))
-        LookAndFeelPreview()
-        SettingsSectionLabel(stringResource(R.string.settings_section_appearance))
-        SettingsGroup {
-            SettingsBlock(modifier = Modifier.selectableGroup()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.entries.forEach { mode ->
-                        ThemeModeTile(
-                            mode = mode,
-                            selected = uiState.themeMode == mode,
-                            onClick = { viewModel.onAction(SettingsAction.SetThemeMode(mode)) }
-                        )
+    // One entry per section, so the lazy list composes only the sections in view on the first frame.
+    val pinned = listOf<@Composable ColumnScope.() -> Unit>(
+        {
+            SettingsSectionLabel(stringResource(R.string.preview))
+            LookAndFeelPreview()
+        },
+        {
+            SettingsSectionLabel(stringResource(R.string.settings_section_appearance))
+            SettingsGroup {
+                SettingsBlock(modifier = Modifier.selectableGroup()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThemeMode.entries.forEach { mode ->
+                            ThemeModeTile(
+                                mode = mode,
+                                selected = uiState.themeMode == mode,
+                                onClick = { viewModel.onAction(SettingsAction.SetThemeMode(mode)) }
+                            )
+                        }
                     }
                 }
-            }
-            SwitchSettingsItem(
-                icon = Icons.Default.Contrast,
-                title = stringResource(R.string.setting_pure_black),
-                subtitle = stringResource(R.string.setting_pure_black_desc),
-                checked = uiState.amoledEnabled,
-                onCheckedChange = { viewModel.onAction(SettingsAction.SetAmoledEnabled(it)) }
-            )
-        }
-    }
-
-    val choices: @Composable ColumnScope.() -> Unit = {
-        SettingsSectionLabel(stringResource(R.string.settings_section_display_size))
-        SettingsGroup {
-            SettingsBlock(
-                modifier = Modifier
-                    .selectableGroup()
-                    .onGloballyPositioned { displaySizeTilesY = it.positionInRoot().y }
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DisplaySize.entries.forEach { size ->
-                        DisplaySizeTile(
-                            size = size,
-                            current = uiState.displaySize,
-                            selected = uiState.displaySize == size,
-                            onClick = {
-                                if (size != uiState.displaySize) {
-                                    displaySizeAnchorY = displaySizeTilesY
-                                    viewModel.onAction(SettingsAction.SetDisplaySize(size))
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-        }
-        Text(
-            text = stringResource(R.string.setting_display_size_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-
-        SettingsSectionLabel(stringResource(R.string.settings_section_color))
-        SettingsGroup {
-            SettingsBlock(contentPadding = PaddingValues(16.dp)) {
-                ColorSchemeGrid(
-                    palettes = palettes,
-                    selectedPaletteId = selectedPaletteId,
-                    isDarkMode = isDarkMode,
-                    paletteStyle = uiState.paletteStyle,
-                    customSeedColor = customSeedColor,
-                    onPaletteSelected = { viewModel.onAction(SettingsAction.SetSelectedPalette(it.id)) },
-                    onCustomClick = { showColorPicker = true }
+                SwitchSettingsItem(
+                    icon = Icons.Default.Contrast,
+                    title = stringResource(R.string.setting_pure_black),
+                    subtitle = stringResource(R.string.setting_pure_black_desc),
+                    checked = uiState.amoledEnabled,
+                    onCheckedChange = { viewModel.onAction(SettingsAction.SetAmoledEnabled(it)) }
                 )
             }
-            SettingsItem(
-                icon = Icons.Default.Palette,
-                title = stringResource(R.string.setting_color_style),
-                subtitle = if (seedColor != null) {
-                    "${uiState.paletteStyle.toDisplayName()} · ${uiState.paletteStyle.toDescription()}"
-                } else {
-                    stringResource(R.string.setting_color_style_dynamic_desc)
-                },
-                enabled = seedColor != null,
-                onClick = { showStyleSheet = true },
-                trailingContent = {
-                    if (seedColor != null) StyleSwatches(seedColor, isDarkMode, uiState.paletteStyle)
-                }
-            )
         }
-        SettingsGroup {
-            SwitchSettingsItem(
-                title = stringResource(R.string.setting_respect_profile_colors),
-                subtitle = stringResource(R.string.setting_respect_profile_colors_short_desc),
-                checked = uiState.respectUserProfileColors,
-                onCheckedChange = { viewModel.onAction(SettingsAction.SetRespectUserProfileColors(it)) }
-            )
-            SwitchSettingsItem(
-                title = stringResource(R.string.setting_media_artwork_theming),
-                subtitle = stringResource(R.string.setting_media_artwork_theming_short_desc),
-                checked = uiState.mediaArtworkTheming,
-                onCheckedChange = { viewModel.onAction(SettingsAction.SetMediaArtworkTheming(it)) }
-            )
-        }
+    )
 
-        SettingsSectionLabel(stringResource(R.string.settings_section_bottom_bar))
-        SettingsGroup {
-            SettingsBlock(modifier = Modifier.selectableGroup()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NavBarStyle.entries.forEach { style ->
-                        NavBarStyleTile(
-                            style = style,
-                            selected = uiState.navBarStyle == style,
-                            onClick = { viewModel.onAction(SettingsAction.SetNavBarStyle(style)) }
-                        )
+    val choices = listOf<@Composable ColumnScope.() -> Unit>(
+        {
+            SettingsSectionLabel(stringResource(R.string.settings_section_display_size))
+            SettingsGroup {
+                SettingsBlock(
+                    modifier = Modifier
+                        .selectableGroup()
+                        .onGloballyPositioned { displaySizeTilesY = it.positionInRoot().y }
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DisplaySize.entries.forEach { size ->
+                            DisplaySizeTile(
+                                size = size,
+                                current = uiState.displaySize,
+                                selected = uiState.displaySize == size,
+                                onClick = {
+                                    if (size != uiState.displaySize) {
+                                        displaySizeAnchorY = displaySizeTilesY
+                                        displaySizeSectionOffset = listState.layoutInfo.visibleItemsInfo
+                                            .firstOrNull { it.index == displaySizeIndex }?.offset ?: 0
+                                        viewModel.onAction(SettingsAction.SetDisplaySize(size))
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
             }
-            SwitchSettingsItem(
-                icon = Icons.AutoMirrored.Filled.Label,
-                title = stringResource(R.string.setting_nav_bar_show_labels),
-                subtitle = stringResource(R.string.setting_nav_bar_show_labels_desc),
-                checked = uiState.navBarShowLabels,
-                onCheckedChange = { viewModel.onAction(SettingsAction.SetNavBarShowLabels(it)) }
+            Text(
+                text = stringResource(R.string.setting_display_size_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
-            NavBarCornerRadiusItem(
-                value = uiState.navBarCornerRadius,
-                onValueChange = { viewModel.onAction(SettingsAction.SetNavBarCornerRadius(it)) }
-            )
-        }
-
-        SettingsSectionLabel(stringResource(R.string.settings_section_avatars))
-        SettingsGroup {
-            SettingsBlock(modifier = Modifier.selectableGroup()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AvatarShape.entries.forEach { shape ->
-                        AvatarShapeTile(
-                            shape = shape,
-                            selected = uiState.avatarShape == shape,
-                            onClick = { viewModel.onAction(SettingsAction.SetAvatarShape(shape)) }
-                        )
+        },
+        {
+            SettingsSectionLabel(stringResource(R.string.settings_section_color))
+            SettingsGroup {
+                SettingsBlock(contentPadding = PaddingValues(16.dp)) {
+                    ColorSchemeGrid(
+                        palettes = palettes,
+                        selectedPaletteId = selectedPaletteId,
+                        isDarkMode = isDarkMode,
+                        paletteStyle = uiState.paletteStyle,
+                        customSeedColor = customSeedColor,
+                        onPaletteSelected = { viewModel.onAction(SettingsAction.SetSelectedPalette(it.id)) },
+                        onCustomClick = { showColorPicker = true }
+                    )
+                }
+                SettingsItem(
+                    icon = Icons.Default.Palette,
+                    title = stringResource(R.string.setting_color_style),
+                    subtitle = if (seedColor != null) {
+                        "${uiState.paletteStyle.toDisplayName()} · ${uiState.paletteStyle.toDescription()}"
+                    } else {
+                        stringResource(R.string.setting_color_style_dynamic_desc)
+                    },
+                    enabled = seedColor != null,
+                    onClick = { showStyleSheet = true },
+                    trailingContent = {
+                        if (seedColor != null) StyleSwatches(seedColor, isDarkMode, uiState.paletteStyle)
+                    }
+                )
+            }
+            SettingsGroup {
+                SwitchSettingsItem(
+                    title = stringResource(R.string.setting_respect_profile_colors),
+                    subtitle = stringResource(R.string.setting_respect_profile_colors_short_desc),
+                    checked = uiState.respectUserProfileColors,
+                    onCheckedChange = { viewModel.onAction(SettingsAction.SetRespectUserProfileColors(it)) }
+                )
+                SwitchSettingsItem(
+                    title = stringResource(R.string.setting_media_artwork_theming),
+                    subtitle = stringResource(R.string.setting_media_artwork_theming_short_desc),
+                    checked = uiState.mediaArtworkTheming,
+                    onCheckedChange = { viewModel.onAction(SettingsAction.SetMediaArtworkTheming(it)) }
+                )
+            }
+        },
+        {
+            SettingsSectionLabel(stringResource(R.string.settings_section_bottom_bar))
+            SettingsGroup {
+                SettingsBlock(modifier = Modifier.selectableGroup()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NavBarStyle.entries.forEach { style ->
+                            NavBarStyleTile(
+                                style = style,
+                                selected = uiState.navBarStyle == style,
+                                onClick = { viewModel.onAction(SettingsAction.SetNavBarStyle(style)) }
+                            )
+                        }
+                    }
+                }
+                SwitchSettingsItem(
+                    icon = Icons.AutoMirrored.Filled.Label,
+                    title = stringResource(R.string.setting_nav_bar_show_labels),
+                    subtitle = stringResource(R.string.setting_nav_bar_show_labels_desc),
+                    checked = uiState.navBarShowLabels,
+                    onCheckedChange = { viewModel.onAction(SettingsAction.SetNavBarShowLabels(it)) }
+                )
+                NavBarCornerRadiusItem(
+                    value = uiState.navBarCornerRadius,
+                    onValueChange = { viewModel.onAction(SettingsAction.SetNavBarCornerRadius(it)) }
+                )
+            }
+        },
+        {
+            SettingsSectionLabel(stringResource(R.string.settings_section_avatars))
+            SettingsGroup {
+                SettingsBlock(modifier = Modifier.selectableGroup()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AvatarShape.entries.forEach { shape ->
+                            AvatarShapeTile(
+                                shape = shape,
+                                selected = uiState.avatarShape == shape,
+                                onClick = { viewModel.onAction(SettingsAction.SetAvatarShape(shape)) }
+                            )
+                        }
+                    }
+                }
+                SwitchSettingsItem(
+                    title = stringResource(R.string.avatar_shape_show_frame),
+                    subtitle = stringResource(R.string.avatar_shape_show_frame_desc),
+                    checked = uiState.avatarBackgroundEnabled,
+                    onCheckedChange = { viewModel.onAction(SettingsAction.SetAvatarBackgroundEnabled(it)) }
+                )
+            }
+        },
+        {
+            SettingsSectionLabel(stringResource(R.string.setting_app_icon))
+            SettingsGroup {
+                SettingsBlock(modifier = Modifier.selectableGroup()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppIcon.entries.forEach { icon ->
+                            AppIconTile(
+                                icon = icon,
+                                selected = appIcon == icon,
+                                onClick = { viewModel.onAction(SettingsAction.SetAppIcon(icon)) }
+                            )
+                        }
                     }
                 }
             }
-            SwitchSettingsItem(
-                title = stringResource(R.string.avatar_shape_show_frame),
-                subtitle = stringResource(R.string.avatar_shape_show_frame_desc),
-                checked = uiState.avatarBackgroundEnabled,
-                onCheckedChange = { viewModel.onAction(SettingsAction.SetAvatarBackgroundEnabled(it)) }
+            Text(
+                text = stringResource(R.string.setting_app_icon_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
-
-        SettingsSectionLabel(stringResource(R.string.setting_app_icon))
-        SettingsGroup {
-            SettingsBlock(modifier = Modifier.selectableGroup()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppIcon.entries.forEach { icon ->
-                        AppIconTile(
-                            icon = icon,
-                            selected = appIcon == icon,
-                            onClick = { viewModel.onAction(SettingsAction.SetAppIcon(icon)) }
-                        )
-                    }
-                }
-            }
-        }
-        Text(
-            text = stringResource(R.string.setting_app_icon_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-    }
+    )
 
     CollapsingTopBarScaffold(
         title = stringResource(R.string.settings_look_and_feel),
@@ -373,7 +398,9 @@ fun LookAndFeelScreen(
     ) { topContentPadding ->
         val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            if (maxWidth < SettingsTwoColumnMinWidth) {
+            val oneColumn = maxWidth < SettingsTwoColumnMinWidth
+            SideEffect { displaySizeIndex = if (oneColumn) pinned.size else 0 }
+            if (oneColumn) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -382,18 +409,16 @@ fun LookAndFeelScreen(
                         start = 16.dp,
                         end = 16.dp,
                         bottom = bottomPadding
-                    )
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item {
-                        Column(
+                    items(pinned + choices) { section ->
+                        LookAndFeelSection(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .adaptiveReadingWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            pinned()
-                            choices()
-                        }
+                            content = section
+                        )
                     }
                 }
             } else {
@@ -410,25 +435,34 @@ fun LookAndFeelScreen(
                             .fillMaxHeight()
                             .verticalScroll(rememberScrollState())
                             .padding(top = topContentPadding + 8.dp, bottom = bottomPadding),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        content = pinned
-                    )
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        pinned.forEach { section ->
+                            LookAndFeelSection(modifier = Modifier.fillMaxWidth(), content = section)
+                        }
+                    }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
                             .weight(1f)
                             .widthIn(max = 480.dp)
                             .fillMaxHeight(),
-                        contentPadding = PaddingValues(top = topContentPadding + 8.dp, bottom = bottomPadding)
+                        contentPadding = PaddingValues(top = topContentPadding + 8.dp, bottom = bottomPadding),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = choices)
+                        items(choices) { section ->
+                            LookAndFeelSection(modifier = Modifier.fillMaxWidth(), content = section)
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun LookAndFeelSection(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 @Composable
