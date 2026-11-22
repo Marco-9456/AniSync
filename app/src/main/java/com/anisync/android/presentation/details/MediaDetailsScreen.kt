@@ -668,7 +668,7 @@ fun MediaDetailsScreen(
                 // app bar scrolls in, and is suppressed on the error page (no banner there).
                 if (bannerVisible) {
                     StatusBarScrim(
-                        alpha = 1f - overlappedFraction,
+                        alpha = { 1f - overlappedFraction },
                         modifier = Modifier.align(Alignment.TopCenter)
                     )
                 }
@@ -1943,13 +1943,13 @@ private fun BannerGradients(themeBackground: Color) {
  * transparent; [alpha] is driven to 0 as the opaque app bar scrolls in.
  */
 @Composable
-private fun StatusBarScrim(alpha: Float, modifier: Modifier = Modifier) {
+private fun StatusBarScrim(alpha: () -> Float, modifier: Modifier = Modifier) {
     val scrimHeight = bannerScrimHeight()
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(scrimHeight)
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { this.alpha = alpha() }
             .background(bannerScrimBrush(scrimHeight))
     )
 }
