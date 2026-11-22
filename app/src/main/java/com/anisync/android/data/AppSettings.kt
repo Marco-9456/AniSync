@@ -212,6 +212,13 @@ class AppSettings @Inject constructor(
     )
     val displaySize: StateFlow<DisplaySize> = _displaySize.asStateFlow()
 
+    // Motion scheme the whole app springs on. Device-local.
+    private val _motionStyle = MutableStateFlow(
+        runCatching { MotionStyle.valueOf(prefs.getString(KEY_MOTION_STYLE, null) ?: MotionStyle.EXPRESSIVE.name) }
+            .getOrDefault(MotionStyle.EXPRESSIVE)
+    )
+    val motionStyle: StateFlow<MotionStyle> = _motionStyle.asStateFlow()
+
     // Avatar shape setting
     private val _avatarShape = MutableStateFlow(readAvatarShape())
     val avatarShape: StateFlow<AvatarShape> = _avatarShape.asStateFlow()
@@ -972,6 +979,11 @@ class AppSettings @Inject constructor(
         prefs.edit().putString(KEY_DISPLAY_SIZE, size.name).apply()
     }
 
+    fun setMotionStyle(style: MotionStyle) {
+        _motionStyle.value = style
+        prefs.edit { putString(KEY_MOTION_STYLE, style.name) }
+    }
+
     fun setAvatarShape(shape: AvatarShape) {
         _avatarShape.value = shape
         prefs.edit().putString(KEY_AVATAR_SHAPE, shape.name).apply()
@@ -1576,6 +1588,7 @@ companion object {
         private const val KEY_AMOLED_ENABLED = "amoled_enabled"
         private const val KEY_AVATAR_SHAPE = "avatar_shape"
         private const val KEY_DISPLAY_SIZE = "display_size"
+        private const val KEY_MOTION_STYLE = "motion_style"
         private const val KEY_HAPTIC_ENABLED = "haptic_enabled"
         private const val KEY_SCORE_ON_COMPLETE = "score_on_complete"
         private const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
