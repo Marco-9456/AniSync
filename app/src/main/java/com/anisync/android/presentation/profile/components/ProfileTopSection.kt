@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ fun ProfileTopSection(
     onMangaClick: (() -> Unit)? = null,
     onStatsClick: (() -> Unit)? = null,
     onPeopleClick: ((ProfileSocialTab?) -> Unit)? = null,
+    bannerPainter: Painter? = null,
     modifier: Modifier = Modifier
 ) {
     val band = profile.bannerUrl == null
@@ -82,6 +84,7 @@ fun ProfileTopSection(
             isOwnProfile = isOwnProfile,
             onSettingsClick = onSettingsClick,
             onBackClick = onBackClick,
+            bannerPainter = bannerPainter,
             modifier = Modifier.hiddenWhilePulled()
         )
 
@@ -151,7 +154,8 @@ internal fun ProfileBackdrop(
     isOwnProfile: Boolean,
     onSettingsClick: () -> Unit,
     onBackClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bannerPainter: Painter? = null
 ) {
     val band = profile.bannerUrl == null
     val height = profileBackdropHeight(band)
@@ -197,6 +201,7 @@ internal fun ProfileBackdrop(
                     ProfileMenuButton(name = profile.name, colors = bannerChromeColors())
                 }
             },
+            painter = bannerPainter,
             modifier = modifier
         )
     }
