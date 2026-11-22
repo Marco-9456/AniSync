@@ -31,7 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -86,9 +86,9 @@ internal fun ActivityDaySheet(
     viewModel: ActivityDayViewModel = hiltViewModel()
 ) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-    val activities by viewModel.activities.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val errorMessage by viewModel.errorMessage.collectAsState()
+    val activities by viewModel.activities.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
 
     LaunchedEffect(userId, day.date) { viewModel.load(userId, day) }
 

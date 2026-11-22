@@ -19,7 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,8 +46,8 @@ fun ReviewsListSheet(
     sheetState: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
     viewModel: ReviewsViewModel = hiltViewModel()
 ) {
-    val reviews by viewModel.reviews.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
+    val reviews by viewModel.reviews.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
     LaunchedEffect(mediaId) {
