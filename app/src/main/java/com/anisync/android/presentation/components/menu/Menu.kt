@@ -329,7 +329,12 @@ private fun MenuItemRow(entry: MenuEntry.Item, index: Int, count: Int) {
             trailingContentColor = errorColor
         )
     } else {
-        MenuDefaults.selectableItemColors()
+        MenuDefaults.selectableItemColors(
+            selectedContainerColor = entry.selectedContainerColor,
+            selectedTextColor = entry.selectedContentColor,
+            selectedLeadingIconColor = entry.selectedContentColor,
+            selectedTrailingContentColor = entry.selectedContentColor
+        )
     }
     SelectableDropdownMenuItem(
         selected = entry.selected,
@@ -339,7 +344,7 @@ private fun MenuItemRow(entry: MenuEntry.Item, index: Int, count: Int) {
         leadingIcon = entry.leading ?: entry.leadingIcon?.let { icon ->
             { Icon(imageVector = icon, contentDescription = null) }
         },
-        trailingContent = entry.trailingLabel?.let { trailing ->
+        trailingContent = entry.trailing ?: entry.trailingLabel?.let { trailing ->
             {
                 Text(
                     text = trailing,
@@ -368,7 +373,12 @@ interface MenuScope {
         selected: Boolean = false,
         maxLines: Int = Int.MAX_VALUE,
         /** Drawn in place of [leadingIcon], for a leading image such as an avatar. */
-        leading: (@Composable () -> Unit)? = null
+        leading: (@Composable () -> Unit)? = null,
+        /** Drawn in place of [trailingLabel], for a trailing mark such as a check. */
+        trailing: (@Composable () -> Unit)? = null,
+        /** The selected highlight, for an item whose choice carries its own colour pair. */
+        selectedContainerColor: Color = Color.Unspecified,
+        selectedContentColor: Color = Color.Unspecified
     )
 
     fun divider()
@@ -395,7 +405,10 @@ private sealed interface MenuEntry {
         val enabled: Boolean,
         val selected: Boolean,
         val maxLines: Int,
-        val leading: (@Composable () -> Unit)?
+        val leading: (@Composable () -> Unit)?,
+        val trailing: (@Composable () -> Unit)?,
+        val selectedContainerColor: Color,
+        val selectedContentColor: Color
     ) : MenuEntry
 
     data object Divider : MenuEntry
@@ -417,7 +430,10 @@ private class MenuScopeImpl : MenuScope {
         enabled: Boolean,
         selected: Boolean,
         maxLines: Int,
-        leading: (@Composable () -> Unit)?
+        leading: (@Composable () -> Unit)?,
+        trailing: (@Composable () -> Unit)?,
+        selectedContainerColor: Color,
+        selectedContentColor: Color
     ) {
         groups.last().add(
             MenuEntry.Item(
@@ -430,7 +446,10 @@ private class MenuScopeImpl : MenuScope {
                 enabled = enabled,
                 selected = selected,
                 maxLines = maxLines,
-                leading = leading
+                leading = leading,
+                trailing = trailing,
+                selectedContainerColor = selectedContainerColor,
+                selectedContentColor = selectedContentColor
             )
         )
     }
