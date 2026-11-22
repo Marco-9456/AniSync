@@ -431,7 +431,7 @@
     <!-- Settings Screens -->
     <string name="navigate_back">Go back</string>
     <string name="settings_look_and_feel">Look and feel</string>
-    <string name="settings_look_and_feel_desc">Theme, display size, colors, bottom bar, avatars, app icon</string>
+    <string name="settings_look_and_feel_desc">Theme, display size, motion, colors, bottom bar, avatars, app icon</string>
     <!-- App lock (biometric / device credential) -->
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_desc">Require your fingerprint, face, or screen lock to open AniSync</string>
@@ -2530,6 +2530,10 @@
     <string name="display_size_large">Large</string>
     <string name="display_size_larger">Larger</string>
     <string name="setting_display_size_desc">Scales text, icons and spacing everywhere in AniSync. Your phone’s own display size and font size still apply.</string>
+    <string name="settings_section_motion">Motion</string>
+    <string name="motion_style_expressive">Expressive</string>
+    <string name="motion_style_standard">Standard</string>
+    <string name="setting_motion_desc">Expressive gives movement a little bounce. Standard settles without it. To turn animations off, use Remove animations in your phone’s accessibility settings.</string>
     <string name="settings_section_color">Color</string>
     <string name="setting_color_style">Color style</string>
     <string name="setting_color_style_dynamic_desc">Your wallpaper sets the colors</string>
