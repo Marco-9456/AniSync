@@ -532,14 +532,10 @@ private fun SearchInputField(
 
     // The overlay searches characters, staff and users too, so the placeholder says so rather
     // than promising only titles. Studios are an anime-side entity, so the manga wording drops them.
-    val placeholderTextRes by remember(mediaType) {
-        derivedStateOf {
-            if (mediaType == MediaType.ANIME) {
-                R.string.discover_search_placeholder_anime
-            } else {
-                R.string.discover_search_placeholder_manga
-            }
-        }
+    val placeholderTextRes = if (mediaType == MediaType.ANIME) {
+        R.string.discover_search_placeholder_anime
+    } else {
+        R.string.discover_search_placeholder_manga
     }
 
     SearchBarDefaults.InputField(
