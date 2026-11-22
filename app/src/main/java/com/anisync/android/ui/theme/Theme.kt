@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.anisync.android.data.ThemeMode
 import com.materialkolor.PaletteStyle
@@ -423,9 +424,13 @@ fun AppTheme(
         }
     }
 
-    // Rebuild typography only when the font-axis overrides change, so dragging a slider in
-    // the developer font playground re-renders the whole app's text in real time.
-    val typography = remember(typographyOverrides) { buildAppTypography(typographyOverrides) }
+    // Rebuild typography only when the font-axis overrides or the language's script change, so
+    // dragging a slider in the developer font playground re-renders the whole app's text in real time.
+    val locale = LocalConfiguration.current.locales[0]
+    val perLineHeight = remember(locale) { needsPerLineHeight(locale) }
+    val typography = remember(typographyOverrides, perLineHeight) {
+        buildAppTypography(typographyOverrides, perLineHeight)
+    }
     val expressiveTypography = remember(typographyOverrides) {
         defaultExpressiveTypography(typographyOverrides)
     }
