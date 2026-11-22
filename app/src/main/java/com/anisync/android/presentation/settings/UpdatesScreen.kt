@@ -8,9 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,6 +68,7 @@ import com.anisync.android.data.update.Release
 import com.anisync.android.data.update.UpdateState
 import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.components.AsyncRichTextRenderer
+import com.anisync.android.presentation.util.AppMotion
 
 @Composable
 fun UpdatesScreen(
@@ -301,11 +300,13 @@ fun UpdateDialog(
                 )
             }
 
-            Column(modifier = Modifier.animateContentSize()) {
+            Column(modifier = Modifier.animateContentSize(AppMotion.rememberSizeSpatialSpec())) {
                 AnimatedVisibility(
                     visible = isDownloading,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
+                    enter = expandVertically(AppMotion.rememberSizeSpatialSpec()) +
+                        fadeIn(AppMotion.rememberEffectsSpec()),
+                    exit = shrinkVertically(AppMotion.rememberSizeSpatialSpec()) +
+                        fadeOut(AppMotion.rememberFastEffectsSpec())
                 ) {
                     val targetProgress = when (updateState) {
                         is UpdateState.Downloading -> updateState.progress / 100f
@@ -315,7 +316,8 @@ fun UpdateDialog(
 
                     val animatedProgress by animateFloatAsState(
                         targetValue = targetProgress,
-                        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+                        // Effects, not spatial: a bounce would show more downloaded than there is.
+                        animationSpec = AppMotion.rememberEffectsSpec(),
                         label = "DownloadProgressAnimation"
                     )
 
@@ -365,12 +367,12 @@ fun UpdateDialog(
                     else -> 0
                 }
 
+                val actionsFadeIn = AppMotion.rememberEffectsSpec()
+                val actionsFadeOut = AppMotion.rememberFastEffectsSpec()
                 AnimatedContent(
                     targetState = actionButtonsState,
                     label = "UpdateActionsTransition",
-                    transitionSpec = {
-                        fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
-                    }
+                    transitionSpec = { fadeIn(actionsFadeIn) togetherWith fadeOut(actionsFadeOut) }
                 ) { state ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),

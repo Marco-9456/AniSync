@@ -124,6 +124,7 @@ import com.anisync.android.presentation.share.cards.cardText
 import com.anisync.android.presentation.share.studio.ShareCaptureArea
 import com.anisync.android.presentation.share.studio.ShareStudioSubject
 import com.anisync.android.presentation.share.toShareBitmap
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.data.CardSize
 import com.anisync.android.presentation.util.LocalAppSettings
@@ -528,9 +529,10 @@ private fun StoryCanvas(
                     drawLayer(pageLayer)
                 }
         ) {
+            val pageFade = AppMotion.rememberEffectsSpec()
             AnimatedContent(
                 targetState = state.page,
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+                transitionSpec = { fadeIn(pageFade) togetherWith fadeOut(pageFade) },
                 label = "recap_page",
             ) { index ->
                 val shown = story.pages[index]
