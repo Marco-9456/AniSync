@@ -6,10 +6,10 @@ import android.os.Environment
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.res.stringResource
 import com.anisync.android.R
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -66,6 +66,7 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.ui.theme.ProvideDisplaySize
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -202,6 +203,7 @@ private fun ZoomableImage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val animHolder = remember { AnimationJobHolder() }
+    val zoomSpec by rememberUpdatedState(AppMotion.rememberFloatSpatialSpec())
 
     val isZoomed by remember { derivedStateOf { scale > 1.01f } }
 
@@ -236,7 +238,7 @@ private fun ZoomableImage(
                             animate(
                                 initialValue = 0f,
                                 targetValue = 1f,
-                                animationSpec = tween(durationMillis = 300)
+                                animationSpec = zoomSpec
                             ) { value, _ ->
                                 scale = lerp(startScale, targetScale, value)
                                 offsetX = lerp(startOx, 0f, value)

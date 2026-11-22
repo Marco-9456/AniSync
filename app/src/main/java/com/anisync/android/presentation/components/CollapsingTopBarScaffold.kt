@@ -1,14 +1,11 @@
 package com.anisync.android.presentation.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
@@ -41,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -68,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import kotlinx.coroutines.flow.collectLatest
@@ -157,6 +156,7 @@ fun CollapsingTopBarScaffold(
 
     // Snap the bar fully open/closed once the content stops scrolling. collectLatest cancels an
     // in-flight snap animation the moment the user grabs the list again.
+    val snapSpec by rememberUpdatedState(AppMotion.rememberFloatSpatialSpec())
     LaunchedEffect(scrollableState, minTopBarHeightPx, maxTopBarHeightPx) {
         if (scrollableState == null) return@LaunchedEffect
         snapshotFlow { scrollableState.isScrollInProgress }.collectLatest { scrolling ->
@@ -165,11 +165,12 @@ fun CollapsingTopBarScaffold(
             val shouldExpand = topBarHeightPx > (minTopBarHeightPx + maxTopBarHeightPx) / 2f
             val target = if (shouldExpand && atTop) maxTopBarHeightPx else minTopBarHeightPx
             if (topBarHeightPx != target) {
+                // The scheme's spring can overshoot, and the bar must never pass its own bounds.
                 animate(
                     initialValue = topBarHeightPx,
                     targetValue = target,
-                    animationSpec = spring(stiffness = Spring.StiffnessMedium)
-                ) { value, _ -> topBarHeightPx = value }
+                    animationSpec = snapSpec
+                ) { value, _ -> topBarHeightPx = value.coerceIn(minTopBarHeightPx, maxTopBarHeightPx) }
             }
         }
     }
@@ -226,11 +227,11 @@ fun CollapsingTopBarScaffold(
     val transition = rememberTransition(transitionState, label = "CollapsingTopBarAppear")
     val contentAlpha by transition.animateFloat(
         label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 500) }
+        transitionSpec = { MaterialTheme.motionScheme.slowEffectsSpec() }
     ) { if (it) 1f else 0f }
     val contentOffset by transition.animateDp(
         label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) }
+        transitionSpec = { MaterialTheme.motionScheme.slowSpatialSpec() }
     ) { if (it) 0.dp else 40.dp }
 
     var belowBarHeightPx by remember { mutableIntStateOf(0) }
@@ -439,6 +440,7 @@ private fun BoxScope.CollapsingTitle(
     // rather than popping. Screens whose title is always set never leave 1f.
     val titleAlpha by animateFloatAsState(
         targetValue = if (title.isEmpty()) 0f else 1f,
+        animationSpec = AppMotion.rememberEffectsSpec(),
         label = "TopBarTitleAlpha"
     )
     val titleText: @Composable (Modifier) -> Unit = { textModifier ->

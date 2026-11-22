@@ -5,7 +5,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +63,7 @@ import com.anisync.android.domain.media.MediaSizeChoice
 import com.anisync.android.domain.media.toImageMarkdown
 import com.anisync.android.domain.media.videoMarkdown
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.util.AppMotion
 import kotlinx.coroutines.launch
 
 /**
@@ -258,7 +258,7 @@ private fun PickedView(
                         .fillMaxWidth(fraction)
                         .heightIn(max = 300.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .animateContentSize(tween(300))
+                        .animateContentSize(AppMotion.rememberSizeSpatialSpec())
                 ) {
                     AsyncImage(
                         model = state.uri,
