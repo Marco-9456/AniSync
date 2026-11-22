@@ -625,7 +625,7 @@ private fun sortVoicedCharacters(
     return if (ascending) sorted else sorted.reversed()
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun MediaRelationsGridScreen(
     mediaId: Int,

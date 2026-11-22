@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -83,7 +82,7 @@ private val DiscoverTargetSaver = listSaver<DiscoverTarget?, Any>(
  * detail. Expanded widths use the shared two-pane [TwoPaneListDetailScaffold] — the discover feed as
  * the permanent list pane, the selected media's or review's detail in the on-demand resizable pane.
  */
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun DiscoverListDetail(
     navController: NavHostController,

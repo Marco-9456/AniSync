@@ -1789,7 +1789,6 @@ private fun DiscardConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Un
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DatePickerSheet(
     initialDate: Long?,

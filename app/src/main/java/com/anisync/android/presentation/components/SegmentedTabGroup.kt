@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,7 +64,6 @@ import com.anisync.android.presentation.util.rememberHapticFeedback
  * @param labelWeight The labels' weight, lighter where a long label has to fit an equal share.
  * @param contentPadding Space around each label, narrower where four labels share one row.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> SegmentedTabGroup(
     options: List<T>,

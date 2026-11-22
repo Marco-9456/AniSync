@@ -109,7 +109,7 @@ import com.anisync.android.util.getTitle
 /** How many rows a tab previews before handing off to the full grid. */
 private const val PreviewCount = 6
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun CharacterDetailsScreen(
     characterId: Int,

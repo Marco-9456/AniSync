@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,7 +55,7 @@ import com.anisync.android.R
 import com.anisync.android.domain.media.MediaHost
 import com.anisync.android.presentation.components.AppAlertDialog
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MediaUploadSettingsScreen(
     onBackClick: () -> Unit,
@@ -234,7 +233,7 @@ private fun HostRow(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LitterboxDurationRow(
     selected: String,
@@ -259,7 +258,6 @@ private fun LitterboxDurationRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DurationChip(
     value: String,

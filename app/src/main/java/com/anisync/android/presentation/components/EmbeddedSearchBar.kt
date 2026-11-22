@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarColors
@@ -109,7 +108,6 @@ fun OnSearchSurface(content: @Composable () -> Unit) {
 }
 
 /** Keeps what the expanded bar covers away from screen readers, as the dialog window used to. */
-@OptIn(ExperimentalMaterial3Api::class)
 fun Modifier.coveredBySearch(state: SearchBarState): Modifier =
     if (state.currentValue == SearchBarValue.Expanded) clearAndSetSemantics {} else this
 
@@ -120,7 +118,6 @@ fun Modifier.coveredBySearch(state: SearchBarState): Modifier =
  * detail pane composes inside its pane's subcomposition, so when the screen comes back, its handler
  * lands after the bar's and back closes the hidden pane instead of the search.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KeepBackFromCovered(state: SearchBarState, content: @Composable () -> Unit) {
     val owner = rememberNavigationEventDispatcherOwner(
@@ -141,7 +138,7 @@ fun KeepBackFromCovered(state: SearchBarState, content: @Composable () -> Unit) 
  * Without an [anchor] there is no collapsed bar to return to, so the search is a page of its own:
  * back leaves the page through the navigation host, and no navigation bar sits under it to hide.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EmbeddedFullScreenSearchBar(
     state: SearchBarState,

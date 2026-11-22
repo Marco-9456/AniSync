@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -468,7 +467,7 @@ internal fun PaneDetailHost(
  * [paneNav]; cross-feature destinations (reviews, threads, user profiles) escalate to the app
  * [navController]. [sharedScope] threads the shared-element scope down to each screen.
  */
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 internal fun NavGraphBuilder.mediaPaneGraph(
     paneNav: NavHostController,
     navController: NavHostController,

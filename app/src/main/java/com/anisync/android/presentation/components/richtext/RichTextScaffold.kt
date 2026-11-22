@@ -32,7 +32,6 @@ import androidx.compose.material3.BottomAppBarDefaults
 import com.anisync.android.domain.ContentLimits
 import com.anisync.android.presentation.components.AppAlertDialog
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,7 +88,7 @@ private const val MAX_EDITOR_FRACTION = 0.8f
 private fun nearestEditorAnchor(fraction: Float): Float =
     EDITOR_SPLIT_ANCHORS.minBy { abs(it - fraction) }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RichTextScaffold(
     title: String,

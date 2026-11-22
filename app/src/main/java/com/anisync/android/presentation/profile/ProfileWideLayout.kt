@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -549,7 +548,7 @@ internal fun ProfileWideLoadingSkeleton(name: String?, onBackClick: (() -> Unit)
  * its own pull-to-refreshable [LazyColumn], reusing [profileSelectedTabContent], the same per-tab
  * sections the compact profile uses. Pages open on the app's collapsing bar instead.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ProfileTabPane(
     profile: UserProfile,

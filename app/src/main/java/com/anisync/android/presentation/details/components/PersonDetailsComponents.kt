@@ -46,7 +46,6 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -688,7 +687,6 @@ fun PersonSectionLabel(text: String, modifier: Modifier = Modifier) {
  * The screen's tab bar. Both screens carry two tabs and the count belongs on the tab — it is the
  * answer to "is this list worth opening" and the old screens never showed it.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PersonTabs(
     tabs: List<PersonTab>,

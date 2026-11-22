@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -176,7 +175,6 @@ private fun SizeTile(size: CardSize, selected: Boolean, enabled: Boolean, onClic
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColorPanel(state: ShareStudioUiState, looks: List<SwatchLook>, onAction: (ShareStudioAction) -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme

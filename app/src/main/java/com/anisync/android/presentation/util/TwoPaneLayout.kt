@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.VerticalDragHandle
@@ -188,7 +187,7 @@ fun TwoPaneRow(
  * [onClick] / [onLongClick] are optional — supply them for tap/long-press affordances (the
  * list-detail scaffold cycles / collapses the split); omit them for a drag-only handle (the editor).
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PaneDragHandle(
     onDelta: (Float) -> Unit,

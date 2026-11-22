@@ -1,7 +1,6 @@
 package com.anisync.android.ui.theme
 
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import com.materialkolor.material3.rememberDynamicColorScheme
  * @param amoled Whether to use pure-black backgrounds (only applied when [isDark] is true)
  * @param content The content to render with this theme
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PreviewTheme(
     seedColor: Color,
@@ -61,7 +59,6 @@ fun PreviewTheme(
  * @param colorScheme The pre-computed color scheme to apply
  * @param content The content to render with this theme
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PreviewTheme(
     colorScheme: ColorScheme,

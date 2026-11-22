@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ private val MessageBounds = ContentLimits.MessageActivity
  * Direct-message composer. Who can read the message is picked above the text, private first, and
  * the send button says where it goes. Preview is enabled, AniList renders messages as rich text.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DirectMessageInputSheet(
     recipientName: String,

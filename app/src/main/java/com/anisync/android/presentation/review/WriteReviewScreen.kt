@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import com.anisync.android.presentation.components.AppAlertDialog
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +57,6 @@ private val BodyBounds = ContentLimits.ReviewBody
  * creating a forum thread) with a header carrying the review summary, score, and
  * private toggle, plus a delete action when editing the viewer's existing review.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WriteReviewScreen(
     onBackClick: () -> Unit,
@@ -162,7 +160,6 @@ fun WriteReviewScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReviewMetaHeader(
     summary: String,

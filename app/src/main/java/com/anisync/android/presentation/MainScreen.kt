@@ -39,8 +39,6 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -200,7 +198,6 @@ private fun NavHostController.navigateToMainTab(route: Any, persistKey: String?,
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainScreen(
     builtAtEpoch: Int = 0,
@@ -334,7 +331,6 @@ private fun MainNavHost(
  * the empty space beside the pill. Unchanged from the original mobile-first behavior.
  */
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CompactNavLayout(
     navController: NavHostController,
@@ -497,7 +493,6 @@ private fun tabSearchActionModifier(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MainBottomBar(
     navController: NavHostController,
@@ -657,7 +652,6 @@ private fun RailHeaderFab(fab: RailFab, expanded: Boolean, modifier: Modifier = 
  * aligning it with the centered destination items — and matches the start inset of the expanded
  * items; the 56dp FAB uses a 20dp inset so its center lands on the same axis.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MainWideNavigationRail(
     navController: NavHostController,

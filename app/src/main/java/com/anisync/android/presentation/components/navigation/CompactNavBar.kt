@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,7 +46,6 @@ import com.anisync.android.data.NavBarStyle
  *
  * Slot-based: caller emits one [CompactNavBarItem] per destination via [content].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CompactNavBar(
     style: NavBarStyle,

@@ -1,7 +1,6 @@
 package com.anisync.android.presentation.discover
 
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
@@ -10,7 +9,6 @@ import androidx.navigation.NavHostController
 import com.anisync.android.type.MediaType
 
 /** Discover search as a page of its own, open from the start on the preset its route carries. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PresetSearchScreen(
     mediaType: MediaType,

@@ -1,10 +1,7 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.anisync.android.presentation.util
 
 import android.provider.Settings
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

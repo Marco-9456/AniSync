@@ -377,7 +377,7 @@ private fun collectAnilistLinksInto(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RenderBlocks(
     blocks: List<RichTextBlock>,
