@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -44,8 +47,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +57,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -90,9 +96,16 @@ internal fun ProfileListTopBar(
     modifier: Modifier = Modifier
 ) {
     // Local text: the strip is drawn twice, and the round trip through the ViewModel drops fast keys.
-    var text by rememberSaveable { mutableStateOf(query) }
+    val textState = rememberTextFieldState(query)
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(query) { if (!focused && query != text) text = query }
+    LaunchedEffect(query) {
+        if (!focused && query != textState.text.toString()) textState.setTextAndPlaceCursorAtEnd(query)
+    }
+    val currentQuery by rememberUpdatedState(query)
+    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+    LaunchedEffect(textState) {
+        snapshotFlow { textState.text.toString() }.collect { if (it != currentQuery) currentOnQueryChange(it) }
+    }
     val focusManager = LocalFocusManager.current
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(imeVisible) { if (!imeVisible && focused) focusManager.clearFocus() }
@@ -116,37 +129,32 @@ internal fun ProfileListTopBar(
                 )
             }
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) {
+                if (textState.text.isEmpty()) {
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clearAndSetSemantics {}
                     )
                 }
                 BasicTextField(
-                    value = text,
-                    onValueChange = {
-                        text = it
-                        onQueryChange(it)
-                    },
-                    singleLine = true,
+                    state = textState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                    onKeyboardAction = { focusManager.clearFocus() },
                     modifier = Modifier
                         .fillMaxWidth()
                         .onFocusChanged { focused = it.isFocused }
+                        .semantics { hintText = placeholder }
                 )
             }
             // Only while typing: once the query is set the bar goes back to its three actions.
-            if (text.isNotEmpty() && focused) {
-                IconButton(onClick = {
-                    text = ""
-                    onQueryChange("")
-                }) {
+            if (textState.text.isNotEmpty() && focused) {
+                IconButton(onClick = { textState.clearText() }) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.profile_list_clear_search))
                 }
             }
