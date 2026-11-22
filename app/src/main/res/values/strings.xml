@@ -1165,6 +1165,8 @@
     <string name="richtext_format_code">Code</string>
     <string name="richtext_format_link">Link</string>
     <string name="richtext_format_spoiler">Spoiler</string>
+    <string name="richtext_undo">Undo</string>
+    <string name="richtext_redo">Redo</string>
     <string name="cd_richtext_spoiler_hide">Hide spoiler</string>
     <string name="cd_richtext_spoiler_show">Show spoiler</string>
     <string name="richtext_spoiler_hidden">%1$s, tap to view</string>
