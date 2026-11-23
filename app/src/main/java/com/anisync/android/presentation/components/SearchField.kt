@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -33,9 +35,9 @@ fun SearchField(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest
 ) {
+    val state = rememberSyncedTextFieldState(query, onQueryChange)
     TextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = state,
         placeholder = {
             Text(
                 placeholder,
@@ -52,11 +54,11 @@ fun SearchField(
         },
         trailingIcon = {
             AnimatedVisibility(
-                visible = query.isNotEmpty(),
+                visible = state.text.isNotEmpty(),
                 enter = fadeIn(AppMotion.rememberFastEffectsSpec()),
                 exit = fadeOut(AppMotion.rememberFastEffectsSpec())
             ) {
-                IconButton(onClick = { onQueryChange("") }) {
+                IconButton(onClick = { state.clearText() }) {
                     Icon(
                         Icons.Default.Close,
                         contentDescription = stringResource(R.string.cd_clear_search),
@@ -65,7 +67,7 @@ fun SearchField(
                 }
             }
         },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         shape = RoundedCornerShape(50),
         colors = TextFieldDefaults.colors(
             unfocusedContainerColor = containerColor,

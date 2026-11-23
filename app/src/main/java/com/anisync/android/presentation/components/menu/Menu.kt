@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.ui.theme.ProvideDisplaySize
 
 /**
@@ -114,11 +115,10 @@ fun MenuField(
         modifier = modifier
     ) {
         OutlinedTextField(
-            value = selectedLabel,
-            onValueChange = {},
+            state = rememberSyncedTextFieldState(selectedLabel, onValueChange = {}),
             readOnly = true,
             enabled = enabled,
-            label = label?.let { { Text(it) } },
+            label = label?.let { text -> { Text(text) } },
             supportingText = fieldSupportingText?.let { supporting ->
                 {
                     Text(

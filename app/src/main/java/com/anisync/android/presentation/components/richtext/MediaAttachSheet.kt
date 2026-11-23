@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Movie
@@ -63,6 +65,7 @@ import com.anisync.android.domain.media.MediaSizeChoice
 import com.anisync.android.domain.media.toImageMarkdown
 import com.anisync.android.domain.media.videoMarkdown
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.util.AppMotion
 import kotlinx.coroutines.launch
 
@@ -331,10 +334,9 @@ private fun PickedView(
             )
             if (state.size is MediaSizeChoice.CustomPx || state.size is MediaSizeChoice.CustomPercent) {
                 OutlinedTextField(
-                    value = state.customSizeText,
-                    onValueChange = onCustomSizeChange,
+                    state = rememberSyncedTextFieldState(state.customSizeText, onCustomSizeChange),
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     placeholder = { Text(stringResource(R.string.media_attach_size_custom_hint)) }
                 )
             }
@@ -453,7 +455,8 @@ private fun UrlEntry(
     onCancel: () -> Unit,
     onInsert: (String, UrlInputMode) -> Unit
 ) {
-    var text by remember { mutableStateOf("") }
+    val textState = rememberTextFieldState()
+    val text = textState.text.toString()
     var mode by remember { mutableStateOf(if (initialMode == UrlInputMode.None) UrlInputMode.Image else initialMode) }
     val invalid = text.isNotBlank() && !text.startsWith("http", ignoreCase = true)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -474,10 +477,9 @@ private fun UrlEntry(
             )
         }
         OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
+            state = textState,
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             isError = invalid,
             placeholder = { Text(stringResource(R.string.media_attach_url_input_hint)) }
         )
