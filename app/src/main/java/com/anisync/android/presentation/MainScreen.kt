@@ -51,10 +51,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -194,6 +197,45 @@ private fun NavHostController.navigateToMainTab(route: Any, persistKey: String?,
         restoreState = true
     }
     persistKey?.let(onTabSelected)
+}
+
+/**
+ * Tab switches wait for the move in progress to settle. Navigation saves a tab as it leaves and
+ * restores it on return, and doing both while a move was still running lost the restored tab's
+ * state and drew blank frames. Only the latest tap counts, and the bar shows it straight away.
+ */
+@Stable
+private class TabSwitches(private val navController: NavHostController) {
+    var pending by mutableStateOf<BottomNavItem<*>?>(null)
+        private set
+
+    fun request(item: BottomNavItem<*>, onTabSelected: (String) -> Unit) {
+        if (navController.visibleEntries.value.size > 1) {
+            pending = item
+        } else {
+            pending = null
+            navController.navigateToMainTab(item.route, item.persistKey, onTabSelected)
+        }
+    }
+
+    suspend fun settle(onTabSelected: (String) -> Unit) {
+        navController.visibleEntries.collect { entries ->
+            val next = pending ?: return@collect
+            if (entries.size > 1) return@collect
+            pending = null
+            if (entries.lastOrNull()?.destination?.hasRoute(next.routeClass) != true) {
+                navController.navigateToMainTab(next.route, next.persistKey, onTabSelected)
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberTabSwitches(navController: NavHostController, onTabSelected: (String) -> Unit): TabSwitches {
+    val switches = remember(navController) { TabSwitches(navController) }
+    val currentOnTabSelected by rememberUpdatedState(onTabSelected)
+    LaunchedEffect(switches) { switches.settle { currentOnTabSelected(it) } }
+    return switches
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -505,6 +547,7 @@ private fun MainBottomBar(
     onHeightChanged: (Int) -> Unit
 ) {
     val navItems = rememberMainNavItems()
+    val tabSwitches = rememberTabSwitches(navController, onTabSelected)
 
     val navBackStackEntryState = navController.currentBackStackEntryAsState()
     val navBarSuppressor = LocalMainNavBarSuppressor.current
@@ -550,7 +593,9 @@ private fun MainBottomBar(
             val currentDestination = navBackStackEntryState.value?.destination
 
             navItems.forEach { item ->
-                val isSelected = currentDestination?.hasRoute(item.routeClass) == true
+                val pendingTab = tabSwitches.pending
+                val isSelected = if (pendingTab != null) pendingTab.tab == item.tab
+                    else currentDestination?.hasRoute(item.routeClass) == true
                 val isProfile = item.routeClass == Profile::class
                 val showBadge = isProfile && unreadNotificationCount > 0
                 val iconVector =
@@ -563,7 +608,7 @@ private fun MainBottomBar(
                         // Every tap reaches the handler, since both taps of the double-tap
                         // shortcut count whether or not they land on the open tab.
                         if (!isSelected) {
-                            navController.navigateToMainTab(item.route, item.persistKey, onTabSelected)
+                            tabSwitches.request(item, onTabSelected)
                         }
                         onTabTapped(item.tab, isSelected)
                     },
@@ -652,6 +697,7 @@ private fun MainWideNavigationRail(
     onTabSearch: (MainTab) -> Unit
 ) {
     val navItems = rememberMainNavItems()
+    val tabSwitches = rememberTabSwitches(navController, onTabSelected)
     val navBackStackEntryState = navController.currentBackStackEntryAsState()
     val navBarSuppressor = LocalMainNavBarSuppressor.current
     val openTab = navItems.firstOrNull {
@@ -736,7 +782,9 @@ private fun MainWideNavigationRail(
             val currentDestination = navBackStackEntryState.value?.destination
 
             navItems.forEach { item ->
-                val isSelected = currentDestination?.hasRoute(item.routeClass) == true
+                val pendingTab = tabSwitches.pending
+                val isSelected = if (pendingTab != null) pendingTab.tab == item.tab
+                    else currentDestination?.hasRoute(item.routeClass) == true
                 val isProfile = item.routeClass == Profile::class
                 val showBadge = isProfile && unreadNotificationCount > 0
                 val iconVector = if (isSelected) item.selectedIcon else item.unselectedIcon
@@ -749,7 +797,7 @@ private fun MainWideNavigationRail(
                         // Every tap reaches the handler, since both taps of the double-tap
                         // shortcut count whether or not they land on the open tab.
                         if (!isSelected) {
-                            navController.navigateToMainTab(item.route, item.persistKey, onTabSelected)
+                            tabSwitches.request(item, onTabSelected)
                         }
                         onTabTapped(item.tab, isSelected)
                     },
