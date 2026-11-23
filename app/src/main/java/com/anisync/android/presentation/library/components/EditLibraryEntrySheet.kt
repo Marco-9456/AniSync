@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -109,6 +112,7 @@ import com.anisync.android.presentation.components.alert.LocalToastManager
 import com.anisync.android.presentation.components.alert.OverlayToastHost
 import com.anisync.android.presentation.components.iconRes
 import com.anisync.android.presentation.components.rememberControlledSliderState
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.components.toIndicatorKind
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.toIconRes
@@ -1568,8 +1572,7 @@ private fun NotesField(notes: String, onNotesChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionLabel(text = stringResource(R.string.notes))
         OutlinedTextField(
-            value = notes,
-            onValueChange = { onNotesChange(ContentLimits.cap(it, ContentLimits.ListNotes.max)) },
+            state = rememberSyncedTextFieldState(notes) { onNotesChange(ContentLimits.cap(it, ContentLimits.ListNotes.max)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 92.dp),
@@ -1584,8 +1587,7 @@ private fun NotesField(notes: String, onNotesChange: (String) -> Unit) {
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Default
             ),
-            minLines = 3,
-            maxLines = 6
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6)
         )
     }
 }
@@ -1688,8 +1690,8 @@ private fun NumberPromptDialog(
         is NumberPrompt.Progress -> prompt.current.toString()
         is NumberPrompt.Score -> if (prompt.current <= 0.0) "" else prompt.format.displayValue(prompt.current)
     }
-    var text by rememberSaveable { mutableStateOf(initial) }
-    val parsed = text.toDoubleOrNull()
+    val textState = rememberTextFieldState(initial)
+    val parsed = textState.text.toString().toDoubleOrNull()
 
     AppAlertDialog(
         onDismissRequest = onDismiss,
@@ -1705,11 +1707,14 @@ private fun NumberPromptDialog(
         },
         text = {
             OutlinedTextField(
-                value = text,
-                onValueChange = { input ->
-                    text = input.filter { it.isDigit() || (decimals && it == '.') }
+                state = textState,
+                inputTransformation = remember(decimals) {
+                    InputTransformation {
+                        val kept = asCharSequence().filter { it.isDigit() || (decimals && it == '.') }
+                        if (kept.length != length) replace(0, length, kept)
+                    }
                 },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (decimals) KeyboardType.Decimal else KeyboardType.Number,
                     imeAction = ImeAction.Done
