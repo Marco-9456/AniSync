@@ -5,8 +5,10 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -440,6 +442,8 @@ fun AppTheme(
 
     CompositionLocalProvider(
         LocalExpressiveTypography provides expressiveTypography,
+        // Keyboard focus shows as a ring inside each shape rather than a faint overlay.
+        LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
         LocalAppThemeSpec provides AppThemeSpec(
             dynamicColor = dynamicColor,
             seedColor = seedColor,
