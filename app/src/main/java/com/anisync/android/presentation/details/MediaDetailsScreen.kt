@@ -130,6 +130,7 @@ import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.AppPullToRefreshBox
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.bannerChromeColors
 import com.anisync.android.presentation.components.bannerChromeContainer
 import com.anisync.android.presentation.components.bannerChromeTint
@@ -455,27 +456,31 @@ fun MediaDetailsScreen(
                                             containerColor = bannerChromeContainer(overBanner),
                                             boxSize = 40.dp
                                         )
-                                        IconButton(
-                                            onClick = { onShareCard(details.id, details.coverColor) },
-                                            colors = chromeColors
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Share,
-                                                contentDescription = stringResource(R.string.action_share),
-                                                tint = chromeTint
-                                            )
+                                        IconTooltip(stringResource(R.string.action_share)) {
+                                            IconButton(
+                                                onClick = { onShareCard(details.id, details.coverColor) },
+                                                colors = chromeColors
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Share,
+                                                    contentDescription = stringResource(R.string.action_share),
+                                                    tint = chromeTint
+                                                )
+                                            }
                                         }
                                     }
 
                                     // At a two-pane detail root the close (✕) sits on the trailing edge
                                     // (easy right-thumb reach) instead of a leading back arrow.
                                     if (LocalPaneIsRoot.current) {
-                                        IconButton(onClick = onBackClick, colors = chromeColors) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Close,
-                                                contentDescription = stringResource(R.string.pane_close),
-                                                tint = chromeTint
-                                            )
+                                        IconTooltip(stringResource(R.string.pane_close)) {
+                                            IconButton(onClick = onBackClick, colors = chromeColors) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Close,
+                                                    contentDescription = stringResource(R.string.pane_close),
+                                                    tint = chromeTint
+                                                )
+                                            }
                                         }
                                     }
                                 },

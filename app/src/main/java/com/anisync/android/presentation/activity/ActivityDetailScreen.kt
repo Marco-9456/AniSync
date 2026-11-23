@@ -74,6 +74,7 @@ import com.anisync.android.presentation.components.DonatorBadgePlacement
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.HeaderLevel
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
@@ -269,12 +270,14 @@ fun ActivityDetailScreen(
                     val canDelete = activity?.canDelete(uiState.viewerId) == true
                     if (canDelete || canEdit) {
                         Box {
-                            IconButton(onClick = { showOverflow = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.more_options),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            IconTooltip(stringResource(R.string.more_options)) {
+                                IconButton(onClick = { showOverflow = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = stringResource(R.string.more_options),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             Menu(
                                 expanded = showOverflow,

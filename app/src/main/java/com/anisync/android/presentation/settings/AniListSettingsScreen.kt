@@ -41,6 +41,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.data.account.Account
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.login.AniListAuth
@@ -133,22 +134,26 @@ fun AniListSettingsScreen(
         actions = {
             val active = activeAccount
             if (active != null && active.name.isNotBlank()) {
-                IconButton(
-                    onClick = {
-                        AppLinksUtil.openInBrowser(context, AniListUrls.userUrl(active.name))
+                IconTooltip(stringResource(R.string.settings_open_in_web)) {
+                    IconButton(
+                        onClick = {
+                            AppLinksUtil.openInBrowser(context, AniListUrls.userUrl(active.name))
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = stringResource(R.string.settings_open_in_web)
+                        )
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = stringResource(R.string.settings_open_in_web)
-                    )
                 }
-                IconButton(onClick = { showLogoutDialog = true }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = stringResource(R.string.control_log_out),
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                IconTooltip(stringResource(R.string.control_log_out)) {
+                    IconButton(onClick = { showLogoutDialog = true }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = stringResource(R.string.control_log_out),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }
