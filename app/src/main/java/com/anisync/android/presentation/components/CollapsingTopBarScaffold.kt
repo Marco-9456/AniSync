@@ -1,10 +1,6 @@
 package com.anisync.android.presentation.components
 
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.ScrollableState
@@ -115,7 +111,6 @@ fun CollapsingTopBarScaffold(
     belowBar: (@Composable () -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
-    enableEnterAnimation: Boolean = false,
     /**
      * False when the screen prints its own title in the content. The bar then keeps its pinned
      * height and draws [title] in the compact style, so a screen can hand the bar its title once
@@ -224,18 +219,6 @@ fun CollapsingTopBarScaffold(
         }
     }
 
-    val transitionState = remember { MutableTransitionState(!enableEnterAnimation) }
-    LaunchedEffect(Unit) { transitionState.targetState = true }
-    val transition = rememberTransition(transitionState, label = "CollapsingTopBarAppear")
-    val contentAlpha by transition.animateFloat(
-        label = "ContentAlpha",
-        transitionSpec = { MaterialTheme.motionScheme.slowEffectsSpec() }
-    ) { if (it) 1f else 0f }
-    val contentOffset by transition.animateDp(
-        label = "ContentOffset",
-        transitionSpec = { MaterialTheme.motionScheme.slowSpatialSpec() }
-    ) { if (it) 0.dp else 40.dp }
-
     var belowBarHeightPx by remember { mutableIntStateOf(0) }
     val belowBarHeightDp = with(density) { belowBarHeightPx.toDp() }
 
@@ -243,12 +226,6 @@ fun CollapsingTopBarScaffold(
         modifier = modifier
             .fillMaxSize()
             .background(containerColor)
-            .graphicsLayer {
-                if (enableEnterAnimation) {
-                    alpha = contentAlpha
-                    translationY = contentOffset.toPx()
-                }
-            }
     ) {
         Box(modifier = Modifier.weight(1f)) {
             Box(
