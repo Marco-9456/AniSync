@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.SheetValue
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -90,12 +92,11 @@ fun RecommendMediaSheet(
             Spacer(Modifier.height(16.dp))
 
             TextField(
-                value = state.query,
-                onValueChange = viewModel::onQueryChange,
+                state = rememberSyncedTextFieldState(state.query, viewModel::onQueryChange),
                 placeholder = { Text(stringResource(R.string.recommend_media_hint)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = if (state.isSearching) {
                     {
