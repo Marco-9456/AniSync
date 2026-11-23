@@ -31,6 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.anisync.android.domain.ContentLimits
@@ -264,6 +267,7 @@ fun RichTextInputSheet(
                                             // Weighted so the counter is measured first and keeps its row
                                             // when the keyboard leaves little height.
                                             .weight(1f, fill = fullScreen)
+                                            .semantics { hintText = placeholder }
                                             .padding(
                                                 start = 16.dp,
                                                 top = 16.dp,
@@ -275,7 +279,9 @@ fun RichTextInputSheet(
                                                 Text(
                                                     text = placeholder,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    style = MaterialTheme.typography.bodyLarge
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    // The field carries it as its hint, so TalkBack reads one edit box.
+                                                    modifier = Modifier.clearAndSetSemantics { }
                                                 )
                                             }
                                             innerTextField()
