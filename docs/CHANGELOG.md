@@ -13,11 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Search History** - Discover, Library and Forum search each remember the last ten things you searched for. They are listed while the search field is empty, and as you type, the ones holding what you typed stay listed. A tap runs one again, the cross beside it forgets it, and Clear all forgets the lot. A search is kept when you press the search key or pick a recent one. A switch under General turns it off, which also clears what was kept. (#174)
 - **Support AniSync** - Donate is now Support AniSync, in Settings and in About. One button buys a coffee on Ko-fi with GitHub Sponsors beside it, and a thank-you wall lists everyone who has left a tip on either, newest first. Starring, translating, reporting a bug and sharing the app sit below, for anyone who would rather help that way.
+- **Motion** - Look and Feel has a Motion choice. Expressive, Material's default, gives movement a little bounce as it settles, and Standard keeps every animation but settles without it. Each choice shows a dot crossing its track the way the app will move, and Android's Remove animations setting still turns them off altogether.
+- **Undo And Redo** - The format toolbar in the post, review and reply editors, and in the quick reply sheet, now starts with Undo and Redo, so a format tap on the wrong selection or a pasted link can be taken back. They work with Ctrl+Z and Ctrl+Shift+Z on a keyboard too.
+- **Tooltips** - The icon buttons in page top bars, the search bars and the list tools on a profile now say what they do in a tooltip, on a long press or when a mouse hovers over them.
 
 ### Changed
 
 - **Search** - Discover and Forum search now wait for the search key instead of searching while you type, which spends far fewer of AniList's requests. Library still filters your list as you type.
 - **Support Card** - The tip card only asks after a feature update, at most once every three months and never in the app's first two weeks. Instead of opening over the app at launch it waits for a list edit to reach AniList, and it rises above the navigation bar. Two Not now answers in a row turn it off, as does the new Support reminders switch.
+- **Search Style** - Discover, Library and Forum search follow Material's contained style. The field keeps its rounded shape as it rises to the top, the results fade in on a page of their own without a line under the field, and a back swipe shrinks that page toward the far side.
+- **Library Search Bar** - On a phone the Library bar now holds two buttons, sort and the menu, as Material's search bar asks, with a search icon in front like Discover's. Grid and List moved into the menu. Tablets keep the toggle in the bar.
+- **Smoother Pages** - Collapsing page titles, the status bar fade on a title's page and the press on cards no longer rebuild the page on every frame. Look and Feel draws each section as it scrolls into view, and a profile's banner downloads once instead of twice.
+- **Animations** - The top bar snap, toasts, image zoom, charts, the calendar, onboarding, recaps and Updates now move on the app's motion, so they follow the new Motion choice, and the anime and manga toggle's corners now morph as you switch.
 
 ### Fixed
 
@@ -26,10 +33,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Search From A Title** - Tapping a genre, tag or ranking on a title's page jumped to Discover and left the title behind, so back landed on Discover. The search now opens on a page of its own over the title, and back returns to the title as you left it. (#190)
 - **Most Popular Ranking** - The Most Popular All Time ranking on a title's page opened a search showing only your recent searches. It now lists the most popular titles.
 - **Profile About** - A short About on a profile lost the first letter of its top and bottom lines to the rounded corners around it.
-- **Search Screens** - Discover and Library search now sit on the same surface as Forum search. Picking a category without filters, such as Users, no longer leaves its row of categories pressed against the line under the search field.
+- **Search Screens** - Discover and Library search now sit on the same surface as Forum search. Picking a category without filters, such as Users, no longer leaves its row of categories pressed against the search field.
 - **Supporter List** - The list of supporters was always empty, because it only read current GitHub sponsorships. Tips left on Ko-fi now show up too.
 - **Building Recaps** - While Statistics built your first recaps it showed nothing but a spinner, for minutes on a long list, which looked stuck. It now says that the first build reads every list update since January of last year and that AniList's pace limit makes this take a few minutes, with a bar for how far back it has read. A build the phone stops part way carries on from what it had already read the next time, and one that fails waits on a Retry button instead of starting over on its own. (#187)
 - **Aired Dates** - On a narrow phone or at a larger display size, a title's Aired dates were cut off after two lines. A start and end date now take a row of their own in Information, and if they still have to wrap, they break between the two dates. A long hashtag such as #VINLAND_SAGA gets a row of its own too instead of breaking in the middle. (#188)
+- **Screen Reader** - TalkBack now reads the Library sort button by name, reads an editor's empty field as one item with its hint, and lands on a page's title when moving by headings.
+- **Keyboard Focus** - With a keyboard, the focused card or chip shows a ring in its own shape instead of a flat highlight.
+- **Character Backdrop** - On Android 11 and older, a character page without a backdrop showed the portrait behind the header sharp instead of blurred.
+- **Taller Scripts** - In Arabic, Persian and Tamil, wrapped lines could run into each other where the letters stand taller than the app's font. Each line now takes the height its letters need.
 
 ## [3.4.0] - 2026-11-11
 
