@@ -41,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -289,7 +290,13 @@ fun EmbeddedFullScreenSearchBar(
                 Box(
                     modifier = Modifier
                         .focusRequester(focusRequester)
-                        .onFocusChanged { fieldFocused = it.hasFocus },
+                        .onFocusChanged { fieldFocused = it.hasFocus }
+                        // The down arrow leaves the field for the results, which a single line
+                        // field would otherwise keep as a cursor move.
+                        .onPreviewKeyEvent { event ->
+                            event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown &&
+                                focusManager.moveFocus(FocusDirection.Down)
+                        },
                     propagateMinConstraints = true
                 ) {
                     inputField()
