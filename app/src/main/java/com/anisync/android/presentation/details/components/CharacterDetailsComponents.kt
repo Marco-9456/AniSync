@@ -2,6 +2,7 @@ package com.anisync.android.presentation.details.components
 
 import android.os.Build
 import coil3.request.transformations
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.share.cards.ArtworkBlur
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
@@ -109,7 +110,7 @@ fun DetailHeroImage(
                     sharedContentState = rememberSharedContentState(key = transitionKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(portraitShape)
+                    clipInOverlayDuringTransition = rememberCoverClip(portraitShape)
                 )
         }
     } else {
@@ -442,7 +443,7 @@ fun FeaturedMediaItem(
                     sharedContentState = rememberSharedContentState(key = coverKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(cardShape)
+                    clipInOverlayDuringTransition = rememberCoverClip(cardShape)
                 )
                 .clip(cardShape)
                 .clickable(onClick = onClick)

@@ -63,6 +63,7 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorCorner
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.coverBadges
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
@@ -149,7 +150,7 @@ fun LibraryPosterCard(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(cardShape)
+                clipInOverlayDuringTransition = rememberCoverClip(cardShape)
             )
         }
     } else {
@@ -244,7 +245,7 @@ private fun PosterArt(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
+                clipInOverlayDuringTransition = rememberCoverClip(shape)
             )
         }
     } else {

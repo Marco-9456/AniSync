@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.components
 
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.domain.url
 
@@ -104,7 +105,7 @@ fun PosterCard(
                     sharedContentState = rememberSharedContentState(key = coverKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(shape)
+                    clipInOverlayDuringTransition = rememberCoverClip(shape)
                 )
         ) {
             Box {

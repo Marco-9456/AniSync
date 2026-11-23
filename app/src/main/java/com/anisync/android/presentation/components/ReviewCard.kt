@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.anisync.android.domain.MediaReview
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 
@@ -112,7 +113,7 @@ fun ReviewCard(
                                 ),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 boundsTransform = { _, _ -> spatialSpec },
-                                clipInOverlayDuringTransition = OverlayClip(bannerShape)
+                                clipInOverlayDuringTransition = rememberCoverClip(bannerShape)
                             )
                         }
                     } else {

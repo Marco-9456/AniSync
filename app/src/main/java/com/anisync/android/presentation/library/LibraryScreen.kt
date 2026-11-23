@@ -141,6 +141,7 @@ import com.anisync.android.presentation.library.components.SkeletonGrid
 import com.anisync.android.presentation.library.components.SkeletonList
 import com.anisync.android.presentation.library.components.SortIcon
 import com.anisync.android.presentation.library.components.airedCount
+import com.anisync.android.presentation.navigation.coverViewport
 import com.anisync.android.presentation.settings.components.InfoNotice
 import com.anisync.android.presentation.util.LIBRARY_ALL_TAB_ID
 import com.anisync.android.presentation.util.LIBRARY_FAVORITES_TAB_ID
@@ -519,7 +520,7 @@ fun LibraryScreen(
             }
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding).coverViewport { 0f }) {
             when {
                 uiState.isLoading -> {
                     if (isGridView) SkeletonGrid(itemCount = 6) else SkeletonList(itemCount = 6)

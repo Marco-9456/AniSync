@@ -52,6 +52,7 @@ import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
@@ -234,7 +235,7 @@ private fun AiringCard(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
+                clipInOverlayDuringTransition = rememberCoverClip(shape)
             )
         }
     } else {

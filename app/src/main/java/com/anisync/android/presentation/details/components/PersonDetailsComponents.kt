@@ -88,6 +88,7 @@ import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -173,7 +174,7 @@ fun PersonHero(
                 sharedContentState = rememberSharedContentState(key = transitionKey),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(portraitShape)
+                clipInOverlayDuringTransition = rememberCoverClip(portraitShape)
             )
         }
     } else {
@@ -867,7 +868,7 @@ fun AppearanceRow(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(ThumbShape)
+                clipInOverlayDuringTransition = rememberCoverClip(ThumbShape)
             )
         }
     } else {

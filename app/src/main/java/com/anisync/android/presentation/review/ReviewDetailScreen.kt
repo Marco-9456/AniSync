@@ -63,6 +63,7 @@ import com.anisync.android.presentation.components.RichTextHost
 import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
 import com.anisync.android.presentation.components.TranslateIconButton
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.adaptiveReadingWidth
@@ -188,7 +189,7 @@ fun ReviewDetailScreen(
                                                 ),
                                                 animatedVisibilityScope = animatedVisibilityScope,
                                                 boundsTransform = { _, _ -> spatialSpec },
-                                                clipInOverlayDuringTransition = OverlayClip(bannerShape)
+                                                clipInOverlayDuringTransition = rememberCoverClip(bannerShape)
                                             )
                                         }
                                     } else {

@@ -1,0 +1,135 @@
+package com.anisync.android.presentation.navigation
+
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigation.NavController
+
+/**
+ * Where each page shows its scrolling content, below its own top bar and the strip under it.
+ *
+ * Shared covers fly in the transition overlay above every page, so a cover returning to a card
+ * that sits half under a page's top bar would cross over the bar. While a move lands on a page that
+ * registered its visible area here, the flying cover is clipped to that area, the same way the card
+ * it lands on is.
+ */
+class CoverViewports(private val navController: NavController) {
+    private val areas = HashMap<String, () -> Rect>()
+    private var origin = Offset.Zero
+
+    fun setOrigin(position: Offset) {
+        origin = position
+    }
+
+    fun register(entryId: String, area: () -> Rect) {
+        areas[entryId] = area
+    }
+
+    fun unregister(entryId: String) {
+        areas.remove(entryId)
+    }
+
+    /** The landing page's visible area in the overlay's coordinates, or null when it has none. */
+    fun landingArea(): Rect? {
+        val id = navController.currentBackStackEntry?.id ?: return null
+        return areas[id]?.invoke()?.translate(-origin)
+    }
+}
+
+val LocalCoverViewports = staticCompositionLocalOf<CoverViewports?> { null }
+
+/** The back stack entry the composition belongs to, set by every navigation destination. */
+val LocalNavEntryId = staticCompositionLocalOf<String?> { null }
+
+/** The shared transition layout reports where it sits, since overlay coordinates start there. */
+fun Modifier.coverViewportOrigin(viewports: CoverViewports): Modifier =
+    onGloballyPositioned { viewports.setOrigin(it.positionInWindow()) }
+
+/**
+ * Registers the visible area of this page's content. [topInset] is how much of the top is covered
+ * by the page's own bar, read when a cover lands, so a bar that has collapsed since counts as it is.
+ */
+@Composable
+fun Modifier.coverViewport(topInset: () -> Float): Modifier {
+    val viewports = LocalCoverViewports.current ?: return this
+    val entryId = LocalNavEntryId.current ?: return this
+    val holder = remember { ViewportBounds() }
+    // A bar that is built again hands in a new lambda, which the registered one has to read.
+    val currentTopInset by rememberUpdatedState(topInset)
+    DisposableEffect(viewports, entryId) {
+        viewports.register(entryId) {
+            val bounds = holder.read()
+            bounds.copy(top = (bounds.top + currentTopInset()).coerceAtMost(bounds.bottom))
+        }
+        onDispose { viewports.unregister(entryId) }
+    }
+    return onPlaced { holder.coordinates = it }
+}
+
+/**
+ * Where a page sits, worked out only when a cover lands on it rather than on every frame the page
+ * moves. A page that has left keeps the last place it was seen.
+ */
+private class ViewportBounds {
+    var coordinates: LayoutCoordinates? = null
+    private var last = Rect.Zero
+
+    fun read(): Rect {
+        coordinates?.takeIf { it.isAttached }?.let { last = it.boundsInWindow() }
+        return last
+    }
+}
+
+/** The clip for a flying cover: its own [shape], and the landing page's visible area. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun rememberCoverClip(shape: Shape): SharedTransitionScope.OverlayClip {
+    val viewports = LocalCoverViewports.current
+    return remember(shape, viewports) { CoverClip(shape, viewports) }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+private class CoverClip(
+    private val shape: Shape,
+    private val viewports: CoverViewports?,
+) : SharedTransitionScope.OverlayClip {
+    private val cover = Path()
+    private val area = Path()
+    private val clip = Path()
+
+    override fun getClipPath(
+        sharedContentState: SharedTransitionScope.SharedContentState,
+        bounds: Rect,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Path {
+        cover.reset()
+        cover.addOutline(shape.createOutline(bounds.size, layoutDirection, density))
+        cover.translate(bounds.topLeft)
+        val visible = viewports?.landingArea() ?: return cover
+        area.reset()
+        area.addRect(visible)
+        clip.reset()
+        clip.op(cover, area, PathOperation.Intersect)
+        return clip
+    }
+}

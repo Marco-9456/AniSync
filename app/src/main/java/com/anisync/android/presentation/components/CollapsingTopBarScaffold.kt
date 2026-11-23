@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.navigation.coverViewport
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
@@ -227,7 +228,7 @@ fun CollapsingTopBarScaffold(
             .fillMaxSize()
             .background(containerColor)
     ) {
-        Box(modifier = Modifier.weight(1f)) {
+        Box(modifier = Modifier.weight(1f).coverViewport { topBarHeightPx + belowBarHeightPx }) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

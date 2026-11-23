@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details.components
 
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.url
@@ -148,7 +149,7 @@ fun CharacterItem(
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
                         boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(imageShape)
+                        clipInOverlayDuringTransition = rememberCoverClip(imageShape)
                     )
                     .clip(imageShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -251,7 +252,7 @@ fun StaffItem(
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
                         boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(imageShape)
+                        clipInOverlayDuringTransition = rememberCoverClip(imageShape)
                     )
                     .clip(imageShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -400,7 +401,7 @@ fun RelationItem(
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
                         boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(imageShape)
+                        clipInOverlayDuringTransition = rememberCoverClip(imageShape)
                     )
                     .clip(imageShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -604,7 +605,7 @@ fun VoicedCharacterItem(
                     ),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> characterSpatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(cardShape)
+                    clipInOverlayDuringTransition = rememberCoverClip(cardShape)
                 )
                 .clip(cardShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
