@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.domain.ContentLimits
 import com.anisync.android.presentation.components.rememberControlledSliderState
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.components.richtext.RichTextScaffold
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
@@ -176,8 +177,7 @@ private fun ReviewMetaHeader(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         TextField(
-            value = summary,
-            onValueChange = { new ->
+            state = rememberSyncedTextFieldState(summary) { new ->
                 onSummaryChange(ContentLimits.cap(new, SummaryBounds.max))
             },
             placeholder = { Text(stringResource(R.string.review_summary_hint)) },
