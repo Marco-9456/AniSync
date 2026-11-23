@@ -180,6 +180,17 @@ android {
             resValue("string", "app_name", "AniSync Debug")
             buildConfigField("Boolean", "IS_DEBUG_BUILD", "true")
         }
+        // Measures like release while installing beside it: same R8 and shrinking, debug signed
+        // and profileable, so Macrobenchmark and Perfetto can attach without a debuggable runtime.
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            isProfileable = true
+            resValue("string", "app_name", "AniSync Benchmark")
+        }
     }
 
     // Set up Product Flavors
