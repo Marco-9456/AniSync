@@ -64,6 +64,7 @@ fun Modifier.bouncyClickable(
     onClick: () -> Unit
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
+    val indication = remember(clipShape) { ripple(focusRingShape = clipShape) }
 
     this
         .semantics(mergeDescendants = false) {
@@ -76,7 +77,8 @@ fun Modifier.bouncyClickable(
         .then(if (clipShape != null) Modifier.clip(clipShape) else Modifier)
         .clickable(
             interactionSource = interactionSource,
-            indication = ripple(),
+            // Keyboard focus draws a ring inside the item's own shape, not a flat highlight.
+            indication = indication,
             enabled = enabled,
             onClick = onClick
         )
@@ -116,6 +118,7 @@ fun Modifier.bouncyCombinedClickable(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = rememberHapticFeedback()
+    val indication = remember(clipShape) { ripple(focusRingShape = clipShape) }
 
     this
         .semantics(mergeDescendants = false) {
@@ -131,7 +134,7 @@ fun Modifier.bouncyCombinedClickable(
         .then(if (clipShape != null) Modifier.clip(clipShape) else Modifier)
         .combinedClickable(
             interactionSource = interactionSource,
-            indication = ripple(),
+            indication = indication,
             enabled = enabled,
             // Disable system long-press haptic — we fire our own through
             // AppHapticFeedback so it respects the app's haptic toggle and
