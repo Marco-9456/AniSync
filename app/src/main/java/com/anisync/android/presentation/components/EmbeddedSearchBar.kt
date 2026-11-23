@@ -47,6 +47,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -244,6 +249,16 @@ fun EmbeddedFullScreenSearchBar(
 
     Layout(
         modifier = modifier
+            // Esc from a hardware keyboard closes the search the way back does.
+            .onPreviewKeyEvent { event ->
+                if (anchor == null || event.key != Key.Escape) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyUp) {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                    scope.launch { state.animateToCollapsed() }
+                }
+                true
+            }
             // Takes the touches the screen beneath would get while the bar grows and shrinks.
             .pointerInput(Unit) {}
             .onConsumedWindowInsetsChanged { consumed ->
