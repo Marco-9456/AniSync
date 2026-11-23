@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -118,9 +120,18 @@ fun OnSearchSurface(content: @Composable () -> Unit) {
 val SearchPageColor: Color
     @Composable get() = SearchBarDefaults.fullScreenContainedSearchBarColor
 
-/** Keeps what the expanded bar covers away from screen readers, as the dialog window used to. */
+/**
+ * Keeps what the expanded bar covers away from screen readers and keyboard focus, as the dialog
+ * window used to.
+ */
 fun Modifier.coveredBySearch(state: SearchBarState): Modifier =
-    if (state.currentValue == SearchBarValue.Expanded) clearAndSetSemantics {} else this
+    if (state.currentValue == SearchBarValue.Expanded) {
+        clearAndSetSemantics {}
+            .focusProperties { onEnter = { cancelFocusChange() } }
+            .focusGroup()
+    } else {
+        this
+    }
 
 /**
  * Keeps back presses away from what the expanded bar covers, as the dialog window used to.
