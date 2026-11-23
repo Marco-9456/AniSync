@@ -45,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawBehind
@@ -452,7 +454,10 @@ private fun BoxScope.CollapsingTitle(
             maxLines = if (fraction > 0.8f) 1 else maxLines,
             overflow = TextOverflow.Ellipsis,
             lineHeight = titleFontSize * 1.2f,
-            modifier = textModifier.graphicsLayer { alpha = titleAlpha }
+            // TalkBack's heading navigation lands on the page title.
+            modifier = textModifier
+                .semantics { heading() }
+                .graphicsLayer { alpha = titleAlpha }
         )
     }
     val titleModifier = Modifier
