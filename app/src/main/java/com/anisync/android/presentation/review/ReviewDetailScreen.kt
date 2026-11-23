@@ -64,6 +64,7 @@ import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
 import com.anisync.android.presentation.components.TranslateIconButton
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.adaptiveReadingWidth
@@ -179,8 +180,9 @@ fun ReviewDetailScreen(
                                 // morphs into this box via shared bounds keyed on the source screen.
                                 val bannerUrl = review.mediaBannerUrl ?: review.mediaCoverUrl
                                 val bannerShape = RoundedCornerShape(24.dp)
+                                val joinsMove = animatedVisibilityScope?.rememberJoinsMove() == true
                                 val bannerSharedModifier =
-                                    if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                                    if (sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove) {
                                         val spatialSpec = AppMotion.rememberSlowSpatialSpec()
                                         with(sharedTransitionScope) {
                                             Modifier.sharedBounds(

@@ -89,6 +89,7 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -167,7 +168,8 @@ fun PersonHero(
     val portraitShape = RoundedCornerShape(12.dp)
     val portraitHeight = portraitWidth * 7 / 5
 
-    val portraitModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val joinsMove = animatedVisibilityScope?.rememberJoinsMove() == true
+    val portraitModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove) {
         val spatialSpec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier.sharedBounds(

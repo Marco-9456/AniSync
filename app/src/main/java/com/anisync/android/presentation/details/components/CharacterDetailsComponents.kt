@@ -3,6 +3,7 @@ package com.anisync.android.presentation.details.components
 import android.os.Build
 import coil3.request.transformations
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.share.cards.ArtworkBlur
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
@@ -102,7 +103,8 @@ fun DetailHeroImage(
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bannerHeight = topInset + 280.dp
     val portraitShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
-    val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val joinsMove = animatedVisibilityScope?.rememberJoinsMove() == true
+    val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove) {
         val spatialSpec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier
