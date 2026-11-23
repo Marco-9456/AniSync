@@ -84,6 +84,7 @@
     <string name="forum_section_newly_created">Newly created</string>
     <string name="cd_sort_threads">Sort threads</string>
     <string name="cd_sort_library">Sort library</string>
+    <string name="keyboard_shortcut_search">Search</string>
     <string name="forum_pinned">Pinned</string>
     <!-- Forum categories -->
     <string name="forum_category_all">All</string>

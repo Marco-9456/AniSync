@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -41,7 +42,9 @@ import com.anisync.android.presentation.navigation.UserProfile
 import com.anisync.android.presentation.navigation.navigateSafely
 import com.anisync.android.presentation.review.ReviewDetailScreen
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
+import com.anisync.android.presentation.util.SearchShortcutTarget
 import com.anisync.android.presentation.util.TransitionKeys
+import kotlinx.coroutines.launch
 
 /**
  * What a tapped Discover feed item opens in the wide detail pane. The feed carries two selectable
@@ -97,6 +100,8 @@ fun DiscoverListDetail(
     // Held here rather than in the feed: on expanded widths the search covers both panes.
     val searchBarState = rememberContainedSearchBarState()
     val searchAnchor = remember { SearchBarAnchor() }
+    val shortcutScope = rememberCoroutineScope()
+    SearchShortcutTarget { shortcutScope.launch { searchBarState.animateToExpanded() } }
     val initialQuery = rememberSaveable { searchViewModel.uiState.value.searchQuery }
     val textFieldState = rememberTextFieldState(initialText = initialQuery)
     val discoverState = viewModel.uiState.collectAsStateWithLifecycle()
