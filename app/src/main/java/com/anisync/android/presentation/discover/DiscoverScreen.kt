@@ -82,6 +82,7 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
 import com.anisync.android.presentation.components.HideKeyboardOnCollapse
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.RecentSearches
 import com.anisync.android.presentation.components.SearchBarAnchor
 import com.anisync.android.presentation.components.SearchPageColor
@@ -478,11 +479,11 @@ private fun DiscoverTopBar(
                         onSearch = onSearch,
                         collapsedTrailing = {
                             Box {
-                                IconButton(onClick = onOverflowClick) {
-                                    Icon(
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = stringResource(R.string.more)
-                                    )
+                                val moreLabel = stringResource(R.string.more)
+                                IconTooltip(moreLabel) {
+                                    IconButton(onClick = onOverflowClick) {
+                                        Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreLabel)
+                                    }
                                 }
                                 DiscoverOverflowMenu(
                                     expanded = overflowExpanded,
@@ -607,11 +608,11 @@ private fun SearchTrailingIcons(
     onClearText: () -> Unit
 ) {
     if (hasText) {
-        IconButton(onClick = onClearText) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = stringResource(R.string.clear)
-            )
+        val clearLabel = stringResource(R.string.clear)
+        IconTooltip(clearLabel) {
+            IconButton(onClick = onClearText) {
+                Icon(Icons.Default.Close, contentDescription = clearLabel)
+            }
         }
     }
 }

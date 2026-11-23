@@ -84,6 +84,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -98,6 +100,7 @@ import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.components.result.ResultGroupHeader
 import com.anisync.android.presentation.components.AppPullToRefreshBox
@@ -1166,51 +1169,63 @@ private fun LibrarySearchBarInputField(
         },
         trailingIcon = {
             if (searchBarState.currentValue == SearchBarValue.Expanded && !isSearchQueryEmpty) {
-                IconButton(onClick = onClearClick) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear))
+                val clearLabel = stringResource(R.string.clear)
+                IconTooltip(clearLabel) {
+                    IconButton(onClick = onClearClick) {
+                        Icon(Icons.Default.Close, contentDescription = clearLabel)
+                    }
                 }
             } else if (searchBarState.currentValue == SearchBarValue.Collapsed) {
                 Row {
                     if (showViewToggle) {
-                        IconButton(onClick = onToggleView) {
-                            Icon(
-                                imageVector = if (isGridView) Icons.Outlined.GridView else Icons.Outlined.ViewAgenda,
-                                contentDescription = stringResource(R.string.toggle_view)
-                            )
+                        val viewLabel = stringResource(R.string.toggle_view)
+                        IconTooltip(viewLabel) {
+                            IconButton(onClick = onToggleView) {
+                                Icon(
+                                    imageVector = if (isGridView) Icons.Outlined.GridView else Icons.Outlined.ViewAgenda,
+                                    contentDescription = viewLabel
+                                )
+                            }
                         }
                     }
-                    IconButton(onClick = onSort) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .then(
-                                    if (isNonDefaultSort) {
-                                        Modifier.background(
-                                            MaterialTheme.colorScheme.tertiaryContainer,
-                                            CircleShape
-                                        )
+                    val sortLabel = stringResource(R.string.cd_sort_library)
+                    IconTooltip(sortLabel) {
+                        IconButton(
+                            onClick = onSort,
+                            modifier = Modifier.semantics { contentDescription = sortLabel }
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .then(
+                                        if (isNonDefaultSort) {
+                                            Modifier.background(
+                                                MaterialTheme.colorScheme.tertiaryContainer,
+                                                CircleShape
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                            ) {
+                                SortIcon(
+                                    isAscending = isAscending,
+                                    activeColor = if (isNonDefaultSort) {
+                                        MaterialTheme.colorScheme.onTertiaryContainer
                                     } else {
-                                        Modifier
+                                        MaterialTheme.colorScheme.onSurface
                                     }
                                 )
-                        ) {
-                            SortIcon(
-                                isAscending = isAscending,
-                                activeColor = if (isNonDefaultSort) {
-                                    MaterialTheme.colorScheme.onTertiaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
-                            )
+                            }
                         }
                     }
                     Box {
-                        IconButton(onClick = onOverflow) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.more)
-                            )
+                        val moreLabel = stringResource(R.string.more)
+                        IconTooltip(moreLabel) {
+                            IconButton(onClick = onOverflow) {
+                                Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreLabel)
+                            }
                         }
                         if (showOverflowDot) {
                             WhatsNewDot(modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))

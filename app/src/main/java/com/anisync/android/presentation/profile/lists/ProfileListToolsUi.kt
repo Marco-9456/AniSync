@@ -69,6 +69,7 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.domain.max
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.filtersheet.FilterSheetScaffold
 import com.anisync.android.presentation.components.filtersheet.IncludeExcludeChip
 import com.anisync.android.presentation.components.filtersheet.OptionPillGrid
@@ -154,24 +155,36 @@ internal fun ProfileListTopBar(
             }
             // Only while typing: once the query is set the bar goes back to its three actions.
             if (textState.text.isNotEmpty() && focused) {
-                IconButton(onClick = { textState.clearText() }) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.profile_list_clear_search))
+                val clearLabel = stringResource(R.string.profile_list_clear_search)
+                IconTooltip(clearLabel) {
+                    IconButton(onClick = { textState.clearText() }) {
+                        Icon(Icons.Default.Close, contentDescription = clearLabel)
+                    }
                 }
             }
-            IconButton(onClick = onToggleView) {
-                Icon(
-                    imageVector = if (view == ProfileListView.LIST) Icons.Default.GridView else Icons.AutoMirrored.Filled.ViewList,
-                    contentDescription = stringResource(
-                        if (view == ProfileListView.LIST) R.string.profile_list_show_grid else R.string.profile_list_show_rows
+            val viewLabel = stringResource(
+                if (view == ProfileListView.LIST) R.string.profile_list_show_grid else R.string.profile_list_show_rows
+            )
+            IconTooltip(viewLabel) {
+                IconButton(onClick = onToggleView) {
+                    Icon(
+                        imageVector = if (view == ProfileListView.LIST) Icons.Default.GridView else Icons.AutoMirrored.Filled.ViewList,
+                        contentDescription = viewLabel
                     )
-                )
+                }
             }
-            IconButton(onClick = onOpenSort) {
-                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.profile_list_sort))
+            val sortLabel = stringResource(R.string.profile_list_sort)
+            IconTooltip(sortLabel) {
+                IconButton(onClick = onOpenSort) {
+                    Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = sortLabel)
+                }
             }
-            IconButton(onClick = onOpenFilters) {
-                BadgedBox(badge = { if (filtersActive) Badge() }) {
-                    Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.profile_list_filters))
+            val filtersLabel = stringResource(R.string.profile_list_filters)
+            IconTooltip(filtersLabel) {
+                IconButton(onClick = onOpenFilters) {
+                    BadgedBox(badge = { if (filtersActive) Badge() }) {
+                        Icon(Icons.Default.Tune, contentDescription = filtersLabel)
+                    }
                 }
             }
         }

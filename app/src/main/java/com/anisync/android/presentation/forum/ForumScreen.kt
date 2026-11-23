@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.library.components.SortIcon
 import com.anisync.android.domain.ForumCategory
@@ -276,13 +277,13 @@ fun ForumScreen(
                 trailingIcon = {
                     if (expanded) {
                         if (!isSearchEmpty) {
-                            IconButton(onClick = {
-                                textFieldState.edit { replace(0, length, "") }
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.clear)
-                                )
+                            val clearLabel = stringResource(R.string.clear)
+                            IconTooltip(clearLabel) {
+                                IconButton(onClick = {
+                                    textFieldState.edit { replace(0, length, "") }
+                                }) {
+                                    Icon(imageVector = Icons.Default.Close, contentDescription = clearLabel)
+                                }
                             }
                         }
                     } else {
@@ -294,47 +295,49 @@ fun ForumScreen(
                             val sort = hubSort.value
                             val isNonDefaultSort = sort != feedDefaultSort.value
                             val sortDescription = stringResource(R.string.cd_sort_threads)
-                            IconButton(
-                                onClick = {
-                                    viewModel.onAction(
-                                        ForumAction.OpenSheet(ForumSheet.SORT_AND_FILTER)
-                                    )
-                                },
-                                modifier = Modifier.semantics {
-                                    contentDescription = sortDescription
-                                }
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .then(
-                                            if (isNonDefaultSort) {
-                                                Modifier.background(
-                                                    MaterialTheme.colorScheme.tertiaryContainer,
-                                                    CircleShape
-                                                )
+                            IconTooltip(sortDescription) {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.onAction(
+                                            ForumAction.OpenSheet(ForumSheet.SORT_AND_FILTER)
+                                        )
+                                    },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = sortDescription
+                                    }
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .then(
+                                                if (isNonDefaultSort) {
+                                                    Modifier.background(
+                                                        MaterialTheme.colorScheme.tertiaryContainer,
+                                                        CircleShape
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                    ) {
+                                        SortIcon(
+                                            isAscending = sort.isAscending,
+                                            activeColor = if (isNonDefaultSort) {
+                                                MaterialTheme.colorScheme.onTertiaryContainer
                                             } else {
-                                                Modifier
+                                                MaterialTheme.colorScheme.onSurface
                                             }
                                         )
-                                ) {
-                                    SortIcon(
-                                        isAscending = sort.isAscending,
-                                        activeColor = if (isNonDefaultSort) {
-                                            MaterialTheme.colorScheme.onTertiaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        }
-                                    )
+                                    }
                                 }
                             }
                             Box {
-                            IconButton(onClick = { overflowExpanded = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.more)
-                                )
+                            val moreLabel = stringResource(R.string.more)
+                            IconTooltip(moreLabel) {
+                                IconButton(onClick = { overflowExpanded = true }) {
+                                    Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreLabel)
+                                }
                             }
                             ForumOverflowMenu(
                                 expanded = overflowExpanded,
