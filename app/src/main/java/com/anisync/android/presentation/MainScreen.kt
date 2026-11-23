@@ -4,11 +4,9 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -527,24 +525,14 @@ private fun MainBottomBar(
 
     val motionScheme = MaterialTheme.motionScheme
 
+    // The bar leaves and returns on the page's own spring and keeps its height while it moves,
+    // so nothing under it lays out again on every frame.
     val enterAnim = remember(motionScheme) {
-        slideInVertically(
-            initialOffsetY = { it },
-            animationSpec = motionScheme.defaultSpatialSpec()
-        ) + expandVertically(
-            expandFrom = Alignment.Top,
-            animationSpec = motionScheme.defaultSpatialSpec()
-        )
+        slideInVertically(initialOffsetY = { it }, animationSpec = motionScheme.slowSpatialSpec())
     }
 
     val exitAnim = remember(motionScheme) {
-        slideOutVertically(
-            targetOffsetY = { it },
-            animationSpec = motionScheme.fastSpatialSpec()
-        ) + shrinkVertically(
-            shrinkTowards = Alignment.Top,
-            animationSpec = motionScheme.fastSpatialSpec()
-        )
+        slideOutVertically(targetOffsetY = { it }, animationSpec = motionScheme.slowSpatialSpec())
     }
 
     AnimatedVisibility(
