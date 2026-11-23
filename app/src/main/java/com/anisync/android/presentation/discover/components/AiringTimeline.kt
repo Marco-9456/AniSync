@@ -227,7 +227,7 @@ private fun AiringCard(
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(episode.coverImageUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSpatialSpec()
+        val spec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
                 sharedContentState = rememberSharedContentState(

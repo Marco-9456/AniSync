@@ -212,7 +212,7 @@ private fun MarkerCard(
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSpatialSpec()
+        val spec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
                 sharedContentState = rememberSharedContentState(

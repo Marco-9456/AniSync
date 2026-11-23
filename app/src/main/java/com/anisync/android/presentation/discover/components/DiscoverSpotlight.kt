@@ -118,7 +118,7 @@ fun DiscoverSpotlight(
     val genreLabel = remember(item.genres) { item.genres.take(3).joinToString(" · ") }
 
     val rootModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSpatialSpec()
+        val spec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             modifier.sharedBounds(
                 sharedContentState = rememberSharedContentState(
