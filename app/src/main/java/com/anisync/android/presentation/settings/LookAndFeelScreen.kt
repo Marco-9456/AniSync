@@ -1,6 +1,8 @@
 package com.anisync.android.presentation.settings
 
 import android.os.Build
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +64,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -73,6 +77,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
@@ -80,11 +85,13 @@ import com.anisync.android.data.AppIcon
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.AvatarShape
 import com.anisync.android.data.DisplaySize
+import com.anisync.android.data.MotionStyle
 import com.anisync.android.data.NavBarStyle
 import com.anisync.android.data.ThemeMode
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
+import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.rememberControlledSliderState
 import com.anisync.android.presentation.settings.components.CUSTOM_PALETTE_ID
 import com.anisync.android.presentation.settings.components.ColorPickerSheet
@@ -92,15 +99,20 @@ import com.anisync.android.presentation.settings.components.ColorSchemeGrid
 import com.anisync.android.presentation.settings.components.LookAndFeelPreview
 import com.anisync.android.presentation.settings.components.PaletteStyleSheet
 import com.anisync.android.presentation.util.adaptiveReadingWidth
+import com.anisync.android.presentation.util.rememberAnimationsEnabled
 import com.anisync.android.ui.theme.PresetPalettes
 import com.anisync.android.ui.theme.paletteRoles
 import com.anisync.android.ui.theme.resolveDarkTheme
 import com.anisync.android.ui.theme.toDescription
 import com.anisync.android.ui.theme.toDisplayName
+import com.anisync.android.ui.theme.toMotionScheme
 import com.materialkolor.PaletteStyle
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 private const val DISPLAY_SIZE_SETTLE_FRAMES = 12
+
+private const val MOTION_SAMPLE_BEAT_MILLIS = 1200L
 
 /**
  * Everything about how the app looks, each choice drawn as what it produces. Theme choices apply
@@ -119,7 +131,12 @@ fun LookAndFeelScreen(
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
     val isDarkMode = uiState.themeMode.resolveDarkTheme()
     val whatsNewStore = LocalWhatsNew.current
-    LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.SETTINGS_LOOK_AND_FEEL) }
+    // Read once on entry so the pill stays up for the visit that clears it.
+    val showMotionNew = remember { WhatsNewItem.LOOK_AND_FEEL_MOTION in whatsNewStore.active.value }
+    LaunchedEffect(Unit) {
+        whatsNewStore.markSeen(WhatsNewItem.SETTINGS_LOOK_AND_FEEL)
+        whatsNewStore.markSeen(WhatsNewItem.LOOK_AND_FEEL_MOTION)
+    }
 
     val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val palettes = remember(supportsDynamicColor) {
@@ -267,6 +284,29 @@ fun LookAndFeelScreen(
             }
             Text(
                 text = stringResource(R.string.setting_display_size_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        },
+        {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SettingsSectionLabel(stringResource(R.string.settings_section_motion))
+                if (showMotionNew) WhatsNewPill(WhatsNewItem.Kind.NEW)
+            }
+            SettingsGroup {
+                SettingsBlock(modifier = Modifier.selectableGroup()) {
+                    MotionStyleTiles(
+                        selected = uiState.motionStyle,
+                        onSelect = { viewModel.onAction(SettingsAction.SetMotionStyle(it)) }
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.setting_motion_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
@@ -529,6 +569,85 @@ private fun RowScope.DisplaySizeTile(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+/**
+ * Each style drawn as what it produces, a dot crossing its track on that style's spring. Both dots
+ * cross on one shared beat, so the bounce shows beside its absence. Still while animations are off.
+ */
+@Composable
+private fun MotionStyleTiles(selected: MotionStyle, onSelect: (MotionStyle) -> Unit) {
+    val animationsEnabled = rememberAnimationsEnabled()
+    var crossed by remember { mutableStateOf(false) }
+    LaunchedEffect(animationsEnabled) {
+        if (!animationsEnabled) return@LaunchedEffect
+        while (true) {
+            delay(MOTION_SAMPLE_BEAT_MILLIS)
+            crossed = !crossed
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MotionStyle.entries.forEach { style ->
+            MotionStyleTile(
+                style = style,
+                selected = selected == style,
+                crossed = { crossed },
+                onClick = { onSelect(style) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.MotionStyleTile(
+    style: MotionStyle,
+    selected: Boolean,
+    crossed: () -> Boolean,
+    onClick: () -> Unit
+) {
+    val label = when (style) {
+        MotionStyle.EXPRESSIVE -> R.string.motion_style_expressive
+        MotionStyle.STANDARD -> R.string.motion_style_standard
+    }
+    SettingsChoiceTile(selected = selected, onClick = onClick, modifier = Modifier.weight(1f)) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(vertical = 12.dp)
+        ) {
+            Box(modifier = Modifier.height(44.dp), contentAlignment = Alignment.Center) {
+                MotionSample(
+                    style = style,
+                    crossed = crossed,
+                    color = if (selected) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(text = stringResource(label), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** Small parts move on the fast spatial spring, where the two schemes differ most. */
+@Composable
+private fun MotionSample(style: MotionStyle, crossed: () -> Boolean, color: Color) {
+    val spec = remember(style) { style.toMotionScheme().fastSpatialSpec<Float>() }
+    val position by animateFloatAsState(if (crossed()) 1f else 0f, spec, label = "MotionSample")
+    Canvas(modifier = Modifier.size(width = 72.dp, height = 16.dp)) {
+        val radius = size.height / 2
+        val y = size.height / 2
+        drawLine(
+            color = color.copy(alpha = 0.24f),
+            start = Offset(radius, y),
+            end = Offset(size.width - radius, y),
+            strokeWidth = 4.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawCircle(
+            color = color,
+            radius = radius,
+            center = Offset(lerp(radius, size.width - radius, position), y)
+        )
     }
 }
 

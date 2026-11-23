@@ -440,6 +440,7 @@ private fun categoryBadge(key: String, active: Set<WhatsNewItem>): (@Composable 
             WhatsNewItem.GENERAL_BACK_TRAIL,
             WhatsNewItem.GENERAL_SEARCH_HISTORY
         )
+        "lookandfeel" -> listOf(WhatsNewItem.LOOK_AND_FEEL_MOTION)
         "storage" -> listOf(WhatsNewItem.STORAGE_COVER_QUALITY)
         "anilist" -> listOf(WhatsNewItem.ANILIST_ADULT_OPTIONS)
         "notifications" -> listOf(WhatsNewItem.NOTIFICATIONS_MEDIA)
