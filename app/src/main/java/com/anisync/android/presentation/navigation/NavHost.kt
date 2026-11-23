@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
@@ -115,11 +117,12 @@ fun AniSyncNavHost(
 
     val motionScheme = MaterialTheme.motionScheme
     val transitions = remember(motionScheme) { AppTransitions(motionScheme) }
-    // The recap story and the cover morph from Library keep their own fade until they are rebuilt.
+    // The recap story keeps its own zoom.
     val effectsSpec = remember(motionScheme) { motionScheme.defaultEffectsSpec<Float>() }
     val scaleSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<Float>() }
 
     val coverViewports = remember(navController) { CoverViewports(navController) }
+    val coverMorph = remember { CoverMorph() }
 
     SharedTransitionLayout(modifier = modifier.coverViewportOrigin(coverViewports)) {
         // Provide centralized link routing callbacks so any screen can navigate
@@ -162,6 +165,7 @@ fun AniSyncNavHost(
             LocalAniLinkCallbacks provides aniLinkCallbacks,
             LocalBackTrailHost provides backTrailHost,
             LocalCoverViewports provides coverViewports,
+            LocalCoverMorph provides coverMorph,
         ) {
         NavHost(
             navController = navController,
@@ -180,7 +184,10 @@ fun AniSyncNavHost(
             predictivePopExitTransition = { swipeEdge ->
                 when {
                     initialState.destination.isTab() && targetState.destination.isTab() -> with(transitions) { tabPopExit() }
-                    initialState.morphsFromLibrary() -> fadeOut(animationSpec = effectsSpec)
+                    initialState.morphsFromLibrary() -> {
+                        coverMorph.start(opening = false)
+                        ExitTransition.KeepUntilTransitionsFinished
+                    }
                     else -> with(transitions) { predictivePop(swipeEdge) }
                 }
             }
@@ -389,14 +396,22 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/manga/{mediaId}/.*" }
                 ),
                 enterTransition = {
-                    if (targetState.morphsFromLibrary()) fadeIn(animationSpec = effectsSpec)
-                    else with(transitions) { push() }
+                    if (targetState.morphsFromLibrary()) {
+                        coverMorph.start(opening = true)
+                        EnterTransition.None
+                    } else {
+                        with(transitions) { push() }
+                    }
                 },
                 exitTransition = { with(transitions) { cover() } },
                 popEnterTransition = { with(transitions) { uncover() } },
                 popExitTransition = {
-                    if (initialState.morphsFromLibrary()) fadeOut(animationSpec = effectsSpec)
-                    else with(transitions) { pop() }
+                    if (initialState.morphsFromLibrary()) {
+                        coverMorph.start(opening = false)
+                        ExitTransition.KeepUntilTransitionsFinished
+                    } else {
+                        with(transitions) { pop() }
+                    }
                 }
             ) { backStackEntry ->
                 DepthScrim(backStackEntry, transitions) {

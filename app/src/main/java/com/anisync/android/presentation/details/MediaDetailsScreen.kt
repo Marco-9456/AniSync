@@ -156,6 +156,7 @@ import com.anisync.android.presentation.details.components.ExternalLinksSection
 import com.anisync.android.presentation.details.components.MediaThemesSection
 import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.FollowingListSheet
+import com.anisync.android.presentation.navigation.coverMorphPage
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.details.components.FollowingRow
@@ -255,7 +256,6 @@ fun MediaDetailsScreen(
     }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
 
-    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val containerKey = TransitionKeys.container(sourceScreen, mediaId)
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     // Hoisted to the screen (alongside listState) so the selected tab survives a character/staff
@@ -380,16 +380,16 @@ fun MediaDetailsScreen(
         coverColor = (uiState as? DetailsUiState.Success)?.details?.coverColor
     ) {
         with(sharedTransitionScope) {
-            // The Library card morphs into the whole page, app bar and status bar scrim included. During
-            // the morph the container draws in the shared transition overlay, above anything left outside.
+            // The Library card grows into the whole page, app bar and status bar scrim included.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(key = containerKey),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(0.dp))
+                    .then(
+                        coverMorphPage(
+                            key = containerKey,
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            shape = RoundedCornerShape(0.dp)
+                        )
                     )
             ) {
                 Scaffold(

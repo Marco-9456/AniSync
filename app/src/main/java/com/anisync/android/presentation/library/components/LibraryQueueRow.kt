@@ -65,6 +65,7 @@ import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.CoverBadgeRibbon
 import com.anisync.android.presentation.components.coverBadges
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
@@ -115,7 +116,6 @@ fun LibraryQueueRow(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val effectsSpec = AppMotion.rememberSlowEffectsSpec()
     val haptic = rememberHapticFeedback()
 
@@ -152,13 +152,10 @@ fun LibraryQueueRow(
 
     val sharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
+            coverMorphCard(
+                key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId),
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = rememberCoverClip(shape)
+                shape = shape
             )
         }
     } else {
