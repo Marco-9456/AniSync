@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +38,7 @@ import com.anisync.android.domain.StoredRecap
 import com.anisync.android.domain.formatExactCount
 import com.anisync.android.domain.formatHours
 import com.anisync.android.domain.recap.RecapPeriod
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.navigation.RecapStory
 import androidx.compose.runtime.LaunchedEffect
 import com.anisync.android.util.formatFileSize
@@ -86,26 +88,23 @@ private fun BuilderCard(state: RecapBuilderUiState, onAction: (RecapBuilderActio
         subtitle = stringResource(R.string.dev_recap_builder_subtitle),
     ) {
         OutlinedTextField(
-            value = state.userId,
-            onValueChange = { onAction(RecapBuilderAction.SetUserId(it)) },
+            state = rememberSyncedTextFieldState(state.userId) { onAction(RecapBuilderAction.SetUserId(it)) },
             label = { Text(stringResource(R.string.dev_recap_user_id)) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = state.period,
-            onValueChange = { onAction(RecapBuilderAction.SetPeriod(it)) },
+            state = rememberSyncedTextFieldState(state.period) { onAction(RecapBuilderAction.SetPeriod(it)) },
             label = { Text(stringResource(R.string.dev_recap_period, examples.first, examples.second)) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = state.zone,
-            onValueChange = { onAction(RecapBuilderAction.SetZone(it)) },
+            state = rememberSyncedTextFieldState(state.zone) { onAction(RecapBuilderAction.SetZone(it)) },
             label = { Text(stringResource(R.string.dev_recap_zone)) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             isError = state.inputError,
             supportingText = if (state.inputError) {
                 { Text(stringResource(R.string.dev_recap_invalid_input)) }
