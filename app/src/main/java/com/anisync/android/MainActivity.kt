@@ -18,6 +18,8 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -332,7 +334,10 @@ class MainActivity : AppCompatActivity() {
                             motionStyle = motionStyle
                         ) {
                             Surface(
-                                modifier = Modifier.fillMaxSize(),
+                                // Test tags as view ids, for the macrobenchmarks.
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .semantics { testTagsAsResourceId = true },
                                 color = MaterialTheme.colorScheme.background
                             ) {
                               // Edge-to-edge: nothing padded or consumed here, so each screen sees the
