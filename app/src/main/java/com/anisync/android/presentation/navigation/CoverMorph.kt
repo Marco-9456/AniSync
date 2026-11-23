@@ -5,6 +5,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import com.anisync.android.presentation.util.settlingAt
 import kotlinx.coroutines.flow.first
 
 /**
@@ -78,7 +80,7 @@ fun SharedTransitionScope.coverMorphCard(
 ): Modifier {
     val morph = LocalCoverMorph.current
     val scheme = MaterialTheme.motionScheme
-    val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>() }
+    val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
     val state = rememberSharedContentState(key)
     return Modifier
         .sharedBounds(
@@ -109,7 +111,7 @@ fun SharedTransitionScope.coverMorphPage(
 ): Modifier {
     val morph = LocalCoverMorph.current
     val scheme = MaterialTheme.motionScheme
-    val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>() }
+    val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
     val state = rememberSharedContentState(key)
     return Modifier
         .sharedBounds(
