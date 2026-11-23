@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.anisync.android.BuildConfig
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.WhatsNewDot
 import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
@@ -119,17 +120,21 @@ fun SettingsScreen(
         modifier = modifier,
         actions = {
             val context = LocalContext.current
-            IconButton(onClick = { onCategorySelected(SettingsCategory.Support) }) {
-                Icon(
-                    imageVector = Icons.Rounded.VolunteerActivism,
-                    contentDescription = stringResource(R.string.settings_sponsors)
-                )
+            IconTooltip(stringResource(R.string.settings_sponsors)) {
+                IconButton(onClick = { onCategorySelected(SettingsCategory.Support) }) {
+                    Icon(
+                        imageVector = Icons.Rounded.VolunteerActivism,
+                        contentDescription = stringResource(R.string.settings_sponsors)
+                    )
+                }
             }
-            IconButton(onClick = { context.launchUrl(WEBLATE_URL) }) {
-                Icon(
-                    imageVector = Icons.Outlined.Translate,
-                    contentDescription = stringResource(R.string.translate)
-                )
+            IconTooltip(stringResource(R.string.translate)) {
+                IconButton(onClick = { context.launchUrl(WEBLATE_URL) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Translate,
+                        contentDescription = stringResource(R.string.translate)
+                    )
+                }
             }
         }
     ) {

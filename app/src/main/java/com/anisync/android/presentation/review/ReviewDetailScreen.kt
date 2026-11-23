@@ -54,6 +54,7 @@ import com.anisync.android.R
 import com.anisync.android.domain.parser.ParsedRichText
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.ErrorState
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.MediaArtworkThemeOverride
 import com.anisync.android.presentation.components.ReviewAuthorBar
 import com.anisync.android.presentation.components.ReviewScorePill
@@ -101,17 +102,19 @@ fun ReviewDetailScreen(
                     text = uiState.review?.body,
                     tint = MaterialTheme.colorScheme.onSurface
                 )
-                IconButton(
-                    onClick = {
-                        if (uiState.review != null) onShareCard(reviewId, uiState.mediaCoverColor ?: coverColor)
-                        else ShareUtils.shareText(context, AniListUrls.reviewUrl(reviewId))
+                IconTooltip(stringResource(R.string.cd_share)) {
+                    IconButton(
+                        onClick = {
+                            if (uiState.review != null) onShareCard(reviewId, uiState.mediaCoverColor ?: coverColor)
+                            else ShareUtils.shareText(context, AniListUrls.reviewUrl(reviewId))
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Share,
+                            contentDescription = stringResource(R.string.cd_share),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Share,
-                        contentDescription = stringResource(R.string.cd_share),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
                 }
             }
         ) { topContentPadding ->

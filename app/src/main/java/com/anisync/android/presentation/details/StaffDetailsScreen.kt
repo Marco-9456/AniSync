@@ -76,6 +76,7 @@ import com.anisync.android.domain.StaffDetails
 import com.anisync.android.domain.StaffProductionMedia
 import com.anisync.android.domain.VoicedCharacter
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.bannerChromeColors
 import com.anisync.android.presentation.components.bannerChromeContainer
 import com.anisync.android.presentation.components.bannerChromeTint
@@ -206,22 +207,26 @@ fun StaffDetailsScreen(
                             boxSize = 40.dp
                         )
                     }
-                    IconButton(onClick = { onShareCard(staffId) }, colors = chromeColors) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = stringResource(R.string.cd_share),
-                            tint = iconTint
-                        )
+                    IconTooltip(stringResource(R.string.cd_share)) {
+                        IconButton(onClick = { onShareCard(staffId) }, colors = chromeColors) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = stringResource(R.string.cd_share),
+                                tint = iconTint
+                            )
+                        }
                     }
                     // At a two-pane detail root the close (✕) is the trailing-most action (right-thumb
                     // reach) in place of a leading back arrow.
                     if (LocalPaneIsRoot.current) {
-                        IconButton(onClick = onBackClick, colors = chromeColors) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.pane_close),
-                                tint = iconTint
-                            )
+                        IconTooltip(stringResource(R.string.pane_close)) {
+                            IconButton(onClick = onBackClick, colors = chromeColors) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.pane_close),
+                                    tint = iconTint
+                                )
+                            }
                         }
                     }
                 },

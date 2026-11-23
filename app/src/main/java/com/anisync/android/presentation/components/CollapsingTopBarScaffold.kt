@@ -387,12 +387,15 @@ fun CollapsibleCommonTopBar(
             ) {
                 actions()
                 if (paneIsRoot && onBackClick != null) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.pane_close),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
+                    val closeLabel = stringResource(R.string.pane_close)
+                    IconTooltip(closeLabel) {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = closeLabel,
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }

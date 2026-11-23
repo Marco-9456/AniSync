@@ -54,6 +54,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.components.richtext.RichTextInputSheet
 import androidx.compose.material3.rememberBottomSheetState
@@ -353,45 +354,53 @@ fun ThreadDetailScreen(
         actions = {
                     val siteUrl = uiState.thread?.siteUrl
                     if (siteUrl != null) {
-                        IconButton(onClick = {
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, siteUrl)
-                                putExtra(Intent.EXTRA_SUBJECT, uiState.thread?.title ?: "")
+                        IconTooltip(stringResource(R.string.cd_share)) {
+                            IconButton(onClick = {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, siteUrl)
+                                    putExtra(Intent.EXTRA_SUBJECT, uiState.thread?.title ?: "")
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Share thread"))
+                            }) {
+                                Icon(
+                                    Icons.Default.Share,
+                                    contentDescription = stringResource(R.string.cd_share),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                            context.startActivity(Intent.createChooser(intent, "Share thread"))
-                        }) {
+                        }
+                    }
+                    IconTooltip(stringResource(R.string.cd_toggle_subscription)) {
+                        IconButton(onClick = { viewModel.onAction(ThreadDetailAction.ToggleSubscribe) }) {
                             Icon(
-                                Icons.Default.Share,
-                                contentDescription = stringResource(R.string.cd_share),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                imageVector = if (uiState.thread?.isSubscribed == true) Icons.Filled.Notifications else Icons.Outlined.NotificationsNone,
+                                contentDescription = stringResource(R.string.cd_toggle_subscription),
+                                tint = if (uiState.thread?.isSubscribed == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    IconButton(onClick = { viewModel.onAction(ThreadDetailAction.ToggleSubscribe) }) {
-                        Icon(
-                            imageVector = if (uiState.thread?.isSubscribed == true) Icons.Filled.Notifications else Icons.Outlined.NotificationsNone,
-                            contentDescription = stringResource(R.string.cd_toggle_subscription),
-                            tint = if (uiState.thread?.isSubscribed == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = { viewModel.onAction(ThreadDetailAction.ToggleSave) }) {
-                        Icon(
-                            imageVector = if (uiState.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                            contentDescription = stringResource(R.string.cd_toggle_save),
-                            tint = if (uiState.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    IconTooltip(stringResource(R.string.cd_toggle_save)) {
+                        IconButton(onClick = { viewModel.onAction(ThreadDetailAction.ToggleSave) }) {
+                            Icon(
+                                imageVector = if (uiState.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = stringResource(R.string.cd_toggle_save),
+                                tint = if (uiState.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     val isOwnThread = uiState.thread != null && uiState.viewerId != null &&
                         uiState.thread!!.authorId == uiState.viewerId
                     if (isOwnThread) {
                         Box {
-                            IconButton(onClick = { threadOverflow = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.more_options),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            IconTooltip(stringResource(R.string.more_options)) {
+                                IconButton(onClick = { threadOverflow = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = stringResource(R.string.more_options),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             Menu(
                                 expanded = threadOverflow,

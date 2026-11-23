@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.util.posterGridColumns
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -198,11 +199,13 @@ fun CharacterMediaGridScreen(
         topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
-            IconButton(onClick = { showSortSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.SwapVert,
-                    contentDescription = stringResource(R.string.sort)
-                )
+            IconTooltip(stringResource(R.string.sort)) {
+                IconButton(onClick = { showSortSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.sort)
+                    )
+                }
             }
         }
     ) { topContentPadding ->
@@ -482,11 +485,13 @@ fun StaffMediaGridScreen(
         topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
-            IconButton(onClick = { showSortSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.SwapVert,
-                    contentDescription = stringResource(R.string.sort)
-                )
+            IconTooltip(stringResource(R.string.sort)) {
+                IconButton(onClick = { showSortSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.sort)
+                    )
+                }
             }
         }
     ) { topContentPadding ->
@@ -955,11 +960,13 @@ fun StudioMediaGridScreen(
         topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
-            IconButton(onClick = { showSortSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.SwapVert,
-                    contentDescription = stringResource(R.string.sort)
-                )
+            IconTooltip(stringResource(R.string.sort)) {
+                IconButton(onClick = { showSortSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.sort)
+                    )
+                }
             }
         }
     ) { topContentPadding ->
@@ -1238,11 +1245,13 @@ fun StaffProductionMediaGridScreen(
         topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
-            IconButton(onClick = { showSortSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.SwapVert,
-                    contentDescription = stringResource(R.string.sort)
-                )
+            IconTooltip(stringResource(R.string.sort)) {
+                IconButton(onClick = { showSortSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.sort)
+                    )
+                }
             }
         }
     ) { topContentPadding ->
