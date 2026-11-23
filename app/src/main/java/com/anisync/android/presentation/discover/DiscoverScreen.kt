@@ -84,6 +84,7 @@ import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
 import com.anisync.android.presentation.components.HideKeyboardOnCollapse
 import com.anisync.android.presentation.components.RecentSearches
 import com.anisync.android.presentation.components.SearchBarAnchor
+import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.components.searchBarAnchor
 import com.anisync.android.presentation.components.rememberSearchFieldCollapse
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
@@ -954,6 +955,7 @@ private fun DiscoverSearchOverlay(
     EmbeddedFullScreenSearchBar(
         state = searchBarState,
         anchor = searchAnchor,
+        fieldModifier = fieldCollapse.field,
         inputField = {
             SearchInputField(
                 searchBarState = searchBarState,
@@ -961,7 +963,6 @@ private fun DiscoverSearchOverlay(
                 mediaType = mediaType,
                 coroutineScope = coroutineScope,
                 onSearch = { onAction(DiscoverSearchAction.OnSearch(textFieldState.text.toString())) },
-                modifier = fieldCollapse.field,
                 onBack = onBack
             )
         }
@@ -971,7 +972,7 @@ private fun DiscoverSearchOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .then(fieldCollapse.content(topInset, SearchBarDefaults.colors().containerColor))
+                .then(fieldCollapse.content(topInset, SearchPageColor))
         ) {
             // Characters, staff, users and studios are found by name alone, so the media
             // filters would have nothing to narrow there.

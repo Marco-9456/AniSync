@@ -60,7 +60,7 @@ import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -97,6 +97,7 @@ import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.components.result.ResultGroupHeader
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
@@ -264,7 +265,7 @@ fun LibraryScreen(
             }
     }
 
-    val searchBarState = rememberSearchBarState()
+    val searchBarState = rememberContainedSearchBarState()
     val searchAnchor = remember { SearchBarAnchor() }
     val textFieldState = rememberTextFieldState()
     val coroutineScope = rememberCoroutineScope()
@@ -677,15 +678,14 @@ fun LibraryScreen(
     EmbeddedFullScreenSearchBar(
         state = searchBarState,
         anchor = searchAnchor,
-        inputField = {
-            Box(modifier = fieldCollapse.field, propagateMinConstraints = true) { inputField() }
-        }
+        fieldModifier = fieldCollapse.field,
+        inputField = inputField
     ) {
         HideKeyboardOnCollapse(fieldCollapse)
         LibrarySearchOverlay(
             modifier = fieldCollapse.content(
                 topInset = WindowInsets.safeDrawing.getTop(LocalDensity.current),
-                background = SearchBarDefaults.colors().containerColor
+                background = SearchPageColor
             ),
             resultsModifier = Modifier.nestedScroll(fieldCollapse.nestedScrollConnection),
             uiState = uiState,

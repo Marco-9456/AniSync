@@ -2,7 +2,10 @@ package com.anisync.android.presentation.components
 
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
@@ -44,6 +46,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -55,8 +58,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.util.fastFirst
@@ -90,22 +91,27 @@ fun Modifier.searchBarAnchor(anchor: SearchBarAnchor): Modifier =
     onGloballyPositioned { anchor.coordinates = it }
 
 /**
- * The expanded search sits on surfaceContainerHigh, three surface steps over the page a rail is
- * drawn against, so every surface role inside moves up as far and each layer keeps its contrast.
+ * The expanded search page sits on surfaceContainerLow, one surface step over the page a rail is
+ * drawn against, so every surface role inside moves up one step and each layer keeps its contrast.
+ * The field stays on surfaceContainerHigh above it, Material's contained search.
  */
 @Composable
 fun OnSearchSurface(content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val raised = remember(scheme) {
         scheme.copy(
-            background = scheme.surfaceContainerHigh,
-            surfaceContainerLow = scheme.surfaceContainerHighest,
-            surfaceContainer = scheme.surfaceContainerHighest,
+            background = scheme.surfaceContainerLow,
+            surfaceContainerLow = scheme.surfaceContainer,
+            surfaceContainer = scheme.surfaceContainerHigh,
             surfaceContainerHigh = scheme.surfaceContainerHighest
         )
     }
     MaterialTheme(colorScheme = raised, content = content)
 }
+
+/** The page colour of the expanded search, for content that paints its own background over it. */
+val SearchPageColor: Color
+    @Composable get() = SearchBarDefaults.fullScreenContainedSearchBarColor
 
 /** Keeps what the expanded bar covers away from screen readers, as the dialog window used to. */
 fun Modifier.coveredBySearch(state: SearchBarState): Modifier =
@@ -127,8 +133,9 @@ fun KeepBackFromCovered(state: SearchBarState, content: @Composable () -> Unit) 
 }
 
 /**
- * Material's `ExpandedFullScreenSearchBar`, drawn in the screen's own composition instead of a
- * dialog window.
+ * Material's `ExpandedFullScreenContainedSearchBar`, drawn in the screen's own composition instead
+ * of a dialog window. The field keeps its pill as it rises to the top, and the page fades in behind
+ * it on surfaceContainerLow, without a divider.
  *
  * The dialog sat above the navigation host, so a result could only open once the search had closed,
  * and back from it landed on the screen behind the search. Drawn here, the search is part of the
@@ -145,7 +152,10 @@ fun EmbeddedFullScreenSearchBar(
     anchor: SearchBarAnchor?,
     inputField: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    colors: SearchBarColors = SearchBarDefaults.colors(),
+    /** For the expanded field as a whole, its pill included, such as [SearchFieldCollapse.field]. */
+    fieldModifier: Modifier = Modifier,
+    colors: SearchBarColors = SearchBarDefaults.colors(containerColor = SearchPageColor),
+    fieldColor: Color = SearchBarDefaults.collapsedContainedSearchBarColor,
     windowInsets: WindowInsets = SearchBarDefaults.fullScreenWindowInsets,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -185,6 +195,17 @@ fun EmbeddedFullScreenSearchBar(
     }
     LaunchedEffect(state.targetValue) {
         if (state.targetValue == SearchBarValue.Collapsed) keyboardController?.hide()
+    }
+
+    // The results fade on their own short timing, as the contained bar's do, so they never ride
+    // the field's spring. Coming back from a result they are already there.
+    val contentAlpha = remember { Animatable(if (opening) 0f else 1f) }
+    LaunchedEffect(state.targetValue) {
+        if (state.targetValue == SearchBarValue.Expanded) {
+            contentAlpha.animateTo(1f, ContentFadeIn)
+        } else {
+            contentAlpha.animateTo(0f, ContentFadeOut)
+        }
     }
 
     // The bottom bar would sit over the results. A rail stays beside them. The bar stays away
@@ -233,8 +254,10 @@ fun EmbeddedFullScreenSearchBar(
             Box(
                 modifier = Modifier
                     .layoutId(INPUT_FIELD_ID)
+                    .then(fieldModifier)
                     .padding(nonTopInsets.only(WindowInsetsSides.Horizontal).asPaddingValues())
-                    .clip(inputFieldShape),
+                    .clip(inputFieldShape)
+                    .background(fieldColor),
                 propagateMinConstraints = true
             ) {
                 Box(
@@ -254,11 +277,9 @@ fun EmbeddedFullScreenSearchBar(
                 content = {}
             )
             Column(
-                modifier = Modifier.layoutId(CONTENT_ID).padding(nonTopInsets.asPaddingValues())
-            ) {
-                HorizontalDivider(color = colors.dividerColor)
-                content()
-            }
+                modifier = Modifier.layoutId(CONTENT_ID).padding(nonTopInsets.asPaddingValues()),
+                content = content
+            )
         }
     ) { measurables, constraints ->
         val progress = state.progress
@@ -273,19 +294,19 @@ fun EmbeddedFullScreenSearchBar(
             .coerceAtLeast(collapsedWidth)
         val backEndHeight = (constraints.maxHeight * BACK_MIN_SCALE).roundToInt()
             .coerceAtLeast(collapsedHeight)
-        val endWidth = lerp(constraints.maxWidth, backEndWidth, backProgress)
-        val endHeight = lerp(constraints.maxHeight, backEndHeight, backProgress)
-        val width = constraints.constrainWidth(lerp(collapsedWidth, endWidth, progress))
-        val height = constraints.constrainHeight(lerp(collapsedHeight, endHeight, progress))
+        // The page keeps its full size and fades in, only the field travels.
+        val width = lerp(constraints.maxWidth, backEndWidth, backProgress)
+        val height = lerp(constraints.maxHeight, backEndHeight, backProgress)
 
         val surfacePlaceable = measurables.fastFirst { it.layoutId == SURFACE_ID }
             .measure(Constraints.fixed(width, height))
+        val fieldWidth = width - ExpandedFieldPadding.roundToPx() * 2
         val inputFieldPlaceable = measurables.fastFirst { it.layoutId == INPUT_FIELD_ID }
-            .measure(Constraints.fixed(lerp(collapsedWidth, width, progress), collapsedHeight))
+            .measure(Constraints.fixed(lerp(collapsedWidth, fieldWidth, progress), collapsedHeight))
 
-        val topPadding = unconsumedInsets.getTop(this) + VerticalPadding.roundToPx()
+        val topPadding = unconsumedInsets.getTop(this) + TopPadding.roundToPx()
         val animatedTopPadding = lerp(0, topPadding, min(progress, 1 - backProgress))
-        val bottomPadding = lerp(0, VerticalPadding.roundToPx(), progress)
+        val bottomPadding = VerticalPadding.roundToPx()
         val fieldHeight = inputFieldPlaceable.height + animatedTopPadding + bottomPadding
         val contentPlaceable = measurables.fastFirst { it.layoutId == CONTENT_ID }.measure(
             Constraints(
@@ -321,11 +342,14 @@ fun EmbeddedFullScreenSearchBar(
                 (travel * sign(deltaY).toInt() + topPadding).coerceAtMost(collapsed.top)
             } ?: 0
 
-            val offsetX = lerp(collapsed.left, lerp(0, backOffsetX, backProgress), progress)
-            val offsetY = lerp(collapsed.top, lerp(0, backOffsetY, backProgress), progress)
+            val offsetX = lerp(0, backOffsetX, backProgress)
+            val surfaceOffsetY = lerp(0, backOffsetY, backProgress)
+            val offsetY = lerp(collapsed.top, surfaceOffsetY, progress)
             val centerX = lerp(collapsed.center.x.toFloat(), offsetX + width / 2f, progress)
 
-            surfacePlaceable.place(offsetX, offsetY)
+            surfacePlaceable.placeWithLayer(offsetX, surfaceOffsetY) {
+                alpha = state.progress
+            }
             inputFieldPlaceable.place(
                 x = (centerX - inputFieldPlaceable.width / 2f).roundToInt(),
                 y = offsetY + animatedTopPadding
@@ -334,7 +358,7 @@ fun EmbeddedFullScreenSearchBar(
                 x = offsetX,
                 y = offsetY + animatedTopPadding + inputFieldPlaceable.height + bottomPadding
             ) {
-                alpha = state.progress
+                alpha = contentAlpha.value
             }
         }
     }
@@ -347,9 +371,13 @@ private const val INPUT_FIELD_ID = "InputField"
 private const val SURFACE_ID = "Surface"
 private const val CONTENT_ID = "Content"
 
-// Material's own values for the full screen bar, which it keeps internal.
+// Material's own values for the contained full screen bar, which it keeps internal.
 private val CollapsedMinWidth = 360.dp
+private val ExpandedFieldPadding = 8.dp
+private val TopPadding = 4.dp
 private val VerticalPadding = 8.dp
+private val ContentFadeIn = tween<Float>(durationMillis = 100, delayMillis = 50, easing = CubicBezierEasing(0.3f, 0f, 1f, 1f))
+private val ContentFadeOut = tween<Float>(durationMillis = 100, easing = CubicBezierEasing(0f, 0f, 0f, 1f))
 private const val BACK_MIN_SCALE = 9f / 10f
 private val BackMinMargin = 8.dp
 private val BackMaxOffsetY = 24.dp

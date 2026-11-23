@@ -53,7 +53,7 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
+import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.library.components.SortIcon
 import com.anisync.android.domain.ForumCategory
 import com.anisync.android.domain.ForumThread
@@ -161,7 +162,7 @@ fun ForumScreen(
     val focusManager = LocalFocusManager.current
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
 
-    val searchBarState = rememberSearchBarState()
+    val searchBarState = rememberContainedSearchBarState()
     val searchAnchor = remember { SearchBarAnchor() }
     val textFieldState = rememberTextFieldState(initialText = uiState.searchFilters.query)
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -590,9 +591,8 @@ fun ForumScreen(
     EmbeddedFullScreenSearchBar(
         state = searchBarState,
         anchor = searchAnchor,
-        inputField = {
-            Box(modifier = fieldCollapse.field, propagateMinConstraints = true) { inputField() }
-        }
+        fieldModifier = fieldCollapse.field,
+        inputField = inputField
     ) {
         HideKeyboardOnCollapse(fieldCollapse)
         Column(
@@ -601,7 +601,7 @@ fun ForumScreen(
                 .then(
                     fieldCollapse.content(
                         topInset = WindowInsets.safeDrawing.getTop(LocalDensity.current),
-                        background = SearchBarDefaults.colors().containerColor
+                        background = SearchPageColor
                     )
                 )
         ) {
