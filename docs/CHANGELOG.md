@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Motion** - Look and Feel has a Motion choice. Expressive, Material's default, gives movement a little bounce as it settles, and Standard keeps every animation but settles without it. Each choice shows a dot crossing its track the way the app will move, and Android's Remove animations setting still turns them off altogether.
 - **Undo And Redo** - The format toolbar in the post, review and reply editors, and in the quick reply sheet, now starts with Undo and Redo, so a format tap on the wrong selection or a pasted link can be taken back. They work with Ctrl+Z and Ctrl+Shift+Z on a keyboard too.
 - **Tooltips** - The icon buttons in page top bars, the search bars and the list tools on a profile now say what they do in a tooltip, on a long press or when a mouse hovers over them.
+- **Keyboard Shortcuts** - With a keyboard, Ctrl+F opens the search on Library, Discover and Forum, Esc closes it, and the down arrow moves from the field to the filters and results below it. Ctrl+F is listed with the system's keyboard shortcuts too.
 
 ### Changed
 
@@ -25,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Library Search Bar** - On a phone the Library bar now holds two buttons, sort and the menu, as Material's search bar asks, with a search icon in front like Discover's. Grid and List moved into the menu. Tablets keep the toggle in the bar.
 - **Smoother Pages** - Collapsing page titles, the status bar fade on a title's page and the press on cards no longer rebuild the page on every frame. Look and Feel draws each section as it scrolls into view, and a profile's banner downloads once instead of twice.
 - **Animations** - The top bar snap, toasts, image zoom, charts, the calendar, onboarding, recaps and Updates now move on the app's motion, so they follow the new Motion choice, and the anime and manga toggle's corners now morph as you switch.
+- **Recap Time** - The time new recaps notify you is now picked on two scrolling wheels in a smaller dialog, Material's newer picker. The keyboard button beside them still switches to typing it.
 
 ### Fixed
 
@@ -39,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Aired Dates** - On a narrow phone or at a larger display size, a title's Aired dates were cut off after two lines. A start and end date now take a row of their own in Information, and if they still have to wrap, they break between the two dates. A long hashtag such as #VINLAND_SAGA gets a row of its own too instead of breaking in the middle. (#188)
 - **Screen Reader** - TalkBack now reads the Library sort button by name, reads an editor's empty field as one item with its hint, and lands on a page's title when moving by headings.
 - **Keyboard Focus** - With a keyboard, the focused card or chip shows a ring in its own shape instead of a flat highlight.
+- **Keyboard In Search** - With a keyboard, Tab could move focus onto the page hidden under an open search, leaving nothing on screen to show where it went. Focus now stays on the search.
 - **Character Backdrop** - On Android 11 and older, a character page without a backdrop showed the portrait behind the header sharp instead of blurred.
 - **Taller Scripts** - In Arabic, Persian and Tamil, wrapped lines could run into each other where the letters stand taller than the app's font. Each line now takes the height its letters need.
 
