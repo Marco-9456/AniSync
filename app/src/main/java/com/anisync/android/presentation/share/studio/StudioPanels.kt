@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilterChip
@@ -56,6 +57,7 @@ import com.anisync.android.R
 import com.anisync.android.presentation.components.rememberControlledSliderState
 import com.anisync.android.data.CardSize
 import com.anisync.android.presentation.components.SegmentedTabGroup
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.share.cards.CardBackground
 import com.anisync.android.presentation.share.cards.CardSpec
 import com.anisync.android.presentation.share.cards.CardTone
@@ -400,11 +402,10 @@ private fun DetailsPanel(state: ShareStudioUiState, onAction: (ShareStudioAction
             }
         }
         TextField(
-            value = state.spec.caption,
-            onValueChange = { onAction(ShareStudioAction.SetCaption(it)) },
+            state = rememberSyncedTextFieldState(state.spec.caption) { onAction(ShareStudioAction.SetCaption(it)) },
             label = { Text(stringResource(R.string.share_caption)) },
             placeholder = { Text(stringResource(R.string.share_caption_hint)) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             trailingIcon = {
                 Text(
                     text = stringResource(R.string.share_caption_counter, state.spec.caption.length, CardSpec.CAPTION_LIMIT),

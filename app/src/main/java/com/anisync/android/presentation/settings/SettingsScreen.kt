@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesomeMotion
 import androidx.compose.material.icons.filled.Clear
@@ -104,7 +107,8 @@ fun SettingsScreen(
     val devToolsUnlocked by LocalAppSettings.current.devToolsUnlocked
         .collectAsStateWithLifecycle(initialValue = false)
     var showAppLinksDialog by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    val searchState = rememberTextFieldState()
+    val searchQuery = searchState.text.toString()
 
     if (showAppLinksDialog) {
         AppLinksPromptDialog(onDismissRequest = { showAppLinksDialog = false })
@@ -142,8 +146,7 @@ fun SettingsScreen(
         val whatsNew = rememberActiveWhatsNew()
 
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
+            state = searchState,
             placeholder = { Text(stringResource(R.string.search_settings)) },
             leadingIcon = {
                 Icon(
@@ -154,7 +157,7 @@ fun SettingsScreen(
             },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
+                    IconButton(onClick = { searchState.clearText() }) {
                         Icon(
                             Icons.Default.Clear,
                             contentDescription = stringResource(R.string.clear_search)
@@ -173,7 +176,7 @@ fun SettingsScreen(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = Color.Transparent,
             ),
-            singleLine = true
+            lineLimits = TextFieldLineLimits.SingleLine
         )
 
         val allCategories = listOfNotNull(
