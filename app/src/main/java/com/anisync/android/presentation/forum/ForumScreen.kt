@@ -123,6 +123,7 @@ import com.anisync.android.presentation.forum.components.ThreadActionsSheet
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.domain.MainTab
 import com.anisync.android.presentation.util.LocalRailFabState
+import com.anisync.android.presentation.util.SearchShortcutTarget
 import com.anisync.android.presentation.util.SetRailFab
 import com.anisync.android.presentation.util.bouncyClickable
 import kotlinx.coroutines.flow.collectLatest
@@ -164,6 +165,7 @@ fun ForumScreen(
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
 
     val searchBarState = rememberContainedSearchBarState()
+    SearchShortcutTarget { coroutineScope.launch { searchBarState.animateToExpanded() } }
     val searchAnchor = remember { SearchBarAnchor() }
     val textFieldState = rememberTextFieldState(initialText = uiState.searchFilters.query)
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()

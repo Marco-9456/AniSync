@@ -149,6 +149,7 @@ import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.LocalGridColumnCount
 import com.anisync.android.presentation.util.LocalGridColumnsAuto
 import com.anisync.android.presentation.util.LocalMainNavBarInset
+import com.anisync.android.presentation.util.SearchShortcutTarget
 import com.anisync.android.presentation.util.posterGridColumns
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.recap.RecapBanner
@@ -274,6 +275,7 @@ fun LibraryScreen(
     val searchAnchor = remember { SearchBarAnchor() }
     val textFieldState = rememberTextFieldState()
     val coroutineScope = rememberCoroutineScope()
+    SearchShortcutTarget { coroutineScope.launch { searchBarState.animateToExpanded() } }
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val inputModeManager = LocalInputModeManager.current
 

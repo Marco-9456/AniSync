@@ -10,6 +10,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
@@ -71,6 +75,8 @@ import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.LocalGridColumnCount
 import com.anisync.android.presentation.util.LocalGridColumnsAuto
 import com.anisync.android.presentation.util.LocalLinkPreviewProvider
+import com.anisync.android.presentation.util.LocalSearchShortcut
+import com.anisync.android.presentation.util.SearchShortcut
 import com.anisync.android.presentation.util.rememberAdaptiveInfo
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.AppTheme
@@ -96,6 +102,7 @@ data class PendingDeepLink(val intent: Intent, val epoch: Int)
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    private val searchShortcut = SearchShortcut()
 
     @Inject
     lateinit var authRepository: AuthRepository
@@ -305,6 +312,7 @@ class MainActivity : AppCompatActivity() {
                         LocalGridColumnsAuto provides gridColumnsAuto,
                         LocalGridColumnCount provides gridColumnCount,
                         LocalAppSettings provides appSettings,
+                        LocalSearchShortcut provides searchShortcut,
                         com.anisync.android.presentation.components.LocalWhatsNew provides whatsNewStore,
                         LocalLinkPreviewProvider provides linkPreviewProvider,
                         com.anisync.android.domain.LocalCoverQuality provides coverQuality,
@@ -446,6 +454,30 @@ class MainActivity : AppCompatActivity() {
             }
         }
         Log.d("PerfMetrics", "MainActivity onCreate completed in ${onCreateTime}ms")
+    }
+
+    // Ctrl+F from a hardware keyboard opens the search of the screen on top, when it has one.
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_F && event.isCtrlPressed && searchShortcut.open()) return true
+        return super.onKeyShortcut(keyCode, event)
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>,
+        menu: Menu?,
+        deviceId: Int
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += KeyboardShortcutGroup(
+            getString(R.string.app_name),
+            listOf(
+                KeyboardShortcutInfo(
+                    getString(R.string.keyboard_shortcut_search),
+                    KeyEvent.KEYCODE_F,
+                    KeyEvent.META_CTRL_ON
+                )
+            )
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
