@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,7 +108,8 @@ fun <T> SegmentedTabGroup(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onSelect(option)
                 },
-                modifier = if (fillEqually) Modifier.weight(1f) else Modifier,
+                modifier = (if (fillEqually) Modifier.weight(1f) else Modifier)
+                    .then((option as? Enum<*>)?.let { Modifier.testTag("tab_${it.name}") } ?: Modifier),
                 shapes = shapes,
                 colors = colors,
                 contentPadding = contentPadding,

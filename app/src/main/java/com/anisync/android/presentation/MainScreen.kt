@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -578,7 +579,9 @@ private fun MainBottomBar(
                         }
                         onTabTapped(item.tab, isSelected)
                     },
-                    modifier = tabSearchActionModifier(item.tab, itemTitle, onTabSearch),
+                    modifier = Modifier
+                        .testTag("nav_${item.tab.name.lowercase()}")
+                        .then(tabSearchActionModifier(item.tab, itemTitle, onTabSearch)),
                     icon = {
                         Icon(
                             imageVector = iconVector,
@@ -762,7 +765,9 @@ private fun MainWideNavigationRail(
                         }
                         onTabTapped(item.tab, isSelected)
                     },
-                    modifier = tabSearchActionModifier(item.tab, itemTitle, onTabSearch),
+                    modifier = Modifier
+                        .testTag("nav_${item.tab.name.lowercase()}")
+                        .then(tabSearchActionModifier(item.tab, itemTitle, onTabSearch)),
                     icon = {
                         if (showBadge) {
                             ProfileNavBarIconWithBadge(
