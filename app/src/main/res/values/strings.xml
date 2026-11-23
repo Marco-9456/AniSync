@@ -482,6 +482,8 @@
     <string name="settings_cover_quality_desc">Applies to every cover shown in the app. Higher quality looks sharper but uses more data and storage.</string>
     <string name="library_view_list">List</string>
     <string name="library_view_grid">Grid</string>
+    <string name="library_menu_grid">Grid</string>
+    <string name="library_menu_list">List</string>
     <string name="library_view_automatic">Automatic</string>
     <string name="library_view_automatic_desc">Fit the number of columns to the screen size</string>
     <string name="library_view_columns">Columns</string>

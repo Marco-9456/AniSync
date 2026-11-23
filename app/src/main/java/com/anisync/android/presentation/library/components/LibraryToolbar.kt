@@ -6,11 +6,18 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.anisync.android.R
+import com.anisync.android.data.WhatsNewItem
+import com.anisync.android.presentation.components.LocalWhatsNew
+import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.library.LibrarySort
 
@@ -45,8 +52,19 @@ fun LibraryOverflowMenu(
     onTogglePrivate: (Boolean) -> Unit,
     onManageLists: () -> Unit,
     onCardOptions: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    /** Grid or list, when the bar has no room for its own toggle. Null leaves the choice out. */
+    isGridView: Boolean? = null,
+    onSetGridView: (Boolean) -> Unit = {}
 ) {
+    val whatsNewStore = LocalWhatsNew.current
+    // Read as the menu opens, so the pill stays up while it is open and is gone the next time.
+    val showViewMoved = remember(expanded) {
+        expanded && isGridView != null && WhatsNewItem.LIBRARY_VIEW_MOVED in whatsNewStore.active.value
+    }
+    LaunchedEffect(showViewMoved) {
+        if (showViewMoved) whatsNewStore.markSeen(WhatsNewItem.LIBRARY_VIEW_MOVED)
+    }
     Menu(expanded = expanded, onDismissRequest = onDismiss) {
         item(
             text = stringResource(R.string.calendar_open),
@@ -65,6 +83,31 @@ fun LibraryOverflowMenu(
             }
         )
         gap()
+        if (isGridView != null) {
+            // On the row that is not selected, where the pill keeps its own container colour.
+            val movedPill: @Composable () -> Unit = { WhatsNewPill(WhatsNewItem.Kind.MOVED) }
+            item(
+                text = stringResource(R.string.library_menu_grid),
+                leadingIcon = Icons.Outlined.GridView,
+                selected = isGridView,
+                trailing = if (showViewMoved && !isGridView) movedPill else null,
+                onClick = {
+                    onDismiss()
+                    onSetGridView(true)
+                }
+            )
+            item(
+                text = stringResource(R.string.library_menu_list),
+                leadingIcon = Icons.Outlined.ViewAgenda,
+                selected = !isGridView,
+                trailing = if (showViewMoved && isGridView) movedPill else null,
+                onClick = {
+                    onDismiss()
+                    onSetGridView(false)
+                }
+            )
+            gap()
+        }
         item(
             text = stringResource(R.string.manage_tabs),
             leadingIcon = Icons.AutoMirrored.Filled.List,

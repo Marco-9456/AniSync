@@ -47,6 +47,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.AppBarWithSearch
@@ -140,6 +141,7 @@ import com.anisync.android.presentation.library.components.airedCount
 import com.anisync.android.presentation.settings.components.InfoNotice
 import com.anisync.android.presentation.util.LIBRARY_ALL_TAB_ID
 import com.anisync.android.presentation.util.LIBRARY_FAVORITES_TAB_ID
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.LocalGridColumnCount
 import com.anisync.android.presentation.util.LocalGridColumnsAuto
@@ -328,15 +330,21 @@ fun LibraryScreen(
     }
 
     val isGridView = uiState.isGridView
+    val compactBar = LocalAdaptiveInfo.current.isCompact
 
     val inputField = @Composable {
+        val whatsNew = rememberActiveWhatsNew()
         LibrarySearchBarInputField(
             searchBarState = searchBarState,
             textFieldState = textFieldState,
             isSearchQueryEmpty = isSearchQueryEmpty,
             isGridView = isGridView,
             isNonDefaultSort = sortOption != LibrarySort.AIRING_SOON || !isAscending,
-            showWhatsNewDot = WhatsNewItem.LIBRARY_SEARCH_FILTERS in rememberActiveWhatsNew(),
+            showWhatsNewDot = WhatsNewItem.LIBRARY_SEARCH_FILTERS in whatsNew,
+            // Phones keep two actions in the bar, as Material's search bar asks, and choose the
+            // view from the overflow instead.
+            showViewToggle = !compactBar,
+            showOverflowDot = compactBar && WhatsNewItem.LIBRARY_VIEW_MOVED in whatsNew,
             // The arrow shows the way the list really runs, as the sort sheet's toggle does.
             isAscending = sortOption.flipDirection(isAscending),
             showListManagement = showListManagement,
@@ -362,7 +370,9 @@ fun LibraryScreen(
                     onTogglePrivate = { viewModel.onAction(LibraryAction.TogglePrivateVisibility(it)) },
                     onManageLists = { showListManagement = true },
                     onCardOptions = { showViewOptions = true },
-                    onRefresh = { viewModel.onAction(LibraryAction.Refresh) }
+                    onRefresh = { viewModel.onAction(LibraryAction.Refresh) },
+                    isGridView = if (compactBar) isGridView else null,
+                    onSetGridView = { viewModel.onAction(LibraryAction.SetGridView(it)) }
                 )
             }
         )
@@ -1099,6 +1109,8 @@ private fun LibrarySearchBarInputField(
     isGridView: Boolean,
     isNonDefaultSort: Boolean,
     showWhatsNewDot: Boolean,
+    showViewToggle: Boolean,
+    showOverflowDot: Boolean,
     isAscending: Boolean,
     showListManagement: Boolean,
     onBackClick: () -> Unit,
@@ -1150,7 +1162,7 @@ private fun LibrarySearchBarInputField(
                 }
             }
         } else {
-            null
+            { Icon(Icons.Default.Search, contentDescription = null) }
         },
         trailingIcon = {
             if (searchBarState.currentValue == SearchBarValue.Expanded && !isSearchQueryEmpty) {
@@ -1159,11 +1171,13 @@ private fun LibrarySearchBarInputField(
                 }
             } else if (searchBarState.currentValue == SearchBarValue.Collapsed) {
                 Row {
-                    IconButton(onClick = onToggleView) {
-                        Icon(
-                            imageVector = if (isGridView) Icons.Outlined.GridView else Icons.Outlined.ViewAgenda,
-                            contentDescription = stringResource(R.string.toggle_view)
-                        )
+                    if (showViewToggle) {
+                        IconButton(onClick = onToggleView) {
+                            Icon(
+                                imageVector = if (isGridView) Icons.Outlined.GridView else Icons.Outlined.ViewAgenda,
+                                contentDescription = stringResource(R.string.toggle_view)
+                            )
+                        }
                     }
                     IconButton(onClick = onSort) {
                         Box(
@@ -1197,6 +1211,9 @@ private fun LibrarySearchBarInputField(
                                 imageVector = Icons.Default.MoreVert,
                                 contentDescription = stringResource(R.string.more)
                             )
+                        }
+                        if (showOverflowDot) {
+                            WhatsNewDot(modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
                         }
                         overflowMenu()
                     }
