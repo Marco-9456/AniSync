@@ -12,11 +12,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.anisync.android.presentation.util.RecentPages
 
 @HiltViewModel
 class StudioDetailsViewModel @Inject constructor(
     private val detailsRepository: DetailsRepository,
     appSettings: com.anisync.android.data.AppSettings,
+    private val accountStore: com.anisync.android.data.account.AccountStore,
+    private val recentPages: RecentPages,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -26,7 +29,14 @@ class StudioDetailsViewModel @Inject constructor(
         "Studio ID is required"
     }
 
-    private val _uiState = MutableStateFlow<StudioDetailsUiState>(StudioDetailsUiState.Loading)
+    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+
+    /** The page as it was last drawn, while the network is asked again. */
+    private val _uiState = MutableStateFlow<StudioDetailsUiState>(
+        recentPages.studios.get(ownerId(), studioId)
+            ?.let { StudioDetailsUiState.Success(it) }
+            ?: StudioDetailsUiState.Loading
+    )
     val uiState: StateFlow<StudioDetailsUiState> = _uiState.asStateFlow()
 
     private var currentPage = 1
@@ -38,15 +48,29 @@ class StudioDetailsViewModel @Inject constructor(
 
     fun loadStudioDetails() {
         viewModelScope.launch {
-            _uiState.value = StudioDetailsUiState.Loading
-            currentPage = 1
-            when (val result = detailsRepository.getStudioDetails(studioId, currentPage)) {
+            // A page already drawn stays up while the network answers, and keeps it on a failure.
+            if (_uiState.value !is StudioDetailsUiState.Success) {
+                _uiState.value = StudioDetailsUiState.Loading
+                currentPage = 1
+            }
+            when (val result = detailsRepository.getStudioDetails(studioId, 1)) {
                 is Result.Success -> {
-                    _uiState.value = StudioDetailsUiState.Success(result.data)
+                    recentPages.studios.put(ownerId(), studioId, result.data)
+                    val shown = (_uiState.value as? StudioDetailsUiState.Success)?.details
+                    // Pages the reader loaded meanwhile stay. Only the first one came back.
+                    _uiState.value = StudioDetailsUiState.Success(
+                        if (shown != null && currentPage > 1) {
+                            result.data.copy(media = shown.media, hasNextPage = shown.hasNextPage)
+                        } else {
+                            result.data
+                        }
+                    )
                 }
 
                 is Result.Error -> {
-                    _uiState.value = StudioDetailsUiState.Error(result.message)
+                    if (_uiState.value !is StudioDetailsUiState.Success) {
+                        _uiState.value = StudioDetailsUiState.Error(result.message)
+                    }
                 }
             }
         }
@@ -105,6 +129,9 @@ class StudioDetailsViewModel @Inject constructor(
                     is Result.Success -> {
                         // Keep optimistic state. Mutation success is sufficient;
                         // the paged response payload cannot be trusted to derive the new flag.
+                        recentPages.studios.get(ownerId(), studioId)?.let {
+                            recentPages.studios.put(ownerId(), studioId, it.copy(isFavourite = newState))
+                        }
                     }
 
                     is Result.Error -> {
