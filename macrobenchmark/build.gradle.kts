@@ -28,6 +28,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
+        create("profiling") {
+            initWith(getByName("benchmark"))
+        }
     }
 
     targetProjectPath = ":app"
@@ -55,6 +58,6 @@ dependencies {
 
 androidComponents {
     beforeVariants(selector().all()) {
-        it.enable = it.buildType == "benchmark"
+        it.enable = it.buildType == "benchmark" || it.buildType == "profiling"
     }
 }
