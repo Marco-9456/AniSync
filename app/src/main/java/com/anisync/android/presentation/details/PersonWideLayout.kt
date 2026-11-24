@@ -84,6 +84,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.PaneDragHandle
@@ -333,7 +334,7 @@ fun PersonWideLayout(
                     sharedContentState = rememberSharedContentState(key = portraitTransitionKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(portraitShape)
+                    clipInOverlayDuringTransition = rememberCoverClip(portraitShape)
                 )
             }
         } else {

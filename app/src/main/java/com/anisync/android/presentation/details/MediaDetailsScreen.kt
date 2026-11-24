@@ -156,6 +156,7 @@ import com.anisync.android.presentation.details.components.ExternalLinksSection
 import com.anisync.android.presentation.details.components.MediaThemesSection
 import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.FollowingListSheet
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.details.components.FollowingRow
 import com.anisync.android.presentation.details.components.UserNotesCard
@@ -2046,7 +2047,7 @@ private fun ContentRow(
                         sharedContentState = rememberSharedContentState(key = coverKey),
                         animatedVisibilityScope = animatedVisibilityScope,
                         boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(coverShape)
+                        clipInOverlayDuringTransition = rememberCoverClip(coverShape)
                     ),
                 shape = coverShape,
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),

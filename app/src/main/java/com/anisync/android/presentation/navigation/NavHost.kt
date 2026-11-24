@@ -119,7 +119,9 @@ fun AniSyncNavHost(
     val effectsSpec = remember(motionScheme) { motionScheme.defaultEffectsSpec<Float>() }
     val scaleSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<Float>() }
 
-    SharedTransitionLayout(modifier = modifier) {
+    val coverViewports = remember(navController) { CoverViewports(navController) }
+
+    SharedTransitionLayout(modifier = modifier.coverViewportOrigin(coverViewports)) {
         // Provide centralized link routing callbacks so any screen can navigate
         // in-app when a recognizable AniList URL is clicked (forum posts, etc.)
         val aniLinkCallbacks = remember(navController) {
@@ -159,6 +161,7 @@ fun AniSyncNavHost(
         CompositionLocalProvider(
             LocalAniLinkCallbacks provides aniLinkCallbacks,
             LocalBackTrailHost provides backTrailHost,
+            LocalCoverViewports provides coverViewports,
         ) {
         NavHost(
             navController = navController,

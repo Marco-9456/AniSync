@@ -65,6 +65,7 @@ import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.CoverBadgeRibbon
 import com.anisync.android.presentation.components.coverBadges
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
@@ -157,7 +158,7 @@ fun LibraryQueueRow(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
+                clipInOverlayDuringTransition = rememberCoverClip(shape)
             )
         }
     } else {
@@ -276,7 +277,7 @@ internal fun QueueCover(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
+                clipInOverlayDuringTransition = rememberCoverClip(shape)
             )
         }
     } else {

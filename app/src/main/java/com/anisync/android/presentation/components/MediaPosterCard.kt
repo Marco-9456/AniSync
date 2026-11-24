@@ -36,6 +36,7 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
@@ -138,7 +139,7 @@ fun MediaPosterCard(
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(CoverShape)
+                clipInOverlayDuringTransition = rememberCoverClip(CoverShape)
             )
         }
     } else {

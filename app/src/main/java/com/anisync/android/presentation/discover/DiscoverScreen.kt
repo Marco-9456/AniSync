@@ -106,6 +106,7 @@ import com.anisync.android.presentation.discover.components.TrendingRankRail
 import com.anisync.android.presentation.discover.components.titleRes
 import com.anisync.android.presentation.discover.components.DiscoverShimmer
 import com.anisync.android.presentation.discover.components.HorizontalMediaList
+import com.anisync.android.presentation.navigation.coverViewport
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.discover.components.RecentReviewsRow
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
@@ -642,6 +643,7 @@ private fun DiscoverContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
+            .coverViewport { 0f }
     ) {
         LazyColumn(
             state = mainListState,
