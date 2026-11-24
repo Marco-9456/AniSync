@@ -219,6 +219,8 @@ class LibraryViewModel @Inject constructor(
                         activeSearchCategory = LIBRARY_ALL_TAB_ID,
                         // Entry ids and filter vocabulary are per media type; neither survives the switch.
                         selectedEntryIds = emptySet(),
+                        // The chips keep their places while the other type loads, without its counts.
+                        tabCounts = emptyMap(),
                         selectionTabId = null,
                         filters = LibraryFilters.None
                     )
