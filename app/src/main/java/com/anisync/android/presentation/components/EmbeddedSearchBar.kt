@@ -206,9 +206,17 @@ fun EmbeddedFullScreenSearchBar(
 
     LaunchedEffect(Unit) {
         if (opening || fieldFocused) focusRequester.requestFocus()
-        // A configuration change mid animation restores the bar part way open, with nothing left
-        // to finish the move.
-        if (!state.isAnimating && state.progress < 1f) state.animateToExpanded()
+        if (opening) {
+            // The page composes on a frame the move is already running through, and on a slow
+            // phone that frame outlasts most of the move. The move starts again from what that
+            // frame drew, so none of it is spent before it reaches the screen.
+            state.snapTo(state.progress)
+            state.animateToExpanded()
+        } else if (!state.isAnimating && state.progress < 1f) {
+            // A configuration change mid animation restores the bar part way open, with nothing
+            // left to finish the move.
+            state.animateToExpanded()
+        }
     }
     LaunchedEffect(state.targetValue) {
         if (state.targetValue == SearchBarValue.Collapsed) keyboardController?.hide()
