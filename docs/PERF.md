@@ -130,6 +130,18 @@ adb shell dumpsys gfxinfo com.anisync.android.benchmark | grep "Total frames ren
 
 Anything above 0 is either an animation the design asks for (the rainbow donator badge on a profile) or something that never settles. The profile used to redraw every frame because its collapsing header wrote its height from both the shared transitions' lookahead pass and the drawn pass, which measured a pixel apart and undid each other.
 
+## Loading
+
+A page opens on what the screen before it already knew and fills in the rest where it stands. No page swaps a skeleton for its content.
+
+- **One tree.** The title page draws loading, partial and complete states through the same `DetailsPageContent`. `DetailsUiState.Partial` carries what is known and `KnownParts` says which parts of it are real: the header (titles, cover, format, score, airing), the banner (which sets the header's height) and the viewer's entry (which sets the tracker's). Everything else waits in its own slot, sized like the section it stands for and keyed like it, so the section fills in place and nothing above it moves. A link with nothing known draws a placeholder header the same way.
+- **Hand-off.** A media card offers its entry with `offerAsHandoff` as it is tapped, and the title page takes it by id (`MediaHandoffs`). The shared cards (`MediaPosterCard`, `PosterCard`, the Discover rails and spotlight, the result rows and posters) do this themselves, and the Library, the profile's lists and overview, and a title's related and recommended rows do it at their taps. Cast, staff and voice actor rows hand a character or staff page its names and picture (`PersonHandoffs`). Routes stay ids.
+- **Header fields.** Card queries spread `MediaHeaderFields` (cover colour, banner, trailer, season, duration, start date, next airing) so the hand-off holds the whole header. The library stores them in `library_entries` since v31, and related and recommended titles carry them as `CardHeader` in the `media_details` row. On a 1637-entry list they cost no server time and about a fifth more on the wire.
+- **Palettes ahead of the tap.** A card on screen for 400 ms builds its title's artwork scheme on a single background lane (`PrepareArtworkPalette`), so the page's first frame finds it cached. A title page whose scheme is not ready yet draws its first frames in the app palette and switches when it is built, instead of building it in the tap's frame.
+- **Memory.** `RecentPages` keeps the last title, character, staff, studio and profile pages as they were drawn, per account, so a revisit is complete on its first frame. The page still asks for fresh data and keeps what it shows meanwhile.
+
+Room and Apollo answer from a background thread, so anything that has to be on the first frame comes from the hand-off or the memory, never from a query started when the page opens.
+
 ## Motion
 
 Navigation moves live in `presentation/navigation/`:
