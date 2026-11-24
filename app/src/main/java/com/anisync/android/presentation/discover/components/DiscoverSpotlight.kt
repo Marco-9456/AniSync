@@ -122,7 +122,7 @@ fun DiscoverSpotlight(
         with(sharedTransitionScope) {
             modifier.sharedBounds(
                 sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId)
+                    key = TransitionKeys.banner(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spec },

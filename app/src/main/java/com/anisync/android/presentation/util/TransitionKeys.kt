@@ -138,6 +138,9 @@ object TransitionKeys {
      * @return Key in format: "{prefix}_gradient_{mediaId}"
      */
     fun gradient(prefix: String, mediaId: Int): String = "${prefix}_gradient_$mediaId"
+
+    /** A title's banner art, which the Discover spotlight shows and the title page opens on. */
+    fun banner(prefix: String, mediaId: Int): String = "${prefix}_banner_$mediaId"
     
     /**
      * Creates a shared element key for container bounds.
