@@ -123,7 +123,9 @@ internal fun ProfileCollapsingLayout(
         val headerPlaceable = headerMeasurables.first().measure(loose)
         val stripPlaceable = stripMeasurables.first().measure(loose)
         val range = (headerPlaceable.height - dockTargetPx).coerceAtLeast(0)
-        state.onMeasured(range.toFloat())
+        // Only the pass that is drawn keeps the range. The shared transitions' lookahead pass can
+        // measure the header a pixel apart, and two passes writing it undid each other every frame.
+        if (!isLookingAhead) state.onMeasured(range.toFloat())
         val contentHeight = (constraints.maxHeight - dockTargetPx - stripPlaceable.height).coerceAtLeast(0)
         val contentPlaceable = contentMeasurables.first().measure(Constraints.fixed(constraints.maxWidth, contentHeight))
         layout(constraints.maxWidth, constraints.maxHeight) {
