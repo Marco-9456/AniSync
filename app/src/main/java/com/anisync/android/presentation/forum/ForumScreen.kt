@@ -53,7 +53,6 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -90,6 +89,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.SearchPageColor
+import com.anisync.android.presentation.components.rememberAppSearchBarState
 import com.anisync.android.presentation.library.components.SortIcon
 import com.anisync.android.domain.ForumCategory
 import com.anisync.android.domain.ForumThread
@@ -164,7 +164,7 @@ fun ForumScreen(
     val focusManager = LocalFocusManager.current
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
 
-    val searchBarState = rememberContainedSearchBarState()
+    val searchBarState = rememberAppSearchBarState()
     SearchShortcutTarget { coroutineScope.launch { searchBarState.animateToExpanded() } }
     val searchAnchor = remember { SearchBarAnchor() }
     val textFieldState = rememberTextFieldState(initialText = uiState.searchFilters.query)
