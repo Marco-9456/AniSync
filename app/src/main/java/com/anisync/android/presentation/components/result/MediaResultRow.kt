@@ -41,6 +41,7 @@ import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.library.components.EditButton
 import com.anisync.android.presentation.library.components.EpisodeProgressBar
 import com.anisync.android.presentation.library.components.IncrementButton
@@ -150,6 +151,7 @@ fun DiscoverResultRow(
     modifier: Modifier = Modifier,
     selected: Boolean = false
 ) {
+    PrepareArtworkPalette(entry.coverColor)
     val title = entry.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[entry.mediaId]
     val open = {

@@ -102,6 +102,7 @@ import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.components.IconTooltip
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.components.rememberAppSearchBarState
 import com.anisync.android.presentation.components.result.ResultGroupHeader
@@ -984,6 +985,7 @@ private fun LibraryTabContent(
                 contentType = { "LibraryEntry" }
             ) { entry ->
                 val selected = entry.id in uiState.selectedEntryIds
+                PrepareArtworkPalette(entry.coverColor)
                 if (isGrid) {
                     LibraryPosterCard(
                         entry = entry,

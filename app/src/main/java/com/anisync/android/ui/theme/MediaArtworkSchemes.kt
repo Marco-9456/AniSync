@@ -1,6 +1,8 @@
 package com.anisync.android.ui.theme
 
 import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import com.anisync.android.data.AppSettings
 import com.materialkolor.PaletteStyle
@@ -20,33 +22,36 @@ class MediaArtworkSchemes @Inject constructor(
 ) {
     /** Returns once the scheme for [coverColor] is cached, or straight away when none applies. */
     suspend fun prepare(coverColor: String?) {
-        val key = schemeKey(coverColor) ?: return
+        val key = appSettings.artworkSchemeKey(coverColor, context.resources.configuration) ?: return
         if (key.isCached()) return
-        withContext(Dispatchers.Default) {
-            seededColorScheme(key.seed, key.darkTheme, key.amoled, key.paletteStyle)
-        }
+        withContext(Dispatchers.Default) { key.build() }
     }
 
     /** Whether a page wearing [coverColor] can draw now without building its scheme first. */
-    fun isReady(coverColor: String?): Boolean = schemeKey(coverColor)?.isCached() ?: true
+    fun isReady(coverColor: String?): Boolean =
+        appSettings.artworkSchemeKey(coverColor, context.resources.configuration)?.isCached() ?: true
+}
 
-    private fun schemeKey(coverColor: String?): Key? {
-        if (!appSettings.mediaArtworkTheming.value) return null
-        val seed = mediaArtworkSeedColor(coverColor) ?: return null
-        return Key(
-            seed = seed,
-            darkTheme = appSettings.themeMode.value.resolveDarkTheme(context.resources.configuration),
-            amoled = appSettings.amoledEnabled.value,
-            paletteStyle = appSettings.paletteStyle.value,
-        )
-    }
+/** The scheme a title page in a cover colour draws in, keyed the way the scheme cache keys it. */
+data class ArtworkSchemeKey(
+    val seed: Color,
+    val darkTheme: Boolean,
+    val amoled: Boolean,
+    val paletteStyle: PaletteStyle,
+) {
+    fun isCached(): Boolean = cachedSeededColorScheme(seed, darkTheme, amoled, paletteStyle) != null
 
-    private data class Key(
-        val seed: Color,
-        val darkTheme: Boolean,
-        val amoled: Boolean,
-        val paletteStyle: PaletteStyle,
-    ) {
-        fun isCached() = cachedSeededColorScheme(seed, darkTheme, amoled, paletteStyle) != null
-    }
+    fun build(): ColorScheme = seededColorScheme(seed, darkTheme, amoled, paletteStyle)
+}
+
+/** Null when a page in [coverColor] keeps the app's colours, so there is nothing to build. */
+fun AppSettings.artworkSchemeKey(coverColor: String?, configuration: Configuration): ArtworkSchemeKey? {
+    if (!mediaArtworkTheming.value) return null
+    val seed = mediaArtworkSeedColor(coverColor) ?: return null
+    return ArtworkSchemeKey(
+        seed = seed,
+        darkTheme = themeMode.value.resolveDarkTheme(configuration),
+        amoled = amoledEnabled.value,
+        paletteStyle = paletteStyle.value,
+    )
 }
