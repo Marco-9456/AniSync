@@ -129,7 +129,7 @@ fun SkeletonListCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(110.dp)
+            .height(RowHeight)
             .clip(RoundedCornerShape(16.dp))
             .shimmerEffect()
     ) {
