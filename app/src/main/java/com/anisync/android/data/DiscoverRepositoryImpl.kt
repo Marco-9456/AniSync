@@ -3,6 +3,7 @@ package com.anisync.android.data
 import com.anisync.android.GetMediaBySortQuery
 import com.anisync.android.GetPaginatedMediaQuery
 import com.anisync.android.GetUpcomingMediaQuery
+import com.anisync.android.data.mapper.withHeader
 import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.DiscoverRepository
@@ -239,7 +240,7 @@ class DiscoverRepositoryImpl @Inject constructor(
                     averageScore = media.averageScore,
                     seasonYear = media.seasonYear,
                     season = media.season
-                )
+                ).withHeader(media.mediaHeaderFields)
             }
 
             PaginatedResult(
@@ -286,7 +287,7 @@ class DiscoverRepositoryImpl @Inject constructor(
                     genres = media.genres?.filterNotNull().orEmpty(),
                     bannerUrl = media.bannerImage,
                     seasonYear = media.seasonYear
-                )
+                ).withHeader(media.mediaHeaderFields)
             }.orEmpty()
         }
     }
@@ -312,6 +313,6 @@ class DiscoverRepositoryImpl @Inject constructor(
             averageScore = this.averageScore,
             seasonYear = this.seasonYear,
             season = this.season
-        )
+        ).withHeader(mediaHeaderFields)
     }
 }

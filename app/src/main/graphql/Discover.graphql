@@ -13,6 +13,7 @@ query GetMediaBySort($sort: [MediaSort], $type: MediaType, $perPage: Int) {
         large
         extraLarge
       }
+      ...MediaHeaderFields
       bannerImage
       genres
       episodes
@@ -41,6 +42,7 @@ query GetUpcomingMedia($perPage: Int, $type: MediaType, $status: MediaStatus) {
         large
         extraLarge
       }
+      ...MediaHeaderFields
       episodes
       chapters
       volumes
@@ -81,6 +83,7 @@ query GetPaginatedMedia(
         large
         extraLarge
       }
+      ...MediaHeaderFields
       episodes
       chapters
       volumes

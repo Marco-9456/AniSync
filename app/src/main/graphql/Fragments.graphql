@@ -66,4 +66,5 @@ fragment MediaCardFields on Media {
     large
     extraLarge
   }
+  ...MediaHeaderFields
 }
