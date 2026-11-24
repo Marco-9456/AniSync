@@ -193,6 +193,7 @@ import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.toIcon
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.util.getTitle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -1350,9 +1351,13 @@ fun DetailsPageContent(
                                     items(
                                         items = displayRelations,
                                         key = { "${it.id}_${it.relationType}" }) { relation ->
+                                        PrepareArtworkPalette(relation.header?.coverColor)
                                         RelationItem(
                                             relation = relation,
-                                            onClick = { onRelationClick(relation.id) },
+                                            onClick = {
+                                                relation.offerAsHandoff()
+                                                onRelationClick(relation.id)
+                                            },
                                             transitionPrefix = TransitionKeys.MEDIA_DETAILS,
                                             modifier = Modifier.animateItem(), // Expressive motion
                                             sharedTransitionScope = sharedTransitionScope,
@@ -1400,9 +1405,13 @@ fun DetailsPageContent(
                                             items = displayRecommendations,
                                             key = { "rec_${it.id}" }
                                         ) { recommendation ->
+                                            PrepareArtworkPalette(recommendation.header?.coverColor)
                                             RecommendationItem(
                                                 recommendation = recommendation,
-                                                onClick = { onRelationClick(recommendation.id) },
+                                                onClick = {
+                                                    recommendation.offerAsHandoff()
+                                                    onRelationClick(recommendation.id)
+                                                },
                                                 onRate = { isUpvote ->
                                                     val rating = when {
                                                         isUpvote && recommendation.userRating == "RATE_UP" ->
