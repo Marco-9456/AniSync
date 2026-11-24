@@ -25,6 +25,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
@@ -43,7 +45,11 @@ import com.anisync.android.presentation.util.settlingAt
  * partial alpha is rendered offscreen on every frame.
  */
 @Stable
-class AppTransitions(scheme: MotionScheme) {
+class AppTransitions(
+    scheme: MotionScheme,
+    /** The entry on top of the back stack, read when a page is touched. */
+    private val currentEntryId: () -> String? = { null },
+) {
     private val page: FiniteAnimationSpec<IntOffset> =
         scheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
     private val tabSlide: FiniteAnimationSpec<IntOffset> =
@@ -53,6 +59,9 @@ class AppTransitions(scheme: MotionScheme) {
 
     /** The entry that sits under the move in progress. Read while drawing, so a plain field. */
     internal var underneath: String? = null
+
+    /** Whether the back stack has moved past [entryId], so its page is on its way out or covered. */
+    internal fun isPassed(entryId: String): Boolean = currentEntryId()?.let { it != entryId } ?: false
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.push(): EnterTransition {
         underneath = initialState.id
@@ -170,6 +179,16 @@ fun AnimatedVisibilityScope.DepthScrim(
     Box(
         Modifier
             .fillMaxSize()
+            // A page the back stack has moved past takes no more touches, so a quick second tap on a
+            // row cannot open its page again while the first one slides in.
+            .pointerInput(entry.id) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (transitions.isPassed(entry.id)) event.changes.forEach { it.consume() }
+                    }
+                }
+            }
             .drawWithContent {
                 drawContent()
                 if (transitions.underneath == entry.id) {

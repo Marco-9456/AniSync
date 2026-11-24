@@ -116,7 +116,9 @@ fun AniSyncNavHost(
     }
 
     val motionScheme = MaterialTheme.motionScheme
-    val transitions = remember(motionScheme) { AppTransitions(motionScheme) }
+    val transitions = remember(motionScheme, navController) {
+        AppTransitions(motionScheme) { navController.currentBackStackEntry?.id }
+    }
     // The recap story keeps its own zoom.
     val effectsSpec = remember(motionScheme) { motionScheme.defaultEffectsSpec<Float>() }
     val scaleSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<Float>() }
