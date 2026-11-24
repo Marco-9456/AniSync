@@ -54,3 +54,89 @@ Capture via `adb shell perfetto -o /data/misc/perfetto-traces/trace -t 15s sched
 ### What to attach to an issue
 
 Run `adb logcat -s AniSyncPerf`, reproduce the slow refresh 3–5 times, paste the resulting lines into the issue. Include device model, Android version, and network type (Wi-Fi / mobile).
+
+## Benchmarks
+
+### The benchmark build
+
+`stableBenchmark` installs as `com.anisync.android.benchmark` beside the release and debug apps. It is the release build (R8, resource shrinking) signed with the debug key and marked profileable, so Macrobenchmark and Perfetto can attach without a debuggable runtime, which would distort every number. It also carries composition tracing, so Perfetto traces taken from it can name composables.
+
+```bash
+./gradlew :app:assembleStableBenchmark
+adb install -r app/build/outputs/apk/stable/benchmark/AniSync-v<version>-arm64-v8a-benchmark.apk
+```
+
+Sign it in once on the device. Judge smoothness on a weak phone only from this build: a debug build there is slow for reasons the release build does not share.
+
+### Macrobenchmarks
+
+The `:macrobenchmark` module runs journeys against the benchmark build:
+
+| Class | Journeys |
+|---|---|
+| `StartupBenchmark` | Cold and warm start to a drawn Library |
+| `NavigationBenchmark` | First visit and revisit of every tab, Library card to title and back, title to one of its grids and back, the profile tabs |
+| `ScrollBenchmark` | Flings through a long list on someone else's profile, and through Discover |
+
+Run them with `am instrument` rather than a connected test task, which uninstalls the app and signs it out:
+
+```bash
+./gradlew :macrobenchmark:assembleStableBenchmark
+adb install -r macrobenchmark/build/outputs/apk/stable/benchmark/macrobenchmark-stable-benchmark.apk
+adb shell am instrument -w -r -e class com.anisync.android.macrobenchmark.NavigationBenchmark \
+  com.anisync.android.macrobenchmark/androidx.test.runner.AndroidJUnitRunner
+adb pull /sdcard/Android/media/com.anisync.android.macrobenchmark
+```
+
+Arguments, each passed as `-e <name> <value>`:
+
+| Argument | Meaning |
+|---|---|
+| `iterations` | Overrides each journey's iteration count |
+| `restSeconds` | Pause between iterations, 12 by default. Every journey fetches from AniList, and frames drawn over a rate-limit skeleton are not comparable with frames of real content |
+| `compilation` | `ignore` (default), `none`, `partial`, `full` or `default` |
+| `androidx.benchmark.fullTracing.enable` | `true` adds composable names to the traces |
+
+Below API 34, Macrobenchmark resets compilation by reinstalling the app, which also signs it out, so the journeys leave compilation alone by default. Set the state from the shell before a run instead. To compile what the APK's profile names, as a phone does after its idle maintenance:
+
+```bash
+adb shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE \
+  -n com.anisync.android.benchmark/androidx.profileinstaller.ProfileInstallReceiver
+adb shell cmd package compile -f -m speed-profile com.anisync.android.benchmark
+```
+
+### Baseline Profile
+
+`app/src/main/baselineProfiles/baseline-prof.txt` names the classes and methods that starting the app and the common journeys run, so Android compiles them ahead of time instead of interpreting them the first time they run after an install or an update. `startup-prof.txt` beside it names what a cold start loads, and `android.experimental.r8.dex-startup-optimization` in `gradle.properties` has R8 place those classes first in the primary dex.
+
+On the Samsung Galaxy M31 the first recording took a cold start from 1128 to 1037 ms right after an update, from the startup layout alone, and from 818 to 677 ms once Android had compiled the profile.
+
+Record them again after a large change to the screens:
+
+1. `./gradlew :app:assembleStableProfiling :macrobenchmark:assembleStableProfiling`. The `profiling` build type is the benchmark build without R8, because a profile has to name classes as the source does, and the release build maps them through R8 itself.
+2. On an emulator or device with API 34 or later, where clearing the app's profiles keeps it signed in, install the profiling APK for its ABI and the test APK, sign in, and set Open on to Library.
+3. Run `adb shell am instrument -w -r -e class com.anisync.android.macrobenchmark.BaselineProfileGenerator com.anisync.android.macrobenchmark/androidx.test.runner.AndroidJUnitRunner` and leave the device alone until it finishes.
+4. Pull `/sdcard/Android/media/com.anisync.android.macrobenchmark`, then `sort -u` every `*-baseline-prof.txt` into `baseline-prof.txt` and every `*-startup-prof.txt` into `startup-prof.txt`.
+
+### Idle check
+
+A screen at rest draws nothing. To check one:
+
+```bash
+adb shell dumpsys gfxinfo com.anisync.android.benchmark reset
+# wait three seconds without touching the screen
+adb shell dumpsys gfxinfo com.anisync.android.benchmark | grep "Total frames rendered"
+```
+
+Anything above 0 is either an animation the design asks for (the rainbow donator badge on a profile) or something that never settles. The profile used to redraw every frame because its collapsing header wrote its height from both the shared transitions' lookahead pass and the drawn pass, which measured a pixel apart and undid each other.
+
+## Motion
+
+Navigation moves live in `presentation/navigation/`:
+
+- `AppTransitions` is the one push and pop pair every destination uses, built from `MaterialTheme.motionScheme`: a push slides the new page in from the trailing edge on slow spatial while the page below drifts a quarter width back under a light scrim (`DepthScrim`), and a pop is its exact reverse. Tab switches slide a fifth of a width in tab order with a fast fade. Predictive back scrubs the same pop from the edge the swipe started at.
+- `CoverMorph` grows a Library card into its title page and back. The page is laid out once at full size and scaled, the card and page swap while both are near the card's size, and how far the morph has gone is read from the container's bounds on screen rather than from a clock.
+- `CoverViewports` clips a cover flying back to its card to the visible area of the page it lands on, so it never crosses that page's top bar or chips.
+- The theme's springs have no pixel threshold, so a move on them runs on for a fraction of a pixel after it looks finished. `settlingAt` in `AppMotion` gives every navigation and cover spring one.
+
+Rules the moves keep: every move is a spring from the motion scheme, so the Motion setting and Remove animations apply everywhere. No page animates itself in, the navigation move is the only entrance. Chrome slides with its page without resizing what is under it. A move starts on a frame that is on screen: search restarts its spring once its first expanded frame is drawn, and a menu starts its expand once its window has focus.
