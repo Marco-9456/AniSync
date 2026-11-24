@@ -2,6 +2,9 @@ package com.anisync.android.presentation.util
 
 import android.provider.Settings
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,7 +45,7 @@ object AppMotion {
     @Composable
     fun rememberSpatialSpec(): FiniteAnimationSpec<Rect> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.defaultSpatialSpec() }
+        return remember(motionScheme) { motionScheme.defaultSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
     }
     
     /**
@@ -52,7 +55,7 @@ object AppMotion {
     @Composable
     fun rememberFastSpatialSpec(): FiniteAnimationSpec<Rect> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.fastSpatialSpec() }
+        return remember(motionScheme) { motionScheme.fastSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
     }
     
     /**
@@ -62,7 +65,7 @@ object AppMotion {
     @Composable
     fun rememberSlowSpatialSpec(): FiniteAnimationSpec<Rect> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.slowSpatialSpec() }
+        return remember(motionScheme) { motionScheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
     }
     
     /**
@@ -72,7 +75,7 @@ object AppMotion {
     @Composable
     fun rememberOffsetSpatialSpec(): FiniteAnimationSpec<IntOffset> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.defaultSpatialSpec() }
+        return remember(motionScheme) { motionScheme.defaultSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold) }
     }
     
     /**
@@ -82,7 +85,7 @@ object AppMotion {
     @Composable
     fun rememberFastOffsetSpatialSpec(): FiniteAnimationSpec<IntOffset> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.fastSpatialSpec() }
+        return remember(motionScheme) { motionScheme.fastSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold) }
     }
     
     /**
@@ -92,7 +95,7 @@ object AppMotion {
     @Composable
     fun rememberSizeSpatialSpec(): FiniteAnimationSpec<IntSize> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.defaultSpatialSpec() }
+        return remember(motionScheme) { motionScheme.defaultSpatialSpec<IntSize>().settlingAt(IntSize.VisibilityThreshold) }
     }
     
     /**
@@ -177,6 +180,14 @@ object AppMotion {
         return remember(motionScheme) { motionScheme.fastEffectsSpec() }
     }
 }
+
+/**
+ * The theme's springs carry no pixel threshold, so a move on them runs on for a fraction of a pixel
+ * long after it looks finished, keeping both pages and any flying cover on screen. This puts one back.
+ */
+@Suppress("UNCHECKED_CAST")
+fun <T> FiniteAnimationSpec<T>.settlingAt(threshold: T): FiniteAnimationSpec<T> =
+    (this as? SpringSpec<T>)?.let { spring(it.dampingRatio, it.stiffness, threshold) } ?: this
 
 /**
  * False when the system's animator duration scale is 0, the Remove animations accessibility

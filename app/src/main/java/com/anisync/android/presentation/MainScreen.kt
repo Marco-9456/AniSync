@@ -3,6 +3,7 @@ package com.anisync.android.presentation
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -86,6 +88,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.settlingAt
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import com.anisync.android.R
@@ -571,11 +574,17 @@ private fun MainBottomBar(
     // The bar leaves and returns on the page's own spring and keeps its height while it moves,
     // so nothing under it lays out again on every frame.
     val enterAnim = remember(motionScheme) {
-        slideInVertically(initialOffsetY = { it }, animationSpec = motionScheme.slowSpatialSpec())
+        slideInVertically(
+            initialOffsetY = { it },
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
+        )
     }
 
     val exitAnim = remember(motionScheme) {
-        slideOutVertically(targetOffsetY = { it }, animationSpec = motionScheme.slowSpatialSpec())
+        slideOutVertically(
+            targetOffsetY = { it },
+            animationSpec = motionScheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
+        )
     }
 
     AnimatedVisibility(

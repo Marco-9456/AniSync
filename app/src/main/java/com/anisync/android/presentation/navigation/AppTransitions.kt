@@ -9,6 +9,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
@@ -33,6 +34,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.settlingAt
 
 /**
  * The moves every destination shares, on springs from the theme's motion scheme. Tabs slide a fifth
@@ -42,8 +44,10 @@ import com.anisync.android.presentation.util.TransitionKeys
  */
 @Stable
 class AppTransitions(scheme: MotionScheme) {
-    private val page: FiniteAnimationSpec<IntOffset> = scheme.slowSpatialSpec()
-    private val tabSlide: FiniteAnimationSpec<IntOffset> = scheme.fastSpatialSpec()
+    private val page: FiniteAnimationSpec<IntOffset> =
+        scheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
+    private val tabSlide: FiniteAnimationSpec<IntOffset> =
+        scheme.fastSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
     private val tabFade: FiniteAnimationSpec<Float> = scheme.fastEffectsSpec()
     internal val scrim: FiniteAnimationSpec<Float> = scheme.slowSpatialSpec()
 
