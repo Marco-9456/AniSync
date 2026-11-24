@@ -34,6 +34,8 @@ class CharacterDetailsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<CharacterDetailsUiState>(
         recentPages.characters.get(ownerId(), characterId)
             ?.let { CharacterDetailsUiState.Success(it) }
+            ?: PersonHandoffs.take(PersonHandoffs.Kind.CHARACTER, characterId)
+                ?.let { CharacterDetailsUiState.Partial(it.toCharacter(characterId)) }
             ?: CharacterDetailsUiState.Loading
     )
     val uiState: StateFlow<CharacterDetailsUiState> = _uiState.asStateFlow()
@@ -48,9 +50,12 @@ class CharacterDetailsViewModel @Inject constructor(
     fun loadCharacterDetails() {
         viewModelScope.launch {
             // A page already drawn stays up while the network answers, and keeps it on a failure.
-            if (_uiState.value !is CharacterDetailsUiState.Success) {
-                _uiState.value = CharacterDetailsUiState.Loading
-                currentPage = 1
+            when (_uiState.value) {
+                is CharacterDetailsUiState.Success, is CharacterDetailsUiState.Partial -> Unit
+                else -> {
+                    _uiState.value = CharacterDetailsUiState.Loading
+                    currentPage = 1
+                }
             }
             when (val result = detailsRepository.getCharacterDetails(characterId, 1)) {
                 is Result.Success -> {

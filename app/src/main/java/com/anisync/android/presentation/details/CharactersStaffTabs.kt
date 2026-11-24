@@ -178,7 +178,10 @@ fun LazyListScope.castTabContent(
                             CastGridCard(
                                 character = character,
                                 voiceActor = voiceActor,
-                                onClick = { onCharacterClick(character.id) },
+                                onClick = {
+                                    character.offerAsHandoff()
+                                    onCharacterClick(character.id)
+                                },
                                 onVoiceActorClick = onVoiceActorClick,
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
@@ -203,7 +206,10 @@ fun LazyListScope.castTabContent(
                 CastListCard(
                     character = character,
                     voiceActor = voiceActor,
-                    onClick = { onCharacterClick(character.id) },
+                    onClick = {
+                        character.offerAsHandoff()
+                        onCharacterClick(character.id)
+                    },
                     onVoiceActorClick = onVoiceActorClick,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
@@ -256,7 +262,10 @@ fun LazyListScope.staffTabContent(
                         Box(modifier = Modifier.weight(1f)) {
                             StaffItem(
                                 staff = member,
-                                onClick = { onStaffClick(member.id) },
+                                onClick = {
+                                    member.offerAsHandoff()
+                                    onStaffClick(member.id)
+                                },
                                 fillCell = true,
                                 sharedTransitionScope = sharedTransitionScope.takeIf { shared },
                                 animatedVisibilityScope = animatedVisibilityScope
@@ -275,7 +284,10 @@ fun LazyListScope.staffTabContent(
             ) { i ->
                 StaffListCard(
                     staff = staff[i],
-                    onClick = { onStaffClick(staff[i].id) },
+                    onClick = {
+                        staff[i].offerAsHandoff()
+                        onStaffClick(staff[i].id)
+                    },
                     sharedTransitionScope =
                         sharedTransitionScope.takeIf { firstStaffRow[staff[i].id] == i },
                     animatedVisibilityScope = animatedVisibilityScope,
@@ -532,7 +544,10 @@ private fun CastGridCard(
                         .then(vaShared)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface)
-                        .bouncyClickable(onClick = { onVoiceActorClick(voiceActor.id) })
+                        .bouncyClickable(onClick = {
+                            voiceActor.offerAsHandoff()
+                            onVoiceActorClick(voiceActor.id)
+                        })
                 )
             }
         }
@@ -640,7 +655,10 @@ internal fun CastListCard(
                     animatedVisibilityScope = animatedVisibilityScope,
                     contentDescription = voiceActor.nameUserPreferred,
                     modifier = Modifier.bouncyClickable(
-                        onClick = { onVoiceActorClick(voiceActor.id) },
+                        onClick = {
+                            voiceActor.offerAsHandoff()
+                            onVoiceActorClick(voiceActor.id)
+                        },
                         clipShape = thumbShape
                     )
                 )

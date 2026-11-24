@@ -36,6 +36,8 @@ class StaffDetailsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<StaffDetailsUiState>(
         recentPages.staff.get(ownerId(), staffId)
             ?.let { StaffDetailsUiState.Success(it) }
+            ?: PersonHandoffs.take(PersonHandoffs.Kind.STAFF, staffId)
+                ?.let { StaffDetailsUiState.Partial(it.toStaff(staffId)) }
             ?: StaffDetailsUiState.Loading
     )
     val uiState: StateFlow<StaffDetailsUiState> = _uiState.asStateFlow()
@@ -52,10 +54,13 @@ class StaffDetailsViewModel @Inject constructor(
     fun loadStaffDetails() {
         viewModelScope.launch {
             // A page already drawn stays up while the network answers, and keeps it on a failure.
-            if (_uiState.value !is StaffDetailsUiState.Success) {
-                _uiState.value = StaffDetailsUiState.Loading
-                currentPage = 1
-                currentStaffMediaPage = 1
+            when (_uiState.value) {
+                is StaffDetailsUiState.Success, is StaffDetailsUiState.Partial -> Unit
+                else -> {
+                    _uiState.value = StaffDetailsUiState.Loading
+                    currentPage = 1
+                    currentStaffMediaPage = 1
+                }
             }
             when (val result = detailsRepository.getStaffDetails(staffId, 1, 1)) {
                 is Result.Success -> {
