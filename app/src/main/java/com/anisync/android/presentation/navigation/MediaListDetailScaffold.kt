@@ -2,13 +2,10 @@ package com.anisync.android.presentation.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -429,6 +426,9 @@ internal fun PaneDetailHost(
             }
         }
 
+        val motionScheme = MaterialTheme.motionScheme
+        val transitions = remember(motionScheme) { AppTransitions(motionScheme) }
+
         CompositionLocalProvider(
             LocalPaneIsRoot provides paneIsRoot,
             LocalBackTrailHost provides backTrailHost,
@@ -436,18 +436,10 @@ internal fun PaneDetailHost(
         NavHost(
             navController = paneNav,
             startDestination = remember { startRoute },
-            enterTransition = {
-                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start) + fadeIn()
-            },
-            exitTransition = {
-                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start) + fadeOut()
-            },
-            popEnterTransition = {
-                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End) + fadeIn()
-            },
-            popExitTransition = {
-                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End) + fadeOut()
-            },
+            enterTransition = { with(transitions) { push() } },
+            exitTransition = { with(transitions) { cover() } },
+            popEnterTransition = { with(transitions) { uncover() } },
+            popExitTransition = { with(transitions) { pop() } },
         ) {
             mediaPaneGraph(
                 paneNav = paneNav,
