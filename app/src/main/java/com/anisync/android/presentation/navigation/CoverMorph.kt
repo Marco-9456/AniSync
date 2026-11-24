@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.navigation
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -81,7 +82,7 @@ fun SharedTransitionScope.coverMorphCard(
     val morph = LocalCoverMorph.current
     val scheme = MaterialTheme.motionScheme
     val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
-    val state = rememberSharedContentState(key)
+    val state = rememberCoverState(key)
     return Modifier
         .sharedBounds(
             sharedContentState = state,
@@ -112,7 +113,7 @@ fun SharedTransitionScope.coverMorphPage(
     val morph = LocalCoverMorph.current
     val scheme = MaterialTheme.motionScheme
     val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
-    val state = rememberSharedContentState(key)
+    val state = rememberCoverState(key)
     return Modifier
         .sharedBounds(
             sharedContentState = state,
@@ -129,7 +130,13 @@ fun SharedTransitionScope.coverMorphPage(
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
         .graphicsLayer {
-            alpha = if (morph != null && state.isMatchFound) pageAlpha(morph.openness.floatValue) else 1f
+            alpha = when {
+                morph != null && state.isMatchFound -> pageAlpha(morph.openness.floatValue)
+                // Out of the morph on the way back: its exit was the morph, so it leaves at once.
+                morph != null && CoverFlights.landed &&
+                    animatedVisibilityScope.transition.targetState != EnterExitState.Visible -> 0f
+                else -> 1f
+            }
         }
 }
 

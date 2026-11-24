@@ -158,6 +158,7 @@ import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.FollowingListSheet
 import com.anisync.android.presentation.navigation.coverMorphPage
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.details.components.FollowingRow
@@ -1772,7 +1773,7 @@ fun PageHeaderSection(
             bannerModifier = if (joinsMove) {
                 with(sharedTransitionScope) {
                     Modifier.sharedBounds(
-                        sharedContentState = rememberSharedContentState(
+                        sharedContentState = rememberCoverState(
                             key = TransitionKeys.banner(sourceScreen, details.id)
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
@@ -2064,7 +2065,7 @@ private fun ContentRow(
                     .then(
                         if (joinsMove) {
                             Modifier.sharedBounds(
-                                sharedContentState = rememberSharedContentState(key = coverKey),
+                                sharedContentState = rememberCoverState(key = coverKey),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 boundsTransform = { _, _ -> spatialSpec },
                                 clipInOverlayDuringTransition = rememberCoverClip(coverShape)
@@ -2110,7 +2111,7 @@ private fun ContentRow(
                         .then(
                             if (joinsMove) {
                                 Modifier.sharedBounds(
-                                    sharedContentState = rememberSharedContentState(key = titleKey),
+                                    sharedContentState = rememberCoverState(key = titleKey),
                                     animatedVisibilityScope = animatedVisibilityScope,
                                     boundsTransform = { _, _ -> spatialSpec },
                                     resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()

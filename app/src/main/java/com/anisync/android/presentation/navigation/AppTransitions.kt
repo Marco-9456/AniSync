@@ -22,9 +22,14 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
@@ -60,51 +65,57 @@ class AppTransitions(
     /** The entry that sits under the move in progress. Read while drawing, so a plain field. */
     internal var underneath: String? = null
 
+    /** Every move starts here: it names the page underneath and lets cover flights run again. */
+    private fun begin(underneath: String?) {
+        this.underneath = underneath
+        CoverFlights.landed = false
+    }
+
     /** Whether the back stack has moved past [entryId], so its page is on its way out or covered. */
     internal fun isPassed(entryId: String): Boolean = currentEntryId()?.let { it != entryId } ?: false
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.push(): EnterTransition {
-        underneath = initialState.id
+        begin(initialState.id)
         return slideIntoContainer(SlideDirection.Start, page) { it }
     }
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.cover(): ExitTransition {
-        underneath = initialState.id
+        begin(initialState.id)
         return slideOutOfContainer(SlideDirection.Start, page) { it / Parallax }
     }
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.uncover(): EnterTransition {
-        underneath = targetState.id
+        begin(targetState.id)
         return slideIntoContainer(SlideDirection.End, page) { it / Parallax }
     }
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.pop(): ExitTransition {
-        underneath = targetState.id
+        begin(targetState.id)
         return slideOutOfContainer(SlideDirection.End, page) { it }
     }
 
     /** The page follows the finger: a swipe from the right edge carries it off to the left. */
     fun AnimatedContentTransitionScope<NavBackStackEntry>.predictiveUncover(swipeEdge: Int): EnterTransition {
-        underneath = targetState.id
+        begin(targetState.id)
         val sign = if (swipeEdge == BackEventCompat.EDGE_RIGHT) 1 else -1
         return slideInHorizontally(page) { sign * it / Parallax }
     }
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.predictivePop(swipeEdge: Int): ExitTransition {
-        underneath = targetState.id
+        begin(targetState.id)
         val sign = if (swipeEdge == BackEventCompat.EDGE_RIGHT) -1 else 1
         return slideOutHorizontally(page) { sign * it }
     }
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.tabIn(forward: Boolean): EnterTransition {
-        underneath = null
+        begin(null)
         return slideIntoContainer(if (forward) SlideDirection.Start else SlideDirection.End, tabSlide) {
             it / TabShift
         } + fadeIn(tabFade)
     }
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.tabOut(forward: Boolean): ExitTransition {
-        underneath = null
+        begin(null)
         return slideOutOfContainer(if (forward) SlideDirection.Start else SlideDirection.End, tabSlide) {
             it / TabShift
         } + fadeOut(tabFade)
@@ -116,7 +127,7 @@ class AppTransitions(
     fun AnimatedContentTransitionScope<NavBackStackEntry>.tabExit(): ExitTransition = when {
         targetState.destination.isTab() -> tabOut(forward())
         targetState.morphsFromLibrary() -> {
-            underneath = null
+            begin(null)
             ExitTransition.KeepUntilTransitionsFinished
         }
         else -> cover()
@@ -125,7 +136,7 @@ class AppTransitions(
     fun AnimatedContentTransitionScope<NavBackStackEntry>.tabPopEnter(): EnterTransition = when {
         initialState.destination.isTab() -> tabIn(forward())
         initialState.morphsFromLibrary() -> {
-            underneath = null
+            begin(null)
             EnterTransition.None
         }
         else -> uncover()
@@ -176,9 +187,22 @@ fun AnimatedVisibilityScope.DepthScrim(
     ) { state ->
         if (state == EnterExitState.Visible) 0f else 1f
     }
+    val landing = remember(transition) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && transition.isRunning &&
+                    transition.targetState == EnterExitState.Visible
+                ) {
+                    CoverFlights.landed = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
     Box(
         Modifier
             .fillMaxSize()
+            .nestedScroll(landing)
             // A page the back stack has moved past takes no more touches, so a quick second tap on a
             // row cannot open its page again while the first one slides in.
             .pointerInput(entry.id) {

@@ -64,6 +64,7 @@ import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
 import com.anisync.android.presentation.components.TranslateIconButton
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
@@ -186,7 +187,7 @@ fun ReviewDetailScreen(
                                         val spatialSpec = AppMotion.rememberSlowSpatialSpec()
                                         with(sharedTransitionScope) {
                                             Modifier.sharedBounds(
-                                                sharedContentState = rememberSharedContentState(
+                                                sharedContentState = rememberCoverState(
                                                     key = TransitionKeys.reviewBanner(sourceScreen, reviewId)
                                                 ),
                                                 animatedVisibilityScope = animatedVisibilityScope,

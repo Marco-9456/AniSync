@@ -50,6 +50,7 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -215,7 +216,7 @@ private fun MarkerCard(
         val spec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
+                sharedContentState = rememberCoverState(
                     key = TransitionKeys.cover(transitionPrefix, item.mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
