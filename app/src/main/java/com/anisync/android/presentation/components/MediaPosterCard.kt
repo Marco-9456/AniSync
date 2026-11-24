@@ -50,6 +50,7 @@ import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.toLabel
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
 import java.util.Locale
@@ -166,7 +167,10 @@ fun MediaPosterCard(
 
     Column(
         modifier = modifier.bouncyClickable(
-            onClick = onClick,
+            onClick = {
+                item.offerAsHandoff(onList = listStatus)
+                onClick()
+            },
             role = Role.Button,
             onClickLabel = stringResource(R.string.a11y_action_open_details, title)
         ),

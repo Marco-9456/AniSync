@@ -47,6 +47,7 @@ import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.components.ListIndicatorCorner
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.util.getTitle
 
 /**
@@ -98,7 +99,10 @@ fun PosterCard(
             modifier = modifier
                 .fillMaxWidth()
                 .bouncyClickable(
-                    onClick = onClick,
+                    onClick = {
+                        item.offerAsHandoff()
+                        onClick()
+                    },
                     role = Role.Button,
                     onClickLabel = stringResource(R.string.a11y_action_open_details, title)
                 )

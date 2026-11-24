@@ -1,0 +1,101 @@
+package com.anisync.android.presentation.details
+
+import com.anisync.android.domain.LibraryEntry
+import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.MediaDetails
+import com.anisync.android.domain.NextAiringEpisode
+
+/** What the screen a title page opened from already knew about the title. */
+data class MediaHandoff(val details: MediaDetails, val known: KnownParts)
+
+/**
+ * Hands what a tapped card knew to the title page it opens, so the page draws it on its first frame
+ * instead of waiting on Room or the network. Keyed by media id. Routes stay small, and a page that
+ * finds nothing here, after a link or a restart, simply starts from less.
+ */
+object MediaHandoffs {
+    private const val MAX_ENTRIES = 8
+
+    private val entries = object : LinkedHashMap<Int, MediaHandoff>(MAX_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, MediaHandoff>) = size > MAX_ENTRIES
+    }
+
+    fun offer(handoff: MediaHandoff) {
+        synchronized(entries) { entries[handoff.details.id] = handoff }
+    }
+
+    /** Taken once, so a later open of the same title from a link never reuses an old card's entry. */
+    fun take(mediaId: Int): MediaHandoff? = synchronized(entries) { entries.remove(mediaId) }
+}
+
+/**
+ * Offers this card's title to the page its tap opens.
+ *
+ * @param isViewerEntry whether this is the viewer's own list entry, as on a Library card, so the
+ * tracker can be drawn from it. Discover and search entries carry no entry of the viewer's.
+ * @param onList the viewer's status on a title that is not their entry, which only tells the
+ * tracker's placeholder which height to hold until the library answers
+ */
+fun LibraryEntry.offerAsHandoff(isViewerEntry: Boolean = false, onList: LibraryStatus? = null) {
+    MediaHandoffs.offer(toHandoff(isViewerEntry, onList))
+}
+
+/** A card's title as the page's starting point. See [offerAsHandoff]. */
+fun LibraryEntry.toHandoff(isViewerEntry: Boolean, onList: LibraryStatus? = null): MediaHandoff {
+    val details = blankMediaDetails(mediaId).copy(
+        titleRomaji = titleRomaji,
+        titleEnglish = titleEnglish,
+        titleNative = titleNative,
+        titleUserPreferred = titleUserPreferred,
+        coverUrl = coverUrl,
+        cover = cover,
+        coverColor = coverColor,
+        bannerUrl = bannerUrl,
+        trailer = trailer,
+        duration = duration,
+        score = averageScore,
+        popularity = popularity,
+        episodes = totalEpisodes,
+        chapters = totalChapters,
+        volumes = totalVolumes,
+        nextAiringEpisode = nextAiringEpisode?.let { episode ->
+            nextAiringEpisodeTime?.let { airingAt ->
+                NextAiringEpisode(episode = episode, airingAt = airingAt, timeUntilAiring = timeUntilAiring ?: 0)
+            }
+        },
+        type = type,
+        status = mediaStatus.orEmpty(),
+        format = format?.name,
+        genres = genres,
+        season = season?.name,
+        seasonYear = releaseYear,
+        year = releaseYear,
+        listEntryId = id.takeIf { isViewerEntry },
+        listStatus = if (isViewerEntry) status.takeIf { it != LibraryStatus.UNKNOWN } else onList,
+        listProgress = progress.takeIf { isViewerEntry },
+        listNotes = notes?.takeIf { isViewerEntry && it.isNotBlank() },
+        listEntryPrivate = isPrivate.takeIf { isViewerEntry },
+        listEntryHiddenFromStatusLists = hiddenFromStatusLists.takeIf { isViewerEntry },
+    )
+    return MediaHandoff(
+        details = details,
+        known = KnownParts(
+            header = true,
+            banner = headerFetched || bannerUrl != null || trailer?.thumbnail != null,
+            entry = isViewerEntry
+        )
+    )
+}
+
+/** Takes the viewer's entry from [from], when it has one, over this copy's. */
+internal fun MediaDetails.withEntryFrom(from: MediaDetails?): MediaDetails {
+    if (from?.listEntryId == null) return this
+    return copy(
+        listEntryId = from.listEntryId,
+        listStatus = from.listStatus,
+        listProgress = from.listProgress,
+        listNotes = from.listNotes,
+        listEntryPrivate = from.listEntryPrivate,
+        listEntryHiddenFromStatusLists = from.listEntryHiddenFromStatusLists,
+    )
+}

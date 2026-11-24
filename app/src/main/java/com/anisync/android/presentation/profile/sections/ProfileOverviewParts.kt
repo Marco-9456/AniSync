@@ -41,6 +41,7 @@ import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 import java.time.ZoneId
+import com.anisync.android.presentation.details.offerAsHandoff
 
 private val CoverWidth = 112.dp
 private val CoverHeight = 160.dp
@@ -82,7 +83,10 @@ internal fun WatchingRow(
                 },
                 width = CoverWidth,
                 height = CoverHeight,
-                onClick = { onMediaClick(entry.mediaId) },
+                onClick = {
+                    entry.offerAsHandoff()
+                    onMediaClick(entry.mediaId)
+                },
                 belowImage = if (total != null && total > 0) {
                     { FlatProgress(fraction = entry.progress.toFloat() / total, modifier = Modifier.padding(top = 6.dp)) }
                 } else {
@@ -222,7 +226,10 @@ internal fun FavouritePosterRow(
                 detail = entry.formatAndYear(),
                 width = CoverWidth,
                 height = CoverHeight,
-                onClick = { onMediaClick(entry.mediaId) }
+                onClick = {
+                    entry.offerAsHandoff()
+                    onMediaClick(entry.mediaId)
+                }
             )
         }
     }

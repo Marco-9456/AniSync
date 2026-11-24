@@ -100,6 +100,7 @@ import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.components.rememberAppSearchBarState
@@ -608,6 +609,7 @@ fun LibraryScreen(
                                         if (uiState.isSelectionMode) {
                                             viewModel.onAction(LibraryAction.ToggleSelection(entry.id))
                                         } else {
+                                            entry.offerAsHandoff(isViewerEntry = true)
                                             navigateToMediaDetails(entry.mediaId)
                                         }
                                     },

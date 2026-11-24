@@ -57,6 +57,7 @@ import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.presentation.util.lengthFact
 import com.anisync.android.presentation.util.releaseStatusLabel
 import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
@@ -85,8 +86,12 @@ fun LibraryResultRow(
     val title = entry.getTitle(titleLanguage)
     val total = if (mediaType == MediaType.MANGA) entry.totalChapters else entry.totalEpisodes
     val hasProgress = entry.progress > 0 && (total == null || entry.progress < total)
+    val open = {
+        entry.offerAsHandoff(isViewerEntry = true)
+        onClick()
+    }
 
-    ResultRowFrame(title = title, onClick = onClick, modifier = modifier, cover = {
+    ResultRowFrame(title = title, onClick = open, modifier = modifier, cover = {
         QueueCover(
             entry = entry,
             title = title,
@@ -147,8 +152,12 @@ fun DiscoverResultRow(
 ) {
     val title = entry.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[entry.mediaId]
+    val open = {
+        entry.offerAsHandoff(onList = listStatus)
+        onClick()
+    }
 
-    ResultRowFrame(title = title, onClick = onClick, selected = selected, modifier = modifier, cover = {
+    ResultRowFrame(title = title, onClick = open, selected = selected, modifier = modifier, cover = {
         QueueCover(
             entry = entry,
             title = title,

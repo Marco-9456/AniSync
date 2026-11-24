@@ -60,6 +60,7 @@ import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
@@ -145,7 +146,10 @@ fun DiscoverSpotlight(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
-                onClick = onClick,
+                onClick = {
+                    item.offerAsHandoff()
+                    onClick()
+                },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title)
             )
