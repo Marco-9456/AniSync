@@ -1583,6 +1583,14 @@ companion object {
             return mode.toNightMode()
         }
 
+        /** The saved language, read straight from prefs for the same reason as [persistedNightMode]. */
+        fun persistedLocale(context: Context): AppLocale {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return AppLocale.entries.getOrElse(prefs.getInt(KEY_APP_LOCALE, AppLocale.SYSTEM.ordinal)) {
+                AppLocale.SYSTEM
+            }
+        }
+
         private const val PREFS_NAME = "anisync_settings"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_AMOLED_ENABLED = "amoled_enabled"
