@@ -191,6 +191,13 @@ android {
             isProfileable = true
             resValue("string", "app_name", "AniSync Benchmark")
         }
+        // The benchmark build without R8, for recording the Baseline Profile. The profile has to
+        // name classes and methods as the source does, and the release build maps them itself.
+        create("profiling") {
+            initWith(getByName("benchmark"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
     }
 
     // Set up Product Flavors
