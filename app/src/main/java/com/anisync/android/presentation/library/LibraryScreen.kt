@@ -63,6 +63,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -253,13 +254,16 @@ fun LibraryScreen(
     val currentTab = tabs.getOrNull(pagerState.currentPage)
     val currentTabId = currentTab?.toId() ?: LIBRARY_ALL_TAB_ID
 
-    LaunchedEffect(uiState.initialTabId, tabs) {
-        val targetId = uiState.initialTabId ?: return@LaunchedEffect
-        if (tabs.isEmpty()) return@LaunchedEffect
-        val targetIndex = tabs.indexOfFirst { it.toId() == targetId }
-        if (targetIndex >= 0 && targetIndex != pagerState.currentPage) {
-            pagerState.scrollToPage(targetIndex)
+    // The restored tab lands before the pager measures again. Applied a frame later, a switch from
+    // anime to manga drew the new lists at the old page for a frame, showing the wrong list.
+    val initialTabIndex = uiState.initialTabId?.let { id -> tabs.indexOfFirst { it.toId() == id } } ?: -1
+    SideEffect {
+        if (initialTabIndex >= 0 && initialTabIndex != pagerState.currentPage) {
+            pagerState.requestScrollToPage(initialTabIndex)
         }
+    }
+    LaunchedEffect(uiState.initialTabId, tabs) {
+        if (uiState.initialTabId == null || tabs.isEmpty()) return@LaunchedEffect
         viewModel.onAction(LibraryAction.ConsumeInitialTab)
     }
 
