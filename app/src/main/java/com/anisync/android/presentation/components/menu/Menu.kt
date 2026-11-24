@@ -1,17 +1,24 @@
 package com.anisync.android.presentation.components.menu
 
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -25,6 +32,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -44,13 +53,18 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
 import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.ui.theme.ProvideDisplaySize
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Material 3 Expressive dropdown menu. Builds on `DropdownMenuPopup` /
@@ -77,11 +91,11 @@ fun Menu(
     val groups = scope.groups()
     if (groups.isEmpty()) return
 
-    DropdownMenuPopup(
+    MenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+        positionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
             MenuAnchorPosition.Below,
             offset
         )
@@ -89,6 +103,80 @@ fun Menu(
         ProvideDisplaySize { MenuGroups(groups, scope.scrollingGroup()) }
     }
 }
+
+/**
+ * Material's `DropdownMenuPopup`, opened once its window is on screen. Adding the window and drawing
+ * it the first time take longer than the whole expand on a slow phone, so Material's own menu
+ * arrived with its expand already spent. The menu still grows from its anchor on the same springs.
+ */
+@Composable
+private fun MenuPopup(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    positionProvider: DropdownMenuPopupPositionProvider,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val expandedState = remember { MutableTransitionState(false) }
+    if (!expanded) expandedState.targetState = false
+    if (!expanded && !expandedState.currentState && !expandedState.targetState) return
+
+    Popup(
+        onDismissRequest = onDismissRequest,
+        popupPositionProvider = positionProvider,
+        properties = MenuDefaults.DefaultMenuProperties
+    ) {
+        if (expanded) {
+            val view = LocalView.current
+            LaunchedEffect(Unit) {
+                view.awaitWindowFocus()
+                expandedState.targetState = true
+            }
+        }
+        val transition = rememberTransition(expandedState, label = "DropDownMenu")
+        val scaleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+        val alphaSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        val scale by transition.animateFloat(transitionSpec = { scaleSpec }) { open ->
+            if (open) 1f else ClosedScale
+        }
+        val alpha by transition.animateFloat(transitionSpec = { alphaSpec }) { open ->
+            if (open) 1f else 0f
+        }
+        Column(
+            modifier = modifier
+                .width(IntrinsicSize.Max)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    this.alpha = alpha
+                    transformOrigin = positionProvider.transformOrigin
+                },
+            content = content
+        )
+    }
+}
+
+/** A focusable popup takes focus once it is shown. The wait is capped for one that never does. */
+private suspend fun View.awaitWindowFocus() {
+    if (hasWindowFocus()) return
+    var listener: ViewTreeObserver.OnWindowFocusChangeListener? = null
+    try {
+        withTimeoutOrNull(WindowFocusTimeoutMillis) {
+            suspendCancellableCoroutine { continuation ->
+                listener = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+                    if (focused && continuation.isActive) continuation.resume(Unit)
+                }
+                viewTreeObserver.addOnWindowFocusChangeListener(listener)
+            }
+        }
+    } finally {
+        listener?.let { viewTreeObserver.removeOnWindowFocusChangeListener(it) }
+    }
+}
+
+// Material's closed scale, which it keeps internal.
+private const val ClosedScale = 0.8f
+private const val WindowFocusTimeoutMillis = 250L
 
 /**
  * Text-field-anchored variant of [Menu]. Selecting an option flips the
