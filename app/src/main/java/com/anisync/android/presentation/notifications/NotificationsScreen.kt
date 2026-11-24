@@ -108,7 +108,6 @@ fun NotificationsScreen(
         onBackClick = onBackClick,
         modifier = modifier,
         scrollableState = listState,
-        enableEnterAnimation = true,
         actions = {
             IconTooltip(stringResource(R.string.settings_notifications)) {
                 IconButton(onClick = onSettingsClick) {

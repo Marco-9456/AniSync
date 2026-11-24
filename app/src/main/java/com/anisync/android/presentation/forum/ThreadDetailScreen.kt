@@ -350,7 +350,6 @@ fun ThreadDetailScreen(
         // FR2's bar is flat. With no hero to collapse there is no state change to signal, and the
         // bar's own background already occludes whatever scrolls under it.
         scrolledContainerColor = MaterialTheme.colorScheme.background,
-        enableEnterAnimation = true,
         actions = {
                     val siteUrl = uiState.thread?.siteUrl
                     if (siteUrl != null) {

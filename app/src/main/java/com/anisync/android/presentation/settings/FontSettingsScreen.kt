@@ -75,7 +75,6 @@ fun FontSettingsScreen(
         onBackClick = onBackClick,
         modifier = modifier,
         scrollableState = lazyListState,
-        enableEnterAnimation = true,
         actions = {
             IconTooltip(stringResource(R.string.font_playground_reset)) {
                 IconButton(onClick = { viewModel.onAction(SettingsAction.ResetFontAxes) }) {

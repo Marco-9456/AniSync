@@ -71,7 +71,6 @@ fun SettingsScreenScaffold(
         onBackClick = onBackClick,
         modifier = modifier,
         scrollableState = lazyListState,
-        enableEnterAnimation = true,
         actions = actions
     ) { topContentPadding ->
         LazyColumn(

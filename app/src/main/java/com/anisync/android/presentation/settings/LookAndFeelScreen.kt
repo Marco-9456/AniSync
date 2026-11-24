@@ -434,7 +434,6 @@ fun LookAndFeelScreen(
         onBackClick = onBackClick,
         modifier = modifier,
         scrollableState = listState,
-        enableEnterAnimation = true
     ) { topContentPadding ->
         val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

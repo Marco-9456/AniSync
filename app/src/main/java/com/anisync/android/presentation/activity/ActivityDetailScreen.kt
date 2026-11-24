@@ -234,7 +234,6 @@ fun ActivityDetailScreen(
         navigationIcon = navigationIcon,
         scrollableState = listState,
         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-        enableEnterAnimation = true,
         actions = {
             uiState.activity?.let { act ->
                 IconButton(onClick = { viewModel.onAction(ActivityDetailAction.ToggleSubscription) }) {

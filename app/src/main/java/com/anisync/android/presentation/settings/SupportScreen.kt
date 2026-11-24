@@ -159,7 +159,6 @@ fun SupportScreen(
         modifier = modifier,
         scrollableState = listState,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
-        enableEnterAnimation = true,
     ) { topPadding ->
         val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
         val supporters = uiState.supporters.orEmpty()
