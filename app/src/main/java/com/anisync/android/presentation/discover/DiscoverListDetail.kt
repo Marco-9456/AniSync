@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -26,6 +25,7 @@ import com.anisync.android.R
 import com.anisync.android.presentation.components.KeepBackFromCovered
 import com.anisync.android.presentation.components.SearchBarAnchor
 import com.anisync.android.presentation.components.coveredBySearch
+import com.anisync.android.presentation.components.rememberAppSearchBarState
 import com.anisync.android.presentation.navigation.Calendar
 import com.anisync.android.presentation.navigation.CharacterDetails
 import com.anisync.android.presentation.navigation.LIST_DETAIL_PANE_SOURCE
@@ -98,7 +98,7 @@ fun DiscoverListDetail(
     searchViewModel: DiscoverSearchViewModel = hiltViewModel(),
 ) {
     // Held here rather than in the feed: on expanded widths the search covers both panes.
-    val searchBarState = rememberContainedSearchBarState()
+    val searchBarState = rememberAppSearchBarState()
     val searchAnchor = remember { SearchBarAnchor() }
     val shortcutScope = rememberCoroutineScope()
     SearchShortcutTarget { shortcutScope.launch { searchBarState.animateToExpanded() } }

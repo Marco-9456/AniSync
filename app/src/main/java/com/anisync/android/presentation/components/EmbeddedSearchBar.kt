@@ -28,6 +28,7 @@ import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -48,8 +49,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -65,7 +69,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.util.fastFirst
@@ -76,6 +82,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalMainNavBarSuppressor
+import com.anisync.android.presentation.util.settlingAt
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
@@ -97,6 +104,21 @@ class SearchBarAnchor {
 
 fun Modifier.searchBarAnchor(anchor: SearchBarAnchor): Modifier =
     onGloballyPositioned { anchor.coordinates = it }
+
+/**
+ * Material's contained search state on the theme's full-screen spring, so the search opens and
+ * closes at the pace of every other full-screen move and follows the Motion setting.
+ */
+@Composable
+fun rememberAppSearchBarState(initialValue: SearchBarValue = SearchBarValue.Collapsed): SearchBarState {
+    val scheme = MaterialTheme.motionScheme
+    val spec = remember(scheme) { scheme.slowSpatialSpec<Float>().settlingAt(ProgressThreshold) }
+    return rememberContainedSearchBarState(
+        initialValue = initialValue,
+        animationSpecForExpand = spec,
+        animationSpecForCollapse = spec
+    )
+}
 
 /**
  * The expanded search page sits on surfaceContainerLow, one surface step over the page a rail is
@@ -151,8 +173,8 @@ fun KeepBackFromCovered(state: SearchBarState, content: @Composable () -> Unit) 
 
 /**
  * Material's `ExpandedFullScreenContainedSearchBar`, drawn in the screen's own composition instead
- * of a dialog window. The field keeps its pill as it rises to the top, and the page fades in behind
- * it on surfaceContainerLow, without a divider.
+ * of a dialog window. The page grows out of the collapsed field on surfaceContainerLow, without a
+ * divider, and the field keeps its pill as it rises to the top.
  *
  * The dialog sat above the navigation host, so a result could only open once the search had closed,
  * and back from it landed on the screen behind the search. Drawn here, the search is part of the
@@ -335,28 +357,34 @@ fun EmbeddedFullScreenSearchBar(
             .coerceAtLeast(collapsedWidth)
         val backEndHeight = (constraints.maxHeight * BACK_MIN_SCALE).roundToInt()
             .coerceAtLeast(collapsedHeight)
-        // The page keeps its full size and fades in, only the field travels.
-        val width = lerp(constraints.maxWidth, backEndWidth, backProgress)
-        val height = lerp(constraints.maxHeight, backEndHeight, backProgress)
+        // The open page's size, which a back gesture shrinks.
+        val endWidth = lerp(constraints.maxWidth, backEndWidth, backProgress)
+        val endHeight = lerp(constraints.maxHeight, backEndHeight, backProgress)
+        // The page grows out of the collapsed field and shrinks back into it.
+        val width = lerp(collapsedWidth, endWidth, progress)
+        val height = lerp(collapsedHeight, endHeight, progress)
 
         val surfacePlaceable = measurables.fastFirst { it.layoutId == SURFACE_ID }
             .measure(Constraints.fixed(width, height))
-        val fieldWidth = width - ExpandedFieldPadding.roundToPx() * 2
+        val fieldWidth = endWidth - ExpandedFieldPadding.roundToPx() * 2
         val inputFieldPlaceable = measurables.fastFirst { it.layoutId == INPUT_FIELD_ID }
             .measure(Constraints.fixed(lerp(collapsedWidth, fieldWidth, progress), collapsedHeight))
 
         val topPadding = unconsumedInsets.getTop(this) + TopPadding.roundToPx()
         val animatedTopPadding = lerp(0, topPadding, min(progress, 1 - backProgress))
         val bottomPadding = VerticalPadding.roundToPx()
-        val fieldHeight = inputFieldPlaceable.height + animatedTopPadding + bottomPadding
+        // The results are laid out at their open size, so the page grows around them instead of
+        // laying them out again on every frame.
+        val openFieldHeight = inputFieldPlaceable.height + topPadding + bottomPadding
         val contentPlaceable = measurables.fastFirst { it.layoutId == CONTENT_ID }.measure(
             Constraints(
-                minWidth = width,
-                maxWidth = width,
+                minWidth = endWidth,
+                maxWidth = endWidth,
                 minHeight = 0,
-                maxHeight = (height - fieldHeight).coerceAtLeast(0)
+                maxHeight = (endHeight - openFieldHeight).coerceAtLeast(0)
             )
         )
+        val cornerRadius = SearchBarDefaults.InputFieldHeight.toPx() / 2 * max(1 - progress, backProgress)
 
         layout(constraints.maxWidth, constraints.maxHeight) {
             val collapsed = anchor?.coordinates?.takeIf { it.isAttached }?.let { source ->
@@ -386,23 +414,44 @@ fun EmbeddedFullScreenSearchBar(
             val offsetX = lerp(0, backOffsetX, backProgress)
             val surfaceOffsetY = lerp(0, backOffsetY, backProgress)
             val offsetY = lerp(collapsed.top, surfaceOffsetY, progress)
-            val centerX = lerp(collapsed.center.x.toFloat(), offsetX + width / 2f, progress)
+            val surfaceX = lerp(collapsed.left, offsetX, progress)
+            val centerX = lerp(collapsed.center.x.toFloat(), offsetX + endWidth / 2f, progress)
 
-            surfacePlaceable.placeWithLayer(offsetX, surfaceOffsetY) {
-                alpha = state.progress
-            }
+            surfacePlaceable.place(surfaceX, offsetY)
             inputFieldPlaceable.place(
                 x = (centerX - inputFieldPlaceable.width / 2f).roundToInt(),
                 y = offsetY + animatedTopPadding
             )
-            contentPlaceable.placeWithLayer(
-                x = offsetX,
-                y = offsetY + animatedTopPadding + inputFieldPlaceable.height + bottomPadding
-            ) {
+            val contentY = offsetY + animatedTopPadding + inputFieldPlaceable.height + bottomPadding
+            // While the page grows, the results show only inside it.
+            val pageClip = if (progress < 1f) {
+                PageClip(
+                    RoundRect(
+                        left = (surfaceX - offsetX).toFloat(),
+                        top = (offsetY - contentY).toFloat(),
+                        right = (surfaceX - offsetX + width).toFloat(),
+                        bottom = (offsetY - contentY + height).toFloat(),
+                        cornerRadius = CornerRadius(cornerRadius)
+                    )
+                )
+            } else {
+                null
+            }
+            contentPlaceable.placeWithLayer(x = offsetX, y = contentY) {
                 alpha = contentAlpha.value
+                if (pageClip != null) {
+                    shape = pageClip
+                    clip = true
+                }
             }
         }
     }
+}
+
+/** The growing page's outline, in the coordinates of the results laid out inside it. */
+private class PageClip(private val outline: RoundRect) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(outline)
 }
 
 private fun BackEventCompat?.easedProgress(): Float =
@@ -420,6 +469,9 @@ private val VerticalPadding = 8.dp
 private val ContentFadeIn = tween<Float>(durationMillis = 100, delayMillis = 50, easing = CubicBezierEasing(0.3f, 0f, 1f, 1f))
 private val ContentFadeOut = tween<Float>(durationMillis = 100, easing = CubicBezierEasing(0f, 0f, 0f, 1f))
 private const val BACK_MIN_SCALE = 9f / 10f
+
+// The page's height times this is a couple of pixels at the end of the move, not twenty.
+private const val ProgressThreshold = 0.001f
 private val BackMinMargin = 8.dp
 private val BackMaxOffsetY = 24.dp
 private val BackEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
