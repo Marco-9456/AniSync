@@ -1764,10 +1764,24 @@ fun PageHeaderSection(
             .fillMaxWidth()
             .height(headerHeight(details))
     ) {
+        val joinsMove = animatedVisibilityScope.rememberJoinsMove()
         HeaderBanner(
             details = details,
             painter = bannerPainter,
             modifier = Modifier.hiddenWhilePulled(),
+            bannerModifier = if (joinsMove) {
+                with(sharedTransitionScope) {
+                    Modifier.sharedBounds(
+                        sharedContentState = rememberSharedContentState(
+                            key = TransitionKeys.banner(sourceScreen, details.id)
+                        ),
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        boundsTransform = { _, _ -> spatialSpec },
+                    )
+                }
+            } else {
+                Modifier
+            },
             onBannerClick = onBannerClick
         )
 
@@ -1804,6 +1818,7 @@ private fun HeaderBanner(
     details: MediaDetails,
     painter: Painter,
     modifier: Modifier = Modifier,
+    bannerModifier: Modifier = Modifier,
     onBannerClick: (() -> Unit)? = null
 ) {
     val uriHandler = LocalUriHandler.current
@@ -1835,6 +1850,7 @@ private fun HeaderBanner(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(topInset + BannerHeight)
+                    .then(bannerModifier)
                     .then(
                         if (isArtwork && onBannerClick != null) Modifier.clickable(onClick = onBannerClick)
                         else Modifier
