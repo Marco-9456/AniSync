@@ -193,8 +193,10 @@ class MainActivity : AppCompatActivity() {
             // mechanism the edge-to-edge guide documents for an in-app theme.
             enableEdgeToEdge()
 
+            // Android 13 and later keep the language themselves, this only mends a store that
+            // drifted from the setting. Earlier versions get it in AniSyncApplication.
             val savedLocale = appSettings.appLocale.value
-            if (savedLocale != AppLocale.SYSTEM) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && savedLocale != AppLocale.SYSTEM) {
                 AppCompatDelegate.setApplicationLocales(
                     LocaleListCompat.forLanguageTags(savedLocale.tag)
                 )

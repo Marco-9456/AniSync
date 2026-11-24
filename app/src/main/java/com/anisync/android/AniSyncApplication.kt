@@ -2,10 +2,13 @@ package com.anisync.android
 
 import android.app.Application
 import android.content.ComponentCallbacks2
+import android.os.Build
 import android.os.Process
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.hilt.work.HiltWorkerFactory
+import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AppSettings
 import com.anisync.android.presentation.components.ExoPlayerCache
 import androidx.work.Configuration
@@ -94,6 +97,17 @@ class AniSyncApplication : Application(), Configuration.Provider,
         // system setting. Read directly from prefs here — Hilt-injected AppSettings isn't needed this
         // early, and this keeps it off the critical path of building the graph. See issue #84.
         AppCompatDelegate.setDefaultNightMode(AppSettings.persistedNightMode(this))
+
+        // Below Android 13 AppCompat keeps the app's language in memory only. Set here, before any
+        // activity exists, the first activity is created in it. Set from the activity, it recreated
+        // the activity on every cold start, so the phone's language showed first and the app
+        // started twice.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            val locale = AppSettings.persistedLocale(this)
+            if (locale != AppLocale.SYSTEM) {
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(locale.tag))
+            }
+        }
 
         installCrashHandler()
 
