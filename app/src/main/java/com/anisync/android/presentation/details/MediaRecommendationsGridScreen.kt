@@ -154,7 +154,7 @@ fun MediaRecommendationsGridScreen(
     ) { topContentPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
-                is DetailsUiState.Loading -> {
+                is DetailsUiState.Loading, is DetailsUiState.Partial -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
