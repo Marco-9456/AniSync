@@ -158,6 +158,7 @@ import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.FollowingListSheet
 import com.anisync.android.presentation.navigation.coverMorphPage
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.details.components.FollowingRow
 import com.anisync.android.presentation.details.components.UserNotesCard
@@ -2012,6 +2013,7 @@ private fun ContentRow(
     onCoverClick: () -> Unit = {},
     onScoreClick: () -> Unit = {}
 ) {
+    val joinsMove = animatedVisibilityScope.rememberJoinsMove()
     val context = LocalContext.current
     val coverData = details.cover.url() ?: details.coverUrl
     val coverImageRequest = remember(coverData, cacheKey) {
@@ -2041,13 +2043,19 @@ private fun ContentRow(
                     .width(120.dp)
                     .height(180.dp)
                     // sharedBounds (not sharedElement) to match the library card's cover, which
-                    // also uses sharedBounds for this key — mixing the two APIs on one key made the
+                    // also uses sharedBounds for this key. Mixing the two APIs on one key made the
                     // cover mis-size mid-flight.
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(key = coverKey),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = rememberCoverClip(coverShape)
+                    .then(
+                        if (joinsMove) {
+                            Modifier.sharedBounds(
+                                sharedContentState = rememberSharedContentState(key = coverKey),
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                boundsTransform = { _, _ -> spatialSpec },
+                                clipInOverlayDuringTransition = rememberCoverClip(coverShape)
+                            )
+                        } else {
+                            Modifier
+                        }
                     ),
                 shape = coverShape,
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
@@ -2083,11 +2091,17 @@ private fun ContentRow(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = titleKey),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            boundsTransform = { _, _ -> spatialSpec },
-                            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
+                        .then(
+                            if (joinsMove) {
+                                Modifier.sharedBounds(
+                                    sharedContentState = rememberSharedContentState(key = titleKey),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = { _, _ -> spatialSpec },
+                                    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
+                                )
+                            } else {
+                                Modifier
+                            }
                         )
                         .copyOnLongPress(displayTitle.orEmpty(), titleClipLabel, copiedTitleMessage)
                 )

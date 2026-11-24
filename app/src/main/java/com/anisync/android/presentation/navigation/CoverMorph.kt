@@ -7,8 +7,14 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.flow.first
 
 /**
  * A Library card growing into its title page and shrinking back into it.
@@ -143,4 +150,25 @@ private class TrackingClip(
         path.translate(bounds.topLeft)
         return path
     }
+}
+
+/**
+ * Whether a shared element composing now may join the move in progress. One that only turns up
+ * once its page is already moving, like a cover that arrives with the network, would fly in late and
+ * on its own, so it sits out that move and joins from the next one, the way back included.
+ */
+@Composable
+fun AnimatedVisibilityScope.rememberJoinsMove(): Boolean {
+    val transition = transition
+    var joins by remember {
+        mutableStateOf(Snapshot.withoutReadObservation { !(transition.isRunning && transition.playTimeNanos > 0) })
+    }
+    if (!joins) {
+        LaunchedEffect(transition) {
+            val target = transition.targetState
+            snapshotFlow { !transition.isRunning || transition.targetState != target }.first { it }
+            joins = true
+        }
+    }
+    return joins
 }
