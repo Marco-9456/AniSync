@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.components
 
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.domain.url
 
@@ -102,7 +103,7 @@ fun PosterCard(
                     onClickLabel = stringResource(R.string.a11y_action_open_details, title)
                 )
                 .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = coverKey),
+                    sharedContentState = rememberCoverState(key = coverKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
                     clipInOverlayDuringTransition = rememberCoverClip(shape)
@@ -129,7 +130,7 @@ fun PosterCard(
                         .fillMaxWidth()
                         .aspectRatio(aspectRatio)
                         .sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = gradientKey),
+                            sharedContentState = rememberCoverState(key = gradientKey),
                             animatedVisibilityScope = animatedVisibilityScope,
                             boundsTransform = { _, _ -> spatialSpec },
                             enter = fadeIn(effectsSpec),
@@ -169,7 +170,7 @@ fun PosterCard(
                         .align(Alignment.BottomStart)
                         .padding(8.dp)
                         .sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = titleKey),
+                            sharedContentState = rememberCoverState(key = titleKey),
                             animatedVisibilityScope = animatedVisibilityScope,
                             boundsTransform = { _, _ -> spatialSpec },
                             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()

@@ -37,6 +37,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
@@ -134,7 +135,7 @@ fun MediaPosterCard(
     ) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
+                sharedContentState = rememberCoverState(
                     key = TransitionKeys.cover(transitionPrefix, item.mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
@@ -151,7 +152,7 @@ fun MediaPosterCard(
     ) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
+                sharedContentState = rememberCoverState(
                     key = TransitionKeys.title(transitionPrefix, item.mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,

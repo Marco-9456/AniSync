@@ -49,6 +49,7 @@ import com.anisync.android.domain.CharacterInfo
 import com.anisync.android.domain.StaffInfo
 import com.anisync.android.domain.VoiceActor
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.type.CharacterSort
 import com.anisync.android.type.StaffSort
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
@@ -481,7 +482,7 @@ private fun CastGridCard(
                         .fillMaxWidth()
                         .aspectRatio(PORTRAIT_ASPECT)
                         .sharedBounds(
-                            sharedContentState = rememberSharedContentState(
+                            sharedContentState = rememberCoverState(
                                 key = TransitionKeys.characterImage(character.id)
                             ),
                             animatedVisibilityScope = animatedVisibilityScope,
@@ -510,7 +511,7 @@ private fun CastGridCard(
                     if (voiceActorImageShared && sharedTransitionScope != null && animatedVisibilityScope != null) {
                         with(sharedTransitionScope) {
                             Modifier.sharedBounds(
-                                sharedContentState = rememberSharedContentState(
+                                sharedContentState = rememberCoverState(
                                     key = TransitionKeys.staffImage(voiceActor.id)
                                 ),
                                 animatedVisibilityScope = animatedVisibilityScope,
@@ -721,7 +722,7 @@ private fun PersonThumb(
                 .width(56.dp)
                 .aspectRatio(PORTRAIT_ASPECT)
                 .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = transitionKey),
+                    sharedContentState = rememberCoverState(key = transitionKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     clipInOverlayDuringTransition = rememberCoverClip(shape)
                 )

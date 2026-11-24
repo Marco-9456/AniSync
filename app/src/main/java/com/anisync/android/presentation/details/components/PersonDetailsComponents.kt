@@ -89,6 +89,7 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -173,7 +174,7 @@ fun PersonHero(
         val spatialSpec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = transitionKey),
+                sharedContentState = rememberCoverState(key = transitionKey),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
                 clipInOverlayDuringTransition = rememberCoverClip(portraitShape)
@@ -865,7 +866,7 @@ fun AppearanceRow(
         val spatialSpec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
+                sharedContentState = rememberCoverState(
                     key = TransitionKeys.cover(transitionPrefix, mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,

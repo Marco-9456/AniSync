@@ -3,6 +3,7 @@ package com.anisync.android.presentation.details.components
 import android.os.Build
 import coil3.request.transformations
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.share.cards.ArtworkBlur
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -109,7 +110,7 @@ fun DetailHeroImage(
         with(sharedTransitionScope) {
             Modifier
                 .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = transitionKey),
+                    sharedContentState = rememberCoverState(key = transitionKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
                     clipInOverlayDuringTransition = rememberCoverClip(portraitShape)
@@ -442,7 +443,7 @@ fun FeaturedMediaItem(
             modifier
                 .then(widthModifier)
                 .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = coverKey),
+                    sharedContentState = rememberCoverState(key = coverKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
                     clipInOverlayDuringTransition = rememberCoverClip(cardShape)
@@ -464,7 +465,7 @@ fun FeaturedMediaItem(
     ) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = titleKey),
+                sharedContentState = rememberCoverState(key = titleKey),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
                 resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()

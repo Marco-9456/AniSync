@@ -85,6 +85,7 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalMainNavBarInset
@@ -333,7 +334,7 @@ fun PersonWideLayout(
             val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 Modifier.sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = portraitTransitionKey),
+                    sharedContentState = rememberCoverState(key = portraitTransitionKey),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
                     clipInOverlayDuringTransition = rememberCoverClip(portraitShape)

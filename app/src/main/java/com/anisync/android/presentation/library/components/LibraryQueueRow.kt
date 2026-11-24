@@ -67,6 +67,7 @@ import com.anisync.android.presentation.components.CoverBadgeRibbon
 import com.anisync.android.presentation.components.coverBadges
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
@@ -269,7 +270,7 @@ internal fun QueueCover(
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
+                sharedContentState = rememberCoverState(
                     key = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,

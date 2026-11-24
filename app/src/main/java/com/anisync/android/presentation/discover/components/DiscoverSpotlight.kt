@@ -52,6 +52,7 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -121,7 +122,7 @@ fun DiscoverSpotlight(
         val spec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
+                sharedContentState = rememberCoverState(
                     key = TransitionKeys.banner(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,

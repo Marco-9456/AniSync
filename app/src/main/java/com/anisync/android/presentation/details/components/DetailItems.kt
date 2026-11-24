@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.details.components
 
 import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.url
@@ -142,7 +143,7 @@ fun CharacterItem(
             with(sharedTransitionScope) {
                 imageSizeModifier
                     .sharedBounds(
-                        sharedContentState = rememberSharedContentState(
+                        sharedContentState = rememberCoverState(
                             key = TransitionKeys.characterImage(
                                 character.id
                             )
@@ -247,7 +248,7 @@ fun StaffItem(
             with(sharedTransitionScope) {
                 imageSizeModifier
                     .sharedBounds(
-                        sharedContentState = rememberSharedContentState(
+                        sharedContentState = rememberCoverState(
                             key = TransitionKeys.staffImage(staff.id)
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
@@ -396,7 +397,7 @@ fun RelationItem(
             with(sharedTransitionScope) {
                 imageSizeModifier
                     .sharedBounds(
-                        sharedContentState = rememberSharedContentState(
+                        sharedContentState = rememberCoverState(
                             key = TransitionKeys.cover(transitionPrefix, relation.id)
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
@@ -600,7 +601,7 @@ fun VoicedCharacterItem(
                 .width(56.dp)
                 .wrapContentHeight()
                 .sharedBounds(
-                    sharedContentState = rememberSharedContentState(
+                    sharedContentState = rememberCoverState(
                         key = TransitionKeys.characterImage(voicedCharacter.characterId)
                     ),
                     animatedVisibilityScope = animatedVisibilityScope,
@@ -694,7 +695,7 @@ fun VoicedCharacterItem(
                         ) {
                             with(sharedTransitionScope) {
                                 Modifier.sharedBounds(
-                                    sharedContentState = rememberSharedContentState(
+                                    sharedContentState = rememberCoverState(
                                         key = TransitionKeys.title(transitionPrefix, appearance.mediaId)
                                     ),
                                     animatedVisibilityScope = animatedVisibilityScope,
