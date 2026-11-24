@@ -111,7 +111,7 @@ fun LibraryPosterCard(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val haptic = rememberHapticFeedback()
     val title = entry.getTitle(titleLanguage)
     val total = if (mediaType == MediaType.MANGA) entry.totalChapters else entry.totalEpisodes
@@ -231,7 +231,7 @@ private fun PosterArt(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val shape = ExpressiveShapes.mediaCover
     val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
         "-" + com.anisync.android.domain.LocalCoverQuality.current.name +

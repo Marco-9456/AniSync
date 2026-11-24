@@ -255,7 +255,7 @@ fun MediaDetailsScreen(
     }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
 
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val containerKey = TransitionKeys.container(sourceScreen, mediaId)
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     // Hoisted to the screen (alongside listState) so the selected tab survives a character/staff
@@ -1751,7 +1751,7 @@ fun PageHeaderSection(
     }
 
     // --- UI Constants ---
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val coverShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
 
     // --- Data Preparation ---

@@ -115,7 +115,7 @@ fun LibraryQueueRow(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val effectsSpec = AppMotion.rememberSlowEffectsSpec()
     val haptic = rememberHapticFeedback()
 
@@ -261,7 +261,7 @@ internal fun QueueCover(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
     val shape = RoundedCornerShape(12.dp)

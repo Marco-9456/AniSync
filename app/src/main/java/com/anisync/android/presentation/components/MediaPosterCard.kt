@@ -123,7 +123,7 @@ fun MediaPosterCard(
     meta: (@Composable RowScope.() -> Unit)? = null
 ) {
     val title = item.getTitle(titleLanguage)
-    val spatialSpec = if (sharedTransitionScope != null) AppMotion.rememberSpatialSpec() else null
+    val spatialSpec = if (sharedTransitionScope != null) AppMotion.rememberSlowSpatialSpec() else null
 
     val coverData = item.cover.url() ?: item.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, item.mediaId) +

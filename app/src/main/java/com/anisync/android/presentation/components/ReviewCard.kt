@@ -105,7 +105,7 @@ fun ReviewCard(
                 val bannerShape = RoundedCornerShape(16.dp)
                 val bannerModifier =
                     if (sharedTransitionScope != null && animatedVisibilityScope != null && transitionPrefix != null) {
-                        val spatialSpec = AppMotion.rememberSpatialSpec()
+                        val spatialSpec = AppMotion.rememberSlowSpatialSpec()
                         with(sharedTransitionScope) {
                             Modifier.sharedBounds(
                                 sharedContentState = rememberSharedContentState(

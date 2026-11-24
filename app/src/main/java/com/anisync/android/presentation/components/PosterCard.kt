@@ -77,7 +77,7 @@ fun PosterCard(
     shape: Shape = ExpressiveShapes.mediaCover
 ) {
     // Use memoized motion specs from AppMotion
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val effectsSpec = AppMotion.rememberEffectsSpec()
     val title = item.getTitle(titleLanguage)
     
