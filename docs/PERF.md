@@ -128,7 +128,7 @@ adb shell dumpsys gfxinfo com.anisync.android.benchmark reset
 adb shell dumpsys gfxinfo com.anisync.android.benchmark | grep "Total frames rendered"
 ```
 
-Anything above 0 is either an animation the design asks for (the rainbow donator badge on a profile) or something that never settles. The profile used to redraw every frame because its collapsing header wrote its height from both the shared transitions' lookahead pass and the drawn pass, which measured a pixel apart and undid each other.
+Anything above 0 is either an animation the design asks for and that is on screen (the rainbow donator badge, an animated image in a bio) or something that never settles. On this phone's GPU any change repaints the whole window, so an animation nobody can see still costs a full frame each time. The profile used to redraw every frame because its collapsing header wrote its height from both the shared transitions' lookahead pass and the drawn pass, which measured a pixel apart and undid each other. A rainbow badge now pauses while it is off screen, and an animated bio image pauses while the header is docked (`LocalScrolledAway`), since there it still sits partly inside the window, behind the bar.
 
 ## Loading
 
