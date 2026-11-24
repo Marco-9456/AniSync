@@ -113,7 +113,17 @@ data class LibraryEntry(
      * Per-category scores, keyed by the category names in the viewer's AniList advanced scoring
      * settings. Empty when the viewer has advanced scoring off, which is the default.
      */
-    val advancedScores: Map<String, Double> = emptyMap()
+    val advancedScores: Map<String, Double> = emptyMap(),
+    /** AniList's average cover colour as `#RRGGBB`, which the title page's palette grows from. */
+    val coverColor: String? = null,
+    val trailer: Trailer? = null,
+    /** Episode length in minutes. */
+    val duration: Int? = null,
+    /**
+     * Whether the query behind this entry asked for the title page's header (cover colour, banner,
+     * trailer, season, duration), so a null there means the title has none.
+     */
+    val headerFetched: Boolean = false
 ) {
     val priorityLevel: LibraryPriority get() = LibraryPriority.of(priority)
 

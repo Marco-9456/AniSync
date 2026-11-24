@@ -1,4 +1,34 @@
 """
+What a title page draws above its tabs beyond a card: the palette colour, the banner or trailer art
+that sets the header's height, the season, start and episode length on its metadata line, and the
+next episode strip. Cards that open a title page ask for it, so the page opens on all of that instead
+of placeholders.
+"""
+fragment MediaHeaderFields on Media {
+  coverImage {
+    color
+  }
+  bannerImage
+  trailer {
+    id
+    site
+    thumbnail
+  }
+  season
+  duration
+  startDate {
+    year
+    month
+    day
+  }
+  nextAiringEpisode {
+    episode
+    timeUntilAiring
+    airingAt
+  }
+}
+
+"""
 Shared media-card selection. Used by every list/grid that renders a media cover
 + title + basic counts (favourites, search results) so the field set stays
 consistent and Apollo's normalized cache entries are complete across queries.

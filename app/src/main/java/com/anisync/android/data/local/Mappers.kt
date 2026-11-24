@@ -6,6 +6,7 @@ import com.anisync.android.data.local.entity.UserProfileEntity
 import com.anisync.android.domain.CoverImage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.MediaDetails
+import com.anisync.android.domain.Trailer
 import com.anisync.android.domain.UserProfile
 import com.anisync.android.type.MediaType
 
@@ -49,7 +50,16 @@ fun LibraryEntryEntity.toDomain(): LibraryEntry = LibraryEntry(
     isPrivate = isPrivate,
     hiddenFromStatusLists = hiddenFromStatusLists,
     progressVolumes = progressVolumes,
-    advancedScores = advancedScores
+    advancedScores = advancedScores,
+    averageScore = averageScore,
+    coverColor = coverColor,
+    bannerUrl = bannerUrl,
+    trailer = if (trailerId != null && trailerSite != null) {
+        Trailer(id = trailerId, site = trailerSite, thumbnail = trailerThumbnail)
+    } else null,
+    season = season,
+    duration = duration,
+    headerFetched = headerFetched
 )
 
 fun LibraryEntry.toEntity(mediaType: MediaType): LibraryEntryEntity = LibraryEntryEntity(
@@ -90,7 +100,16 @@ fun LibraryEntry.toEntity(mediaType: MediaType): LibraryEntryEntity = LibraryEnt
     isPrivate = isPrivate,
     hiddenFromStatusLists = hiddenFromStatusLists,
     progressVolumes = progressVolumes,
-    advancedScores = advancedScores
+    advancedScores = advancedScores,
+    averageScore = averageScore,
+    coverColor = coverColor,
+    bannerUrl = bannerUrl,
+    trailerId = trailer?.id,
+    trailerSite = trailer?.site,
+    trailerThumbnail = trailer?.thumbnail,
+    season = season,
+    duration = duration,
+    headerFetched = headerFetched
 )
 
 // --- MediaDetails ---

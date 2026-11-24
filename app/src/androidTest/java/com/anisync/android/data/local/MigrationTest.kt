@@ -283,6 +283,38 @@ class MigrationTest {
         }
     }
 
+    /**
+     * v30 to v31 added the title page's header to library_entries. A row from before keeps its
+     * data and reads as not yet asked for the header, so its banner counts as unknown, not absent.
+     */
+    @Test
+    fun migrate30To31_addsHeaderColumnsWithoutLosingEntries() {
+        helper.createDatabase(TEST_DB, 30).apply {
+            execSQL(
+                """
+                INSERT INTO library_entries (
+                    id, mediaId, titleUserPreferred, progress, status, rewatches, lastUpdated
+                ) VALUES (1, 100, 'Test Anime', 5, 'CURRENT', 0, 1700000000)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 31, true)
+
+        db.query(
+            "SELECT progress, titleUserPreferred, coverColor, bannerUrl, headerFetched FROM library_entries WHERE id = 1"
+        ).use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals(5, cursor.getInt(0))
+            assertEquals("Test Anime", cursor.getString(1))
+            assertEquals(true, cursor.isNull(2))
+            assertEquals(true, cursor.isNull(3))
+            assertEquals(0, cursor.getInt(4))
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════
     //                         MIGRATION TEST TEMPLATES
     // ═══════════════════════════════════════════════════════════════════════════

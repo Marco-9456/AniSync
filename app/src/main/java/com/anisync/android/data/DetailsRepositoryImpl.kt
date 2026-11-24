@@ -432,7 +432,15 @@ class DetailsRepositoryImpl @Inject constructor(
         mediaStatus = status?.name,
         nextAiringEpisodeTime = nextAiringEpisode?.airingAt?.toLong(),
         mediaStartDate = startDate?.let { mapFuzzyDateToLong(it.year, it.month, it.day) },
-        genres = genres?.filterNotNull() ?: emptyList()
+        genres = genres?.filterNotNull() ?: emptyList(),
+        averageScore = averageScore,
+        coverColor = coverImage?.color,
+        bannerUrl = bannerImage,
+        trailer = trailer?.takeIf { it.id != null && it.site != null }
+            ?.let { Trailer(id = it.id, site = it.site, thumbnail = it.thumbnail) },
+        season = season,
+        duration = duration,
+        headerFetched = true
     )
 
     override suspend fun refreshMediaDetailsIfStale(id: Int): Result<Unit> {
@@ -540,7 +548,16 @@ class DetailsRepositoryImpl @Inject constructor(
                             completedAt = null,
                             updatedAt = System.currentTimeMillis(),
                             createdAt = System.currentTimeMillis(),
-                            mediaStartDate = null
+                            mediaStartDate = null,
+                            averageScore = cachedMedia.score,
+                            coverColor = cachedMedia.coverColor,
+                            bannerUrl = cachedMedia.bannerUrl,
+                            trailerId = cachedMedia.trailer?.id,
+                            trailerSite = cachedMedia.trailer?.site,
+                            trailerThumbnail = cachedMedia.trailer?.thumbnail,
+                            season = cachedMedia.season?.let { com.anisync.android.type.MediaSeason.safeValueOf(it) },
+                            duration = cachedMedia.duration,
+                            headerFetched = true
                         )
                         libraryDao.insertOrReplace(newEntry)
                     }
