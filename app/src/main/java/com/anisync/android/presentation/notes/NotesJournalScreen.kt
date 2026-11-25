@@ -60,6 +60,7 @@ import com.anisync.android.presentation.profile.util.formatProfileRelativeTime
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.util.getTitle
+import com.anisync.android.presentation.details.offerAsHandoff
 
 /**
  * The Notes journal — a personal, searchable diary of every entry the viewer has annotated. Reached
@@ -153,7 +154,10 @@ fun NotesJournalScreen(
                             NoteJournalCard(
                                 entry = entry,
                                 titleLanguage = uiState.titleLanguage,
-                                onClick = { onMediaClick(entry.mediaId) }
+                                onClick = {
+                                    entry.offerAsHandoff(isViewerEntry = true)
+                                    onMediaClick(entry.mediaId)
+                                }
                             )
                         }
                     }
