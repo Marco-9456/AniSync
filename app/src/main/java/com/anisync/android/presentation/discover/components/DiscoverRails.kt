@@ -50,6 +50,8 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
@@ -230,6 +232,13 @@ private fun MarkerCard(
     } else {
         Modifier
     }
+    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            coverMorphCard(Morphs.titleKey(transitionPrefix, item.mediaId), animatedVisibilityScope, shape)
+        }
+    } else {
+        Modifier
+    }
 
     Column(
         modifier = modifier
@@ -241,7 +250,8 @@ private fun MarkerCard(
                 },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title)
-            ),
+            )
+            .then(morphModifier),
         verticalArrangement = Arrangement.spacedBy(CoverToTitleGap)
     ) {
         Box(

@@ -36,6 +36,8 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -166,15 +168,25 @@ fun MediaPosterCard(
         Modifier
     }
 
+    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            coverMorphCard(Morphs.titleKey(transitionPrefix, item.mediaId), animatedVisibilityScope, CoverShape)
+        }
+    } else {
+        Modifier
+    }
+
     Column(
-        modifier = modifier.bouncyClickable(
-            onClick = {
-                item.offerAsHandoff(onList = listStatus)
-                onClick()
-            },
-            role = Role.Button,
-            onClickLabel = stringResource(R.string.a11y_action_open_details, title)
-        ),
+        modifier = modifier
+            .bouncyClickable(
+                onClick = {
+                    item.offerAsHandoff(onList = listStatus)
+                    onClick()
+                },
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.a11y_action_open_details, title)
+            )
+            .then(morphModifier),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(

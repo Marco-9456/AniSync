@@ -17,6 +17,12 @@ object Morphs {
     /** The sources whose title cards carry [TransitionKeys.container]. */
     private val titleSources = setOf(
         TransitionKeys.LIBRARY,
+        TransitionKeys.DISCOVER_TRENDING,
+        TransitionKeys.DISCOVER_RELEASING,
+        TransitionKeys.DISCOVER_POPULAR,
+        TransitionKeys.DISCOVER_UPCOMING,
+        TransitionKeys.DISCOVER_NEWLY_ADDED,
+        TransitionKeys.DISCOVER_AIRING,
     )
 
     fun isTitleSource(source: String?): Boolean = source != null && source in titleSources

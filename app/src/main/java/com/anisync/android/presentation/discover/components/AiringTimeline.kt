@@ -56,6 +56,8 @@ import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
@@ -245,6 +247,13 @@ private fun AiringCard(
     } else {
         Modifier
     }
+    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            coverMorphCard(Morphs.titleKey(TransitionKeys.DISCOVER_AIRING, episode.mediaId), animatedVisibilityScope, shape)
+        }
+    } else {
+        Modifier
+    }
 
     // The gap lives inside the item so consecutive spine segments meet; a LazyRow arrangement gap
     // would leave a hole in the line.
@@ -284,7 +293,8 @@ private fun AiringCard(
             // the image in the flight, the scrim waited under the returning cover and darkened the
             // card after it landed.
             Box(
-                modifier = coverModifier
+                modifier = morphModifier
+                    .then(coverModifier)
                     .fillMaxWidth()
                     .aspectRatio(PosterAspect)
                     .clip(shape)
