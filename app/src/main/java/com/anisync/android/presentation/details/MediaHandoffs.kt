@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.CardHeader
 import com.anisync.android.domain.CoverImage
 import com.anisync.android.domain.LibraryEntry
@@ -99,7 +100,15 @@ fun RecommendedMedia.offerAsHandoff() = offerCard(
     id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, null, score, header
 )
 
-/** A related or recommended title as the page's starting point. Its header is null on old rows. */
+fun AiringEpisode.offerAsHandoff() = offerCard(
+    mediaId, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverImageUrl, null, format, null,
+    averageScore, header, onList = listStatus
+)
+
+/**
+ * A related, recommended or airing title as the page's starting point. Its header is null on old
+ * rows. [onList] only tells the tracker's placeholder which height to hold.
+ */
 private fun offerCard(
     id: Int,
     titleRomaji: String?,
@@ -112,6 +121,7 @@ private fun offerCard(
     status: String?,
     score: Int?,
     header: CardHeader?,
+    onList: LibraryStatus? = null,
 ) {
     val details = blankMediaDetails(id).copy(
         titleRomaji = titleRomaji,
@@ -134,6 +144,7 @@ private fun offerCard(
         year = header?.startYear,
         duration = header?.duration,
         nextAiringEpisode = header?.nextAiringEpisode,
+        listStatus = onList,
     )
     MediaHandoffs.offer(
         MediaHandoff(details, KnownParts(header = true, banner = header != null, entry = false))

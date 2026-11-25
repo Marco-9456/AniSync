@@ -36,8 +36,10 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.components.ScoreBadge
 import com.anisync.android.presentation.components.StatusBadge
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.util.TitleUtils
@@ -60,6 +62,7 @@ fun AiringEpisodeCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow
 ) {
+    PrepareArtworkPalette(episode.header?.coverColor)
     val context = LocalContext.current
     val title = TitleUtils.getTitle(
         titleLanguage,
@@ -83,7 +86,10 @@ fun AiringEpisodeCard(
         modifier = modifier
             .fillMaxWidth()
             .bouncyClickable(
-                onClick = onClick,
+                onClick = {
+                    episode.offerAsHandoff()
+                    onClick()
+                },
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = RoundedCornerShape(16.dp)
             )

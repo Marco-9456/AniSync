@@ -41,6 +41,7 @@ query AiringSchedule($page: Int, $perPage: Int, $airingAtGreater: Int, $airingAt
                 mediaListEntry {
                     status
                 }
+                ...MediaHeaderFields
             }
         }
     }
