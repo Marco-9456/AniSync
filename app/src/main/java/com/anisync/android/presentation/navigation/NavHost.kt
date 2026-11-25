@@ -129,9 +129,11 @@ fun AniSyncNavHost(
             AppTransitions(
                 scheme = motionScheme,
                 currentEntryId = { navController.currentBackStackEntry?.id },
-                morphs = { it.morphsFromLibrary() },
+                morphs = { it.morphKey() != null },
                 // A morph turned around mid move keeps the openness it has tracked.
-                onMorph = { opening -> coverMorph.start(opening, turning = sharedScope.isTransitionActive) },
+                onMorph = { entry, opening ->
+                    entry.morphKey()?.let { coverMorph.start(it, opening, turning = sharedScope.isTransitionActive) }
+                },
             )
         }
         val pushBack = rememberPushBack(navController, transitions)

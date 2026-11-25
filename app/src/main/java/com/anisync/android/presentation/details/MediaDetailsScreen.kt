@@ -166,6 +166,7 @@ import com.anisync.android.presentation.details.components.ExternalLinksSection
 import com.anisync.android.presentation.details.components.MediaThemesSection
 import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.FollowingListSheet
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverMorphPage
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
@@ -287,7 +288,8 @@ fun MediaDetailsScreen(
     }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
 
-    val containerKey = TransitionKeys.container(sourceScreen, mediaId)
+    // Null when the source slides its page in, see Morphs.
+    val containerKey = Morphs.titleKey(sourceScreen, mediaId)
 
     // The Trending spotlight's banner flies into this page in the overlay, above everything the page
     // draws. While it does, the header's cover and title and the bar ride a layer above it, or the
@@ -419,7 +421,7 @@ fun MediaDetailsScreen(
     // Everything the page draws sits inside the override: chrome, banner blend, tabs and sheets.
     MediaArtworkThemeOverride(coverColor = shownDetails?.coverColor) {
         with(sharedTransitionScope) {
-            // The Library card grows into the whole page, app bar and status bar scrim included.
+            // A card grows into the whole page, app bar and status bar scrim included.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
