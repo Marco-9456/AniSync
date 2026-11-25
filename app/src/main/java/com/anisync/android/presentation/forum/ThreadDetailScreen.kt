@@ -463,7 +463,7 @@ fun ThreadDetailScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = topContentPadding)
-                    ) { ThreadDetailSkeleton() }
+                    ) { ThreadDetailSkeleton(title = threadTitle) }
 
                     uiState.errorMessage != null -> Box(
                         modifier = Modifier
@@ -975,32 +975,45 @@ private fun computeHeaderItemCount(
     return n
 }
 
+/**
+ * The thread while it loads, laid out like its header so the title the row already knew sits where
+ * the loaded one will, and the author, body and replies fill in under it.
+ */
 @Composable
-private fun ThreadDetailSkeleton() {
+private fun ThreadDetailSkeleton(title: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp)
     ) {
+        if (title.isNotBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        } else {
+            SkeletonLine(fraction = 0.9f, height = 32.dp)
+            Spacer(Modifier.height(12.dp))
+            SkeletonLine(fraction = 0.65f, height = 32.dp)
+        }
+        Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SkeletonLine(
                 fraction = 0f,
-                height = 48.dp,
+                height = 36.dp,
                 modifier = Modifier
-                    .width(48.dp)
-                    .height(48.dp)
+                    .width(36.dp)
+                    .height(36.dp)
             )
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(12.dp))
             Column {
-                SkeletonLine(fraction = 0.5f, height = 16.dp)
-                Spacer(Modifier.height(8.dp))
-                SkeletonLine(fraction = 0.3f, height = 14.dp)
+                SkeletonLine(fraction = 0.4f, height = 14.dp)
+                Spacer(Modifier.height(6.dp))
+                SkeletonLine(fraction = 0.25f, height = 12.dp)
             }
         }
-        Spacer(Modifier.height(32.dp))
-        SkeletonLine(fraction = 0.9f, height = 32.dp)
-        Spacer(Modifier.height(12.dp))
-        SkeletonLine(fraction = 0.65f, height = 32.dp)
         Spacer(Modifier.height(28.dp))
         SkeletonLine(fraction = 1f, height = 16.dp)
         Spacer(Modifier.height(8.dp))
