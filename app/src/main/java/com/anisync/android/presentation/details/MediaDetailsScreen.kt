@@ -1119,9 +1119,13 @@ fun DetailsPageContent(
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     // Coming back to the page below the tabs never lays the in-list strip out, so its top is never
     // measured and the pinned copy goes by the list's position instead. The tabs are item 2.
+    // A list at rest at its top cannot have its tabs under the bar. During the card morph the page is
+    // measured while scaled, which put the in-list strip above the dock line and drew the pinned copy
+    // over the banner.
     val tabsDocked by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 2 || inlineTabsTopWindow <= contentTopWindow + dockPx
+            listState.firstVisibleItemIndex > 2 ||
+                (listState.canScrollBackward && inlineTabsTopWindow <= contentTopWindow + dockPx)
         }
     }
 
