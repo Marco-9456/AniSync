@@ -100,6 +100,8 @@ class ProfileViewModel @Inject constructor(
     private val toastManager: ToastManager,
     private val recapEntries: com.anisync.android.presentation.recap.RecapEntries,
     private val statsLauncher: com.anisync.android.domain.ProfileStatsLauncher,
+    private val accountStore: com.anisync.android.data.account.AccountStore,
+    private val recentPages: com.anisync.android.presentation.util.RecentPages,
     @ApplicationContext private val context: Context,
     tabReselectBus: TabReselectBus,
     savedStateHandle: SavedStateHandle
@@ -351,6 +353,12 @@ class ProfileViewModel @Inject constructor(
         ?.trim()
         ?.removePrefix("@")
         ?.takeIf { it.isNotBlank() }
+
+    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+    private val profileKey = targetUsername?.lowercase().orEmpty()
+
+    /** The profile as it was last drawn, so opening it again draws it on the first frame. */
+    private val rememberedProfile = recentPages.profiles.get(ownerId(), profileKey)
     // Payload `forceNetwork` controls Apollo fetch policy for the target-profile
     // path (other users). `false` is used by the cold-open auto-refresh so the
     // normalized cache renders instantly; `true` is used by pull-to-refresh.
@@ -361,7 +369,7 @@ class ProfileViewModel @Inject constructor(
      * re-fetch) skip the Loading skeleton, so the content stays mounted and the
      * scroll position / selected tab survive re-entry instead of being reset.
      */
-    private var lastLoadedTargetProfile: com.anisync.android.domain.UserProfile? = null
+    private var lastLoadedTargetProfile: com.anisync.android.domain.UserProfile? = rememberedProfile
 
     /**
      * Own-profile load failure, set only once the retries below are spent and Room still holds
@@ -386,21 +394,26 @@ class ProfileViewModel @Inject constructor(
             // the freshly-loaded own profile, so a picture changed on AniList shows up here too.
             .onEach { state ->
                 hasCachedOwnProfile = state.profile != null
-                state.profile?.let { accountManager.updateActiveDetails(it.name, it.avatarUrl) }
+                state.profile?.let {
+                    accountManager.updateActiveDetails(it.name, it.avatarUrl)
+                    recentPages.profiles.put(ownerId(), profileKey, it)
+                }
             }
-            .onStart { emit(ProfileUiState(isLoading = true)) }
+            .onStart {
+                emit(
+                    rememberedProfile?.let { ProfileUiState(isLoading = false, profile = it) }
+                        ?: ProfileUiState(isLoading = true)
+                )
+            }
             .catch { e -> emit(ProfileUiState(isLoading = false, errorMessage = e.message ?: "Unknown error")) }
     } else {
         targetRefreshSignal
             .onStart { emit(false) }
             .flatMapLatest { forceNetwork ->
                 kotlinx.coroutines.flow.flow {
-                    // Skeleton only on the first load. On a refresh keep the loaded
-                    // profile on screen so ProfileContent stays mounted and scroll /
-                    // tab state are preserved (don't flash a Loading state on enter).
-                    if (lastLoadedTargetProfile == null) {
-                        emit(ProfileUiState(isLoading = true))
-                    }
+                    // Skeleton only on the first load. A refresh leaves the page as it is, saved copy
+                    // notice included, so ProfileContent stays mounted and scroll and tab survive.
+                    if (lastLoadedTargetProfile == null) emit(ProfileUiState(isLoading = true))
                     // A rate limit on the first visit keeps the loader up and asks again once it is over.
                     val fetched = retryAfterRateLimit(shouldWait = { lastLoadedTargetProfile == null }) {
                         profileRepository.fetchUserProfile(targetUsername, forceNetwork)
@@ -408,6 +421,7 @@ class ProfileViewModel @Inject constructor(
                     when (val result = fetched) {
                         is Result.Success -> {
                             lastLoadedTargetProfile = result.data.profile
+                            recentPages.profiles.put(ownerId(), profileKey, result.data.profile)
                             localState.update { it.copy(activitiesFailed = result.data.activitiesFailed) }
                             emit(ProfileUiState(isLoading = false, profile = result.data.profile))
                         }
@@ -429,6 +443,7 @@ class ProfileViewModel @Inject constructor(
                     }
                 }
             }
+            .onStart { lastLoadedTargetProfile?.let { emit(ProfileUiState(isLoading = false, profile = it)) } }
     }
 
     private val _scrollToTopRequest = MutableStateFlow(0L)
@@ -787,7 +802,11 @@ class ProfileViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Lazily,
-        initialValue = ProfileUiState(isLoading = true, targetName = targetUsername)
+        initialValue = ProfileUiState(
+            isLoading = rememberedProfile == null,
+            profile = rememberedProfile,
+            targetName = targetUsername
+        )
     )
 
     init {

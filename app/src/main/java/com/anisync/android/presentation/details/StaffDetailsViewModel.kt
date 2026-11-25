@@ -13,11 +13,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.anisync.android.presentation.util.RecentPages
 
 @HiltViewModel
 class StaffDetailsViewModel @Inject constructor(
     private val detailsRepository: DetailsRepository,
     appSettings: com.anisync.android.data.AppSettings,
+    private val accountStore: com.anisync.android.data.account.AccountStore,
+    private val recentPages: RecentPages,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -27,7 +30,14 @@ class StaffDetailsViewModel @Inject constructor(
         "Staff ID is required"
     }
 
-    private val _uiState = MutableStateFlow<StaffDetailsUiState>(StaffDetailsUiState.Loading)
+    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+
+    /** The page as it was last drawn, while the network is asked again. */
+    private val _uiState = MutableStateFlow<StaffDetailsUiState>(
+        recentPages.staff.get(ownerId(), staffId)
+            ?.let { StaffDetailsUiState.Success(it) }
+            ?: StaffDetailsUiState.Loading
+    )
     val uiState: StateFlow<StaffDetailsUiState> = _uiState.asStateFlow()
 
     private var currentPage = 1
@@ -41,16 +51,34 @@ class StaffDetailsViewModel @Inject constructor(
 
     fun loadStaffDetails() {
         viewModelScope.launch {
-            _uiState.value = StaffDetailsUiState.Loading
-            currentPage = 1
-            currentStaffMediaPage = 1
-            when (val result = detailsRepository.getStaffDetails(staffId, currentPage, currentStaffMediaPage)) {
+            // A page already drawn stays up while the network answers, and keeps it on a failure.
+            if (_uiState.value !is StaffDetailsUiState.Success) {
+                _uiState.value = StaffDetailsUiState.Loading
+                currentPage = 1
+                currentStaffMediaPage = 1
+            }
+            when (val result = detailsRepository.getStaffDetails(staffId, 1, 1)) {
                 is Result.Success -> {
-                    _uiState.value = StaffDetailsUiState.Success(result.data)
+                    recentPages.staff.put(ownerId(), staffId, result.data)
+                    val shown = (_uiState.value as? StaffDetailsUiState.Success)?.details
+                    // Pages the reader loaded meanwhile stay. Only the first ones came back.
+                    var page = result.data
+                    if (shown != null && currentPage > 1) {
+                        page = page.copy(voicedCharacters = shown.voicedCharacters, hasNextPage = shown.hasNextPage)
+                    }
+                    if (shown != null && currentStaffMediaPage > 1) {
+                        page = page.copy(
+                            productionMedia = shown.productionMedia,
+                            productionMediaHasNextPage = shown.productionMediaHasNextPage
+                        )
+                    }
+                    _uiState.value = StaffDetailsUiState.Success(page)
                 }
 
                 is Result.Error -> {
-                    _uiState.value = StaffDetailsUiState.Error(result.message)
+                    if (_uiState.value !is StaffDetailsUiState.Success) {
+                        _uiState.value = StaffDetailsUiState.Error(result.message)
+                    }
                 }
             }
         }
@@ -167,6 +195,9 @@ class StaffDetailsViewModel @Inject constructor(
                     is Result.Success -> {
                         // Keep optimistic state. Mutation success is sufficient;
                         // the paged response payload cannot be trusted to derive the new flag.
+                        recentPages.staff.get(ownerId(), staffId)?.let {
+                            recentPages.staff.put(ownerId(), staffId, it.copy(isFavourite = newState))
+                        }
                     }
 
                     is Result.Error -> {

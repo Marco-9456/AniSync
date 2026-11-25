@@ -11,11 +11,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.anisync.android.presentation.util.RecentPages
 
 @HiltViewModel
 class CharacterDetailsViewModel @Inject constructor(
     private val detailsRepository: DetailsRepository,
     appSettings: com.anisync.android.data.AppSettings,
+    private val accountStore: com.anisync.android.data.account.AccountStore,
+    private val recentPages: RecentPages,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -25,8 +28,14 @@ class CharacterDetailsViewModel @Inject constructor(
         "Character ID is required"
     }
 
-    private val _uiState =
-        MutableStateFlow<CharacterDetailsUiState>(CharacterDetailsUiState.Loading)
+    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+
+    /** The page as it was last drawn, while the network is asked again. */
+    private val _uiState = MutableStateFlow<CharacterDetailsUiState>(
+        recentPages.characters.get(ownerId(), characterId)
+            ?.let { CharacterDetailsUiState.Success(it) }
+            ?: CharacterDetailsUiState.Loading
+    )
     val uiState: StateFlow<CharacterDetailsUiState> = _uiState.asStateFlow()
 
     private var currentPage = 1
@@ -38,15 +47,29 @@ class CharacterDetailsViewModel @Inject constructor(
 
     fun loadCharacterDetails() {
         viewModelScope.launch {
-            _uiState.value = CharacterDetailsUiState.Loading
-            currentPage = 1
-            when (val result = detailsRepository.getCharacterDetails(characterId, currentPage)) {
+            // A page already drawn stays up while the network answers, and keeps it on a failure.
+            if (_uiState.value !is CharacterDetailsUiState.Success) {
+                _uiState.value = CharacterDetailsUiState.Loading
+                currentPage = 1
+            }
+            when (val result = detailsRepository.getCharacterDetails(characterId, 1)) {
                 is Result.Success -> {
-                    _uiState.value = CharacterDetailsUiState.Success(result.data)
+                    recentPages.characters.put(ownerId(), characterId, result.data)
+                    val shown = (_uiState.value as? CharacterDetailsUiState.Success)?.details
+                    // Pages the reader loaded meanwhile stay. Only the first one came back.
+                    _uiState.value = CharacterDetailsUiState.Success(
+                        if (shown != null && currentPage > 1) {
+                            result.data.copy(media = shown.media, hasNextPage = shown.hasNextPage)
+                        } else {
+                            result.data
+                        }
+                    )
                 }
 
                 is Result.Error -> {
-                    _uiState.value = CharacterDetailsUiState.Error(result.message)
+                    if (_uiState.value !is CharacterDetailsUiState.Success) {
+                        _uiState.value = CharacterDetailsUiState.Error(result.message)
+                    }
                 }
             }
         }
@@ -101,6 +124,9 @@ class CharacterDetailsViewModel @Inject constructor(
                     is Result.Success -> {
                         // Keep optimistic state. Mutation success is sufficient;
                         // the paged response payload cannot be trusted to derive the new flag.
+                        recentPages.characters.get(ownerId(), characterId)?.let {
+                            recentPages.characters.put(ownerId(), characterId, it.copy(isFavourite = newState))
+                        }
                     }
 
                     is Result.Error -> {
