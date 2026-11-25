@@ -52,6 +52,11 @@ import com.anisync.android.presentation.library.components.airedCount
 import com.anisync.android.presentation.library.components.progressLabel
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.formatTimeUntilAiring
@@ -92,22 +97,30 @@ fun LibraryResultRow(
         onClick()
     }
 
-    ResultRowFrame(title = title, onClick = open, modifier = modifier, cover = {
-        QueueCover(
-            entry = entry,
-            title = title,
-            dimmed = false,
-            priority = entry.priorityLevel,
-            sharedTransitionScope = null,
-            animatedVisibilityScope = null
-        )
-    }, trailing = {
+    ResultRowFrame(
+        title = title,
+        onClick = open,
+        modifier = modifier,
+        morphKey = Morphs.titleKey(TransitionKeys.LIBRARY_SEARCH, entry.mediaId),
+        cover = {
+            QueueCover(
+                entry = entry,
+                title = title,
+                dimmed = false,
+                priority = entry.priorityLevel,
+                sharedTransitionScope = LocalNavSharedScope.current,
+                animatedVisibilityScope = LocalNavAnimatedScope.current,
+                transitionPrefix = TransitionKeys.LIBRARY_SEARCH
+            )
+        },
+        trailing = {
         if (entry.status == LibraryStatus.CURRENT || entry.status == LibraryStatus.REPEATING) {
             IncrementButton(nextEpisode = entry.progress + 1, onIncrement = onIncrement, onEdit = onEdit)
         } else {
             EditButton(onEdit = onEdit)
         }
-    }) {
+    }
+    ) {
         if (hasProgress) {
             val aired = airedCount(entry, total)
             Column {
@@ -159,22 +172,31 @@ fun DiscoverResultRow(
         onClick()
     }
 
-    ResultRowFrame(title = title, onClick = open, selected = selected, modifier = modifier, cover = {
-        QueueCover(
-            entry = entry,
-            title = title,
-            dimmed = false,
-            priority = null,
-            sharedTransitionScope = null,
-            animatedVisibilityScope = null
-        )
-    }, trailing = {
+    ResultRowFrame(
+        title = title,
+        onClick = open,
+        selected = selected,
+        modifier = modifier,
+        morphKey = Morphs.titleKey(TransitionKeys.DISCOVER, entry.mediaId),
+        cover = {
+            QueueCover(
+                entry = entry,
+                title = title,
+                dimmed = false,
+                priority = null,
+                sharedTransitionScope = LocalNavSharedScope.current,
+                animatedVisibilityScope = LocalNavAnimatedScope.current,
+                transitionPrefix = TransitionKeys.DISCOVER
+            )
+        },
+        trailing = {
         if (listStatus != null) {
             ListIndicator(status = listStatus, type = entry.type, style = ListIndicatorStyle.Chip)
         } else {
             AddToListButton(onClick = onAddToList, size = 56.dp, corner = 18.dp)
         }
-    }) {
+    }
+    ) {
         FactsBand(
             facts = entry.factsLine(),
             score = entry.communityScoreLabel(),
@@ -275,6 +297,8 @@ private fun ResultRowFrame(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    /** The key the row shares with the page it grows into, see [Morphs]. */
+    morphKey: String? = null,
     cover: @Composable () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
     band: @Composable () -> Unit
@@ -293,6 +317,7 @@ private fun ResultRowFrame(
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = RowShape
             )
+            .morphCard(morphKey, RowShape)
     ) {
         Row(modifier = Modifier.fillMaxSize().padding(10.dp)) {
             cover()

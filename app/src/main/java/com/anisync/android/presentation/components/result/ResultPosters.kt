@@ -58,6 +58,9 @@ import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
 
@@ -86,11 +89,18 @@ fun DiscoverResultPoster(
         entry.offerAsHandoff(onList = listStatus)
         onClick()
     }
-    PosterFrame(title = title, onClick = open, selected = selected, modifier = modifier) {
+    PosterFrame(
+        title = title,
+        onClick = open,
+        selected = selected,
+        modifier = modifier,
+        morphKey = Morphs.titleKey(TransitionKeys.DISCOVER, entry.mediaId)
+    ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(PosterAspect)
+                .coverFlight(TransitionKeys.cover(TransitionKeys.DISCOVER, entry.mediaId), ExpressiveShapes.mediaCover)
                 .clip(ExpressiveShapes.mediaCover)
         ) {
             AsyncImage(
@@ -224,6 +234,8 @@ private fun PosterFrame(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    /** The key the card shares with the page it grows into, see [Morphs]. */
+    morphKey: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = ExpressiveShapes.mediaCover
@@ -240,6 +252,7 @@ private fun PosterFrame(
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = shape
             )
+            .morphCard(morphKey, shape)
     ) {
         Column(content = content)
     }

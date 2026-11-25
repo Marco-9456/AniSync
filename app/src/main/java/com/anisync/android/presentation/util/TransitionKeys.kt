@@ -23,6 +23,9 @@ object TransitionKeys {
     
     /** Library tab/screen prefix */
     const val LIBRARY = "library"
+
+    /** Library search results prefix, apart from the grid the search covers */
+    const val LIBRARY_SEARCH = "library_search"
     
     /** Discover tab/screen prefix */
     const val DISCOVER = "discover"

@@ -260,13 +260,15 @@ internal fun QueueCover(
     dimmed: Boolean,
     priority: LibraryPriority?,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    /** The source the cover flies from, which its image is also cached under for the page. */
+    transitionPrefix: String = TransitionKeys.LIBRARY
 ) {
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
     val shape = RoundedCornerShape(12.dp)
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
+    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
         "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
         TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
 
@@ -274,7 +276,7 @@ internal fun QueueCover(
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
                 sharedContentState = rememberCoverState(
-                    key = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
+                    key = TransitionKeys.cover(transitionPrefix, entry.mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },

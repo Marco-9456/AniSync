@@ -22,6 +22,8 @@ import com.anisync.android.presentation.util.LocalAdaptiveInfo
 fun LibraryListDetail(
     navController: NavHostController,
     onMediaClickFullScreen: (Int) -> Unit,
+    /** A search result, which opens from its own row rather than the card the search covers. */
+    onSearchResultClickFullScreen: (Int) -> Unit,
     onNavigateToCalendar: () -> Unit,
     onNavigateToNotes: () -> Unit,
     onBrowseDiscover: () -> Unit,
@@ -32,6 +34,7 @@ fun LibraryListDetail(
     if (!LocalAdaptiveInfo.current.supportsTwoPane) {
         LibraryScreen(
             onMediaClick = onMediaClickFullScreen,
+            onSearchResultClick = onSearchResultClickFullScreen,
             onNavigateToCalendar = onNavigateToCalendar,
             onNavigateToNotes = onNavigateToNotes,
             onBrowseDiscover = onBrowseDiscover,
@@ -50,6 +53,7 @@ fun LibraryListDetail(
     ) { _, onMediaClick ->
         LibraryScreen(
             onMediaClick = onMediaClick,
+            onSearchResultClick = onMediaClick,
             onNavigateToCalendar = onNavigateToCalendar,
             onNavigateToNotes = onNavigateToNotes,
             onBrowseDiscover = onBrowseDiscover,

@@ -219,6 +219,7 @@ sealed class LibraryTab {
 @Composable
 fun LibraryScreen(
     onMediaClick: (Int) -> Unit,
+    onSearchResultClick: (Int) -> Unit,
     onNavigateToCalendar: () -> Unit,
     onNavigateToNotes: () -> Unit,
     onBrowseDiscover: () -> Unit,
@@ -334,10 +335,10 @@ fun LibraryScreen(
 
     // The result opens over the search, which stays open for back to return to. Dropping focus
     // keeps the keyboard closed when it does.
-    val onSearchResultClick: (Int) -> Unit = remember(onMediaClick, focusManager) {
+    val openSearchResult: (Int) -> Unit = remember(onSearchResultClick, focusManager) {
         { id ->
             focusManager.clearFocus()
-            onMediaClick(id)
+            onSearchResultClick(id)
         }
     }
 
@@ -718,7 +719,7 @@ fun LibraryScreen(
             onClearFilters = { viewModel.onAction(LibraryAction.ClearFilters) },
             onCategoryChange = { viewModel.onAction(LibraryAction.OnSearchCategoryChange(it)) },
             onGridChange = { viewModel.onAction(LibraryAction.SetGridView(it)) },
-            onResultClick = onSearchResultClick,
+            onResultClick = openSearchResult,
             onIncrement = handleIncrement,
             onEdit = handleEdit,
             onRecentSearch = { query ->
