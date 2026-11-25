@@ -87,6 +87,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -111,6 +114,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.Offset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -713,7 +718,13 @@ fun MediaDetailsScreen(
                 if (bannerVisible) {
                     StatusBarScrim(
                         alpha = { 1f - overlappedFraction },
-                        modifier = Modifier.align(Alignment.TopCenter)
+                        // Above a flying banner and under the bar, or it only shows once the banner lands.
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .renderInSharedTransitionScopeOverlay(
+                                zIndexInOverlay = 0.5f,
+                                renderInOverlay = bannerInFlight
+                            )
                     )
                 }
             }
@@ -1882,7 +1893,11 @@ fun PageHeaderSection(
             } else {
                 Modifier
             },
-            onBannerClick = onBannerClick
+            onBannerClick = onBannerClick,
+            fadeWhileFlying = bannerInFlight,
+            chipModifier = with(sharedTransitionScope) {
+                Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f, renderInOverlay = bannerInFlight)
+            }
         )
 
         if (headerKnown) {
@@ -1932,7 +1947,10 @@ private fun HeaderBanner(
     modifier: Modifier = Modifier,
     bannerKnown: Boolean = true,
     bannerModifier: Modifier = Modifier,
-    onBannerClick: (() -> Unit)? = null
+    onBannerClick: (() -> Unit)? = null,
+    fadeWhileFlying: () -> Boolean = { false },
+    /** Lifts the trailer chip above a flying banner, as the cover and title are. */
+    chipModifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
     val themeBackground = MaterialTheme.colorScheme.background
@@ -1972,6 +1990,7 @@ private fun HeaderBanner(
                     .fillMaxWidth()
                     .height(topInset + BannerHeight)
                     .then(bannerModifier)
+                    .flightFade(fadeWhileFlying)
                     .then(
                         if (isArtwork && onBannerClick != null) Modifier.clickable(onClick = onBannerClick)
                         else Modifier
@@ -1996,6 +2015,7 @@ private fun HeaderBanner(
                         end = dimensionResource(R.dimen.spacing_medium),
                         top = topInset + 104.dp
                     )
+                    .then(chipModifier)
             )
         }
 
@@ -2073,6 +2093,34 @@ private fun BannerGradients(themeBackground: Color) {
                 .background(bottomFade)
         )
     }
+}
+
+/**
+ * While the banner flies in the shared transition overlay it is drawn above the page's fade, so it
+ * fades its own lower [BannerFadeLength] to transparent the same way and lands looking as it rests.
+ * At rest it stays off, and the page's single fade layer keeps the banner's edge from showing.
+ */
+@Composable
+private fun Modifier.flightFade(active: () -> Boolean): Modifier {
+    val fadePx = with(LocalDensity.current) { BannerFadeLength.toPx() }
+    // Built once and moved to the bottom edge, since the banner's size changes on every frame of
+    // its flight.
+    val fade = remember(fadePx) {
+        Brush.verticalGradient(colors = listOf(Color.Black, Color.Transparent), startY = 0f, endY = fadePx)
+    }
+    return this
+        .graphicsLayer {
+            compositingStrategy = if (active()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }
+        .drawWithContent {
+            drawContent()
+            if (active()) {
+                val top = size.height - fadePx
+                translate(top = top) {
+                    drawRect(brush = fade, topLeft = Offset(0f, -top), size = size, blendMode = BlendMode.DstIn)
+                }
+            }
+        }
 }
 
 /**
