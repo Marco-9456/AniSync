@@ -4,6 +4,8 @@ import android.os.Build
 import coil3.request.transformations
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.share.cards.ArtworkBlur
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -434,28 +436,33 @@ fun FeaturedMediaItem(
             .fillMaxWidth()
     }
 
-    val cardModifier = if (
-        sharedTransitionScope != null &&
-        animatedVisibilityScope != null &&
-        spatialSpec != null
-    ) {
-        with(sharedTransitionScope) {
+    // The card grows into the page and only its cover flies to the header.
+    val shared = sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
+    val cardModifier = if (shared) {
+        with(sharedTransitionScope!!) {
             modifier
                 .then(widthModifier)
-                .sharedBounds(
-                    sharedContentState = rememberCoverState(key = coverKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = rememberCoverClip(cardShape)
-                )
                 .clip(cardShape)
                 .clickable(onClick = onClick)
+                .then(coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope!!, cardShape))
         }
     } else {
         modifier
             .then(widthModifier)
             .clip(cardShape)
             .clickable(onClick = onClick)
+    }
+    val coverModifier = if (shared) {
+        with(sharedTransitionScope!!) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberCoverState(key = coverKey),
+                animatedVisibilityScope = animatedVisibilityScope!!,
+                boundsTransform = { _, _ -> spatialSpec!! },
+                clipInOverlayDuringTransition = rememberCoverClip(cardShape)
+            )
+        }
+    } else {
+        Modifier
     }
 
     val titleModifier = if (
@@ -484,6 +491,7 @@ fun FeaturedMediaItem(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = coverSizeModifier
+                    .then(coverModifier)
                     .clip(cardShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             )
