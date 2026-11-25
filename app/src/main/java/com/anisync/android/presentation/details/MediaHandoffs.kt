@@ -2,6 +2,8 @@ package com.anisync.android.presentation.details
 
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.CardHeader
+import com.anisync.android.domain.CharacterMedia
+import com.anisync.android.domain.CharacterMediaAppearance
 import com.anisync.android.domain.CoverImage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
@@ -9,6 +11,8 @@ import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.NextAiringEpisode
 import com.anisync.android.domain.RecommendedMedia
 import com.anisync.android.domain.RelatedMedia
+import com.anisync.android.domain.StaffProductionMedia
+import com.anisync.android.domain.StudioMediaEntry
 
 /** What the screen a title page opened from already knew about the title. */
 data class MediaHandoff(val details: MediaDetails, val known: KnownParts)
@@ -98,6 +102,26 @@ fun RelatedMedia.offerAsHandoff() = offerCard(
 
 fun RecommendedMedia.offerAsHandoff() = offerCard(
     id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, null, score, header
+)
+
+fun CharacterMedia.offerAsHandoff() = offerCard(
+    id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, header?.format, null,
+    averageScore, header
+)
+
+fun CharacterMediaAppearance.offerAsHandoff() = offerCard(
+    mediaId, mediaTitleRomaji, mediaTitleEnglish, mediaTitleNative, mediaTitle, coverUrl, cover, header?.format,
+    null, averageScore, header
+)
+
+fun StaffProductionMedia.offerAsHandoff() = offerCard(
+    mediaId, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, header?.format, null,
+    averageScore, header
+)
+
+fun StudioMediaEntry.offerAsHandoff() = offerCard(
+    mediaId, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, status,
+    averageScore, header
 )
 
 fun AiringEpisode.offerAsHandoff() = offerCard(

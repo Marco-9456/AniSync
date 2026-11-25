@@ -35,5 +35,7 @@ data class StudioMediaEntry(
     val popularity: Int?,
     val favourites: Int?,
     val isMainStudio: Boolean,
-    val isOnList: Boolean
+    val isOnList: Boolean,
+    /** The title page header's fields, so a tap opens on it. */
+    val header: CardHeader? = null
 )

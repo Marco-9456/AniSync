@@ -108,6 +108,7 @@ import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 
 /** How many rows a tab previews before handing off to the full grid. */
 private const val PreviewCount = 6
@@ -498,6 +499,7 @@ private fun CharacterDetailsContent(
                         key = { "appearance_${it.id}" },
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { media ->
+                        PrepareArtworkPalette(media.header?.coverColor)
                         AppearanceRow(
                             mediaId = media.id,
                             coverUrl = media.coverUrl,
@@ -506,7 +508,10 @@ private fun CharacterDetailsContent(
                             meta = appearanceMeta(media),
                             role = media.characterRole,
                             score = media.averageScore,
-                            onClick = { onMediaClick(media.id) },
+                            onClick = {
+                                media.offerAsHandoff()
+                                onMediaClick(media.id)
+                            },
                             transitionPrefix = TransitionKeys.CHARACTER,
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,

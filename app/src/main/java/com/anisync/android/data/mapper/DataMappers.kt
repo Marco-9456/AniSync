@@ -124,9 +124,11 @@ fun MediaHeaderFields.toCardHeader(
     type: MediaType?,
     episodes: Int?,
     chapters: Int?,
-    averageScore: Int?
+    averageScore: Int?,
+    format: String? = null
 ): CardHeader = CardHeader(
     type = type,
+    format = format,
     episodes = episodes,
     chapters = chapters,
     averageScore = averageScore,

@@ -30,6 +30,8 @@ fragment StaffVoicedCharacterFields on CharacterEdge {
             extraLarge
         }
         bannerImage
+        format
+        ...MediaHeaderFields
         startDate {
             year
         }
@@ -62,6 +64,8 @@ fragment StaffProductionMediaFields on MediaEdge {
             extraLarge
         }
         bannerImage
+        format
+        ...MediaHeaderFields
         startDate {
             year
         }

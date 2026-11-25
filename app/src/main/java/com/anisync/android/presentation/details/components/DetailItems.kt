@@ -78,6 +78,7 @@ import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
+import com.anisync.android.presentation.details.offerAsHandoff
 
 /**
  * Portrait aspect for character/staff cards (matches the 100×140 fixed-cell dimens).
@@ -711,7 +712,10 @@ fun VoicedCharacterItem(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(cardShape)
-                                .clickable { onMediaClick(appearance.mediaId) }
+                                .clickable {
+                                    appearance.offerAsHandoff()
+                                    onMediaClick(appearance.mediaId)
+                                }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

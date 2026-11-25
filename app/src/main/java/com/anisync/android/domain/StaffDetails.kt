@@ -62,7 +62,9 @@ data class StaffProductionMedia(
     val popularity: Int?,
     val averageScore: Int?,
     val favourites: Int?,
-    val isOnList: Boolean
+    val isOnList: Boolean,
+    /** The title page header's fields, so a tap opens on it. */
+    val header: CardHeader? = null
 )
 
 @Serializable
@@ -90,5 +92,7 @@ data class CharacterMediaAppearance(
     val popularity: Int?,
     val averageScore: Int?,
     val favourites: Int?,
-    val isOnList: Boolean
+    val isOnList: Boolean,
+    /** The title page header's fields, so a tap opens on it. */
+    val header: CardHeader? = null
 )

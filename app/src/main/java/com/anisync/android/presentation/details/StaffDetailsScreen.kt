@@ -111,6 +111,7 @@ import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -578,13 +579,17 @@ private fun StaffDetailsContent(
                         key = { "credit_${it.mediaId}_${it.staffRole.orEmpty()}" },
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { credit ->
+                        PrepareArtworkPalette(credit.header?.coverColor)
                         CreditRow(
                             title = credit.getTitle(titleLanguage),
                             role = credit.staffRole,
                             meta = creditMeta(credit),
                             coverUrl = credit.coverUrl,
                             cover = credit.cover,
-                            onClick = { onMediaClick(credit.mediaId) },
+                            onClick = {
+                                credit.offerAsHandoff()
+                                onMediaClick(credit.mediaId)
+                            },
                             modifier = Modifier.weight(1f)
                         )
                     }
