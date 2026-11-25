@@ -281,6 +281,16 @@ fun MediaDetailsScreen(
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
 
     val containerKey = TransitionKeys.container(sourceScreen, mediaId)
+
+    // The Trending spotlight's banner flies into this page in the overlay, above everything the page
+    // draws. While it does, the header's cover and title and the bar ride a layer above it, or the
+    // banner hides them until it lands.
+    val bannerState = with(sharedTransitionScope) {
+        rememberCoverState(key = TransitionKeys.banner(sourceScreen, mediaId))
+    }
+    val bannerInFlight: () -> Boolean = remember(bannerState, sharedTransitionScope) {
+        { bannerState.isMatchFound && sharedTransitionScope.isTransitionActive }
+    }
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     // Hoisted to the screen (alongside listState) so the selected tab survives a character/staff
     // round-trip and anything that rebuilds the Success subtree, which would reset state kept inside
@@ -431,7 +441,7 @@ fun MediaDetailsScreen(
                                 modifier = Modifier
                                     .renderInSharedTransitionScopeOverlay(
                                         zIndexInOverlay = 1f,
-                                        renderInOverlay = { shouldRenderChromeInOverlay }
+                                        renderInOverlay = { shouldRenderChromeInOverlay || bannerInFlight() }
                                     )
                                     .graphicsLayer {
                                         alpha =
@@ -566,6 +576,8 @@ fun MediaDetailsScreen(
                                     details = details,
                                     known = known,
                                     bannerPainter = bannerPainter,
+                                    bannerState = bannerState,
+                                    bannerInFlight = bannerInFlight,
                                     sourceScreen = sourceScreen,
                                     listState = listState,
                                     selectedTab = selectedTab,
@@ -934,6 +946,8 @@ fun DetailsPageContent(
     /** Null once [details] is complete. Until then only these parts are drawn for real. */
     known: KnownParts?,
     bannerPainter: Painter,
+    bannerState: SharedTransitionScope.SharedContentState?,
+    bannerInFlight: () -> Boolean,
     sourceScreen: String,
     listState: LazyListState,
     selectedTab: DetailsTab,
@@ -1146,6 +1160,8 @@ fun DetailsPageContent(
                     details = details,
                     headerKnown = known?.header != false,
                     bannerKnown = known?.banner != false,
+                    bannerState = bannerState,
+                    bannerInFlight = bannerInFlight,
                     bannerPainter = bannerPainter,
                     sourceScreen = sourceScreen,
                     sharedTransitionScope = sharedTransitionScope,
@@ -1809,6 +1825,8 @@ fun PageHeaderSection(
     sourceScreen: String,
     headerKnown: Boolean = true,
     bannerKnown: Boolean = true,
+    bannerState: SharedTransitionScope.SharedContentState? = null,
+    bannerInFlight: () -> Boolean = { false },
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
@@ -1851,7 +1869,7 @@ fun PageHeaderSection(
             bannerModifier = if (joinsMove) {
                 with(sharedTransitionScope) {
                     Modifier.sharedBounds(
-                        sharedContentState = rememberCoverState(
+                        sharedContentState = bannerState ?: rememberCoverState(
                             key = TransitionKeys.banner(sourceScreen, details.id)
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
@@ -1865,20 +1883,28 @@ fun PageHeaderSection(
         )
 
         if (headerKnown) {
-            ContentRow(
-                details = details,
-                displayTitle = displayTitle,
-                formattedScore = formattedScore,
-                coverKey = coverKey,
-                titleKey = titleKey,
-                cacheKey = cacheKey,
-                coverShape = coverShape,
-                spatialSpec = spatialSpec,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                onCoverClick = onCoverClick,
-                onScoreClick = onScoreClick
-            )
+            Box(
+                modifier = with(sharedTransitionScope) {
+                    Modifier
+                        .fillMaxSize()
+                        .renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f, renderInOverlay = bannerInFlight)
+                }
+            ) {
+                ContentRow(
+                    details = details,
+                    displayTitle = displayTitle,
+                    formattedScore = formattedScore,
+                    coverKey = coverKey,
+                    titleKey = titleKey,
+                    cacheKey = cacheKey,
+                    coverShape = coverShape,
+                    spatialSpec = spatialSpec,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    onCoverClick = onCoverClick,
+                    onScoreClick = onScoreClick
+                )
+            }
         } else {
             HeaderContentPlaceholder()
         }
