@@ -452,6 +452,8 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
       user {
         id
         name
+        donatorTier
+        donatorBadge
         avatar {
           large
         }
