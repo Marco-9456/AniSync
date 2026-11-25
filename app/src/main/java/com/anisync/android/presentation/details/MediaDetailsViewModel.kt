@@ -57,6 +57,7 @@ class MediaDetailsViewModel @Inject constructor(
     private val toastManager: com.anisync.android.presentation.components.alert.ToastManager,
     private val forumRepository: ForumRepository,
     private val artworkSchemes: MediaArtworkSchemes,
+    private val recentDetails: RecentMediaDetails,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -146,6 +147,15 @@ class MediaDetailsViewModel @Inject constructor(
         "Media ID is required for MediaDetailsViewModel"
     }
 
+    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+
+    /** The page as it was last drawn, so a revisit is complete from its first frame. */
+    private val initialState: DetailsUiState =
+        recentDetails.get(ownerId(), mediaId)
+            ?.takeIf { artworkSchemes.isReady(it.coverColor) }
+            ?.let { DetailsUiState.Success(it) }
+            ?: DetailsUiState.Loading
+
     /**
      * Observe media details from local cache, with the viewer's entry overlaid from their library.
      * The library row is what the edit sheet opens on and what every write lands in first, and each
@@ -170,7 +180,10 @@ class MediaDetailsViewModel @Inject constructor(
         // Holds the page back until its artwork palette is built off the main thread, so the first
         // themed frame doesn't stall on it.
         .onEach { state ->
-            if (state is DetailsUiState.Success) artworkSchemes.prepare(state.details.coverColor)
+            if (state is DetailsUiState.Success) {
+                artworkSchemes.prepare(state.details.coverColor)
+                recentDetails.put(ownerId(), state.details)
+            }
         }
         .catch { e -> emit(DetailsUiState.Error(e.message ?: "Unknown error")) }
         // Coming back after five seconds away restarts the flow. The page it already holds stays up
@@ -178,7 +191,7 @@ class MediaDetailsViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = DetailsUiState.Loading
+            initialValue = initialState
         )
 
     init {
