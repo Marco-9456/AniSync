@@ -6,6 +6,7 @@ import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.SearchMediaQuery
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
+import com.anisync.android.data.mapper.withHeader
 import com.anisync.android.data.mapper.toMediaSort
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.GroupedSearchResults
@@ -367,7 +368,7 @@ class SearchRepositoryImpl @Inject constructor(
         nextAiringEpisode = nextAiringEpisode?.episode,
         timeUntilAiring = nextAiringEpisode?.timeUntilAiring,
         nextAiringEpisodeTime = nextAiringEpisode?.airingAt?.toLong()
-    )
+    ).withHeader(mediaHeaderFields)
 
     private fun SearchMediaQuery.Medium.toLibraryEntry(): LibraryEntry = LibraryEntry(
         id = 0,
