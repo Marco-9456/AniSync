@@ -30,6 +30,10 @@ class PageMemory<K : Any, T : Any>(private val capacity: Int) {
 
     fun get(ownerId: Int, key: K): T? =
         synchronized(entries) { entries[key]?.takeIf { it.ownerId == ownerId }?.page }
+
+    fun forget(ownerId: Int) {
+        synchronized(entries) { entries.values.removeAll { it.ownerId == ownerId } }
+    }
 }
 
 @Singleton
@@ -41,4 +45,13 @@ class RecentPages @Inject constructor() {
 
     /** Keyed by lowercased user name, with the viewer's own profile under an empty name. */
     val profiles = PageMemory<String, UserProfile>(capacity = 8)
+
+    /** Drops what an account that signed out or was removed left here. */
+    fun forget(ownerId: Int) {
+        media.forget(ownerId)
+        characters.forget(ownerId)
+        staff.forget(ownerId)
+        studios.forget(ownerId)
+        profiles.forget(ownerId)
+    }
 }

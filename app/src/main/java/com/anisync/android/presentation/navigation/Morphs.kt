@@ -58,9 +58,12 @@ object Morphs {
     fun pageKey(source: String?, kind: String, id: Any): String? =
         source?.let { "${it}_${kind}_container_$id" }
 
+    @Volatile
     private var offered: Offer? = null
 
     private class Offer(val kind: String, val id: String, val source: String, val atMillis: Long)
+
+    internal var now: () -> Long = { System.nanoTime() / 1_000_000 }
 
     /**
      * Called by a card as it is tapped: the page it opens grows out of it. Pages other than titles
@@ -68,15 +71,20 @@ object Morphs {
      * caller passing it along.
      */
     fun offer(kind: String, id: Any, source: String) {
-        offered = Offer(kind, id.toString(), source, android.os.SystemClock.uptimeMillis())
+        offered = Offer(kind, id.toString(), source, now())
     }
 
     /** The source a card offered for the page about to open, taken once. */
     fun take(kind: String, id: Any): String? {
         val offer = offered ?: return null
         offered = null
-        val fresh = android.os.SystemClock.uptimeMillis() - offer.atMillis < OfferLifetimeMillis
+        val fresh = now() - offer.atMillis < OfferLifetimeMillis
         return offer.source.takeIf { fresh && offer.kind == kind && offer.id == id.toString() }
+    }
+
+    /** Drops an offer that no navigation took. */
+    fun clear() {
+        offered = null
     }
 
     /** Long enough for the tap to reach the navigation call, short enough not to reach a later one. */

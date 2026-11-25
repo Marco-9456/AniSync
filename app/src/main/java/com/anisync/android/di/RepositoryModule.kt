@@ -16,6 +16,7 @@ import com.anisync.android.data.SearchRepositoryImpl
 import com.anisync.android.data.StatisticsRepositoryImpl
 import com.anisync.android.data.UserOptionsRepositoryImpl
 import com.anisync.android.data.repository.PreferencesRepositoryImpl
+import com.anisync.android.domain.AccountMemory
 import com.anisync.android.domain.ActivityRepository
 import com.anisync.android.domain.CalendarRepository
 import com.anisync.android.domain.DetailsRepository
@@ -32,6 +33,7 @@ import com.anisync.android.domain.RecapRepository
 import com.anisync.android.domain.SearchRepository
 import com.anisync.android.domain.StatisticsRepository
 import com.anisync.android.domain.UserOptionsRepository
+import com.anisync.android.presentation.util.AccountMemoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -140,4 +142,9 @@ abstract class RepositoryModule {
     abstract fun bindSupportersRepository(
         impl: com.anisync.android.data.SupportersRepositoryImpl
     ): com.anisync.android.domain.SupportersRepository
+
+    @Binds
+    abstract fun bindAccountMemory(
+        impl: AccountMemoryImpl
+    ): AccountMemory
 }
