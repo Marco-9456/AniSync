@@ -69,6 +69,7 @@ import com.anisync.android.data.update.UpdateManager
 import com.anisync.android.data.update.UpdateState
 import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.presentation.MainScreen
+import com.anisync.android.presentation.components.menu.MenuHost
 import com.anisync.android.presentation.login.LoginScreen
 import com.anisync.android.presentation.onboarding.OnboardingScreen
 import com.anisync.android.presentation.settings.UpdateDialog
@@ -420,7 +421,7 @@ class MainActivity : AppCompatActivity() {
                                     OnboardingScreen()
                                 } else if (isLoggedIn) {
                                     key(builtAtEpoch) {
-                                        MainScreen(builtAtEpoch = builtAtEpoch)
+                                        MenuHost { MainScreen(builtAtEpoch = builtAtEpoch) }
                                     }
                                 } else {
                                     LoginScreen()
