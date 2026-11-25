@@ -1,6 +1,9 @@
 package com.anisync.android.data.mapper
 
+import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.Trailer
+import com.anisync.android.fragment.MediaHeaderFields
 import com.anisync.android.type.FuzzyDateInput
 import com.anisync.android.type.MediaListStatus
 import com.apollographql.apollo.api.Optional
@@ -94,4 +97,22 @@ fun Long.toFuzzyDateInput(): FuzzyDateInput {
  */
 fun todayUtcMillis(): Long =
     LocalDate.now(SYSTEM_ZONE).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+/**
+ * Carries what a title page's header draws onto a card's entry, so the page opens on it. A trailer
+ * counts only with an id and a site, the rule the title page itself maps it by.
+ */
+fun LibraryEntry.withHeader(header: MediaHeaderFields): LibraryEntry = copy(
+    coverColor = header.coverImage?.color,
+    bannerUrl = header.bannerImage,
+    trailer = header.trailer?.takeIf { it.id != null && it.site != null }
+        ?.let { Trailer(id = it.id, site = it.site, thumbnail = it.thumbnail) },
+    season = header.season,
+    duration = header.duration,
+    mediaStartDate = mediaStartDate ?: header.startDate?.let { mapFuzzyDateToLong(it.year, it.month, it.day) },
+    nextAiringEpisode = nextAiringEpisode ?: header.nextAiringEpisode?.episode,
+    timeUntilAiring = timeUntilAiring ?: header.nextAiringEpisode?.timeUntilAiring,
+    nextAiringEpisodeTime = nextAiringEpisodeTime ?: header.nextAiringEpisode?.airingAt?.toLong(),
+    headerFetched = true
+)
 

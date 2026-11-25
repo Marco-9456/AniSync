@@ -28,6 +28,7 @@ query GetUserLibrary($userId: Int, $username: String, $type: MediaType!) {
             large
             extraLarge
           }
+          ...MediaHeaderFields
           episodes
           chapters
           volumes

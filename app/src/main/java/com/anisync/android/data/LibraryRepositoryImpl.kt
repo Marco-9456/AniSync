@@ -12,6 +12,7 @@ import com.anisync.android.data.local.entity.MediaTagsEntity
 import com.anisync.android.data.local.toDomain
 import com.anisync.android.data.local.toEntity
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
+import com.anisync.android.data.mapper.withHeader
 import com.anisync.android.data.mapper.toApiStatus
 import com.anisync.android.data.mapper.toDomainStatus
 import com.anisync.android.data.mapper.toFuzzyDateInput
@@ -220,8 +221,9 @@ class LibraryRepositoryImpl @Inject constructor(
                         genres = media?.genres?.filterNotNull() ?: emptyList(),
                         customLists = if (isCustom) listOf(listName) else emptyList(),
                         isPrivate = entry.`private` ?: false,
-                        hiddenFromStatusLists = entry.hiddenFromStatusLists ?: false
-                    )
+                        hiddenFromStatusLists = entry.hiddenFromStatusLists ?: false,
+                        averageScore = media?.averageScore
+                    ).let { built -> media?.mediaHeaderFields?.let(built::withHeader) ?: built }
                 } else if (isCustom && !existing.customLists.contains(listName)) {
                     entryMap[entryId] = existing.copy(customLists = existing.customLists + listName)
                 }
