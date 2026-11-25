@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+import com.anisync.android.presentation.util.RecentPages
 
 @HiltViewModel
 class MediaDetailsViewModel @Inject constructor(
@@ -57,7 +58,7 @@ class MediaDetailsViewModel @Inject constructor(
     private val toastManager: com.anisync.android.presentation.components.alert.ToastManager,
     private val forumRepository: ForumRepository,
     private val artworkSchemes: MediaArtworkSchemes,
-    private val recentDetails: RecentMediaDetails,
+    private val recentPages: RecentPages,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -149,11 +150,30 @@ class MediaDetailsViewModel @Inject constructor(
 
     private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
 
-    /** The page as it was last drawn, so a revisit is complete from its first frame. */
+    /** What the card that opened the page knew, drawn until the page itself is known. */
+    private val handoff: MediaHandoff? = MediaHandoffs.take(mediaId)
+
+    /**
+     * The card's cover colour joins the page once its scheme is built, so the first frame never
+     * builds one on the main thread. A card left on screen for a moment usually built it already.
+     */
+    private val handoffPaletteReady = MutableStateFlow(artworkSchemes.isReady(handoff?.details?.coverColor))
+
+    private fun MediaHandoff.asState(libraryEntry: LibraryEntryEntity?, entryChecked: Boolean): DetailsUiState {
+        val withEntry = if (libraryEntry != null) details.withListEntry(libraryEntry) else details
+        val palette = if (handoffPaletteReady.value) withEntry else withEntry.copy(coverColor = null)
+        return DetailsUiState.Partial(palette, known.copy(entry = known.entry || entryChecked))
+    }
+
+    /**
+     * The page as it was last drawn, so a revisit is complete from its first frame, with the entry the
+     * opening card holds now. Otherwise the card's part of it, or nothing.
+     */
     private val initialState: DetailsUiState =
-        recentDetails.get(ownerId(), mediaId)
+        recentPages.media.get(ownerId(), mediaId)
             ?.takeIf { artworkSchemes.isReady(it.coverColor) }
-            ?.let { DetailsUiState.Success(it) }
+            ?.let { DetailsUiState.Success(it.withEntryFrom(handoff?.details)) }
+            ?: handoff?.asState(libraryEntry = null, entryChecked = false)
             ?: DetailsUiState.Loading
 
     /**
@@ -168,10 +188,13 @@ class MediaDetailsViewModel @Inject constructor(
         getMediaDetailsUseCase(mediaId),
         accountStore.activeAccount.flatMapLatest { account ->
             libraryDao.observeEntry(account?.id ?: -1, mediaId)
-        }
-    ) { details, libraryEntry ->
+        },
+        handoffPaletteReady
+    ) { details, libraryEntry, _ ->
         when {
-            details == null -> DetailsUiState.Loading // No cached data yet, still loading
+            // Not cached yet. The card's part stays up, and the library has now said whether the
+            // viewer tracks the title.
+            details == null -> handoff?.asState(libraryEntry, entryChecked = true) ?: DetailsUiState.Loading
             // Only fall back to the media_details copy when the entry isn't cached for this account.
             libraryEntry != null -> DetailsUiState.Success(details.withListEntry(libraryEntry))
             else -> DetailsUiState.Success(details)
@@ -182,7 +205,7 @@ class MediaDetailsViewModel @Inject constructor(
         .onEach { state ->
             if (state is DetailsUiState.Success) {
                 artworkSchemes.prepare(state.details.coverColor)
-                recentDetails.put(ownerId(), state.details)
+                recentPages.media.put(ownerId(), mediaId, state.details)
             }
         }
         .catch { e -> emit(DetailsUiState.Error(e.message ?: "Unknown error")) }
@@ -203,6 +226,22 @@ class MediaDetailsViewModel @Inject constructor(
         refreshIfStale()
         loadFollowingPreview()
         loadDiscussionsPreview()
+        if (!handoffPaletteReady.value) {
+            viewModelScope.launch {
+                artworkSchemes.prepare(handoff?.details?.coverColor)
+                handoffPaletteReady.value = true
+            }
+        }
+    }
+
+    /**
+     * The details on screen, complete or the opening card's part of them. Actions that only need the
+     * title, its totals or the viewer's entry work on either.
+     */
+    private fun shownDetails(): MediaDetails? = when (val state = uiState.value) {
+        is DetailsUiState.Success -> state.details
+        is DetailsUiState.Partial -> state.details.takeIf { state.known.header }
+        else -> null
     }
 
     /**
@@ -352,7 +391,7 @@ class MediaDetailsViewModel @Inject constructor(
             if (row == null) {
                 // Not in the local library yet (that list was never fetched), so there is no row
                 // for the library path to update. Same rule as that path: the last one completes it.
-                val details = (uiState.value as? DetailsUiState.Success)?.details
+                val details = shownDetails()
                 val total = if (details?.type == MediaType.MANGA) details.chapters else details?.episodes
                 val finished = total != null && total > 0 && progress >= total
                 saveMediaListEntry(
@@ -374,7 +413,7 @@ class MediaDetailsViewModel @Inject constructor(
     }
 
     private fun currentListStatus(): LibraryStatus? =
-        (uiState.value as? DetailsUiState.Success)?.details?.listStatus
+        shownDetails()?.listStatus
 
     private suspend fun askForScoreIfFinished(statusBefore: LibraryStatus?) {
         if (!appSettings.scoreOnComplete.value || _scorePromptEntry.value != null) return
@@ -400,7 +439,7 @@ class MediaDetailsViewModel @Inject constructor(
 
     fun openEditSheet() {
         viewModelScope.launch {
-            val details = (uiState.value as? DetailsUiState.Success)?.details ?: return@launch
+            val details = shownDetails() ?: return@launch
 
             var existingEntry = libraryRepository.getEntry(mediaId)
             if (existingEntry == null) {
@@ -469,7 +508,7 @@ class MediaDetailsViewModel @Inject constructor(
 
     fun deleteMediaListEntry() {
         viewModelScope.launch {
-            val details = (uiState.value as? DetailsUiState.Success)?.details ?: return@launch
+            val details = shownDetails() ?: return@launch
             val listEntryId = details.listEntryId ?: return@launch
 
             _isSaving.value = true
@@ -536,7 +575,7 @@ class MediaDetailsViewModel @Inject constructor(
      * @param context The context required to start the share activity
      */
     fun shareMedia(context: Context) {
-        val details = (uiState.value as? DetailsUiState.Success)?.details ?: return
+        val details = shownDetails() ?: return
 
         ShareUtils.shareMedia(
             context = context,

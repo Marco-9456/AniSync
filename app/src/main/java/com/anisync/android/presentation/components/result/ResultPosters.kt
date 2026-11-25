@@ -55,6 +55,7 @@ import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
@@ -79,7 +80,11 @@ fun DiscoverResultPoster(
     val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER, entry.mediaId) +
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverUrl)
 
-    PosterFrame(title = title, onClick = onClick, selected = selected, modifier = modifier) {
+    val open = {
+        entry.offerAsHandoff(onList = listStatus)
+        onClick()
+    }
+    PosterFrame(title = title, onClick = open, selected = selected, modifier = modifier) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()

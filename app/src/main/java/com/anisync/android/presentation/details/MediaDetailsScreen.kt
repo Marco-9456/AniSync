@@ -1165,7 +1165,7 @@ fun DetailsPageContent(
                     Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                     if (known?.entry == false) {
                         TrackingCardPlaceholder(
-                            tracked = details.listEntryId != null,
+                            tracked = details.listEntryId != null || details.listStatus != null,
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
                     } else {

@@ -55,6 +55,7 @@ import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 
@@ -232,7 +233,10 @@ private fun MarkerCard(
         modifier = modifier
             .width(cardWidth)
             .bouncyClickable(
-                onClick = onClick,
+                onClick = {
+                    item.offerAsHandoff()
+                    onClick()
+                },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title)
             ),

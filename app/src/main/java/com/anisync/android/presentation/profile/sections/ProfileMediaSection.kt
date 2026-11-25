@@ -53,6 +53,7 @@ import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.presentation.details.offerAsHandoff
 
 private enum class ListChip(val status: LibraryStatus?) {
     ALL(null),
@@ -215,7 +216,10 @@ fun LazyListScope.profileMediaTab(
                     ProfileListGridCell(
                         entry = item,
                         titleLanguage = titleLanguage,
-                        onClick = { onMediaClick(item.mediaId) },
+                        onClick = {
+                            item.offerAsHandoff()
+                            onMediaClick(item.mediaId)
+                        },
                         modifier = Modifier.weight(1f),
                         showYourStatus = !isOwnProfile
                     )
@@ -250,7 +254,10 @@ fun LazyListScope.profileMediaTab(
                             entry = item,
                             mediaType = mediaType,
                             ownerAvatar = ownerAvatar,
-                            onClick = { onMediaClick(item.mediaId) },
+                            onClick = {
+                                item.offerAsHandoff()
+                                onMediaClick(item.mediaId)
+                            },
                             titleLanguage = titleLanguage,
                             showStatus = showStatus,
                             yours = if (isOwnProfile) null else viewer[item.mediaId],
