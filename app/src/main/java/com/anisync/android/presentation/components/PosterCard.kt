@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.components
 
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -107,12 +109,7 @@ fun PosterCard(
                     role = Role.Button,
                     onClickLabel = stringResource(R.string.a11y_action_open_details, title)
                 )
-                .sharedBounds(
-                    sharedContentState = rememberCoverState(key = coverKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = rememberCoverClip(shape)
-                )
+                .then(coverMorphCard(Morphs.titleKey(transitionPrefix, item.mediaId), animatedVisibilityScope, shape))
         ) {
             Box {
                 AsyncImage(
@@ -127,6 +124,12 @@ fun PosterCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(aspectRatio)
+                        .sharedBounds(
+                            sharedContentState = rememberCoverState(key = coverKey),
+                            animatedVisibilityScope = animatedVisibilityScope,
+                            boundsTransform = { _, _ -> spatialSpec },
+                            clipInOverlayDuringTransition = rememberCoverClip(shape)
+                        )
                 )
 
                 // Gradient overlay at bottom for text readability
