@@ -100,6 +100,9 @@ import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.ui.theme.emphasis
 import java.text.NumberFormat
 import java.util.Locale
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.TextStyle
+import com.anisync.android.presentation.util.shimmerEffect
 
 /**
  * Shared building blocks for the character and staff detail screens. Both screens are the same
@@ -155,6 +158,8 @@ fun PersonHero(
     backdropCredit: String? = null,
     /** Drawn in the portrait slot instead of [imageUrl]. A studio hands in its cover mark here. */
     imageContent: (@Composable () -> Unit)? = null,
+    /** The meta line and favourites are on their way, so their lines are held as placeholders. */
+    pendingFacts: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
@@ -301,6 +306,13 @@ fun PersonHero(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            } else if (pendingFacts) {
+                Spacer(Modifier.height(6.dp))
+                PendingLine(width = 140.dp, style = MaterialTheme.typography.labelMedium)
+            }
+            if (favourites == null && pendingFacts) {
+                Spacer(Modifier.height(8.dp))
+                PendingLine(width = 96.dp, style = MaterialTheme.typography.titleSmall)
             }
             if (favourites != null) {
                 Spacer(Modifier.height(8.dp))
@@ -327,6 +339,68 @@ fun PersonHero(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * A line of [style]'s height, shimmering until its text arrives. Measuring an invisible line of the
+ * same style keeps it the height the real text will take, whatever the font's line box is.
+ */
+@Composable
+internal fun PendingLine(width: Dp, style: TextStyle, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.width(width)) {
+        Text(text = " ", style = style, modifier = Modifier.alpha(0f))
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(vertical = 2.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .shimmerEffect()
+        )
+    }
+}
+
+/** The facts card and the biography while a person page waits for them. */
+@Composable
+internal fun PersonSidebarPlaceholder(modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(132.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .shimmerEffect()
+        )
+        Spacer(Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(FoldedBiographyHeight)
+                .clip(RoundedCornerShape(16.dp))
+                .shimmerEffect()
+        )
+    }
+}
+
+/**
+ * A folded biography card: 16 dp padding, the 48 dp title row, 8 dp, 100 dp of text, 12 dp and the
+ * 28 dp Read more, then 16 dp. Most people opened from a cast row have one, so the page holds it.
+ */
+private val FoldedBiographyHeight = 228.dp
+
+/** Rows of a person page's list while it loads, each the height of a real row. */
+@Composable
+internal fun PersonRowsPlaceholder(modifier: Modifier = Modifier, rows: Int = 5) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        repeat(rows) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(PersonRowHeight)
+                    .clip(RowShape)
+                    .shimmerEffect()
+            )
         }
     }
 }

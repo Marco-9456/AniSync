@@ -81,6 +81,8 @@ import com.anisync.android.presentation.components.bannerChromeTint
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.details.components.AppearanceRow
 import com.anisync.android.presentation.details.components.CharacterSkeletonContent
+import com.anisync.android.presentation.details.components.PersonSidebarPlaceholder
+import com.anisync.android.presentation.details.components.PersonRowsPlaceholder
 import com.anisync.android.presentation.details.components.ExpandableBiography
 import com.anisync.android.presentation.details.components.PersonDropdownChip
 import com.anisync.android.presentation.details.components.PersonEmptyState
@@ -253,12 +255,15 @@ fun CharacterDetailsScreen(
                     CharacterSkeletonContent()
                 }
 
-                is CharacterDetailsUiState.Success -> {
+                // One branch, so the page stays mounted when the rest of it arrives.
+                is CharacterDetailsUiState.Partial, is CharacterDetailsUiState.Success -> {
+                    val complete = state as? CharacterDetailsUiState.Success
                     CharacterDetailsContent(
-                        character = state.details,
+                        character = complete?.details ?: (state as CharacterDetailsUiState.Partial).details,
+                        partial = complete == null,
                         titleLanguage = titleLanguage,
                         onMediaClick = onMediaClick,
-                        isLoadingMore = state.isLoadingMore,
+                        isLoadingMore = complete?.isLoadingMore == true,
                         onLoadMore = viewModel::loadMoreMedia,
                         onStaffClick = onStaffClick,
                         onBackClick = onBackClick,
@@ -287,6 +292,8 @@ private enum class CharacterTab { Appearances, VoiceActors }
 @Composable
 private fun CharacterDetailsContent(
     character: CharacterDetails,
+    /** Only the opening row's names and picture are known yet. */
+    partial: Boolean,
     titleLanguage: TitleLanguage,
     onMediaClick: (Int) -> Unit,
     isLoadingMore: Boolean,
@@ -386,14 +393,15 @@ private fun CharacterDetailsContent(
 
     val facts = characterFacts(character)
     val tabs = listOf(
-        PersonTab(stringResource(R.string.person_tab_appearances), appearanceTotal),
+        PersonTab(stringResource(R.string.person_tab_appearances), appearanceTotal.takeUnless { partial }),
         PersonTab(
             stringResource(R.string.person_tab_voice_actors),
             // The cast is only whole once every appearance page is in.
-            actorEntries.size.takeUnless { character.hasNextPage }
+            actorEntries.size.takeUnless { character.hasNextPage || partial }
         )
     )
     val tab = if (selectedTab == 1) CharacterTab.VoiceActors else CharacterTab.Appearances
+    val metaLine = characterMetaLine(character, appearanceTotal).takeUnless { partial }
 
     val hero: @Composable () -> Unit = {
         PersonHero(
@@ -402,28 +410,33 @@ private fun CharacterDetailsContent(
             name = character.getName(titleLanguage),
             nativeName = character.nativeName,
             nameClipLabel = stringResource(R.string.clip_label_character_name),
-            metaLine = characterMetaLine(character, appearanceTotal),
+            metaLine = metaLine,
             favourites = character.favourites,
             contentDescription = character.getName(titleLanguage),
             transitionKey = TransitionKeys.characterImage(character.id),
             onImageClick = { showImageViewer = true },
+            pendingFacts = partial,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope
         )
     }
 
     val sidebar: @Composable ColumnScope.() -> Unit = {
-        PersonFactsCard(facts = facts)
-        if (character.alternativeNames.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            PersonNamesRow(
-                count = character.alternativeNames.size,
-                onClick = { showNamesSheet = true }
-            )
-        }
-        if (!character.description.isNullOrBlank()) {
-            Spacer(Modifier.height(16.dp))
-            ExpandableBiography(html = character.description)
+        if (partial) {
+            PersonSidebarPlaceholder()
+        } else {
+            PersonFactsCard(facts = facts)
+            if (character.alternativeNames.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                PersonNamesRow(
+                    count = character.alternativeNames.size,
+                    onClick = { showNamesSheet = true }
+                )
+            }
+            if (!character.description.isNullOrBlank()) {
+                Spacer(Modifier.height(16.dp))
+                ExpandableBiography(html = character.description)
+            }
         }
     }
 
@@ -436,7 +449,9 @@ private fun CharacterDetailsContent(
     }
 
     val listContent: LazyListScope.() -> Unit = {
-        when (tab) {
+        if (partial) {
+            item(key = "rows_pending") { PersonRowsPlaceholder(modifier = gutter) }
+        } else when (tab) {
             CharacterTab.Appearances -> {
                 item(key = "appearance_filters") {
                     Row(
@@ -584,8 +599,9 @@ private fun CharacterDetailsContent(
             name = character.getName(titleLanguage),
             nativeName = character.nativeName,
             nameClipLabel = stringResource(R.string.clip_label_character_name),
-            metaLine = characterMetaLine(character, appearanceTotal),
+            metaLine = metaLine,
             favourites = character.favourites,
+            pendingFacts = partial,
             identityKey = character.id,
             aliasLine = null,
             identityContent = { sidebar() },

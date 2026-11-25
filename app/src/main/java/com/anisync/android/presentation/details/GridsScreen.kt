@@ -212,7 +212,7 @@ fun CharacterMediaGridScreen(
     ) { topContentPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
-                is CharacterDetailsUiState.Loading -> {
+                is CharacterDetailsUiState.Loading, is CharacterDetailsUiState.Partial -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -498,7 +498,7 @@ fun StaffMediaGridScreen(
     ) { topContentPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
-                is StaffDetailsUiState.Loading -> {
+                is StaffDetailsUiState.Loading, is StaffDetailsUiState.Partial -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1262,7 +1262,7 @@ fun StaffProductionMediaGridScreen(
     ) { topContentPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
-                is StaffDetailsUiState.Loading -> {
+                is StaffDetailsUiState.Loading, is StaffDetailsUiState.Partial -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()

@@ -86,6 +86,8 @@ import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
 import com.anisync.android.presentation.details.components.CharacterSkeletonContent
+import com.anisync.android.presentation.details.components.PersonSidebarPlaceholder
+import com.anisync.android.presentation.details.components.PersonRowsPlaceholder
 import com.anisync.android.presentation.details.components.CreditRow
 import com.anisync.android.presentation.details.components.ExpandableBiography
 import com.anisync.android.presentation.details.components.PersonCharacterRow
@@ -250,13 +252,16 @@ fun StaffDetailsScreen(
                     CharacterSkeletonContent()
                 }
 
-                is StaffDetailsUiState.Success -> {
+                // One branch, so the page stays mounted when the rest of it arrives.
+                is StaffDetailsUiState.Partial, is StaffDetailsUiState.Success -> {
+                    val complete = state as? StaffDetailsUiState.Success
                     StaffDetailsContent(
-                        staff = state.details,
+                        staff = complete?.details ?: (state as StaffDetailsUiState.Partial).details,
+                        partial = complete == null,
                         titleLanguage = titleLanguage,
                         onMediaClick = onMediaClick,
                         onCharacterClick = onCharacterClick,
-                        isLoadingMore = state.isLoadingMore,
+                        isLoadingMore = complete?.isLoadingMore == true,
                         onLoadMoreCharacters = viewModel::loadMoreMedia,
                         onLoadMoreCredits = viewModel::loadMoreProductionMedia,
                         onBackClick = onBackClick,
@@ -288,6 +293,8 @@ private const val StaffPreviewCount = 6
 @Composable
 private fun StaffDetailsContent(
     staff: StaffDetails,
+    /** Only the opening row's names and picture are known yet. */
+    partial: Boolean,
     titleLanguage: TitleLanguage,
     onMediaClick: (Int) -> Unit,
     onCharacterClick: (Int) -> Unit,
@@ -401,10 +408,11 @@ private fun StaffDetailsContent(
     }
 
     val tabs = listOf(
-        PersonTab(stringResource(R.string.person_tab_characters), charactersTotal),
-        PersonTab(stringResource(R.string.person_tab_credits), creditsTotal)
+        PersonTab(stringResource(R.string.person_tab_characters), charactersTotal.takeUnless { partial }),
+        PersonTab(stringResource(R.string.person_tab_credits), creditsTotal.takeUnless { partial })
     )
     val tab = if (selectedTab == 1) StaffTab.Credits else StaffTab.Characters
+    val metaLine = staffMetaLine(staff).takeUnless { partial }
     val facts = staffFacts(staff)
 
     val hero: @Composable () -> Unit = {
@@ -414,8 +422,9 @@ private fun StaffDetailsContent(
             name = staff.getName(titleLanguage),
             nativeName = staff.nativeName,
             nameClipLabel = stringResource(R.string.clip_label_staff_name),
-            metaLine = staffMetaLine(staff),
+            metaLine = metaLine,
             favourites = staff.favourites,
+            pendingFacts = partial,
             contentDescription = staff.getName(titleLanguage),
             transitionKey = TransitionKeys.staffImage(staff.id),
             onImageClick = { showImageViewer = true },
@@ -426,17 +435,21 @@ private fun StaffDetailsContent(
     }
 
     val sidebar: @Composable ColumnScope.() -> Unit = {
-        PersonFactsCard(facts = facts)
-        if (staff.alternativeNames.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            PersonNamesRow(
-                count = staff.alternativeNames.size,
-                onClick = { showNamesSheet = true }
-            )
-        }
-        if (!staff.description.isNullOrBlank()) {
-            Spacer(Modifier.height(16.dp))
-            ExpandableBiography(html = staff.description)
+        if (partial) {
+            PersonSidebarPlaceholder()
+        } else {
+            PersonFactsCard(facts = facts)
+            if (staff.alternativeNames.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                PersonNamesRow(
+                    count = staff.alternativeNames.size,
+                    onClick = { showNamesSheet = true }
+                )
+            }
+            if (!staff.description.isNullOrBlank()) {
+                Spacer(Modifier.height(16.dp))
+                ExpandableBiography(html = staff.description)
+            }
         }
     }
 
@@ -449,7 +462,9 @@ private fun StaffDetailsContent(
     }
 
     val listContent: LazyListScope.() -> Unit = {
-        when (tab) {
+        if (partial) {
+            item(key = "rows_pending") { PersonRowsPlaceholder(modifier = gutter) }
+        } else when (tab) {
             StaffTab.Characters -> {
                 item(key = "character_filters") {
                     Row(
@@ -609,8 +624,9 @@ private fun StaffDetailsContent(
             name = staff.getName(titleLanguage),
             nativeName = staff.nativeName,
             nameClipLabel = stringResource(R.string.clip_label_staff_name),
-            metaLine = staffMetaLine(staff),
+            metaLine = metaLine,
             favourites = staff.favourites,
+            pendingFacts = partial,
             identityKey = staff.id,
             aliasLine = null,
             identityContent = { sidebar() },

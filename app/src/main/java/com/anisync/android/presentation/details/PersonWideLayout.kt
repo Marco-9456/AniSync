@@ -100,6 +100,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.anisync.android.presentation.details.components.PendingLine
 
 // The wide person screen is built like the wide profile: a shorter banner pinned on top, inset to
 // the panes' width and rounded so it reads as a floating card, the portrait straddling its lower
@@ -268,6 +269,7 @@ fun PersonWideLayout(
     nameClipLabel: String,
     metaLine: String?,
     favourites: Int?,
+    pendingFacts: Boolean = false,
     identityKey: Any,
     aliasLine: (@Composable () -> Unit)?,
     identityContent: @Composable ColumnScope.() -> Unit,
@@ -308,6 +310,7 @@ fun PersonWideLayout(
                 nameClipLabel = nameClipLabel,
                 metaLine = metaLine,
                 favourites = favourites,
+                pendingFacts = pendingFacts,
                 aliasLine = aliasLine,
                 identityContent = identityContent,
                 tabs = tabs,
@@ -557,6 +560,7 @@ private fun PersonTwoPane(
     nameClipLabel: String,
     metaLine: String?,
     favourites: Int?,
+    pendingFacts: Boolean = false,
     aliasLine: (@Composable () -> Unit)?,
     identityContent: @Composable ColumnScope.() -> Unit,
     tabs: @Composable () -> Unit,
@@ -619,6 +623,7 @@ private fun PersonTwoPane(
                 nameClipLabel = nameClipLabel,
                 metaLine = metaLine,
                 favourites = favourites,
+                pendingFacts = pendingFacts,
                 aliasLine = aliasLine,
                 identityContent = identityContent
             )
@@ -651,6 +656,7 @@ private fun PersonIdentityPane(
     nameClipLabel: String,
     metaLine: String?,
     favourites: Int?,
+    pendingFacts: Boolean = false,
     aliasLine: (@Composable () -> Unit)?,
     identityContent: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier
@@ -734,10 +740,17 @@ private fun PersonIdentityPane(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                } else if (pendingFacts) {
+                    Spacer(Modifier.height(4.dp))
+                    PendingLine(width = 160.dp, style = MaterialTheme.typography.labelLarge)
                 }
                 if (aliasLine != null) {
                     Spacer(Modifier.height(6.dp))
                     aliasLine()
+                }
+                if (favourites == null && pendingFacts) {
+                    Spacer(Modifier.height(8.dp))
+                    PendingLine(width = 104.dp, style = MaterialTheme.typography.titleSmall)
                 }
                 if (favourites != null) {
                     Spacer(Modifier.height(8.dp))
