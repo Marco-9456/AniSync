@@ -51,6 +51,7 @@ import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
@@ -108,6 +109,7 @@ fun DiscoverSpotlight(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    PrepareArtworkPalette(item.coverColor)
     val shape = ExpressiveShapes.mediaCover
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
     val coverData = item.cover.url() ?: item.coverUrl

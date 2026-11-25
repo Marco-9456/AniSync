@@ -78,6 +78,7 @@ fun PosterCard(
     aspectRatio: Float = 0.7f,
     shape: Shape = ExpressiveShapes.mediaCover
 ) {
+    PrepareArtworkPalette(item.coverColor)
     // Use memoized motion specs from AppMotion
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val effectsSpec = AppMotion.rememberEffectsSpec()

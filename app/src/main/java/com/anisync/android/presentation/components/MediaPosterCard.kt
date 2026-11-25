@@ -124,6 +124,7 @@ fun MediaPosterCard(
     /** Replaces the type and average score under the title, laid out with [MediaPosterCardDefaults.MetaText]. */
     meta: (@Composable RowScope.() -> Unit)? = null
 ) {
+    PrepareArtworkPalette(item.coverColor)
     val title = item.getTitle(titleLanguage)
     val spatialSpec = if (sharedTransitionScope != null) AppMotion.rememberSlowSpatialSpec() else null
 

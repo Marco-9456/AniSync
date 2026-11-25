@@ -44,6 +44,7 @@ import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.library.components.PosterAspect
 import com.anisync.android.presentation.library.components.PosterFacts
 import com.anisync.android.presentation.library.components.PosterStateChip
@@ -74,6 +75,7 @@ fun DiscoverResultPoster(
     modifier: Modifier = Modifier,
     selected: Boolean = false
 ) {
+    PrepareArtworkPalette(entry.coverColor)
     val title = entry.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[entry.mediaId]
     val coverUrl = entry.cover.url() ?: entry.coverUrl
