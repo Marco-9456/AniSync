@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.discover
 
+import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -140,7 +141,7 @@ fun DiscoverListDetail(
                 } else {
                     feed(
                         onMediaClickFullScreen,
-                        { navController.navigate(ReviewDetail(it, sourceScreen = "discover")) },
+                        { navController.navigate(ReviewDetail(it, sourceScreen = "discover", from = Morphs.take(Morphs.REVIEW, it))) },
                     )
                 }
             }
