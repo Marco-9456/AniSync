@@ -103,6 +103,12 @@ object TransitionKeys {
     
     /** Relations grid screen prefix */
     const val RELATIONS_GRID = "relations_grid"
+
+    /** Recommendations row on a title page, apart from its related titles */
+    const val RECOMMENDATIONS = "recommendations"
+
+    /** Recommendations grid screen prefix */
+    const val RECOMMENDATIONS_GRID = "recommendations_grid"
     
     /** Cast section prefix */
     const val CAST = "cast"

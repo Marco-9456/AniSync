@@ -2,6 +2,10 @@ package com.anisync.android.presentation.details.components
 
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.url
@@ -386,11 +390,20 @@ fun RelationItem(
             .fillMaxWidth()
     }
 
+    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            coverMorphCard(Morphs.titleKey(transitionPrefix, relation.id), animatedVisibilityScope, imageShape)
+        }
+    } else {
+        Modifier
+    }
+
     Column(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
             .clickable(onClick = onClick)
+            .then(morphModifier)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
@@ -453,7 +466,9 @@ fun RecommendationItem(
     onClick: () -> Unit,
     onRate: (isUpvote: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    fillCell: Boolean = false
+    fillCell: Boolean = false,
+    /** The source the card opens its title from, see [Morphs]. */
+    transitionPrefix: String = TransitionKeys.RECOMMENDATIONS
 ) {
     val imageShape = ExpressiveShapes.mediaCover
     val isUpvoted = recommendation.userRating == "RATE_UP"
@@ -483,10 +498,12 @@ fun RecommendationItem(
                 role = Role.Button,
                 onClickLabel = recommendation.titleUserPreferred
             )
+            .morphCard(Morphs.titleKey(transitionPrefix, recommendation.id), imageShape)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         Box(
             modifier = imageSizeModifier
+                .coverFlight(TransitionKeys.cover(transitionPrefix, recommendation.id), imageShape)
                 .clip(imageShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {

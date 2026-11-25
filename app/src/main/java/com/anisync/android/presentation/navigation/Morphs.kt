@@ -26,6 +26,10 @@ object Morphs {
         TransitionKeys.CALENDAR,
         TransitionKeys.DISCOVER,
         TransitionKeys.LIBRARY_SEARCH,
+        TransitionKeys.MEDIA_DETAILS,
+        TransitionKeys.RECOMMENDATIONS,
+        TransitionKeys.RELATIONS_GRID,
+        TransitionKeys.RECOMMENDATIONS_GRID,
     )
 
     fun isTitleSource(source: String?): Boolean = source != null && source in titleSources
