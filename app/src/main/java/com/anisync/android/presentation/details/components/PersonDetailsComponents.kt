@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details.components
 
+import com.anisync.android.presentation.navigation.morphCard
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -1084,12 +1085,15 @@ fun PersonCharacterRow(
     primaryTitle: String?,
     otherTitles: Int,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The key the row shares with the character page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),
+            .height(PersonRowHeight)
+            .morphCard(morphKey, RowShape),
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick
@@ -1238,12 +1242,15 @@ fun VoiceActorRow(
     titleCount: Int,
     imageUrl: String?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The key the row shares with the staff page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),
+            .height(PersonRowHeight)
+            .morphCard(morphKey, RowShape),
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick

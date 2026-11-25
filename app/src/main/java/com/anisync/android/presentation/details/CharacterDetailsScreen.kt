@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.ui.graphics.RectangleShape
 import com.anisync.android.presentation.navigation.coverMorphPage
 import androidx.compose.animation.AnimatedVisibility
@@ -586,7 +587,11 @@ private fun CharacterDetailsContent(
                             language = actor.language,
                             titleCount = count,
                             imageUrl = actor.imageUrl,
-                            onClick = { onStaffClick(actor.id) },
+                            onClick = {
+                                Morphs.offer(Morphs.STAFF, actor.id, CharacterVoiceActorsSource)
+                                onStaffClick(actor.id)
+                            },
+                            morphKey = Morphs.pageKey(CharacterVoiceActorsSource, Morphs.STAFF, actor.id),
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -834,3 +839,6 @@ private fun ErrorState(
         }
     }
 }
+
+/** The source a character's voice actor rows open staff pages from, see [Morphs]. */
+private const val CharacterVoiceActorsSource = "character_voice_actors"

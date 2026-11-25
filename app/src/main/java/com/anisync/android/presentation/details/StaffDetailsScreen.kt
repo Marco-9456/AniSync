@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.ui.graphics.RectangleShape
 import com.anisync.android.presentation.navigation.coverMorphPage
 import androidx.compose.animation.AnimatedVisibility
@@ -530,7 +531,11 @@ private fun StaffDetailsContent(
                             role = primary?.characterRole,
                             primaryTitle = primary?.getTitle(titleLanguage),
                             otherTitles = (character.mediaAppearances.size - 1).coerceAtLeast(0),
-                            onClick = { onCharacterClick(character.characterId) },
+                            onClick = {
+                                Morphs.offer(Morphs.CHARACTER, character.characterId, StaffCharactersSource)
+                                onCharacterClick(character.characterId)
+                            },
+                            morphKey = Morphs.pageKey(StaffCharactersSource, Morphs.CHARACTER, character.characterId),
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -871,3 +876,6 @@ private fun StaffErrorState(
         }
     }
 }
+
+/** The source a staff member's character rows open character pages from, see [Morphs]. */
+private const val StaffCharactersSource = "staff_characters"
