@@ -253,7 +253,7 @@ fun AniSyncNavHost(
             tab<Profile>(transitions) {
                 // Optimization: Memoize callbacks
                 val onProfileMediaClick = remember(onMediaClick) { 
-                    { mediaId: Int -> onMediaClick(mediaId, "profile") } 
+                    { mediaId: Int -> onMediaClick(mediaId, Morphs.take(Morphs.TITLE, mediaId) ?: "profile") } 
                 }
                 val onLogout = remember(navController) {
                     {
@@ -323,7 +323,7 @@ fun AniSyncNavHost(
                 )
             ) {
                 val onProfileMediaClick = remember(onMediaClick) { 
-                    { mediaId: Int -> onMediaClick(mediaId, "user_profile") } 
+                    { mediaId: Int -> onMediaClick(mediaId, Morphs.take(Morphs.TITLE, mediaId) ?: "user_profile") } 
                 }
                 
                 // Someone else's profile hides the main bar, so nothing on it has a bar to clear.

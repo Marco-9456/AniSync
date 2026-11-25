@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.components
 
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -128,6 +130,9 @@ fun MediaPosterCard(
 ) {
     PrepareArtworkPalette(item.coverColor)
     val title = item.getTitle(titleLanguage)
+    // A card that is not handed the scopes flies and morphs in the page it sits on.
+    val sharedTransitionScope = sharedTransitionScope ?: LocalNavSharedScope.current
+    val animatedVisibilityScope = animatedVisibilityScope ?: LocalNavAnimatedScope.current
     val spatialSpec = if (sharedTransitionScope != null) AppMotion.rememberSlowSpatialSpec() else null
 
     val coverData = item.cover.url() ?: item.coverUrl
@@ -181,6 +186,7 @@ fun MediaPosterCard(
             .bouncyClickable(
                 onClick = {
                     item.offerAsHandoff(onList = listStatus)
+                    Morphs.offer(Morphs.TITLE, item.mediaId, transitionPrefix)
                     onClick()
                 },
                 role = Role.Button,

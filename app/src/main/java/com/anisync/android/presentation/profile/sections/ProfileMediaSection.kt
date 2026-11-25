@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.profile.sections
 
+import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -254,6 +255,7 @@ fun LazyListScope.profileMediaTab(
                             entry = item,
                             mediaType = mediaType,
                             ownerAvatar = ownerAvatar,
+                            transitionPrefix = Morphs.PROFILE_LIST,
                             onClick = {
                                 item.offerAsHandoff()
                                 onMediaClick(item.mediaId)

@@ -1,5 +1,10 @@
 package com.anisync.android.presentation.profile.sections
 
+import com.anisync.android.domain.LocalCoverQuality
+import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +81,7 @@ internal fun WatchingRow(
             OverviewTile(
                 imageUrl = entry.cover.url() ?: entry.coverUrl,
                 name = entry.getTitle(titleLanguage),
+                titleSource = Morphs.PROFILE_WATCHING to entry.mediaId,
                 detail = if (entry.progress == 0) {
                     stringResource(R.string.profile_watching_not_started)
                 } else {
@@ -125,20 +131,41 @@ private fun OverviewTile(
     width: Dp,
     height: Dp,
     onClick: () -> Unit,
-    belowImage: (@Composable () -> Unit)? = null
+    belowImage: (@Composable () -> Unit)? = null,
+    /** The source and title a title tile opens, which it grows into, see [Morphs]. */
+    titleSource: Pair<String, Int>? = null
 ) {
+    val cacheKey = titleSource?.let { (source, mediaId) ->
+        TransitionKeys.imageCacheKey(source, mediaId) + "-" + LocalCoverQuality.current.name +
+            TransitionKeys.coverVersion(imageUrl)
+    }
     Column(
         modifier = Modifier
             .width(width)
-            .bouncyClickable(onClick = onClick, onClickLabel = name)
+            .bouncyClickable(
+                onClick = {
+                    titleSource?.let { (source, mediaId) -> Morphs.offer(Morphs.TITLE, mediaId, source) }
+                    onClick()
+                },
+                onClickLabel = name
+            )
+            .morphCard(titleSource?.let { (source, mediaId) -> Morphs.titleKey(source, mediaId) }, CoverShape)
     ) {
         AsyncImage(
-            model = imageUrl,
+            model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                .data(imageUrl)
+                .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
+                .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .width(width)
                 .height(height)
+                .then(
+                    titleSource?.let { (source, mediaId) ->
+                        Modifier.coverFlight(TransitionKeys.cover(source, mediaId), CoverShape)
+                    } ?: Modifier
+                )
                 .clip(CoverShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         )
@@ -223,6 +250,7 @@ internal fun FavouritePosterRow(
             OverviewTile(
                 imageUrl = entry.cover.url() ?: entry.coverUrl,
                 name = entry.getTitle(titleLanguage),
+                titleSource = Morphs.PROFILE_FAVOURITES to entry.mediaId,
                 detail = entry.formatAndYear(),
                 width = CoverWidth,
                 height = CoverHeight,

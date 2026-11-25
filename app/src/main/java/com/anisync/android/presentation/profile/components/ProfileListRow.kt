@@ -1,5 +1,9 @@
 package com.anisync.android.presentation.profile.components
 
+import com.anisync.android.domain.LocalCoverQuality
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,10 +82,16 @@ fun ProfileListRow(
     dateSort: ProfileListSort? = ProfileListSort.UPDATED,
     onLongClick: (() -> Unit)? = null,
     /** Leads the facts line, which then leaves the length out to make room. */
-    factsLead: String? = null
+    factsLead: String? = null,
+    /** The source the row opens its title from, see [Morphs]. Null leaves the page to slide in. */
+    transitionPrefix: String? = null
 ) {
     val title = entry.getTitle(titleLanguage)
     val shape = RoundedCornerShape(16.dp)
+    val cacheKey = transitionPrefix?.let {
+        TransitionKeys.imageCacheKey(it, entry.mediaId) + "-" + LocalCoverQuality.current.name +
+            TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
+    }
     var noteOpen by remember(entry.id) { mutableStateOf(false) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -90,24 +100,38 @@ fun ProfileListRow(
             .fillMaxWidth()
             .clip(shape)
             .bouncyCombinedClickable(
-                onClick = onClick,
+                onClick = {
+                    transitionPrefix?.let { Morphs.offer(Morphs.TITLE, entry.mediaId, it) }
+                    onClick()
+                },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 onLongClick = onLongClick,
                 onLongClickLabel = onLongClick?.let { stringResource(R.string.a11y_action_more_actions) },
                 pressedScale = 0.98f
             )
+            .morphCard(Morphs.titleKey(transitionPrefix, entry.mediaId), shape)
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.padding(12.dp)
         ) {
             AsyncImage(
-                model = entry.cover.url() ?: entry.coverUrl,
+                model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                    .data(entry.cover.url() ?: entry.coverUrl)
+                    .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
+                    .build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(width = 56.dp, height = 80.dp)
+                    .then(
+                        if (transitionPrefix != null) {
+                            Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, entry.mediaId), ExpressiveShapes.mediaCover)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .clip(ExpressiveShapes.mediaCover)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             )
