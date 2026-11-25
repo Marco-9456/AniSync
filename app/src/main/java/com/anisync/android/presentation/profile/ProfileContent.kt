@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
@@ -56,6 +57,7 @@ import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.LocalScrolledAway
 import com.anisync.android.presentation.components.MediaTypeToggle
 import com.anisync.android.presentation.components.SegmentedTabGroup
 import com.anisync.android.presentation.components.ShareFab
@@ -325,6 +327,10 @@ fun ProfileContent(
         dockTargetPx = dockTarget,
         modifier = Modifier.fillMaxSize(),
         header = {
+            // Docked, the header sits behind the bar, partly inside the window, so its animated bio
+            // images are told outright that they are out of sight.
+            val scrolledAway by remember(header) { derivedStateOf { header.docked } }
+            CompositionLocalProvider(LocalScrolledAway provides scrolledAway) {
             Column {
                 ProfileTopSection(
                     profile = profile,
@@ -357,6 +363,7 @@ fun ProfileContent(
                     bannerPainter = bannerPainter
                 )
                 if (uiState.isShowingSavedCopy) SavedCopyNotice(onRetry = { onAction(ProfileAction.Refresh()) })
+            }
             }
         },
         strip = {

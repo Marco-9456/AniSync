@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Profile Redraws** - A profile, your own or anyone else's, redrew itself on every frame while you looked at it, which made its lists stutter on slower phones and cost battery. It now rests when nothing on it moves.
+- **Profile Redraws** - A profile, your own or anyone else's, redrew itself on every frame while you looked at it, which made its lists stutter on slower phones and cost battery. It now rests when nothing on it moves, and a donator badge or an animated image in a bio stops moving while it is scrolled out of sight.
 - **Library Type Switch** - Switching Library between anime and manga showed another list for a moment and kept the counts of the type you left on the list chips. It now lands straight on the list it opens, and the chips wait for their own counts.
 - **Language At Start** - With the app set to a language other than the phone's, a cold start on Android 12 and older showed a moment in the phone's language and then started the app a second time. It now opens in the app's language straight away.
 - **Double Taps** - Tapping a row twice quickly, such as General in Settings, opened its page twice. A page now ignores taps once it has opened another.

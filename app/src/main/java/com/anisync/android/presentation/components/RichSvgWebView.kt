@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
@@ -324,6 +326,12 @@ private object SvgSnapshotCache {
     fun put(key: String, bitmap: Bitmap) = synchronized(cache) { cache.put(key, bitmap) }
 }
 
+/**
+ * True for content scrolled away behind a docked bar. Such content can still sit partly inside the
+ * window, under the bar, where a visibility check counts it as shown, so animations read this too.
+ */
+val LocalScrolledAway = compositionLocalOf { false }
+
 /** How long an image's position must hold still before it's considered settled enough to animate. */
 private const val SVG_SETTLE_DELAY_MS = 320L
 
@@ -364,6 +372,9 @@ internal fun RichSvgView(
     var liveReady by remember(svg.html) { mutableStateOf(false) }
     var lastPosition by remember(svg.html) { mutableStateOf(Offset.Unspecified) }
     var positionTick by remember(svg.html) { mutableIntStateOf(0) }
+    // Holding still off screen counts as settled too, so a bio image above a docked profile header
+    // played on and repainted the whole page every frame. It plays only while some of it shows.
+    var onScreen by remember(svg.html) { mutableStateOf(false) }
 
     // Every scroll frame moves the image and bumps positionTick, which restarts this effect:
     // 'settled' drops to false instantly on movement and only returns to true once the position has
@@ -379,13 +390,15 @@ internal fun RichSvgView(
 
     Box(
         modifier = if (live) {
-            modifier.onGloballyPositioned { coordinates ->
-                val position = coordinates.positionInWindow()
-                if (position != lastPosition) {
-                    lastPosition = position
-                    positionTick++
+            modifier
+                .onGloballyPositioned { coordinates ->
+                    val position = coordinates.positionInWindow()
+                    if (position != lastPosition) {
+                        lastPosition = position
+                        positionTick++
+                    }
                 }
-            }
+                .onVisibilityChanged(minFractionVisible = 0.01f) { onScreen = it }
         } else {
             modifier
         }
@@ -404,7 +417,7 @@ internal fun RichSvgView(
         if (live && everSettled) {
             RichSvgLiveWebView(
                 html = svg.html,
-                playing = settled,
+                playing = settled && onScreen && !LocalScrolledAway.current,
                 onFirstFrame = { liveReady = true },
                 modifier = Modifier.matchParentSize()
             )
