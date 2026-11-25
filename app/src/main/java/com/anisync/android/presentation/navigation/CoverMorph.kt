@@ -50,10 +50,11 @@ class CoverMorph {
     /**
      * Called as a morph starts. Openness is only tracked on frames the morph draws, so a move that
      * ends at once, with animations off or cut short by a scroll, would leave the next one starting
-     * from its value and show the wrong side for a frame.
+     * from its value and show the wrong side for a frame. A morph [turning] around mid move keeps the
+     * value it tracked, since that is where it is.
      */
-    fun start(opening: Boolean) {
-        openness.floatValue = if (opening) 0f else 1f
+    fun start(opening: Boolean, turning: Boolean = false) {
+        if (!turning) openness.floatValue = if (opening) 0f else 1f
     }
 
     /** Called with the container's bounds on every frame the page is drawn in the overlay. */

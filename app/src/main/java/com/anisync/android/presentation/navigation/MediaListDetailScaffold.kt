@@ -436,10 +436,10 @@ internal fun PaneDetailHost(
         NavHost(
             navController = paneNav,
             startDestination = remember { startRoute },
-            enterTransition = { with(transitions) { push() } },
-            exitTransition = { with(transitions) { cover() } },
-            popEnterTransition = { with(transitions) { uncover() } },
-            popExitTransition = { with(transitions) { pop() } },
+            enterTransition = { with(transitions) { enter() } },
+            exitTransition = { with(transitions) { exit() } },
+            popEnterTransition = { with(transitions) { popEnter() } },
+            popExitTransition = { with(transitions) { popExit() } },
         ) {
             mediaPaneGraph(
                 paneNav = paneNav,
