@@ -53,6 +53,7 @@ import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
+import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.forum.components.shared.formatCount
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.profile.ProfileHandoffs
@@ -86,7 +87,10 @@ fun ForumThreadCard(
     onLastReplyClick: (threadId: Int, commentId: Int) -> Unit = { _, _ -> }
 ) {
     Card(
-        onClick = onClick,
+        onClick = {
+            ThreadHandoffs.offer(thread)
+            onClick()
+        },
         modifier = modifier
             .fillMaxWidth()
             .selectedPaneItem(selected, RoundedCornerShape(16.dp)),

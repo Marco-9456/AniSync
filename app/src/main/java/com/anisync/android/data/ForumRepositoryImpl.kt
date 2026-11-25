@@ -657,7 +657,8 @@ class ForumRepositoryImpl @Inject constructor(
                 mediaCoverUrl = entity.mediaCoverUrl,
                 createdAt = entity.savedAt,
                 updatedAt = entity.savedAt,
-                siteUrl = null
+                siteUrl = null,
+                isSavedCopy = true
             )
         }
     }

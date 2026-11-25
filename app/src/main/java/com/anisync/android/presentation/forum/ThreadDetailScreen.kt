@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.anisync.android.domain.ForumThread
 import com.anisync.android.presentation.components.AppAlertDialog
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -123,6 +124,13 @@ private const val MAX_VISUAL_DEPTH = 3
 /** Reading column cap inside a two-pane detail, where the window class is not the measure. */
 private val PaneReadingWidth = 640.dp
 
+/**
+ * The thread's column. In a resizable pane the window's width class is the wrong measure: the
+ * EXPANDED cap is 840dp, which is wider than the pane itself, so the body ran the full width.
+ */
+private fun Modifier.threadReadingWidth(capContentWidth: Boolean): Modifier =
+    if (capContentWidth) adaptiveReadingWidth() else widthIn(max = PaneReadingWidth)
+
 internal data class FlatComment(
     val comment: CommentNode,
     val depth: Int,
@@ -156,6 +164,7 @@ fun ThreadDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    val known = remember(threadId) { ThreadHandoffs.peek(threadId) }
 
     val loadedTitle = uiState.thread?.title
     LaunchedEffect(loadedTitle) {
@@ -463,7 +472,14 @@ fun ThreadDetailScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = topContentPadding)
-                    ) { ThreadDetailSkeleton(title = threadTitle) }
+                    ) {
+                        ThreadDetailSkeleton(
+                            title = threadTitle,
+                            known = known,
+                            capContentWidth = capContentWidth,
+                            onUserClick = onUserClick
+                        )
+                    }
 
                     uiState.errorMessage != null -> Box(
                         modifier = Modifier
@@ -483,16 +499,7 @@ fun ThreadDetailScreen(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .then(
-                                    if (capContentWidth) {
-                                        Modifier.adaptiveReadingWidth()
-                                    } else {
-                                        // In a resizable pane the window's width class is the wrong
-                                        // measure: the EXPANDED cap is 840dp, which is wider than
-                                        // the pane itself, so the body ran the full width.
-                                        Modifier.widthIn(max = PaneReadingWidth)
-                                    }
-                                ),
+                                .threadReadingWidth(capContentWidth),
                             contentPadding = PaddingValues(top = topContentPadding),
                             verticalArrangement = Arrangement.spacedBy(8.dp) // Expressive vertical spacing
                         ) {
@@ -980,10 +987,30 @@ private fun computeHeaderItemCount(
  * the loaded one will, and the author, body and replies fill in under it.
  */
 @Composable
-private fun ThreadDetailSkeleton(title: String) {
+private fun ThreadDetailSkeleton(
+    title: String,
+    known: ForumThread?,
+    capContentWidth: Boolean,
+    onUserClick: (String) -> Unit
+) {
+    if (known != null) {
+        // The card's thread draws the real header where the loaded one will sit, so only the body
+        // and the replies wait.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .threadReadingWidth(capContentWidth),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ThreadHeaderTop(thread = known, onUserClick = onUserClick, modifier = Modifier.fillMaxWidth())
+            Column(modifier = Modifier.padding(horizontal = 20.dp)) { ThreadBodyAndRepliesSkeleton() }
+        }
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .threadReadingWidth(capContentWidth)
             .padding(start = 20.dp, end = 20.dp, top = 16.dp)
     ) {
         if (title.isNotBlank()) {
@@ -1015,6 +1042,13 @@ private fun ThreadDetailSkeleton(title: String) {
             }
         }
         Spacer(Modifier.height(28.dp))
+        ThreadBodyAndRepliesSkeleton()
+    }
+}
+
+@Composable
+private fun ThreadBodyAndRepliesSkeleton() {
+    Column {
         SkeletonLine(fraction = 1f, height = 16.dp)
         Spacer(Modifier.height(8.dp))
         SkeletonLine(fraction = 0.95f, height = 16.dp)
