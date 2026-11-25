@@ -61,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
@@ -204,17 +205,22 @@ fun CalendarScreen(
                             onThisWeek = { viewModel.onAction(CalendarAction.ThisWeek) }
                         )
 
-                        if (uiState.days.size == DAYS_IN_WEEK) {
-                            WeekDayStrip(
-                                days = uiState.days,
-                                selectedIndex = pagerState.currentPage,
-                                today = today,
-                                onSelect = { index ->
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                                }
-                            )
+                        // While a week loads its days are already known from its start, so the strip
+                        // holds its place and only the counts wait.
+                        val countsKnown = uiState.days.size == DAYS_IN_WEEK
+                        val stripDays = if (countsKnown) uiState.days else remember(uiState.weekStart) {
+                            List(DAYS_IN_WEEK) { CalendarDay(uiState.weekStart.plusDays(it.toLong()), emptyList()) }
                         }
+                        WeekDayStrip(
+                            days = stripDays,
+                            countsKnown = countsKnown,
+                            selectedIndex = pagerState.currentPage,
+                            today = today,
+                            onSelect = { index ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                coroutineScope.launch { pagerState.animateScrollToPage(index) }
+                            }
+                        )
                     }
                 }
         }
@@ -821,6 +827,7 @@ private fun WeekSelector(
 private fun WeekDayStrip(
     days: List<CalendarDay>,
     selectedIndex: Int,
+    countsKnown: Boolean = true,
     today: LocalDate,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -834,6 +841,7 @@ private fun WeekDayStrip(
         days.forEachIndexed { index, day ->
             DayCell(
                 day = day,
+                countKnown = countsKnown,
                 selected = index == selectedIndex,
                 isToday = day.date == today,
                 onClick = { onSelect(index) },
@@ -847,6 +855,7 @@ private fun WeekDayStrip(
 private fun DayCell(
     day: CalendarDay,
     selected: Boolean,
+    countKnown: Boolean = true,
     isToday: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -911,7 +920,8 @@ private fun DayCell(
         Text(
             text = if (isEmpty) "–" else day.episodes.size.toString(),
             style = MaterialTheme.typography.labelSmall,
-            color = countColor
+            color = countColor,
+            modifier = Modifier.alpha(if (countKnown) 1f else 0f)
         )
         // Today marker — drawn for every cell (transparent unless today) so all pills keep
         // the same height; visible only when today isn't the currently selected day.
