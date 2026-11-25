@@ -100,6 +100,7 @@ import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
 import kotlin.math.roundToInt
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -468,6 +469,7 @@ private fun StudioDetailsContent(
                 key = { "studio_work_${it.mediaId}" },
                 rowModifier = gutter.padding(bottom = 12.dp)
             ) { work ->
+                PrepareArtworkPalette(work.header?.coverColor)
                 AppearanceRow(
                     mediaId = work.mediaId,
                     coverUrl = work.coverUrl,
@@ -477,7 +479,10 @@ private fun StudioDetailsContent(
                     role = if (work.isMainStudio) mainStudioLabel else coProductionLabel,
                     roleHighlighted = work.isMainStudio,
                     score = work.averageScore,
-                    onClick = { onMediaClick(work.mediaId) },
+                    onClick = {
+                        work.offerAsHandoff()
+                        onMediaClick(work.mediaId)
+                    },
                     transitionPrefix = TransitionKeys.STUDIO,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,

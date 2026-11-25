@@ -27,6 +27,7 @@ query GetStudioDetails($id: Int, $page: Int) {
             extraLarge
           }
           bannerImage
+          ...MediaHeaderFields
           format
           type
           status

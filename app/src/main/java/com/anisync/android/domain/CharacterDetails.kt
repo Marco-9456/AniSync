@@ -42,7 +42,9 @@ data class CharacterMedia(
     val averageScore: Int?,
     val favourites: Int?,
     val isOnList: Boolean,
-    val voiceActors: List<VoiceActor>
+    val voiceActors: List<VoiceActor>,
+    /** The title page header's fields, so a tap opens on it. */
+    val header: CardHeader? = null
 )
 
 @Serializable

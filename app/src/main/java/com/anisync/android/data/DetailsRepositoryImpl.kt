@@ -769,7 +769,10 @@ class DetailsRepositoryImpl @Inject constructor(
                     averageScore = node.averageScore,
                     favourites = node.favourites,
                     isOnList = node.mediaListEntry?.id != null,
-                    voiceActors = voiceActorsList
+                    voiceActors = voiceActorsList,
+                    header = node.mediaHeaderFields.toCardHeader(
+                        node.type, null, null, node.averageScore, format = node.format?.name
+                    )
                 )
             }?.distinctBy { it.id } ?: emptyList()
 
@@ -1213,7 +1216,10 @@ class DetailsRepositoryImpl @Inject constructor(
                     popularity = node.popularity,
                     favourites = node.favourites,
                     isMainStudio = edge.isMainStudio,
-                    isOnList = node.mediaListEntry?.id != null
+                    isOnList = node.mediaListEntry?.id != null,
+                    header = node.mediaHeaderFields.toCardHeader(
+                        node.type, null, null, node.averageScore, format = node.format?.name
+                    )
                 )
             }
                 ?.groupBy { it.mediaId }
@@ -1445,7 +1451,10 @@ private fun StaffVoicedCharacterFields.toDomain(): VoicedCharacter? {
                 popularity = node.popularity,
                 averageScore = node.averageScore,
                 favourites = node.favourites,
-                isOnList = node.mediaListEntry?.id != null
+                isOnList = node.mediaListEntry?.id != null,
+                header = node.mediaHeaderFields.toCardHeader(
+                    node.type, null, null, node.averageScore, format = node.format?.name
+                )
             )
         }.orEmpty()
     )
@@ -1473,6 +1482,9 @@ private fun StaffProductionMediaFields.toDomain(): StaffProductionMedia? {
         popularity = media.popularity,
         averageScore = media.averageScore,
         favourites = media.favourites,
-        isOnList = media.mediaListEntry?.id != null
+        isOnList = media.mediaListEntry?.id != null,
+        header = media.mediaHeaderFields.toCardHeader(
+            media.type, null, null, media.averageScore, format = media.format?.name
+        )
     )
 }

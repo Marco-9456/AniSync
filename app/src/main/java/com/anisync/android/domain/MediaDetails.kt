@@ -236,7 +236,8 @@ data class CardHeader(
     val season: String? = null,
     val startYear: Int? = null,
     val duration: Int? = null,
-    val nextAiringEpisode: NextAiringEpisode? = null
+    val nextAiringEpisode: NextAiringEpisode? = null,
+    val format: String? = null
 )
 
 /**

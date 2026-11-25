@@ -285,6 +285,7 @@ fun CharacterMediaGridScreen(
                                 sortedMedia,
                                 key = { mediaItem -> mediaItem.id }
                             ) { mediaItem ->
+                                PrepareArtworkPalette(mediaItem.header?.coverColor)
                                 FeaturedMediaItem(
                                     mediaId = mediaItem.id,
                                     coverUrl = mediaItem.coverUrl,
@@ -292,7 +293,10 @@ fun CharacterMediaGridScreen(
                                     type = mediaItem.type?.name,
                                     role = mediaItem.characterRole,
                                     year = mediaItem.startYear,
-                                    onClick = { navigateToMediaDetails(mediaItem.id) },
+                                    onClick = {
+                                        mediaItem.offerAsHandoff()
+                                        navigateToMediaDetails(mediaItem.id)
+                                    },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.CHARACTER_GRID,
                                     sharedTransitionScope = sharedTransitionScope,
@@ -1057,6 +1061,7 @@ fun StudioMediaGridScreen(
                                 sortedMedia,
                                 key = { media -> media.mediaId }
                             ) { media ->
+                                PrepareArtworkPalette(media.header?.coverColor)
                                 FeaturedMediaItem(
                                     mediaId = media.mediaId,
                                     coverUrl = media.coverUrl,
@@ -1065,7 +1070,10 @@ fun StudioMediaGridScreen(
                                     type = media.type?.name,
                                     role = if (media.isMainStudio) mainStudioChipLabel else null,
                                     year = media.year,
-                                    onClick = { navigateToMediaDetails(media.mediaId) },
+                                    onClick = {
+                                        media.offerAsHandoff()
+                                        navigateToMediaDetails(media.mediaId)
+                                    },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.STUDIO_GRID,
                                     sharedTransitionScope = sharedTransitionScope,
@@ -1335,6 +1343,7 @@ fun StaffProductionMediaGridScreen(
                                 sortedMedia,
                                 key = { media -> "${media.mediaId}_${media.staffRole.orEmpty()}" }
                             ) { media ->
+                                PrepareArtworkPalette(media.header?.coverColor)
                                 FeaturedMediaItem(
                                     mediaId = media.mediaId,
                                     coverUrl = media.coverUrl,
@@ -1343,7 +1352,10 @@ fun StaffProductionMediaGridScreen(
                                     type = media.type?.name,
                                     role = media.staffRole,
                                     year = media.startYear,
-                                    onClick = { navigateToMediaDetails(media.mediaId) },
+                                    onClick = {
+                                        media.offerAsHandoff()
+                                        navigateToMediaDetails(media.mediaId)
+                                    },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.STAFF_PRODUCTION_GRID,
                                     sharedTransitionScope = sharedTransitionScope,
