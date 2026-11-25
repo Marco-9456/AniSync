@@ -17,6 +17,8 @@ query GetForumOverview($page: Int = 1, $perPage: Int = 15, $sort: [ThreadSort] =
         id
         isBlocked
         name
+        donatorTier
+        donatorBadge
         avatar {
           large
         }

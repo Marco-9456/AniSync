@@ -34,6 +34,8 @@ query GetForumThreads(
         id
         isBlocked
         name
+        donatorTier
+        donatorBadge
         avatar {
           large
         }
