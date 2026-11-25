@@ -52,6 +52,8 @@ import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
@@ -210,6 +212,7 @@ private fun AiringCard(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    PrepareArtworkPalette(episode.header?.coverColor)
     val context = LocalContext.current
     val shape = ExpressiveShapes.mediaCover
     val title = remember(episode, titleLanguage) {
@@ -287,7 +290,10 @@ private fun AiringCard(
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .bouncyClickable(
-                        onClick = onClick,
+                        onClick = {
+                            episode.offerAsHandoff()
+                            onClick()
+                        },
                         role = Role.Button,
                         onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                         clipShape = shape

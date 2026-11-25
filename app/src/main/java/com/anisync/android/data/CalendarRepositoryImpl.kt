@@ -1,11 +1,13 @@
 package com.anisync.android.data
 
 import com.anisync.android.AiringScheduleQuery
+import com.anisync.android.data.mapper.toCardHeader
 import com.anisync.android.data.mapper.toDomainStatus
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.CalendarRepository
 import com.anisync.android.domain.Result
+import com.anisync.android.type.MediaType
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
@@ -65,7 +67,13 @@ class CalendarRepositoryImpl @Inject constructor(
                     averageScore = media.averageScore,
                     isOnList = media.mediaListEntry != null,
                     listStatus = media.mediaListEntry?.status?.toDomainStatus(),
-                    isAdult = isAdult
+                    isAdult = isAdult,
+                    header = media.mediaHeaderFields.toCardHeader(
+                        type = MediaType.ANIME,
+                        episodes = media.episodes,
+                        chapters = null,
+                        averageScore = media.averageScore
+                    )
                 )
             }
 
