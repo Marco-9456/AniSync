@@ -2049,33 +2049,34 @@ private fun BannerImage(
 
 @Composable
 private fun BannerGradients(themeBackground: Color) {
-    val bottomGradient = remember(themeBackground) {
-        Brush.verticalGradient(colors = listOf(Color.Transparent, themeBackground))
+    // The fade and the solid block behind the title are one layer. As two layers meeting at an
+    // edge, a scaled page (the card morph) blends both edges into one pixel row and the banner
+    // shows through it as a thin line.
+    val bottomFade = remember(themeBackground) {
+        Brush.verticalGradient(
+            0f to Color.Transparent,
+            BannerFadeLength / BannerFadeBlockHeight to themeBackground,
+            1f to themeBackground
+        )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize() // Fill the 330dp container to align relative to it
-    ) {
-        // Gradient transitioning from image to solid background
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(BannerFadeBlockHeight)
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 110.dp) // Starts fading before the solid block
-                .background(bottomGradient)
-        )
-        // Solid background block for the text area
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(110.dp)
-                .align(Alignment.BottomCenter)
-                .background(themeBackground)
+                .background(bottomFade)
         )
     }
 }
+
+/**
+ * The layer behind the cover and title is solid but for its top [BannerFadeLength], where the
+ * banner fades out.
+ */
+private val BannerFadeBlockHeight = 240.dp
+private val BannerFadeLength = 130.dp
 
 /**
  * Dark top-to-transparent gradient over the status bar, mirroring the Google Play Store detail page.
