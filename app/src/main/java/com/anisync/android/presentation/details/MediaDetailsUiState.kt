@@ -23,11 +23,14 @@ sealed interface DetailsUiState {
  * @param header titles, cover, format, score and airing
  * @param banner whether the title has a banner or trailer art, which sets the header's height
  * @param entry the viewer's own list entry, which decides what the tracker shows
+ * @param facts the native title, format line and score. A screen that only showed a title's name
+ * and cover leaves them out, and the header holds their lines until the page loads.
  */
 data class KnownParts(
     val header: Boolean,
     val banner: Boolean,
     val entry: Boolean,
+    val facts: Boolean = true,
 ) {
     companion object {
         val Nothing = KnownParts(header = false, banner = false, entry = false)

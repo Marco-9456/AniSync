@@ -72,6 +72,7 @@ import com.anisync.android.presentation.util.adaptiveReadingWidth
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.AniListUrls
 import com.anisync.android.util.ShareUtils
+import com.anisync.android.presentation.details.offerTitleHandoff
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -247,7 +248,19 @@ fun ReviewDetailScreen(
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(16.dp))
                                                 .then(
-                                                    if (navigable) Modifier.clickable { onMediaClick(mediaId!!) }
+                                                    if (navigable) {
+                                                        Modifier.clickable {
+                                                            offerTitleHandoff(
+                                                                id = mediaId!!,
+                                                                title = review.mediaTitle.orEmpty(),
+                                                                coverUrl = review.mediaCoverUrl,
+                                                                cover = review.mediaCover,
+                                                                coverColor = uiState.mediaCoverColor ?: coverColor,
+                                                                bannerUrl = review.mediaBannerUrl
+                                                            )
+                                                            onMediaClick(mediaId)
+                                                        }
+                                                    }
                                                     else Modifier
                                                 )
                                                 .padding(vertical = 4.dp)

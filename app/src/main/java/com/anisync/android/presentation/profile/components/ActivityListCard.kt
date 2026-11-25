@@ -49,6 +49,7 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.presentation.details.offerAsHandoff
 
 /**
  * A list update as a row rather than a post.
@@ -167,7 +168,14 @@ private fun ActivityCover(activity: UserActivity, onMediaClick: (Int) -> Unit) {
         .clip(RoundedCornerShape(12.dp))
         .let { base ->
             val mediaId = activity.mediaId
-            if (mediaId != null) base.clickable { onMediaClick(mediaId) } else base
+            if (mediaId != null) {
+                base.clickable {
+                    activity.offerAsHandoff()
+                    onMediaClick(mediaId)
+                }
+            } else {
+                base
+            }
         }
         .background(MaterialTheme.colorScheme.surfaceVariant)
 

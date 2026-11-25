@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.domain.ActivityMediaType
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.CardHeader
 import com.anisync.android.domain.CharacterMedia
@@ -13,6 +14,8 @@ import com.anisync.android.domain.RecommendedMedia
 import com.anisync.android.domain.RelatedMedia
 import com.anisync.android.domain.StaffProductionMedia
 import com.anisync.android.domain.StudioMediaEntry
+import com.anisync.android.domain.UserActivity
+import com.anisync.android.type.MediaType
 
 /** What the screen a title page opened from already knew about the title. */
 data class MediaHandoff(val details: MediaDetails, val known: KnownParts)
@@ -173,6 +176,43 @@ private fun offerCard(
     MediaHandoffs.offer(
         MediaHandoff(details, KnownParts(header = true, banner = header != null, entry = false))
     )
+}
+
+/**
+ * A title a screen showed only by its name and cover, such as an activity, a notification or a
+ * review. The page draws both and holds the native title, format and score lines until it loads.
+ */
+fun offerTitleHandoff(
+    id: Int,
+    title: String,
+    coverUrl: String?,
+    cover: CoverImage? = null,
+    coverColor: String? = null,
+    bannerUrl: String? = null,
+    type: MediaType? = null,
+) {
+    if (title.isBlank()) return
+    val details = blankMediaDetails(id).copy(
+        titleUserPreferred = title,
+        coverUrl = coverUrl,
+        cover = cover,
+        coverColor = coverColor,
+        bannerUrl = bannerUrl,
+        type = type,
+    )
+    MediaHandoffs.offer(
+        MediaHandoff(details, KnownParts(header = true, banner = bannerUrl != null, entry = false, facts = false))
+    )
+}
+
+fun UserActivity.offerAsHandoff() {
+    val id = mediaId ?: return
+    val type = when (mediaType) {
+        ActivityMediaType.ANIME -> MediaType.ANIME
+        ActivityMediaType.MANGA -> MediaType.MANGA
+        null -> null
+    }
+    offerTitleHandoff(id, mediaTitle, mediaCoverUrl, mediaCover, mediaCoverColor, type = type)
 }
 
 /** Takes the viewer's entry from [from], when it has one, over this copy's. */
