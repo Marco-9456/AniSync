@@ -149,8 +149,12 @@ import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.ContentMetadataSection
-import com.anisync.android.presentation.details.components.DetailsSkeletonBanner
-import com.anisync.android.presentation.details.components.DetailsSkeletonContent
+import com.anisync.android.presentation.details.components.CategoriesPlaceholder
+import com.anisync.android.presentation.details.components.HeaderContentPlaceholder
+import com.anisync.android.presentation.details.components.InformationPlaceholder
+import com.anisync.android.presentation.details.components.SynopsisPlaceholder
+import com.anisync.android.presentation.details.components.TrackingCardPlaceholder
+import com.anisync.android.presentation.details.components.WatchOnRowPlaceholder
 import com.anisync.android.presentation.details.components.ExpandableSynopsis
 import com.anisync.android.presentation.details.components.ExternalLinksSection
 import com.anisync.android.presentation.details.components.MediaThemesSection
@@ -244,11 +248,28 @@ fun MediaDetailsScreen(
     val staff by viewModel.staff.collectAsStateWithLifecycle()
     val mediaStats by viewModel.stats.collectAsStateWithLifecycle()
 
+    // Loading, partial and complete pages are one tree, so data arriving fills sections in place
+    // instead of swapping the page. A link with nothing known draws placeholders in every slot.
+    val blankDetails = remember(mediaId) { blankMediaDetails(mediaId) }
+    val shownDetails = when (val state = uiState) {
+        is DetailsUiState.Success -> state.details
+        is DetailsUiState.Partial -> state.details
+        DetailsUiState.Loading -> blankDetails
+        is DetailsUiState.Error -> null
+    }
+    val known = when (val state = uiState) {
+        is DetailsUiState.Partial -> state.known
+        DetailsUiState.Loading -> KnownParts.Nothing
+        else -> null
+    }
+    val headerKnown = known?.header != false
+    val completeDetails = (uiState as? DetailsUiState.Success)?.details
+
     // AnimeThemes only carries anime, so the lookup waits until the page says which it is.
-    val isAnime = (uiState as? DetailsUiState.Success)?.details?.type == com.anisync.android.type.MediaType.ANIME
+    val isAnime = headerKnown && shownDetails?.type == com.anisync.android.type.MediaType.ANIME
     LaunchedEffect(isAnime) { themesViewModel.start(isAnime) }
 
-    val trailLabel = (uiState as? DetailsUiState.Success)?.details?.let { details ->
+    val trailLabel = shownDetails?.takeIf { headerKnown }?.let { details ->
         TrailLabel(
             title = details.getTitle(titleLanguage),
             kind = if (details.type == com.anisync.android.type.MediaType.MANGA) TrailKind.MANGA else TrailKind.ANIME,
@@ -312,10 +333,10 @@ fun MediaDetailsScreen(
     // Store. Once the app bar fades in (scrolled) or on an error page, revert to the theme default.
     // A title with neither artwork nor a trailer draws no banner at all, so there is nothing for
     // the scrim to sit over and nothing for the chrome to sit on.
-    val bannerVisible = when (val state = uiState) {
-        is DetailsUiState.Success -> state.details.headerBanner != null
-        is DetailsUiState.Error -> false
-        DetailsUiState.Loading -> true
+    val bannerVisible = when {
+        shownDetails == null -> false
+        known?.banner == false -> true
+        else -> shownDetails.headerBanner != null
     }
     // No per-screen bar-appearance override: the icons follow the app theme, and recent platform
     // builds pick them from the content behind the bar anyway. Legibility is the scrim's job.
@@ -378,9 +399,7 @@ fun MediaDetailsScreen(
     }
 
     // Everything the page draws sits inside the override: chrome, banner blend, tabs and sheets.
-    MediaArtworkThemeOverride(
-        coverColor = (uiState as? DetailsUiState.Success)?.details?.coverColor
-    ) {
+    MediaArtworkThemeOverride(coverColor = shownDetails?.coverColor) {
         with(sharedTransitionScope) {
             // The Library card grows into the whole page, app bar and status bar scrim included.
             Box(
@@ -398,10 +417,8 @@ fun MediaDetailsScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
                     topBar = {
-                        val state = uiState
-
-                        val appBarTitle = remember(state, titleLanguage) {
-                            (state as? DetailsUiState.Success)?.details?.getTitle(titleLanguage) ?: ""
+                        val appBarTitle = remember(shownDetails, headerKnown, titleLanguage) {
+                            shownDetails?.takeIf { headerKnown }?.getTitle(titleLanguage) ?: ""
                         }
 
                         val overBanner = !isScrolled && bannerVisible
@@ -449,9 +466,10 @@ fun MediaDetailsScreen(
                                 },
                                 actions = {
                                     // Favourite and share live here now. They used to be the two
-                                    // loudest controls on the page — a filled 56dp button and a
-                                    // full-width pill — above a page whose job is tracking.
-                                    (state as? DetailsUiState.Success)?.details?.let { details ->
+                                    // loudest controls on the page, a filled 56dp button and a
+                                    // full-width pill, above a page whose job is tracking. The
+                                    // favourite state only comes with the full page.
+                                    completeDetails?.let { details ->
                                         AnimatedFavoriteButton(
                                             isFavorite = details.isFavourite,
                                             onClick = viewModel::toggleFavourite,
@@ -459,6 +477,8 @@ fun MediaDetailsScreen(
                                             containerColor = bannerChromeContainer(overBanner),
                                             boxSize = 40.dp
                                         )
+                                    }
+                                    shownDetails?.takeIf { headerKnown }?.let { details ->
                                         IconTooltip(stringResource(R.string.action_share)) {
                                             IconButton(
                                                 onClick = { onShareCard(details.id, details.coverColor) },
@@ -504,8 +524,13 @@ fun MediaDetailsScreen(
                     }
                 ) { paddingValues ->
                     // One request feeds the banner in the list and the copy a pull holds still behind it.
+                    val bannerModel = shownDetails?.headerBanner
+                    val bannerContext = LocalContext.current
+                    val bannerRequest = remember(bannerModel) {
+                        bannerModel?.let { ImageRequest.Builder(bannerContext).data(it).crossfade(true).build() }
+                    }
                     val bannerPainter = rememberAsyncImagePainter(
-                        model = (uiState as? DetailsUiState.Success)?.details?.headerBanner,
+                        model = bannerRequest,
                         contentScale = ContentScale.Crop
                     )
                     AppPullToRefreshBox(
@@ -516,26 +541,29 @@ fun MediaDetailsScreen(
                             .padding(bottom = paddingValues.calculateBottomPadding()),
                         topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
                         backdrop = {
-                            when (val state = uiState) {
-                                is DetailsUiState.Loading -> DetailsSkeletonBanner(Modifier.shownWhilePulled())
-                                is DetailsUiState.Success -> HeaderBanner(
-                                    details = state.details,
+                            if (shownDetails != null) {
+                                HeaderBanner(
+                                    details = shownDetails,
                                     painter = bannerPainter,
+                                    bannerKnown = known?.banner != false,
                                     modifier = Modifier.shownWhilePulled()
                                 )
-                                is DetailsUiState.Error -> Unit
                             }
                         }
                     ) {
                         // Note: We intentionally IGNORE top padding here to let the content
                         // (specifically the header image) draw behind the transparent status bar.
                         Box(modifier = Modifier.fillMaxSize()) {
-                            when (val state = uiState) {
-                                is DetailsUiState.Loading -> DetailsSkeletonContent(onBackClick = onBackClick)
-                            is DetailsUiState.Success -> {
-                                val context = LocalContext.current
+                            if (shownDetails == null) {
+                                ErrorStateContent(
+                                    message = (uiState as? DetailsUiState.Error)?.message.orEmpty(),
+                                    onBackClick = onBackClick
+                                )
+                            } else {
+                                val details = shownDetails
                                 DetailsPageContent(
-                                    details = state.details,
+                                    details = details,
+                                    known = known,
                                     bannerPainter = bannerPainter,
                                     sourceScreen = sourceScreen,
                                     listState = listState,
@@ -555,13 +583,13 @@ fun MediaDetailsScreen(
                                     onEnsureStatsLoaded = viewModel::ensureStatsLoaded,
                                     onRetryStats = viewModel::retryStats,
                                     onRankingClick = { ranking ->
-                                        onOpenSearch(ranking.presetSearch(state.details.type))
+                                        onOpenSearch(ranking.presetSearch(details.type))
                                     },
                                     onGenreClick = { genre ->
-                                        onOpenSearch(PresetSearch(searchMediaType(state.details.type), genre = genre))
+                                        onOpenSearch(PresetSearch(searchMediaType(details.type), genre = genre))
                                     },
                                     onTagClick = { tag ->
-                                        onOpenSearch(PresetSearch(searchMediaType(state.details.type), tag = tag.name))
+                                        onOpenSearch(PresetSearch(searchMediaType(details.type), tag = tag.name))
                                     },
                                     onRelationClick = navigateToRelationDetails,
                                     onCharacterClick = navigateToCharacterDetails,
@@ -572,67 +600,67 @@ fun MediaDetailsScreen(
                                         shouldKeepChromeOverlayForReturn = true
                                         hasObservedDetailsReEnter = false
                                         onRelatedSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onRecommendationsSeeAllClick = {
                                         shouldKeepChromeOverlayForReturn = true
                                         hasObservedDetailsReEnter = false
                                         onRecommendationsSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onThemesSeeAllClick = {
                                         shouldKeepChromeOverlayForReturn = true
                                         hasObservedDetailsReEnter = false
                                         onThemesSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverageEpisodeCount,
-                                            state.details.bannerUrl ?: state.details.coverUrl,
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverageEpisodeCount,
+                                            details.bannerUrl ?: details.coverUrl,
+                                            details.coverColor
                                         )
                                     },
                                     themesState = themesState,
                                     onRetryThemes = themesViewModel::retry,
                                     onWriteReviewClick = {
                                         onWriteReviewClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onReviewClick = { reviewId ->
                                         shouldKeepChromeOverlayForReturn = true
                                         hasObservedDetailsReEnter = false
-                                        onReviewClick(reviewId, state.details.coverColor)
+                                        onReviewClick(reviewId, details.coverColor)
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
                                     onDiscussionClick = { threadId, threadTitle ->
                                         shouldKeepChromeOverlayForReturn = true
                                         hasObservedDetailsReEnter = false
-                                        onDiscussionClick(threadId, threadTitle, state.details.coverColor)
+                                        onDiscussionClick(threadId, threadTitle, details.coverColor)
                                     },
                                     onViewAllDiscussions = {
                                         shouldKeepChromeOverlayForReturn = true
                                         hasObservedDetailsReEnter = false
                                         onViewAllDiscussions(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onStartDiscussion = {
                                         onStartDiscussion(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverUrl,
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverUrl,
+                                            details.coverColor
                                         )
                                     },
                                     onScoreExplanationClick = {
@@ -661,12 +689,6 @@ fun MediaDetailsScreen(
                                     topBarHeight = paddingValues.calculateTopPadding()
                                 )
                             }
-
-                            is DetailsUiState.Error -> ErrorStateContent(
-                                message = state.message,
-                                onBackClick = onBackClick
-                            )
-                            }
                         }
                     }
                 }
@@ -684,8 +706,7 @@ fun MediaDetailsScreen(
 
             if (showEditSheet) {
                 draftEntry?.let { entry ->
-                    val details = (uiState as? DetailsUiState.Success)?.details
-                    val mediaType = details?.type ?: entry.type
+                    val mediaType = shownDetails?.type ?: entry.type
                     val availableLists = when (mediaType) {
                         com.anisync.android.type.MediaType.ANIME -> animeCustomLists
                         com.anisync.android.type.MediaType.MANGA -> mangaCustomLists
@@ -909,6 +930,8 @@ private fun DetailsTabsButtonGroup(
 @Composable
 fun DetailsPageContent(
     details: MediaDetails,
+    /** Null once [details] is complete. Until then only these parts are drawn for real. */
+    known: KnownParts?,
     bannerPainter: Painter,
     sourceScreen: String,
     listState: LazyListState,
@@ -1004,13 +1027,16 @@ fun DetailsPageContent(
         details.staff.distinctBy { it.id }.take(10)
     }
 
+    val partial = known != null
+
     // Only surface tabs that have something to show. Overview is always present; Stats loads
     // lazily (so its emptiness isn't knowable up front) and Social always offers the "start
-    // discussion" affordance, so none of those ever collapses.
-    val availableTabs = remember(displayCharacters, displayStaff) {
+    // discussion" affordance, so none of those ever collapses. A partial page cannot tell yet,
+    // and the cast is far more often there than not.
+    val availableTabs = remember(displayCharacters, displayStaff, partial) {
         buildList {
             add(DetailsTab.OVERVIEW)
-            if (displayCharacters.isNotEmpty() || displayStaff.isNotEmpty()) add(DetailsTab.CAST)
+            if (partial || displayCharacters.isNotEmpty() || displayStaff.isNotEmpty()) add(DetailsTab.CAST)
             add(DetailsTab.STATS)
             add(DetailsTab.SOCIAL)
         }
@@ -1018,10 +1044,10 @@ fun DetailsPageContent(
 
     // Which half of the Cast tab is showing. A manga with no voiced cast still has staff, so the
     // switch starts on whichever side actually has people.
-    val castSections = remember(displayCharacters, displayStaff) {
+    val castSections = remember(displayCharacters, displayStaff, partial) {
         buildList {
-            if (displayCharacters.isNotEmpty()) add(CastSection.CHARACTERS)
-            if (displayStaff.isNotEmpty()) add(CastSection.STAFF)
+            if (partial || displayCharacters.isNotEmpty()) add(CastSection.CHARACTERS)
+            if (partial || displayStaff.isNotEmpty()) add(CastSection.STAFF)
         }
     }
     var castSection by rememberSaveable { mutableStateOf(CastSection.CHARACTERS) }
@@ -1113,6 +1139,8 @@ fun DetailsPageContent(
             item(key = "header") {
                 PageHeaderSection(
                     details = details,
+                    headerKnown = known?.header != false,
+                    bannerKnown = known?.banner != false,
                     bannerPainter = bannerPainter,
                     sourceScreen = sourceScreen,
                     sharedTransitionScope = sharedTransitionScope,
@@ -1135,14 +1163,21 @@ fun DetailsPageContent(
             item(key = "tracking") {
                 Column {
                     Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                    TrackingCard(
-                        details = details,
-                        onStatusSelect = onStatusSelect,
-                        onProgressChange = onProgressChange,
-                        onEditClick = onEditEntry,
-                        onRemoveClick = onRemoveEntry,
-                        modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                    )
+                    if (known?.entry == false) {
+                        TrackingCardPlaceholder(
+                            tracked = details.listEntryId != null,
+                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                        )
+                    } else {
+                        TrackingCard(
+                            details = details,
+                            onStatusSelect = onStatusSelect,
+                            onProgressChange = onProgressChange,
+                            onEditClick = onEditEntry,
+                            onRemoveClick = onRemoveEntry,
+                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                        )
+                    }
                     // The viewer's own note rides with the tracker rather than sitting in the
                     // Overview tab: it is their data about this entry, like status and progress,
                     // so it should not be behind a tab.
@@ -1162,7 +1197,14 @@ fun DetailsPageContent(
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
                     }
-                    if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                    if (partial) {
+                        // Most anime carry streaming links and manga do not, so the row's place is
+                        // held for anime and the tabs stay where they are when the links land.
+                        if (details.type == com.anisync.android.type.MediaType.ANIME) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                            WatchOnRowPlaceholder()
+                        }
+                    } else if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                         WatchOnRow(
                             externalLinks = details.externalLinks,
@@ -1193,7 +1235,27 @@ fun DetailsPageContent(
             }
 
             when (effectiveTab) {
-                DetailsTab.OVERVIEW -> {
+                DetailsTab.OVERVIEW -> if (partial) {
+                    // The same keys as the sections they stand for, so each fills in where it is.
+                    item(key = "synopsis") {
+                        Column(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
+                            SynopsisPlaceholder()
+                        }
+                    }
+                    item(key = "info_cards") {
+                        Column {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
+                            InformationPlaceholder()
+                        }
+                    }
+                    item(key = "metadata") {
+                        Column {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
+                            CategoriesPlaceholder()
+                        }
+                    }
+                } else {
                     // Synopsis leads the tab. It is what most viewers open the page for, and it
                     // used to sit under a carousel of trivia.
                     item(key = "synopsis") {
@@ -1496,7 +1558,7 @@ fun DetailsPageContent(
 
                     // Reviews
                     val canReview = details.isReviewBlocked != true
-                    if (displayReviews.isNotEmpty() || canReview) {
+                    if (!partial && (displayReviews.isNotEmpty() || canReview)) {
                         item(key = "reviews_header") {
                             Column {
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
@@ -1732,6 +1794,8 @@ fun PageHeaderSection(
     details: MediaDetails,
     bannerPainter: Painter,
     sourceScreen: String,
+    headerKnown: Boolean = true,
+    bannerKnown: Boolean = true,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
@@ -1763,12 +1827,13 @@ fun PageHeaderSection(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight(details))
+            .height(headerHeight(details, bannerKnown))
     ) {
         val joinsMove = animatedVisibilityScope.rememberJoinsMove()
         HeaderBanner(
             details = details,
             painter = bannerPainter,
+            bannerKnown = bannerKnown,
             modifier = Modifier.hiddenWhilePulled(),
             bannerModifier = if (joinsMove) {
                 with(sharedTransitionScope) {
@@ -1786,32 +1851,35 @@ fun PageHeaderSection(
             onBannerClick = onBannerClick
         )
 
-        // Content Row (Cover + Title + Metadata)
-        ContentRow(
-            details = details,
-            displayTitle = displayTitle,
-            formattedScore = formattedScore,
-            coverKey = coverKey,
-            titleKey = titleKey,
-            cacheKey = cacheKey,
-            coverShape = coverShape,
-            spatialSpec = spatialSpec,
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
-            onCoverClick = onCoverClick,
-            onScoreClick = onScoreClick
-        )
+        if (headerKnown) {
+            ContentRow(
+                details = details,
+                displayTitle = displayTitle,
+                formattedScore = formattedScore,
+                coverKey = coverKey,
+                titleKey = titleKey,
+                cacheKey = cacheKey,
+                coverShape = coverShape,
+                spatialSpec = spatialSpec,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                onCoverClick = onCoverClick,
+                onScoreClick = onScoreClick
+            )
+        } else {
+            HeaderContentPlaceholder()
+        }
     }
 }
 
 /**
  * Nothing to show means no banner rather than the cover stretched across the top as a stand-in, so
  * the header shrinks to the cover and the title. It carries the status-bar height so the artwork
- * fills it and the rest stays put.
+ * fills it and the rest stays put. Until it is known whether there is a banner, its place is kept.
  */
 @Composable
-private fun headerHeight(details: MediaDetails): Dp =
-    statusBarInset() + if (details.headerBanner != null) 330.dp else 250.dp
+private fun headerHeight(details: MediaDetails, bannerKnown: Boolean = true): Dp =
+    statusBarInset() + if (!bannerKnown || details.headerBanner != null) 330.dp else 250.dp
 
 /** What the header draws behind the cover and the title: the banner, its trailer chip and its fade. */
 @Composable
@@ -1819,6 +1887,7 @@ private fun HeaderBanner(
     details: MediaDetails,
     painter: Painter,
     modifier: Modifier = Modifier,
+    bannerKnown: Boolean = true,
     bannerModifier: Modifier = Modifier,
     onBannerClick: (() -> Unit)? = null
 ) {
@@ -1837,11 +1906,19 @@ private fun HeaderBanner(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight(details))
+            .height(headerHeight(details, bannerKnown))
     ) {
         // 1. Banner Image Layer. Only real artwork opens the viewer: the trailer thumbnail that
-        // stands in for a missing banner isn't in the viewer's list.
-        if (bannerModel != null) {
+        // stands in for a missing banner isn't in the viewer's list. An unknown banner shows the
+        // same empty surface a known one shows while its image loads.
+        if (!bannerKnown) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(topInset + BannerHeight)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
+        } else if (bannerModel != null) {
             val isArtwork = details.bannerUrl != null
             BannerImage(
                 painter = painter,
@@ -1880,7 +1957,7 @@ private fun HeaderBanner(
         }
 
         // 3. Gradient Overlays (Visual integration)
-        if (bannerModel != null) {
+        if (bannerModel != null || !bannerKnown) {
             BannerGradients(themeBackground = themeBackground)
         }
     }

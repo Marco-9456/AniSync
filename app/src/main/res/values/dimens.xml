@@ -10,7 +10,6 @@
 
     <!-- Corner Radius -->
     <dimen name="corner_radius_small">4dp</dimen>
-    <dimen name="corner_radius_medium">8dp</dimen>
     <dimen name="corner_radius_large">12dp</dimen>
     <dimen name="corner_radius_extra_large">16dp</dimen>
 
