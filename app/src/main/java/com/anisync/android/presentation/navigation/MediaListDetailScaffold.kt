@@ -432,6 +432,9 @@ internal fun PaneDetailHost(
         CompositionLocalProvider(
             LocalPaneIsRoot provides paneIsRoot,
             LocalBackTrailHost provides backTrailHost,
+            // Cards in the pane fly and morph in the pane's own layout, never in the host's.
+            LocalNavSharedScope provides null,
+            LocalNavAnimatedScope provides null,
         ) {
         NavHost(
             navController = paneNav,
