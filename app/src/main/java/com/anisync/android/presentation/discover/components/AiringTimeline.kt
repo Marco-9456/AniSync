@@ -277,8 +277,11 @@ private fun AiringCard(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
+            // The whole poster flies, scrim and labels included, as on the other rails. With only
+            // the image in the flight, the scrim waited under the returning cover and darkened the
+            // card after it landed.
             Box(
-                modifier = Modifier
+                modifier = coverModifier
                     .fillMaxWidth()
                     .aspectRatio(PosterAspect)
                     .clip(shape)
@@ -300,7 +303,7 @@ private fun AiringCard(
                         .build(),
                     contentDescription = stringResource(R.string.a11y_media_poster, title),
                     contentScale = ContentScale.Crop,
-                    modifier = coverModifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize()
                 )
                 Box(
                     modifier = Modifier
