@@ -1,11 +1,14 @@
 package com.anisync.android.data.mapper
 
+import com.anisync.android.domain.CardHeader
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.NextAiringEpisode
 import com.anisync.android.domain.Trailer
 import com.anisync.android.fragment.MediaHeaderFields
 import com.anisync.android.type.FuzzyDateInput
 import com.anisync.android.type.MediaListStatus
+import com.anisync.android.type.MediaType
 import com.apollographql.apollo.api.Optional
 import java.time.Instant
 import java.time.LocalDate
@@ -116,3 +119,25 @@ fun LibraryEntry.withHeader(header: MediaHeaderFields): LibraryEntry = copy(
     headerFetched = true
 )
 
+/** The same header for a related or recommended title, which has no entry of its own to carry it. */
+fun MediaHeaderFields.toCardHeader(
+    type: MediaType?,
+    episodes: Int?,
+    chapters: Int?,
+    averageScore: Int?
+): CardHeader = CardHeader(
+    type = type,
+    episodes = episodes,
+    chapters = chapters,
+    averageScore = averageScore,
+    coverColor = coverImage?.color,
+    bannerUrl = bannerImage,
+    trailer = trailer?.takeIf { it.id != null && it.site != null }
+        ?.let { Trailer(id = it.id, site = it.site, thumbnail = it.thumbnail) },
+    season = season?.name,
+    startYear = startDate?.year,
+    duration = duration,
+    nextAiringEpisode = nextAiringEpisode?.let {
+        NextAiringEpisode(episode = it.episode, airingAt = it.airingAt.toLong(), timeUntilAiring = it.timeUntilAiring)
+    }
+)

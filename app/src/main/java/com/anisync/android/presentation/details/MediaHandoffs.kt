@@ -1,9 +1,13 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.domain.CardHeader
+import com.anisync.android.domain.CoverImage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.NextAiringEpisode
+import com.anisync.android.domain.RecommendedMedia
+import com.anisync.android.domain.RelatedMedia
 
 /** What the screen a title page opened from already knew about the title. */
 data class MediaHandoff(val details: MediaDetails, val known: KnownParts)
@@ -84,6 +88,55 @@ fun LibraryEntry.toHandoff(isViewerEntry: Boolean, onList: LibraryStatus? = null
             banner = headerFetched || bannerUrl != null || trailer?.thumbnail != null,
             entry = isViewerEntry
         )
+    )
+}
+
+fun RelatedMedia.offerAsHandoff() = offerCard(
+    id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, status, null, header
+)
+
+fun RecommendedMedia.offerAsHandoff() = offerCard(
+    id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, null, score, header
+)
+
+/** A related or recommended title as the page's starting point. Its header is null on old rows. */
+private fun offerCard(
+    id: Int,
+    titleRomaji: String?,
+    titleEnglish: String?,
+    titleNative: String?,
+    titleUserPreferred: String,
+    coverUrl: String?,
+    cover: CoverImage?,
+    format: String?,
+    status: String?,
+    score: Int?,
+    header: CardHeader?,
+) {
+    val details = blankMediaDetails(id).copy(
+        titleRomaji = titleRomaji,
+        titleEnglish = titleEnglish,
+        titleNative = titleNative,
+        titleUserPreferred = titleUserPreferred,
+        coverUrl = coverUrl,
+        cover = cover,
+        format = format,
+        status = status.orEmpty(),
+        score = header?.averageScore ?: score,
+        type = header?.type,
+        episodes = header?.episodes,
+        chapters = header?.chapters,
+        coverColor = header?.coverColor,
+        bannerUrl = header?.bannerUrl,
+        trailer = header?.trailer,
+        season = header?.season,
+        seasonYear = header?.startYear,
+        year = header?.startYear,
+        duration = header?.duration,
+        nextAiringEpisode = header?.nextAiringEpisode,
+    )
+    MediaHandoffs.offer(
+        MediaHandoff(details, KnownParts(header = true, banner = header != null, entry = false))
     )
 }
 

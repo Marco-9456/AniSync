@@ -197,7 +197,8 @@ data class RelatedMedia(
     val cover: CoverImage? = null,
     val format: String?,
     val status: String?,
-    val relationType: String
+    val relationType: String,
+    val header: CardHeader? = null
 )
 
 /**
@@ -215,7 +216,27 @@ data class RecommendedMedia(
     val format: String?,
     val score: Int?,
     val rating: Int, // Community recommendation rating
-    val userRating: String? = null // "RATE_UP", "RATE_DOWN", or "NO_RATING"/null
+    val userRating: String? = null, // "RATE_UP", "RATE_DOWN", or "NO_RATING"/null
+    val header: CardHeader? = null
+)
+
+/**
+ * What a title page draws above its tabs, carried by a related or recommended title so the page it
+ * opens starts from it. Null on rows cached before it was fetched.
+ */
+@Serializable
+data class CardHeader(
+    val type: MediaType? = null,
+    val episodes: Int? = null,
+    val chapters: Int? = null,
+    val averageScore: Int? = null,
+    val coverColor: String? = null,
+    val bannerUrl: String? = null,
+    val trailer: Trailer? = null,
+    val season: String? = null,
+    val startYear: Int? = null,
+    val duration: Int? = null,
+    val nextAiringEpisode: NextAiringEpisode? = null
 )
 
 /**

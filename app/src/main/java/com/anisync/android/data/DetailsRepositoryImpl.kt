@@ -19,6 +19,7 @@ import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.local.toDomain
 import com.anisync.android.data.local.toEntity
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
+import com.anisync.android.data.mapper.toCardHeader
 import com.anisync.android.data.mapper.toApiStatus
 import com.anisync.android.data.mapper.toDomainStatus
 import com.anisync.android.data.mapper.todayUtcMillis
@@ -181,7 +182,10 @@ class DetailsRepositoryImpl @Inject constructor(
                     cover = com.anisync.android.domain.CoverImage.of(node?.coverImage?.medium, node?.coverImage?.large, node?.coverImage?.extraLarge),
                     format = node?.format?.name,
                     status = node?.status?.name,
-                    relationType = edge.relationType?.name ?: "UNKNOWN"
+                    relationType = edge.relationType?.name ?: "UNKNOWN",
+                    header = node?.let {
+                        it.mediaHeaderFields.toCardHeader(it.type, it.episodes, it.chapters, it.averageScore)
+                    }
                 )
             } ?: emptyList()
 
@@ -252,7 +256,8 @@ class DetailsRepositoryImpl @Inject constructor(
                         format = rec.format?.name,
                         score = rec.averageScore,
                         rating = node.rating ?: 0,
-                        userRating = node.userRating?.name
+                        userRating = node.userRating?.name,
+                        header = rec.mediaHeaderFields.toCardHeader(rec.type, rec.episodes, rec.chapters, rec.averageScore)
                     )
                 } ?: emptyList()
 

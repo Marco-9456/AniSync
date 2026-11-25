@@ -60,6 +60,7 @@ import com.anisync.android.presentation.details.components.RelationItem
 import com.anisync.android.presentation.details.components.VoicedCharacterItem
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.util.getTitle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -801,9 +802,13 @@ fun MediaRelationsGridScreen(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(relations, key = { "${it.id}_${it.relationType}" }) { relation ->
+                                PrepareArtworkPalette(relation.header?.coverColor)
                                 RelationItem(
                                     relation = relation,
-                                    onClick = { navigateToRelationDetails(relation.id) },
+                                    onClick = {
+                                        relation.offerAsHandoff()
+                                        navigateToRelationDetails(relation.id)
+                                    },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.RELATIONS_GRID,
                                     modifier = Modifier.animateItem(
