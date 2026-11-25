@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.profile
 
+import androidx.compose.ui.graphics.RectangleShape
+import com.anisync.android.presentation.navigation.coverMorphPage
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -76,6 +78,8 @@ fun ProfileScreen(
     onShareCard: (ShareStudio) -> Unit = {},
     onOpenRecap: (String) -> Unit = {},
     onBackClick: (() -> Unit)? = null,
+    /** The key the profile shares with the card it grows out of, see [Morphs]. */
+    morphKey: String? = null,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -116,8 +120,11 @@ fun ProfileScreen(
 
     val profileColor = uiState.profile?.profileColor.takeUnless { isOwnProfile }
 
+    val morph = with(sharedTransitionScope) { coverMorphPage(morphKey, animatedVisibilityScope, RectangleShape) }
+
     ProfileColorThemeOverride(profileColor = profileColor) {
     Scaffold(
+        modifier = morph,
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->

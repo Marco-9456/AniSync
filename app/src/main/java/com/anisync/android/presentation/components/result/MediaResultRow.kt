@@ -218,9 +218,11 @@ fun PersonResultRow(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    /** The key the row shares with the page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
-    ResultRowFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, cover = {
+    ResultRowFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, morphKey = morphKey, cover = {
         PersonPortrait(
             imageUrl = imageUrl,
             contentDescription = name,
@@ -243,12 +245,15 @@ fun UserResultRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     donatorTier: Int = 0,
-    donatorBadge: String? = null
+    donatorBadge: String? = null,
+    /** The key the row shares with the profile it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
     CompactRowFrame(
         title = name,
         onClick = onClick,
         modifier = modifier,
+        morphKey = morphKey,
         thumb = {
             com.anisync.android.presentation.components.UserAvatar(
                 contentDescription = name,
@@ -275,13 +280,16 @@ fun StudioResultRow(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    /** The key the row shares with the studio page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
     CompactRowFrame(
         title = name,
         onClick = onClick,
         selected = selected,
         modifier = modifier,
+        morphKey = morphKey,
         thumb = { StudioTile(size = 56.dp) },
         detail = favourites?.let { { FavouritesLine(it) } }
     )
@@ -354,6 +362,7 @@ private fun CompactRowFrame(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    morphKey: String? = null,
     thumb: @Composable () -> Unit,
     detail: (@Composable () -> Unit)? = null
 ) {
@@ -371,6 +380,7 @@ private fun CompactRowFrame(
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = RowShape
             )
+            .morphCard(morphKey, RowShape)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(10.dp),

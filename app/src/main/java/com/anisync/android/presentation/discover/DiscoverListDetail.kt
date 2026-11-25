@@ -155,10 +155,10 @@ fun DiscoverListDetail(
             searchAnchor = searchAnchor,
             navController = navController,
             onMediaClick = { onMediaClickFullScreen(it, TransitionKeys.DISCOVER) },
-            onCharacterClick = { navController.navigate(CharacterDetails(it)) },
-            onStaffClick = { navController.navigate(StaffDetails(it)) },
-            onStudioClick = { navController.navigate(StudioDetails(it)) },
-            onUserClick = { navController.navigateSafely(UserProfile(it)) },
+            onCharacterClick = { navController.navigate(CharacterDetails(it, Morphs.take(Morphs.CHARACTER, it))) },
+            onStaffClick = { navController.navigate(StaffDetails(it, Morphs.take(Morphs.STAFF, it))) },
+            onStudioClick = { navController.navigate(StudioDetails(it, Morphs.take(Morphs.STUDIO, it))) },
+            onUserClick = { navController.navigateSafely(UserProfile(it, from = Morphs.take(Morphs.USER, it))) },
         )
     }
 }

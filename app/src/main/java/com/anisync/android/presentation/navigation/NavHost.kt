@@ -321,7 +321,8 @@ fun AniSyncNavHost(
                     navDeepLink { uriPattern = "https://anilist.co/user/{username}/{tab}/{section}/.*" },
                     navDeepLink { uriPattern = "https://anilist.co/user/{username}/.*" }
                 )
-            ) {
+            ) { backStackEntry ->
+                val user: UserProfile = backStackEntry.toRoute()
                 val onProfileMediaClick = remember(onMediaClick) { 
                     { mediaId: Int -> onMediaClick(mediaId, Morphs.take(Morphs.TITLE, mediaId) ?: "user_profile") } 
                 }
@@ -359,6 +360,7 @@ fun AniSyncNavHost(
                         onNavigateToSettings = { }, // Not used for other users
                         isOwnProfile = false,
                         onBackClick = popBack,
+                        morphKey = Morphs.pageKey(user.from, Morphs.USER, user.username),
                         onShareCard = { navController.navigate(it) },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
