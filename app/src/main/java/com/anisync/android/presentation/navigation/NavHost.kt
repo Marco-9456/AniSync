@@ -898,7 +898,7 @@ fun AniSyncNavHost(
                 CalendarScreen(
                     onBackClick = popBack,
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "calendar"))
+                        navController.navigate(MediaDetails(mediaId, TransitionKeys.CALENDAR))
                     }
                 )
             }

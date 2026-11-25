@@ -23,6 +23,7 @@ object Morphs {
         TransitionKeys.DISCOVER_UPCOMING,
         TransitionKeys.DISCOVER_NEWLY_ADDED,
         TransitionKeys.DISCOVER_AIRING,
+        TransitionKeys.CALENDAR,
     )
 
     fun isTitleSource(source: String?): Boolean = source != null && source in titleSources

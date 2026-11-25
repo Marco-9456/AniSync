@@ -55,6 +55,9 @@ object TransitionKeys {
 
     /** Discover Releasing now row prefix (manga) */
     const val DISCOVER_RELEASING = "discover_releasing"
+
+    /** Airing calendar prefix */
+    const val CALENDAR = "calendar"
     
     /** Profile tab/screen prefix */
     const val PROFILE = "profile"
