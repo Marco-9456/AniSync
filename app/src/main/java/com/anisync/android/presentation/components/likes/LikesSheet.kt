@@ -50,6 +50,7 @@ import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.ui.theme.LocalAvatarShape
 import com.anisync.android.ui.theme.emphasis
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,7 +133,7 @@ fun LikesSheetContent(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(users, key = { it.id }) { user ->
-                        LikerRow(user = user, onClick = { onUserClick(user.name) })
+                        LikerRow(user = user, onClick = { onUserClick(ProfileHandoffs.offered(user.name, user.avatarUrl)) })
                     }
                 }
             }

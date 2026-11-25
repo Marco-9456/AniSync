@@ -55,6 +55,7 @@ import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.forum.components.shared.formatCount
 import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 /**
  * A thread as four bands, each owning the full width of the card.
@@ -184,7 +185,7 @@ private fun AuthorBand(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable { onUserClick(thread.authorName) }
+                    .clickable { onUserClick(ProfileHandoffs.offered(thread.authorName, thread.authorAvatarUrl)) }
                     .padding(horizontal = 2.dp, vertical = 2.dp)
             )
             if (thread.isSticky) {

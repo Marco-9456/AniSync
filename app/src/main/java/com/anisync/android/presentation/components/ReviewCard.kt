@@ -42,6 +42,7 @@ import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 /**
  * Single review card shared by the Discover "Recent Reviews" carousel, the profile
@@ -195,7 +196,7 @@ fun ReviewCard(
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onUserClick(review.userName) }
+                            .clickable { onUserClick(ProfileHandoffs.offered(review.userName, review.userAvatarUrl)) }
                             .padding(vertical = 2.dp)
                     ) {
                         UserAvatar(

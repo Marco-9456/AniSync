@@ -501,6 +501,7 @@ internal fun ProfileWideLoadingSkeleton(name: String?, onBackClick: (() -> Unit)
                         .padding(horizontal = WideContentInset)
                 )
                 AvatarPlaceholder(
+                    name = name,
                     modifier = Modifier
                         .padding(start = WideBannerInset + 16.dp)
                         .offset(y = WideBannerHeight - ProfileAvatarHalfSize)

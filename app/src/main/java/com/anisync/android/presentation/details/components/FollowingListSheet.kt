@@ -34,6 +34,7 @@ import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.R
 import com.anisync.android.presentation.details.MediaFollowingViewModel
 import com.anisync.android.type.MediaType
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,7 +92,7 @@ fun FollowingListSheet(
                     FollowingRow(
                         entry = entry,
                         mediaType = mediaType,
-                        onClick = { onUserClick(entry.userName) }
+                        onClick = { onUserClick(ProfileHandoffs.offered(entry.userName, entry.userAvatarUrl)) }
                     )
                 }
 

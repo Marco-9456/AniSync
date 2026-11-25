@@ -57,6 +57,7 @@ import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 /**
  * Single card for every activity type — status ([ActivityType.TEXT]), message
@@ -369,7 +370,7 @@ private fun ActivityCardHeader(
             url = activity.userAvatarUrl,
             contentDescription = activity.userName,
             size = 36.dp,
-            modifier = Modifier.clickable { activity.userName?.let { onUserClick(it) } }
+            modifier = Modifier.clickable { activity.userName?.let { onUserClick(ProfileHandoffs.offered(it, activity.userAvatarUrl)) } }
         )
 
         Spacer(modifier = Modifier.width(12.dp))
@@ -391,7 +392,7 @@ private fun ActivityCardHeader(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable { activity.userName?.let { onUserClick(it) } }
+                        modifier = Modifier.clickable { activity.userName?.let { onUserClick(ProfileHandoffs.offered(it, activity.userAvatarUrl)) } }
                     )
                 }
 

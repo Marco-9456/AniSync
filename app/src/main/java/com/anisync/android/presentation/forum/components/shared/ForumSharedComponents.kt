@@ -35,6 +35,7 @@ import com.anisync.android.ui.theme.LocalAvatarShape
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 @Composable
 fun StatBadge(
@@ -78,7 +79,7 @@ fun AuthorRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.then(
-            if (onUserClick != null) Modifier.clickable { onUserClick(name) } else Modifier
+            if (onUserClick != null) Modifier.clickable { onUserClick(ProfileHandoffs.offered(name, avatarUrl)) } else Modifier
         )
     ) {
         UserAvatar(
