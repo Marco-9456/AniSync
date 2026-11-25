@@ -200,6 +200,7 @@ import com.anisync.android.presentation.util.toIcon
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.util.getTitle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -1583,7 +1584,7 @@ fun DetailsPageContent(
                                                 FollowingRow(
                                                     entry = entry,
                                                     mediaType = details.type,
-                                                    onClick = { onUserClick(entry.userName) },
+                                                    onClick = { onUserClick(ProfileHandoffs.offered(entry.userName, entry.userAvatarUrl)) },
                                                     modifier = Modifier.height(followingRowHeight)
                                                 )
                                             }

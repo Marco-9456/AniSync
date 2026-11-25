@@ -90,6 +90,7 @@ import com.anisync.android.presentation.forum.flattenComments
 import com.anisync.android.ui.theme.LocalAvatarShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 private const val INDENT_PER_LEVEL_DP = 32
 private const val MIN_CONTENT_WIDTH_DP = 200
@@ -649,7 +650,7 @@ private fun MessageActivityHeader(
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HeaderAvatar(url = authorAvatarUrl, name = authorName, onClick = { onUserClick(authorName) })
+            HeaderAvatar(url = authorAvatarUrl, name = authorName, onClick = { onUserClick(ProfileHandoffs.offered(authorName, authorAvatarUrl)) })
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
@@ -658,7 +659,7 @@ private fun MessageActivityHeader(
                     .size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            HeaderAvatar(url = recipientAvatarUrl, name = recipientName, onClick = { onUserClick(recipientName) })
+            HeaderAvatar(url = recipientAvatarUrl, name = recipientName, onClick = { onUserClick(ProfileHandoffs.offered(recipientName, recipientAvatarUrl)) })
             if (isPrivate) {
                 Spacer(Modifier.size(8.dp))
                 Icon(

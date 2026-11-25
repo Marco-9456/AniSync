@@ -46,6 +46,7 @@ import com.anisync.android.presentation.components.RichTextRenderer
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.forum.components.shared.formatCount
 import com.anisync.android.presentation.forum.components.shared.toRelativeTime
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 /**
  * Renders the top portion of the thread including the title, author, tags, and locked banner.
@@ -175,7 +176,7 @@ private fun ThreadAuthorBlock(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable { onUserClick(name) }
+            .clickable { onUserClick(ProfileHandoffs.offered(name, avatarUrl)) }
     ) {
         UserAvatar(
             url = avatarUrl,

@@ -39,6 +39,8 @@ import com.anisync.android.presentation.profile.ProfileWideLoadingSkeleton
 import com.anisync.android.presentation.profile.profileTwoPane
 import com.anisync.android.presentation.profile.sections.BioPreview
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
+import com.anisync.android.presentation.profile.ProfileHandoffs
+import androidx.compose.runtime.remember
 
 private val BannerHeight = 196.dp
 
@@ -254,6 +256,7 @@ fun ProfileLoadingSkeleton(name: String?, onBackClick: (() -> Unit)?, modifier: 
             }
         }
         AvatarPlaceholder(
+            name = name,
             modifier = Modifier
                 .padding(start = 16.dp)
                 .offset(y = headerHeight - ProfileAvatarHalfSize)
@@ -304,9 +307,17 @@ internal fun IdentityPlaceholder(name: String?, lineFractions: List<Float>, modi
     }
 }
 
-/** The avatar's place while the profile loads, ringed in the page colour like the real one. */
+/**
+ * The avatar's place while the profile loads, ringed in the page colour like the real one. When the
+ * row that opened the profile drew the avatar, it shows here already.
+ */
 @Composable
-internal fun AvatarPlaceholder(modifier: Modifier = Modifier) {
+internal fun AvatarPlaceholder(name: String?, modifier: Modifier = Modifier) {
+    val avatarUrl = remember(name) { name?.let(ProfileHandoffs::avatarFor) }
+    if (avatarUrl != null) {
+        ProfileHeaderAvatar(url = avatarUrl, modifier = modifier)
+        return
+    }
     Box(
         modifier = modifier
             .size(ProfileAvatarSize)

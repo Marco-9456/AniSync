@@ -45,6 +45,7 @@ import com.anisync.android.presentation.profile.viewerOwnsProfile
 import com.anisync.android.presentation.profile.components.LoadFailedState
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.util.ShareUtils
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 fun LazyListScope.profileSocialTab(
     uiState: ProfileUiState,
@@ -273,7 +274,7 @@ private fun LazyListScope.renderSocialUsers(
                     PersonRow(
                         user = user,
                         showFollow = viewerId != null && user.id != viewerId,
-                        onClick = { onUserClick(user.name) },
+                        onClick = { onUserClick(ProfileHandoffs.offered(user.name, user.avatarUrl)) },
                         onToggleFollow = { onToggleFollow(user) },
                         onRemove = onRemoveUser?.let { { it(user) } },
                         modifier = Modifier.weight(1f)
