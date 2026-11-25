@@ -9,7 +9,13 @@ data class LinkPreview(
     /** Average cover color as a `#RRGGBB` hex string (media only); used to tint the link card. */
     val coverColor: String? = null,
     /** Optional secondary line (media: format · year). */
-    val subtitle: String? = null
+    val subtitle: String? = null,
+    /** A title's banner, and whether it is known, so the page it opens holds the right header height. */
+    val bannerUrl: String? = null,
+    val bannerKnown: Boolean = false,
+    /** A character's or staff member's full and native names, for the page the card opens. */
+    val fullName: String? = null,
+    val nativeName: String? = null
 )
 
 interface LinkPreviewProvider {

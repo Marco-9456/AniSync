@@ -181,6 +181,9 @@ private fun offerCard(
 /**
  * A title a screen showed only by its name and cover, such as an activity, a notification or a
  * review. The page draws both and holds the native title, format and score lines until it loads.
+ *
+ * [bannerKnown] says that a null [bannerUrl] means the title has none, so the header opens at its
+ * final height.
  */
 fun offerTitleHandoff(
     id: Int,
@@ -190,6 +193,7 @@ fun offerTitleHandoff(
     coverColor: String? = null,
     bannerUrl: String? = null,
     type: MediaType? = null,
+    bannerKnown: Boolean = false,
 ) {
     if (title.isBlank()) return
     val details = blankMediaDetails(id).copy(
@@ -201,7 +205,7 @@ fun offerTitleHandoff(
         type = type,
     )
     MediaHandoffs.offer(
-        MediaHandoff(details, KnownParts(header = true, banner = bannerUrl != null, entry = false, facts = false))
+        MediaHandoff(details, KnownParts(header = true, banner = bannerKnown || bannerUrl != null, entry = false, facts = false))
     )
 }
 

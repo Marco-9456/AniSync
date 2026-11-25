@@ -40,7 +40,9 @@ class LinkPreviewProviderImpl @Inject constructor(
                     title = entity.titleUserPreferred,
                     imageUrl = entity.coverUrl,
                     coverColor = entity.coverColor,
-                    subtitle = buildMediaSubtitle(entity.format, entity.seasonYear ?: entity.year)
+                    subtitle = buildMediaSubtitle(entity.format, entity.seasonYear ?: entity.year),
+                    bannerUrl = entity.bannerUrl,
+                    bannerKnown = true
                 )
             } else {
                 uncachedMediaIds.add(link.id)
@@ -79,7 +81,9 @@ class LinkPreviewProviderImpl @Inject constructor(
                         title = media.title?.userPreferred ?: return@forEach,
                         imageUrl = media.coverImage?.large,
                         coverColor = media.coverImage?.color,
-                        subtitle = buildMediaSubtitle(media.format?.rawValue, media.seasonYear)
+                        subtitle = buildMediaSubtitle(media.format?.rawValue, media.seasonYear),
+                        bannerUrl = media.bannerImage,
+                        bannerKnown = true
                     )
                 }
 
@@ -87,7 +91,9 @@ class LinkPreviewProviderImpl @Inject constructor(
                     val id = character.id
                     result[LinkPreviewKey("character", id)] = LinkPreview(
                         title = character.name?.userPreferred ?: return@forEach,
-                        imageUrl = character.image?.large
+                        imageUrl = character.image?.large,
+                        fullName = character.name.full,
+                        nativeName = character.name.native
                     )
                 }
 
@@ -95,7 +101,9 @@ class LinkPreviewProviderImpl @Inject constructor(
                     val id = staff.id
                     result[LinkPreviewKey("staff", id)] = LinkPreview(
                         title = staff.name?.userPreferred ?: return@forEach,
-                        imageUrl = staff.image?.large
+                        imageUrl = staff.image?.large,
+                        fullName = staff.name.full,
+                        nativeName = staff.name.native
                     )
                 }
 
