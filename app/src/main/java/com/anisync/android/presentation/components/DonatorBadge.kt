@@ -15,6 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -22,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,7 +85,11 @@ fun DonatorBadge(
     }
 
     if (rainbow) {
-        val progress = rememberRainbowProgress()
+        // The cycle runs only while the badge is on screen. Off screen it still repainted the whole page
+        // on every frame, which on a profile with its header scrolled away kept the GPU half busy and
+        // made the lists below stutter.
+        var onScreen by remember { mutableStateOf(false) }
+        val progress = if (onScreen) rememberRainbowProgress() else null
         Text(
             text = text,
             style = style,
@@ -88,9 +97,10 @@ fun DonatorBadge(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = modifier
+                .onVisibilityChanged(minFractionVisible = 0.01f) { onScreen = it }
                 .clip(shape)
                 // Read in the draw phase, so the cycle repaints the badge without recomposing it.
-                .drawBehind { drawRect(rainbowAt(progress.value)) }
+                .drawBehind { drawRect(rainbowAt(progress?.value ?: 0f)) }
                 .then(padding)
         )
     } else {
