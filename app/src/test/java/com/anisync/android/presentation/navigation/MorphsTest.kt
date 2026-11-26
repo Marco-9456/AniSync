@@ -1,0 +1,72 @@
+package com.anisync.android.presentation.navigation
+
+import com.anisync.android.presentation.util.TransitionKeys
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+class MorphsTest {
+
+    private var clock = 10_000L
+
+    @Before
+    fun useFakeClock() {
+        Morphs.now = { clock }
+        Morphs.clear()
+    }
+
+    @After
+    fun restoreClock() {
+        Morphs.now = { System.nanoTime() / 1_000_000 }
+        Morphs.clear()
+    }
+
+    @Test
+    fun `the page a card offered takes its source once`() {
+        Morphs.offer(Morphs.CHARACTER, 40, Morphs.SEARCH)
+
+        assertEquals(Morphs.SEARCH, Morphs.take(Morphs.CHARACTER, 40))
+        assertNull(Morphs.take(Morphs.CHARACTER, 40))
+    }
+
+    @Test
+    fun `another page takes nothing and drops the offer`() {
+        Morphs.offer(Morphs.CHARACTER, 40, Morphs.SEARCH)
+
+        assertNull(Morphs.take(Morphs.STAFF, 40))
+        assertNull(Morphs.take(Morphs.CHARACTER, 40))
+    }
+
+    @Test
+    fun `an offer a navigation did not take in time is not used later`() {
+        Morphs.offer(Morphs.USER, "Marco9455", Morphs.SEARCH)
+        clock += 1_000L
+
+        assertNull(Morphs.take(Morphs.USER, "Marco9455"))
+    }
+
+    @Test
+    fun `clear drops a pending offer`() {
+        Morphs.offer(Morphs.THREAD, 5, "forum")
+
+        Morphs.clear()
+
+        assertNull(Morphs.take(Morphs.THREAD, 5))
+    }
+
+    @Test
+    fun `only title sources whose cards carry the container key morph a title`() {
+        assertNotNull(Morphs.titleKey(TransitionKeys.LIBRARY, 21))
+        assertNull(Morphs.titleKey("link", 21))
+        assertNull(Morphs.titleKey(null, 21))
+    }
+
+    @Test
+    fun `a page opened without a source has no key`() {
+        assertNull(Morphs.pageKey(null, Morphs.REVIEW, 7))
+        assertEquals("discover_review_container_7", Morphs.pageKey("discover", Morphs.REVIEW, 7))
+    }
+}
