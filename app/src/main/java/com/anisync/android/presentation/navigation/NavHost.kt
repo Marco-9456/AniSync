@@ -948,7 +948,7 @@ fun AniSyncNavHost(
                 NotesJournalScreen(
                     onBackClick = popBack,
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "notes"))
+                        navController.navigate(MediaDetails(mediaId, Morphs.NOTES))
                     }
                 )
             }

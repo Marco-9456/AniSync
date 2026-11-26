@@ -51,6 +51,12 @@ fun VoiceActor.offerAsHandoff() = PersonHandoffs.offer(
     PersonHandoff(nameFull, nameUserPreferred, nameNative, imageUrl)
 )
 
+fun StaffDetails.offerAsHandoff() = PersonHandoffs.offer(
+    PersonHandoffs.Kind.STAFF,
+    id,
+    PersonHandoff(name, nameUserPreferred, nativeName, imageUrl)
+)
+
 fun VoicedCharacter.offerAsHandoff() = PersonHandoffs.offer(
     PersonHandoffs.Kind.CHARACTER,
     characterId,

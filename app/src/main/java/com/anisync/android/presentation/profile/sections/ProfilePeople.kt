@@ -50,6 +50,9 @@ import com.anisync.android.presentation.profile.components.UnfollowDialog
 import com.anisync.android.presentation.profile.components.UserLinkItems
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberIntegerFormat
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphCard
 
 private val PeopleTabs = listOf(ProfileSocialTab.FOLLOWING, ProfileSocialTab.FOLLOWERS, ProfileSocialTab.MUTUALS)
 
@@ -140,6 +143,9 @@ private fun PeopleOrderButton(selected: PeopleOrder, onSelect: (PeopleOrder) -> 
     }
 }
 
+/** Followers and following, whose profiles grow out of their rows. */
+private const val PeopleSource = "profile_people"
+
 @Composable
 internal fun PersonRow(
     user: SocialUser,
@@ -153,14 +159,19 @@ internal fun PersonRow(
     val unfollowLabel = stringResource(R.string.profile_unfollow_confirm)
     var menuOpen by remember { mutableStateOf(false) }
     var confirmUnfollow by remember { mutableStateOf(false) }
+    val canMorph = canMorphHere()
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier
             .fillMaxWidth()
+            .morphCard(Morphs.pageKey(PeopleSource, Morphs.USER, user.name), RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClickLabel = user.name, onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = user.name) {
+                if (canMorph) Morphs.offer(Morphs.USER, user.name, PeopleSource)
+                onClick()
+            }
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
     ) {
         UserAvatar(contentDescription = null, size = 44.dp, url = user.avatarUrl)

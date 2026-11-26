@@ -50,6 +50,10 @@ import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.util.getTitle
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.presentation.util.rememberIntegerFormat
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.Morphs
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 fun LazyListScope.profileFavoritesTab(
@@ -102,8 +106,13 @@ fun LazyListScope.profileFavoritesTab(
                 imageUrl = character.imageUrl,
                 name = character.nameUserPreferred,
                 detail = character.series?.getTitle(titleLanguage),
-                onClick = { onCharacterClick(character.id) },
-                modifier = cellModifier
+                onClick = {
+                    character.offerAsHandoff()
+                    onCharacterClick(character.id)
+                },
+                modifier = cellModifier,
+                kind = Morphs.CHARACTER,
+                id = character.id
             )
         }
 
@@ -119,8 +128,13 @@ fun LazyListScope.profileFavoritesTab(
                 imageUrl = member.imageUrl,
                 name = member.nameUserPreferred,
                 detail = member.primaryOccupations.firstOrNull(),
-                onClick = { onStaffClick(member.id) },
-                modifier = cellModifier
+                onClick = {
+                    member.offerAsHandoff()
+                    onStaffClick(member.id)
+                },
+                modifier = cellModifier,
+                kind = Morphs.STAFF,
+                id = member.id
             )
         }
 
@@ -167,6 +181,9 @@ fun LazyListScope.profileFavoritesTab(
         }
     }
 }
+
+/** A profile's Favourites tab, which the person and studio pages it opens grow out of. */
+private const val FavouritesSource = "profile_favourite_people"
 
 @Composable
 internal fun FavoritesFilterRail(
@@ -252,11 +269,22 @@ private fun FavoritePortrait(
     name: String,
     detail: String?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    kind: String,
+    id: Int
 ) {
     val shape = ExpressiveShapes.mediaCover
+    val canMorph = canMorphHere()
     Column(
-        modifier = modifier.bouncyClickable(onClick = onClick, onClickLabel = name)
+        modifier = modifier
+            .bouncyClickable(
+                onClick = {
+                    if (canMorph) Morphs.offer(kind, id, FavouritesSource)
+                    onClick()
+                },
+                onClickLabel = name
+            )
+            .morphCard(Morphs.pageKey(FavouritesSource, kind, id), shape)
     ) {
         AsyncImage(
             model = imageUrl,
@@ -305,11 +333,18 @@ private fun StudioItem(
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val canMorph = canMorphHere()
     Box(
         modifier = modifier
+            .morphCard(Morphs.pageKey(FavouritesSource, Morphs.STUDIO, studio.id), RoundedCornerShape(12.dp))
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .bouncyClickable(onClick = onClick)
+            .bouncyClickable(
+                onClick = {
+                    if (canMorph) Morphs.offer(Morphs.STUDIO, studio.id, FavouritesSource)
+                    onClick()
+                }
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Text(

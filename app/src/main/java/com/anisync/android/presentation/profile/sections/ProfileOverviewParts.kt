@@ -48,6 +48,8 @@ import com.anisync.android.util.getTitle
 import java.time.ZoneId
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.details.PersonHandoff
+import com.anisync.android.presentation.details.PersonHandoffs
 
 private val CoverWidth = 112.dp
 private val CoverHeight = 160.dp
@@ -134,9 +136,12 @@ private fun OverviewTile(
     onClick: () -> Unit,
     belowImage: (@Composable () -> Unit)? = null,
     /** The source and title a title tile opens, which it grows into, see [Morphs]. */
-    titleSource: Pair<String, Int>? = null
+    titleSource: Pair<String, Int>? = null,
+    /** The person page a portrait opens, which it grows into: its kind and id. */
+    personPage: Pair<String, Int>? = null
 ) {
     val canMorph = canMorphHere()
+    val pageKey = personPage?.let { (kind, id) -> Morphs.pageKey(Morphs.PROFILE_FAVOURITES, kind, id) }
     val cacheKey = titleSource?.let { (source, mediaId) ->
         TransitionKeys.imageCacheKey(source, mediaId) + "-" + LocalCoverQuality.current.name +
             TransitionKeys.coverVersion(imageUrl)
@@ -147,11 +152,12 @@ private fun OverviewTile(
             .bouncyClickable(
                 onClick = {
                     if (canMorph) titleSource?.let { (source, mediaId) -> Morphs.offer(Morphs.TITLE, mediaId, source) }
+                    if (canMorph) personPage?.let { (kind, id) -> Morphs.offer(kind, id, Morphs.PROFILE_FAVOURITES) }
                     onClick()
                 },
                 onClickLabel = name
             )
-            .morphCard(titleSource?.let { (source, mediaId) -> Morphs.titleKey(source, mediaId) }, CoverShape)
+            .morphCard(titleSource?.let { (source, mediaId) -> Morphs.titleKey(source, mediaId) } ?: pageKey, CoverShape)
     ) {
         AsyncImage(
             model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
@@ -265,11 +271,20 @@ internal fun FavouritePosterRow(
     }
 }
 
-internal data class FavouritePortrait(val id: Int, val imageUrl: String?, val name: String, val detail: String?)
+internal data class FavouritePortrait(
+    val id: Int,
+    val imageUrl: String?,
+    val name: String,
+    val detail: String?,
+    val fullName: String = name,
+    val nativeName: String? = null,
+)
 
+/** A row of favourite characters or staff, [kind] being [Morphs.CHARACTER] or [Morphs.STAFF]. */
 @Composable
 internal fun FavouritePortraitRow(
     items: List<FavouritePortrait>,
+    kind: String,
     onClick: (Int) -> Unit
 ) {
     LazyRow(
@@ -277,14 +292,22 @@ internal fun FavouritePortraitRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.padding(bottom = 20.dp)
     ) {
-        items(items, key = { it.id }) { (id, image, name, detail) ->
+        items(items, key = { it.id }) { portrait ->
             OverviewTile(
-                imageUrl = image,
-                name = name,
-                detail = detail,
+                imageUrl = portrait.imageUrl,
+                name = portrait.name,
+                detail = portrait.detail,
                 width = PortraitWidth,
                 height = PortraitHeight,
-                onClick = { onClick(id) }
+                personPage = kind to portrait.id,
+                onClick = {
+                    PersonHandoffs.offer(
+                        if (kind == Morphs.STAFF) PersonHandoffs.Kind.STAFF else PersonHandoffs.Kind.CHARACTER,
+                        portrait.id,
+                        PersonHandoff(portrait.fullName, portrait.name, portrait.nativeName, portrait.imageUrl)
+                    )
+                    onClick(portrait.id)
+                }
             )
         }
     }
