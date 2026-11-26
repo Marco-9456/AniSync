@@ -392,9 +392,9 @@ private val FoldedBiographyHeight = 228.dp
 
 /** Rows of a person page's list while it loads, each the height of a real row. */
 @Composable
-internal fun PersonRowsPlaceholder(modifier: Modifier = Modifier, rows: Int = 5) {
+internal fun PersonRowsPlaceholder(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(rows) {
+        repeat(5) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

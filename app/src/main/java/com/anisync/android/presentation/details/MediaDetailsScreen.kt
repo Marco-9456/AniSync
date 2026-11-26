@@ -989,7 +989,7 @@ fun DetailsPageContent(
     /** Null once [details] is complete. Until then only these parts are drawn for real. */
     known: KnownParts?,
     bannerPainter: Painter,
-    bannerState: SharedTransitionScope.SharedContentState?,
+    bannerState: SharedTransitionScope.SharedContentState,
     bannerInFlight: () -> Boolean,
     sourceScreen: String,
     listState: LazyListState,
@@ -1882,10 +1882,10 @@ fun PageHeaderSection(
     bannerPainter: Painter,
     sourceScreen: String,
     placeholderCoverKey: String? = null,
-    headerKnown: Boolean = true,
-    factsKnown: Boolean = true,
-    bannerKnown: Boolean = true,
-    bannerState: SharedTransitionScope.SharedContentState? = null,
+    headerKnown: Boolean,
+    factsKnown: Boolean,
+    bannerKnown: Boolean,
+    bannerState: SharedTransitionScope.SharedContentState,
     bannerInFlight: () -> Boolean = { false },
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
@@ -1928,10 +1928,7 @@ fun PageHeaderSection(
             bannerModifier = if (joinsMove) {
                 with(sharedTransitionScope) {
                     Modifier.sharedBounds(
-                        sharedContentState = bannerState ?: rememberCoverState(
-                            key = TransitionKeys.banner(sourceScreen, details.id),
-                            header = true
-                        ),
+                        sharedContentState = bannerState,
                         animatedVisibilityScope = animatedVisibilityScope,
                         boundsTransform = { _, _ -> spatialSpec },
                     )
@@ -1983,7 +1980,7 @@ fun PageHeaderSection(
  * fills it and the rest stays put. Until it is known whether there is a banner, its place is kept.
  */
 @Composable
-private fun headerHeight(details: MediaDetails, bannerKnown: Boolean = true): Dp =
+private fun headerHeight(details: MediaDetails, bannerKnown: Boolean): Dp =
     statusBarInset() + if (!bannerKnown || details.headerBanner != null) 330.dp else 250.dp
 
 /** What the header draws behind the cover and the title: the banner, its trailer chip and its fade. */
@@ -1992,7 +1989,7 @@ private fun HeaderBanner(
     details: MediaDetails,
     painter: Painter,
     modifier: Modifier = Modifier,
-    bannerKnown: Boolean = true,
+    bannerKnown: Boolean,
     bannerModifier: Modifier = Modifier,
     onBannerClick: (() -> Unit)? = null,
     fadeWhileFlying: () -> Boolean = { false },
@@ -2246,7 +2243,7 @@ private fun ContentRow(
     animatedVisibilityScope: AnimatedVisibilityScope,
     onCoverClick: () -> Unit = {},
     onScoreClick: () -> Unit = {},
-    factsKnown: Boolean = true
+    factsKnown: Boolean
 ) {
     val joinsMove = animatedVisibilityScope.rememberJoinsMove()
     val context = LocalContext.current
