@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.util
 
 import com.anisync.android.domain.AccountMemory
+import com.anisync.android.presentation.activity.ActivityHandoffs
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.PersonHandoffs
 import com.anisync.android.presentation.forum.ThreadHandoffs
@@ -21,6 +22,7 @@ class AccountMemoryImpl @Inject constructor(
         ProfileHandoffs.clear()
         ThreadHandoffs.clear()
         ReviewHandoffs.clear()
+        ActivityHandoffs.clear()
         Morphs.clear()
     }
 
