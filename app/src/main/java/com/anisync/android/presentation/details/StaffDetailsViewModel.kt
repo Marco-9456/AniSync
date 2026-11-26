@@ -5,12 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.StaffDetails
 import com.anisync.android.domain.StaffProductionMedia
 import com.anisync.android.domain.VoicedCharacter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.anisync.android.presentation.util.RecentPages
@@ -48,6 +50,9 @@ class StaffDetailsViewModel @Inject constructor(
     private var isFetching = false
     private var isFetchingProduction = false
 
+    /** The favourite the viewer set here, kept over a refresh that answers after it. */
+    private var favourite: Boolean? = null
+
     init {
         loadStaffDetails()
     }
@@ -65,20 +70,18 @@ class StaffDetailsViewModel @Inject constructor(
             }
             when (val result = retryRateLimited { detailsRepository.getStaffDetails(staffId, 1, 1) }) {
                 is Result.Success -> {
-                    recentPages.staff.put(ownerId(), staffId, result.data)
-                    val shown = (_uiState.value as? StaffDetailsUiState.Success)?.details
-                    // Pages the reader loaded meanwhile stay. Only the first ones came back.
-                    var page = result.data
-                    if (shown != null && currentPage > 1) {
-                        page = page.copy(voicedCharacters = shown.voicedCharacters, hasNextPage = shown.hasNextPage)
-                    }
-                    if (shown != null && currentStaffMediaPage > 1) {
-                        page = page.copy(
-                            productionMedia = shown.productionMedia,
-                            productionMediaHasNextPage = shown.productionMediaHasNextPage
+                    val fresh = favourite?.let { result.data.copy(isFavourite = it) } ?: result.data
+                    recentPages.staff.put(ownerId(), staffId, fresh)
+                    _uiState.update { state ->
+                        val shown = (state as? StaffDetailsUiState.Success)?.details
+                        StaffDetailsUiState.Success(
+                            fresh.refreshedOver(
+                                shown,
+                                charactersPagedIn = currentPage > 1,
+                                creditsPagedIn = currentStaffMediaPage > 1
+                            )
                         )
                     }
-                    _uiState.value = StaffDetailsUiState.Success(page)
                 }
 
                 is Result.Error -> {
@@ -97,23 +100,16 @@ class StaffDetailsViewModel @Inject constructor(
 
         viewModelScope.launch {
             isFetching = true
-            currentPage++
-            when (val result = detailsRepository.getStaffCharactersPage(staffId, currentPage)) {
-                is Result.Success -> {
-                    val newVoicedCharacters = mergeVoicedCharacters(
-                        currentState.details.voicedCharacters,
-                        result.data.characters
+            val next = currentPage + 1
+            val result = detailsRepository.getStaffCharactersPage(staffId, next)
+            if (result is Result.Success) {
+                currentPage = next
+                // Into the page as it is now, which a refresh may have replaced meanwhile.
+                updateShown {
+                    it.copy(
+                        voicedCharacters = mergeVoicedCharacters(it.voicedCharacters, result.data.characters),
+                        hasNextPage = result.data.hasNextPage
                     )
-                    _uiState.value = StaffDetailsUiState.Success(
-                        currentState.details.copy(
-                            voicedCharacters = newVoicedCharacters,
-                            hasNextPage = result.data.hasNextPage
-                        )
-                    )
-                }
-
-                is Result.Error -> {
-                    currentPage--
                 }
             }
             isFetching = false
@@ -126,23 +122,15 @@ class StaffDetailsViewModel @Inject constructor(
 
         viewModelScope.launch {
             isFetchingProduction = true
-            currentStaffMediaPage++
-            when (val result = detailsRepository.getStaffProductionPage(staffId, currentStaffMediaPage)) {
-                is Result.Success -> {
-                    val mergedProduction = mergeProductionMedia(
-                        currentState.details.productionMedia,
-                        result.data.media
+            val next = currentStaffMediaPage + 1
+            val result = detailsRepository.getStaffProductionPage(staffId, next)
+            if (result is Result.Success) {
+                currentStaffMediaPage = next
+                updateShown {
+                    it.copy(
+                        productionMedia = mergeProductionMedia(it.productionMedia, result.data.media),
+                        productionMediaHasNextPage = result.data.hasNextPage
                     )
-                    _uiState.value = StaffDetailsUiState.Success(
-                        currentState.details.copy(
-                            productionMedia = mergedProduction,
-                            productionMediaHasNextPage = result.data.hasNextPage
-                        )
-                    )
-                }
-
-                is Result.Error -> {
-                    currentStaffMediaPage--
                 }
             }
             isFetchingProduction = false
@@ -190,10 +178,8 @@ class StaffDetailsViewModel @Inject constructor(
                 val currentState =
                     _uiState.value as? StaffDetailsUiState.Success ?: return@launch
                 val newState = !currentState.details.isFavourite
-                // Optimistic update
-                _uiState.value = StaffDetailsUiState.Success(
-                    currentState.details.copy(isFavourite = newState)
-                )
+                favourite = newState
+                updateShown { it.copy(isFavourite = newState) }
                 when (detailsRepository.toggleStaffFavourite(staffId, newState)) {
                     is Result.Success -> {
                         // Keep optimistic state. Mutation success is sufficient;
@@ -202,8 +188,8 @@ class StaffDetailsViewModel @Inject constructor(
                     }
 
                     is Result.Error -> {
-                        // Revert optimistic update
-                        _uiState.value = currentState
+                        favourite = null
+                        updateShown { it.copy(isFavourite = !newState) }
                     }
                 }
             } finally {
@@ -211,4 +197,26 @@ class StaffDetailsViewModel @Inject constructor(
             }
         }
     }
+
+    private fun updateShown(change: (StaffDetails) -> StaffDetails) = _uiState.update { state ->
+        (state as? StaffDetailsUiState.Success)?.let { StaffDetailsUiState.Success(change(it.details)) } ?: state
+    }
+}
+
+/** A refreshed first page over the page on screen, keeping what was paged in meanwhile. */
+internal fun StaffDetails.refreshedOver(
+    shown: StaffDetails?,
+    charactersPagedIn: Boolean,
+    creditsPagedIn: Boolean,
+): StaffDetails {
+    if (shown == null) return this
+    var page = this
+    if (charactersPagedIn) page = page.copy(voicedCharacters = shown.voicedCharacters, hasNextPage = shown.hasNextPage)
+    if (creditsPagedIn) {
+        page = page.copy(
+            productionMedia = shown.productionMedia,
+            productionMediaHasNextPage = shown.productionMediaHasNextPage
+        )
+    }
+    return page
 }

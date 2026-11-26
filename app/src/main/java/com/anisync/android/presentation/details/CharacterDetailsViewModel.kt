@@ -3,12 +3,14 @@ package com.anisync.android.presentation.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.anisync.android.presentation.util.RecentPages
@@ -44,6 +46,9 @@ class CharacterDetailsViewModel @Inject constructor(
     private var currentPage = 1
     private var isFetching = false
 
+    /** The favourite the viewer set here, kept over a refresh that answers after it. */
+    private var favourite: Boolean? = null
+
     init {
         loadCharacterDetails()
     }
@@ -60,16 +65,12 @@ class CharacterDetailsViewModel @Inject constructor(
             }
             when (val result = retryRateLimited { detailsRepository.getCharacterDetails(characterId, 1) }) {
                 is Result.Success -> {
-                    recentPages.characters.put(ownerId(), characterId, result.data)
-                    val shown = (_uiState.value as? CharacterDetailsUiState.Success)?.details
-                    // Pages the reader loaded meanwhile stay. Only the first one came back.
-                    _uiState.value = CharacterDetailsUiState.Success(
-                        if (shown != null && currentPage > 1) {
-                            result.data.copy(media = shown.media, hasNextPage = shown.hasNextPage)
-                        } else {
-                            result.data
-                        }
-                    )
+                    val fresh = favourite?.let { result.data.copy(isFavourite = it) } ?: result.data
+                    recentPages.characters.put(ownerId(), characterId, fresh)
+                    _uiState.update { state ->
+                        val shown = (state as? CharacterDetailsUiState.Success)?.details
+                        CharacterDetailsUiState.Success(fresh.refreshedOver(shown, currentPage > 1))
+                    }
                 }
 
                 is Result.Error -> {
@@ -88,22 +89,12 @@ class CharacterDetailsViewModel @Inject constructor(
 
         viewModelScope.launch {
             isFetching = true
-            currentPage++
-            when (val result = detailsRepository.getCharacterDetails(characterId, currentPage)) {
-                is Result.Success -> {
-                    val mergedMedia =
-                        (currentState.details.media + result.data.media).distinctBy { it.id }
-                    _uiState.value = CharacterDetailsUiState.Success(
-                        currentState.details.copy(
-                            media = mergedMedia,
-                            hasNextPage = result.data.hasNextPage
-                        )
-                    )
-                }
-
-                is Result.Error -> {
-                    currentPage--
-                }
+            val next = currentPage + 1
+            val result = detailsRepository.getCharacterDetails(characterId, next)
+            if (result is Result.Success) {
+                currentPage = next
+                // Into the page as it is now, which a refresh may have replaced meanwhile.
+                updateShown { it.withPage(result.data) }
             }
             isFetching = false
         }
@@ -121,10 +112,8 @@ class CharacterDetailsViewModel @Inject constructor(
                 val currentState =
                     _uiState.value as? CharacterDetailsUiState.Success ?: return@launch
                 val newState = !currentState.details.isFavourite
-                // Optimistic update
-                _uiState.value = CharacterDetailsUiState.Success(
-                    currentState.details.copy(isFavourite = newState)
-                )
+                favourite = newState
+                updateShown { it.copy(isFavourite = newState) }
                 when (detailsRepository.toggleCharacterFavourite(characterId, newState)) {
                     is Result.Success -> {
                         // Keep optimistic state. Mutation success is sufficient;
@@ -133,8 +122,8 @@ class CharacterDetailsViewModel @Inject constructor(
                     }
 
                     is Result.Error -> {
-                        // Revert optimistic update
-                        _uiState.value = currentState
+                        favourite = null
+                        updateShown { it.copy(isFavourite = !newState) }
                     }
                 }
             } finally {
@@ -142,4 +131,16 @@ class CharacterDetailsViewModel @Inject constructor(
             }
         }
     }
+
+    private fun updateShown(change: (CharacterDetails) -> CharacterDetails) = _uiState.update { state ->
+        (state as? CharacterDetailsUiState.Success)?.let { CharacterDetailsUiState.Success(change(it.details)) } ?: state
+    }
 }
+
+/** A refreshed first page over the page on screen, keeping the appearances paged in meanwhile. */
+internal fun CharacterDetails.refreshedOver(shown: CharacterDetails?, pagedIn: Boolean): CharacterDetails =
+    if (shown != null && pagedIn) copy(media = shown.media, hasNextPage = shown.hasNextPage) else this
+
+/** A further page of appearances added to this page. */
+internal fun CharacterDetails.withPage(page: CharacterDetails): CharacterDetails =
+    copy(media = (media + page.media).distinctBy { it.id }, hasNextPage = page.hasNextPage)
