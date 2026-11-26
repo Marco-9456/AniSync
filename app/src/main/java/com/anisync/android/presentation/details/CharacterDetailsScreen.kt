@@ -138,7 +138,9 @@ fun CharacterDetailsScreen(
         derivedStateOf { scrollBehavior.state.contentOffset < -50f }
     }
     val details = (uiState as? CharacterDetailsUiState.Success)?.details
-    val trailLabel = details?.let { TrailLabel(it.getName(titleLanguage), TrailKind.CHARACTER) }
+    // The row's name is on the page before the rest of it, so the bar and the trail can say it.
+    val named = details ?: (uiState as? CharacterDetailsUiState.Partial)?.details
+    val trailLabel = named?.let { TrailLabel(it.getName(titleLanguage), TrailKind.CHARACTER) }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
     // The wide layout hands the name to the banner as the header collapses, so the app bar title
     // would only say it twice.
@@ -176,7 +178,7 @@ fun CharacterDetailsScreen(
             // The wide layout carries its own chrome on the banner, the way the profile does; an app
             // bar above the banner card would leave an empty band and cover the collapsed strip.
             if (wideLayout) return@Scaffold
-            val title = details?.getName(titleLanguage) ?: ""
+            val title = named?.getName(titleLanguage) ?: ""
             val overBanner = !isScrolled
             val iconTint = bannerChromeTint(overBanner)
             val chromeColors = bannerChromeColors(overBanner)
