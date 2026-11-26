@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.profile.components
 
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.Morphs
@@ -39,7 +38,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
@@ -53,6 +54,7 @@ import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.getTitle
 import java.text.DateFormat
@@ -89,10 +91,8 @@ fun ProfileListRow(
 ) {
     val title = entry.getTitle(titleLanguage)
     val shape = RoundedCornerShape(16.dp)
-    val cacheKey = transitionPrefix?.let {
-        TransitionKeys.imageCacheKey(it, entry.mediaId) + "-" + LocalCoverQuality.current.name +
-            TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
-    }
+    val coverUrl = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = transitionPrefix?.let { coverCacheKey(it, entry.mediaId, coverUrl) }
     val canMorph = canMorphHere()
     var noteOpen by remember(entry.id) { mutableStateOf(false) }
     Surface(
@@ -118,11 +118,14 @@ fun ProfileListRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.padding(12.dp)
         ) {
+            val context = LocalContext.current
             AsyncImage(
-                model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
-                    .data(entry.cover.url() ?: entry.coverUrl)
-                    .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
-                    .build(),
+                model = remember(coverUrl, cacheKey) {
+                    ImageRequest.Builder(context)
+                        .data(coverUrl)
+                        .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
+                        .build()
+                },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
