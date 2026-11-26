@@ -41,7 +41,8 @@ fun MediaArtworkThemeOverride(coverColor: String?, content: @Composable () -> Un
 @OptIn(ExperimentalCoroutinesApi::class)
 private val artworkPaletteLane = Dispatchers.Default.limitedParallelism(1)
 
-private const val ARTWORK_PALETTE_SETTLE_MS = 400L
+// Short enough that a tap right after a fling usually finds the palette built.
+private const val ARTWORK_PALETTE_SETTLE_MS = 150L
 
 /**
  * Builds the palette [coverColor] gives its title page while the card stays on screen, so a tap

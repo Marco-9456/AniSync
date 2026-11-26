@@ -138,6 +138,7 @@ private fun MediaLinkCard(
         ?.compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
         ?: MaterialTheme.colorScheme.surfaceContainerLowest
     val outline = (coverColor ?: accent).copy(alpha = 0.45f)
+    PrepareArtworkPalette(preview?.coverColor)
 
     Row(
         modifier = modifier
