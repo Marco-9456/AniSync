@@ -201,7 +201,9 @@ fun StaffItem(
     modifier: Modifier = Modifier,
     fillCell: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    /** The key the card shares with the staff page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
     val imageShape = ExpressiveShapes.mediaCover
     val copyToClipboard = rememberCopyToClipboard()
@@ -246,6 +248,7 @@ fun StaffItem(
                     copyToClipboard(nameClipLabel, staff.nameUserPreferred, copiedNameMessage)
                 }
             )
+            .morphCard(morphKey, imageShape)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {

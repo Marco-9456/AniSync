@@ -44,8 +44,32 @@ object Morphs {
         if (isTitleSource(source)) TransitionKeys.container(source!!, mediaId) else null
 
     /** The key a card and the [kind] of page it opens share, or null for a page opened without one. */
-    fun pageKey(source: String?, kind: String, id: Int): String? =
-        source?.let { TransitionKeys.container("${it}_$kind", id) }
+    fun pageKey(source: String?, kind: String, id: Any): String? =
+        source?.let { "${it}_${kind}_container_$id" }
+
+    private var offered: Offer? = null
+
+    private class Offer(val kind: String, val id: String, val source: String, val atMillis: Long)
+
+    /**
+     * Called by a card as it is tapped: the page it opens grows out of it. Pages other than titles
+     * are opened by id alone from many places, so the card says where it sits rather than every
+     * caller passing it along.
+     */
+    fun offer(kind: String, id: Any, source: String) {
+        offered = Offer(kind, id.toString(), source, android.os.SystemClock.uptimeMillis())
+    }
+
+    /** The source a card offered for the page about to open, taken once. */
+    fun take(kind: String, id: Any): String? {
+        val offer = offered ?: return null
+        offered = null
+        val fresh = android.os.SystemClock.uptimeMillis() - offer.atMillis < OfferLifetimeMillis
+        return offer.source.takeIf { fresh && offer.kind == kind && offer.id == id.toString() }
+    }
+
+    /** Long enough for the tap to reach the navigation call, short enough not to reach a later one. */
+    private const val OfferLifetimeMillis = 1_000L
 
     const val CHARACTER = "character"
     const val STAFF = "staff"
@@ -57,5 +81,10 @@ object Morphs {
 /** The key this entry's page shares with the card it grows out of, or null when it slides in. */
 internal fun NavBackStackEntry.morphKey(): String? = when {
     destination.hasRoute<MediaDetails>() -> toRoute<MediaDetails>().let { Morphs.titleKey(it.sourceScreen, it.mediaId) }
+    destination.hasRoute<CharacterDetails>() ->
+        toRoute<CharacterDetails>().let { Morphs.pageKey(it.from, Morphs.CHARACTER, it.characterId) }
+    destination.hasRoute<StaffDetails>() -> toRoute<StaffDetails>().let { Morphs.pageKey(it.from, Morphs.STAFF, it.staffId) }
+    destination.hasRoute<StudioDetails>() -> toRoute<StudioDetails>().let { Morphs.pageKey(it.from, Morphs.STUDIO, it.studioId) }
+    destination.hasRoute<UserProfile>() -> toRoute<UserProfile>().let { Morphs.pageKey(it.from, Morphs.USER, it.username) }
     else -> null
 }

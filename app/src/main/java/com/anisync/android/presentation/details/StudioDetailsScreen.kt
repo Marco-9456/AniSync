@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.details
 
+import androidx.compose.ui.graphics.RectangleShape
+import com.anisync.android.presentation.navigation.coverMorphPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -109,6 +111,8 @@ fun StudioDetailsScreen(
     onBackClick: () -> Unit,
     onMediaClick: (Int) -> Unit = {},
     onTrailLabel: (TrailLabel) -> Unit = {},
+    /** The key the page shares with the card it grows out of, see [Morphs]. */
+    morphKey: String? = null,
     viewModel: StudioDetailsViewModel = hiltViewModel(),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
@@ -152,8 +156,14 @@ fun StudioDetailsScreen(
         }
     }
 
+    val morph = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) { coverMorphPage(morphKey, animatedVisibilityScope, RectangleShape) }
+    } else {
+        Modifier
+    }
+
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = morph.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
