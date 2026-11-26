@@ -8,7 +8,8 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.material3.dynamicColorScheme
 
-private const val MaxCachedSchemes = 32
+// A large screen shows more cards than a phone, and each card on screen builds its title's scheme.
+private const val MaxCachedSchemes = 64
 
 private data class SchemeKey(
     val seed: Color,
