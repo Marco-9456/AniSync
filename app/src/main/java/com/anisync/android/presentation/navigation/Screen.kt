@@ -311,7 +311,9 @@ data class ForumMediaThreads(
 data class ReviewDetail(
     val reviewId: Int,
     val sourceScreen: String = "link",
-    val coverColor: String? = null
+    val coverColor: String? = null,
+    /** Where the card that opened it sits, which the page grows out of, see [Morphs]. */
+    val from: String? = null
 )
 
 /**

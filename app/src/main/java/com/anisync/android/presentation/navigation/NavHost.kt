@@ -434,7 +434,12 @@ fun AniSyncNavHost(
                     },
                     onReviewClick = { reviewId, coverColor ->
                         navController.navigate(
-                            ReviewDetail(reviewId, sourceScreen = "media_details", coverColor = coverColor)
+                            ReviewDetail(
+                                reviewId,
+                                sourceScreen = "media_details",
+                                coverColor = coverColor,
+                                from = Morphs.take(Morphs.REVIEW, reviewId)
+                            )
                         )
                     },
                     onDiscussionClick = { threadId, threadTitle, coverColor ->
@@ -508,6 +513,7 @@ fun AniSyncNavHost(
                     reviewId = route.reviewId,
                     sourceScreen = route.sourceScreen,
                     coverColor = route.coverColor,
+                    morphKey = Morphs.pageKey(route.from, Morphs.REVIEW, route.reviewId),
                     onBackClick = popBack,
                     onUserClick = navigateToUserProfile,
                     onMediaClick = { mediaId ->
@@ -567,7 +573,9 @@ fun AniSyncNavHost(
                 RecentReviewsScreen(
                     onBackClick = popBack,
                     onReviewClick = { reviewId ->
-                        navController.navigate(ReviewDetail(reviewId, sourceScreen = "recent_reviews"))
+                        navController.navigate(
+                            ReviewDetail(reviewId, sourceScreen = "recent_reviews", from = Morphs.take(Morphs.REVIEW, reviewId))
+                        )
                     },
                     onUserClick = navigateToUserProfile,
                     sharedTransitionScope = this@SharedTransitionLayout,

@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.details
 
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -1647,6 +1649,9 @@ fun DetailsPageContent(
                                 onClick = { onReviewClick(review.id) },
                                 onUserClick = onUserClick,
                                 showBanner = false,
+                                sharedTransitionScope = LocalNavSharedScope.current,
+                                animatedVisibilityScope = LocalNavAnimatedScope.current,
+                                transitionPrefix = TransitionKeys.MEDIA_DETAILS,
                                 modifier = Modifier
                                     .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                                     .padding(bottom = dimensionResource(R.dimen.spacing_normal))

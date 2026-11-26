@@ -107,5 +107,6 @@ internal fun NavBackStackEntry.morphKey(): String? = when {
     destination.hasRoute<StaffDetails>() -> toRoute<StaffDetails>().let { Morphs.pageKey(it.from, Morphs.STAFF, it.staffId) }
     destination.hasRoute<StudioDetails>() -> toRoute<StudioDetails>().let { Morphs.pageKey(it.from, Morphs.STUDIO, it.studioId) }
     destination.hasRoute<UserProfile>() -> toRoute<UserProfile>().let { Morphs.pageKey(it.from, Morphs.USER, it.username) }
+    destination.hasRoute<ReviewDetail>() -> toRoute<ReviewDetail>().let { Morphs.pageKey(it.from, Morphs.REVIEW, it.reviewId) }
     else -> null
 }

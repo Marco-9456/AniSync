@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.components
 
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -84,12 +86,26 @@ fun ReviewCard(
         review.mediaBannerUrl ?: review.mediaCoverUrl
     }
 
+    val morphKey = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        Morphs.pageKey(transitionPrefix, Morphs.REVIEW, review.id)
+    } else {
+        null
+    }
+    val morph = if (morphKey != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) { coverMorphCard(morphKey, animatedVisibilityScope, RoundedCornerShape(16.dp)) }
+    } else {
+        Modifier
+    }
+
     Card(
-        modifier = modifier.then(
-            if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier.fillMaxWidth()
-        ),
+        modifier = modifier
+            .then(if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier.fillMaxWidth())
+            .then(morph),
         shape = RoundedCornerShape(16.dp),
-        onClick = onClick,
+        onClick = {
+            if (morphKey != null && transitionPrefix != null) Morphs.offer(Morphs.REVIEW, review.id, transitionPrefix)
+            onClick()
+        },
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
