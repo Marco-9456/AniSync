@@ -169,6 +169,7 @@ fun ForumMediaThreadsScreen(
                                 isSaved = thread.id in uiState.savedThreadIds,
                                 onSaveClick = { viewModel.toggleSave(thread) },
                                 onLastReplyClick = onThreadCommentClick,
+                                morphSource = "forum_media",
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }

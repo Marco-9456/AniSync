@@ -145,7 +145,8 @@ private fun OverviewPinned(blocks: OverviewBlocks) {
         onEditClick = if (canEdit) blocks.onEditActivity?.let { { it(pinned.id) } } else null,
         maxBodyLines = 10,
         showAuthor = true,
-        pinnedLabel = true
+        pinnedLabel = true,
+        morphSource = "profile_overview"
     )
 }
 

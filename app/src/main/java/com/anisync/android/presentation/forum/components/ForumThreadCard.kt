@@ -57,6 +57,9 @@ import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.forum.components.shared.formatCount
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphCard
 
 /**
  * A thread as four bands, each owning the full width of the card.
@@ -84,16 +87,22 @@ fun ForumThreadCard(
     onSaveClick: (() -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null,
     onUserClick: (String) -> Unit = {},
-    onLastReplyClick: (threadId: Int, commentId: Int) -> Unit = { _, _ -> }
+    onLastReplyClick: (threadId: Int, commentId: Int) -> Unit = { _, _ -> },
+    /** Where the card sits, so the thread page grows out of it, see [Morphs]. Null slides it in. */
+    morphSource: String? = null
 ) {
+    val morphKey = Morphs.pageKey(morphSource, Morphs.THREAD, thread.id)
+    val morphs = morphKey != null && canMorphHere()
     Card(
         onClick = {
             ThreadHandoffs.offer(thread)
+            if (morphs) Morphs.offer(Morphs.THREAD, thread.id, morphSource!!)
             onClick()
         },
         modifier = modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, RoundedCornerShape(16.dp)),
+            .selectedPaneItem(selected, RoundedCornerShape(16.dp))
+            .morphCard(morphKey, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,

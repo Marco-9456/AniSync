@@ -139,6 +139,7 @@ fun LazyListScope.profileSocialTab(
                         onClick = { onThreadClick(thread.id, thread.title) },
                         modifier = Modifier.padding(horizontal = 16.dp),
                         onUserClick = onUserClick,
+                        morphSource = "profile_threads",
                         onLastReplyClick = { threadId, commentId ->
                             onCommentClick(threadId, commentId, thread.title)
                         }

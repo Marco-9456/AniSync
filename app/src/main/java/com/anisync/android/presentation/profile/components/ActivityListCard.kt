@@ -50,6 +50,7 @@ import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.morphCard
 
 /**
  * A list update as a row rather than a post.
@@ -74,7 +75,8 @@ internal fun ActivityListCard(
     onLastReplyClick: (activityId: Int, replyId: Int) -> Unit = { _, _ -> },
     onLikeClick: (() -> Unit)? = null,
     onSubscribeClick: (() -> Unit)? = null,
-    onDeleteClick: (() -> Unit)? = null
+    onDeleteClick: (() -> Unit)? = null,
+    morphKey: String? = null
 ) {
     val shape = RoundedCornerShape(16.dp)
 
@@ -82,7 +84,8 @@ internal fun ActivityListCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, shape),
+            .selectedPaneItem(selected, shape)
+            .morphCard(morphKey, shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

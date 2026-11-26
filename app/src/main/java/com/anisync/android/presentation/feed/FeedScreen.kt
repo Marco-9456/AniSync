@@ -275,7 +275,8 @@ fun FeedScreen(
                                         },
                                         onLikeClick = cardLike,
                                         onDeleteClick = cardDelete,
-                                        onEditClick = cardEdit
+                                        onEditClick = cardEdit,
+                                        morphSource = "feed"
                                     )
                                 }
                             }

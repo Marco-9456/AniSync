@@ -725,6 +725,7 @@ fun ForumScreen(
                                 viewModel.onAction(ForumAction.OpenThreadActions(thread))
                             },
                             onLastReplyClick = onSearchCommentClick,
+                            morphSource = "forum_search",
                             modifier = sharedItemModifier
                         )
                     }
@@ -837,7 +838,8 @@ private fun ThreadCard(
         onSaveClick = { viewModel.onAction(ForumAction.ToggleSaveThread(thread)) },
         onOverflowClick = { viewModel.onAction(ForumAction.OpenThreadActions(thread)) },
         onLastReplyClick = onLastReplyClick,
-        modifier = modifier
+        modifier = modifier,
+        morphSource = "forum"
     )
 }
 

@@ -192,7 +192,8 @@ fun LazyListScope.profileActivityTab(
                         onEditClick = cardEdit,
                         showAuthor = false,
                         pinnedLabel = true,
-                        timeText = activityTime(activity)
+                        timeText = activityTime(activity),
+                        morphSource = "profile_activity"
                     )
                 }
             }

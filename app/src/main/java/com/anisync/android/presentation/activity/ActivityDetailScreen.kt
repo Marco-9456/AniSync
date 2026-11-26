@@ -91,6 +91,8 @@ import com.anisync.android.ui.theme.LocalAvatarShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphPage
 
 private const val INDENT_PER_LEVEL_DP = 32
 private const val MIN_CONTENT_WIDTH_DP = 200
@@ -104,6 +106,8 @@ fun ActivityDetailScreen(
     targetReplyId: Int? = null,
     navigationIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowBack,
     onEditActivity: (activityId: Int) -> Unit = {},
+    /** The key the page shares with the card it grows out of, see [Morphs]. */
+    morphKey: String? = null,
     viewModel: ActivityDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -232,6 +236,7 @@ fun ActivityDetailScreen(
     CollapsingTopBarScaffold(
         title = stringResource(R.string.activity_detail_title),
         onBackClick = onBackClick,
+        modifier = Modifier.morphPage(morphKey),
         navigationIcon = navigationIcon,
         scrollableState = listState,
         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,

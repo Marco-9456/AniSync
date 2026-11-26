@@ -59,6 +59,9 @@ import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.activity.ActivityHandoffs
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphCard
 
 /**
  * Single card for every activity type — status ([ActivityType.TEXT]), message
@@ -93,16 +96,22 @@ fun ActivityCard(
     showAuthor: Boolean = true,
     pinnedLabel: Boolean = false,
     /** Replaces the relative time, for lists that already say which day it was. */
-    timeText: String? = null
+    timeText: String? = null,
+    /** Where the card sits, so the activity page grows out of it, see [Morphs]. Null slides it in. */
+    morphSource: String? = null
 ) {
+    val morphKey = Morphs.pageKey(morphSource, Morphs.ACTIVITY, activity.id)
+    val morphs = morphKey != null && canMorphHere()
     val open = {
         ActivityHandoffs.offer(activity)
+        if (morphs) Morphs.offer(Morphs.ACTIVITY, activity.id, morphSource!!)
         onClick()
     }
     if (activity.type == ActivityType.MEDIA_LIST) {
         ActivityListCard(
             activity = activity,
             onClick = open,
+            morphKey = morphKey,
             modifier = modifier,
             showAuthor = showAuthor,
             selected = selected,
@@ -122,7 +131,8 @@ fun ActivityCard(
         onClick = open,
         modifier = modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, RoundedCornerShape(24.dp)),
+            .selectedPaneItem(selected, RoundedCornerShape(24.dp))
+            .morphCard(morphKey, RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
