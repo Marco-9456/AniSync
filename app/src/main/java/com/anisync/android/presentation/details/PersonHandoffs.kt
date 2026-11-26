@@ -5,6 +5,7 @@ import com.anisync.android.domain.CharacterInfo
 import com.anisync.android.domain.StaffDetails
 import com.anisync.android.domain.StaffInfo
 import com.anisync.android.domain.VoiceActor
+import com.anisync.android.presentation.util.HandoffStore
 
 /** What a tapped character or staff row knew: the names and the picture. */
 data class PersonHandoff(
@@ -21,18 +22,13 @@ data class PersonHandoff(
 object PersonHandoffs {
     enum class Kind { CHARACTER, STAFF }
 
-    private const val MAX_ENTRIES = 8
+    private val offers = HandoffStore<Pair<Kind, Int>, PersonHandoff>()
 
-    private val entries = object : LinkedHashMap<Pair<Kind, Int>, PersonHandoff>(MAX_ENTRIES, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Kind, Int>, PersonHandoff>) =
-            size > MAX_ENTRIES
-    }
+    fun offer(kind: Kind, id: Int, handoff: PersonHandoff) = offers.offer(kind to id, handoff)
 
-    fun offer(kind: Kind, id: Int, handoff: PersonHandoff) {
-        synchronized(entries) { entries[kind to id] = handoff }
-    }
+    fun take(kind: Kind, id: Int): PersonHandoff? = offers.take(kind to id)
 
-    fun take(kind: Kind, id: Int): PersonHandoff? = synchronized(entries) { entries.remove(kind to id) }
+    fun clear() = offers.clear()
 }
 
 fun CharacterInfo.offerAsHandoff() = PersonHandoffs.offer(

@@ -15,6 +15,7 @@ import com.anisync.android.domain.RelatedMedia
 import com.anisync.android.domain.StaffProductionMedia
 import com.anisync.android.domain.StudioMediaEntry
 import com.anisync.android.domain.UserActivity
+import com.anisync.android.presentation.util.HandoffStore
 import com.anisync.android.type.MediaType
 
 /** What the screen a title page opened from already knew about the title. */
@@ -26,18 +27,15 @@ data class MediaHandoff(val details: MediaDetails, val known: KnownParts)
  * finds nothing here, after a link or a restart, simply starts from less.
  */
 object MediaHandoffs {
-    private const val MAX_ENTRIES = 8
+    private val offers = HandoffStore<Int, MediaHandoff>()
 
-    private val entries = object : LinkedHashMap<Int, MediaHandoff>(MAX_ENTRIES, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, MediaHandoff>) = size > MAX_ENTRIES
-    }
-
-    fun offer(handoff: MediaHandoff) {
-        synchronized(entries) { entries[handoff.details.id] = handoff }
-    }
+    fun offer(handoff: MediaHandoff) = offers.offer(handoff.details.id, handoff)
 
     /** Taken once, so a later open of the same title from a link never reuses an old card's entry. */
-    fun take(mediaId: Int): MediaHandoff? = synchronized(entries) { entries.remove(mediaId) }
+    fun take(mediaId: Int): MediaHandoff? = offers.take(mediaId)
+
+    /** A Library card's offer carries the viewer's entry, which must not reach another account. */
+    fun clear() = offers.clear()
 }
 
 /**
