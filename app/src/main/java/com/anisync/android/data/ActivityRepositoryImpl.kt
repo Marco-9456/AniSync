@@ -21,6 +21,7 @@ import com.anisync.android.domain.LikeState
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.UserSummary
+import com.anisync.android.domain.listActivityBody
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
@@ -264,16 +265,12 @@ class ActivityRepositoryImpl @Inject constructor(
     private fun GetActivityQuery.Activity.toDomain(): ActivityDetail? {
         onListActivity?.let { l ->
             if (l.user?.isBlocked == true) return null
-            val mediaTitle = l.media?.title?.userPreferred ?: "media"
-            val mediaUrl = l.media?.siteUrl
-            val statusText = (l.status ?: "Updated").trim()
-            val progressText = l.progress?.trim().orEmpty()
-            val mediaLink = if (mediaUrl != null) "[$mediaTitle]($mediaUrl)" else mediaTitle
-            val body = buildString {
-                append(statusText.replaceFirstChar { it.titlecase() })
-                if (progressText.isNotEmpty()) append(" ").append(progressText).append(" of")
-                append(" ").append(mediaLink)
-            }
+            val body = listActivityBody(
+                status = l.status,
+                progress = l.progress,
+                mediaTitle = l.media?.title?.userPreferred ?: "media",
+                mediaUrl = l.media?.siteUrl,
+            )
             return ActivityDetail(
                 id = l.id,
                 body = body,

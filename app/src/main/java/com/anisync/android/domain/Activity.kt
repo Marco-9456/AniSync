@@ -41,3 +41,15 @@ data class ActivityDetail(
 )
 
 data class LikeState(val id: Int, val likeCount: Int, val isLiked: Boolean)
+
+/** The line a list update reads as, such as "Watched episode 5 of" and the title as a link. */
+fun listActivityBody(status: String?, progress: String?, mediaTitle: String, mediaUrl: String?): String {
+    val statusText = (status ?: "Updated").trim()
+    val progressText = progress?.trim().orEmpty()
+    val mediaLink = if (mediaUrl != null) "[$mediaTitle]($mediaUrl)" else mediaTitle
+    return buildString {
+        append(statusText.replaceFirstChar { it.titlecase() })
+        if (progressText.isNotEmpty()) append(" ").append(progressText).append(" of")
+        append(" ").append(mediaLink)
+    }
+}
