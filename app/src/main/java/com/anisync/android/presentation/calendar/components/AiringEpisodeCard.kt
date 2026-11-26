@@ -41,6 +41,11 @@ import com.anisync.android.presentation.components.ScoreBadge
 import com.anisync.android.presentation.components.StatusBadge
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.util.TitleUtils
 import java.util.Date
@@ -78,6 +83,10 @@ fun AiringEpisodeCard(
         DateFormat.getTimeFormat(context).format(Date(episode.airingAt * 1000))
     }
 
+    // The page opens from the card, its cover flying to the header, see Morphs.
+    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.CALENDAR, episode.mediaId) + "-" +
+        LocalCoverQuality.current.name + TransitionKeys.coverVersion(episode.coverImageUrl)
+
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
@@ -93,6 +102,7 @@ fun AiringEpisodeCard(
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = RoundedCornerShape(16.dp)
             )
+            .morphCard(Morphs.titleKey(TransitionKeys.CALENDAR, episode.mediaId), RoundedCornerShape(16.dp))
     ) {
         Row(
             modifier = Modifier
@@ -105,12 +115,15 @@ fun AiringEpisodeCard(
                 model = ImageRequest.Builder(context)
                     .data(episode.coverImageUrl)
                     .crossfade(true)
+                    .placeholderMemoryCacheKey(cacheKey)
+                    .memoryCacheKey(cacheKey)
                     .build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .width(58.dp)
                     .aspectRatio(0.7f)
+                    .coverFlight(TransitionKeys.cover(TransitionKeys.CALENDAR, episode.mediaId), ExpressiveShapes.mediaCover)
                     .clip(ExpressiveShapes.mediaCover)
             )
 
