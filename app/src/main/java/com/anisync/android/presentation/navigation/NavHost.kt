@@ -647,7 +647,7 @@ fun AniSyncNavHost(
                     onBackClick = popBack,
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.STAFF.name, id)) },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, "staff"))
+                        navController.navigate(MediaDetails(mediaId, Morphs.take(Morphs.TITLE, mediaId) ?: "staff"))
                     },
                     onCharacterClick = { characterId ->
                         navController.navigate(CharacterDetails(characterId, Morphs.take(Morphs.CHARACTER, characterId)))
