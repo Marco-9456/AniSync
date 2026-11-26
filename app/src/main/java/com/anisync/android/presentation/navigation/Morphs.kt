@@ -35,6 +35,7 @@ object Morphs {
         TransitionKeys.STUDIO,
         TransitionKeys.STUDIO_GRID,
         TransitionKeys.STAFF_PRODUCTION_GRID,
+        TransitionKeys.SECTION_GRID,
     )
 
     fun isTitleSource(source: String?): Boolean = source != null && source in titleSources
