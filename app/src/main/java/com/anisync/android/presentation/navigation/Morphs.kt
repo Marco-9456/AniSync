@@ -36,6 +36,16 @@ object Morphs {
         TransitionKeys.STUDIO_GRID,
         TransitionKeys.STAFF_PRODUCTION_GRID,
         TransitionKeys.SECTION_GRID,
+        TransitionKeys.PROFILE,
+        PROFILE_LIST,
+        PROFILE_WATCHING,
+        PROFILE_FAVOURITES,
+        "fav_anime",
+        "fav_manga",
+        "compare_both",
+        "compare_also",
+        "compare_tens",
+        "compare_only",
     )
 
     fun isTitleSource(source: String?): Boolean = source != null && source in titleSources
@@ -72,11 +82,21 @@ object Morphs {
     /** Long enough for the tap to reach the navigation call, short enough not to reach a later one. */
     private const val OfferLifetimeMillis = 1_000L
 
+    const val TITLE = "title"
     const val CHARACTER = "character"
     const val STAFF = "staff"
     const val STUDIO = "studio"
     const val USER = "user"
     const val REVIEW = "review"
+
+    /** A profile's list rows. */
+    const val PROFILE_LIST = "profile_list"
+
+    /** A profile overview's watching shelf. */
+    const val PROFILE_WATCHING = "profile_watching"
+
+    /** A profile overview's favourite titles shelf. */
+    const val PROFILE_FAVOURITES = "profile_favourites"
 }
 
 /** The key this entry's page shares with the card it grows out of, or null when it slides in. */
