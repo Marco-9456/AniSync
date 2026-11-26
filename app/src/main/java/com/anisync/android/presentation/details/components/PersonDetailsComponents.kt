@@ -183,7 +183,7 @@ fun PersonHero(
         val spatialSpec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(key = transitionKey),
+                sharedContentState = rememberCoverState(key = transitionKey, header = true),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
                 clipInOverlayDuringTransition = rememberCoverClip(portraitShape)

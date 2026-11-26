@@ -338,7 +338,7 @@ fun PersonWideLayout(
             val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 Modifier.sharedBounds(
-                    sharedContentState = rememberCoverState(key = portraitTransitionKey),
+                    sharedContentState = rememberCoverState(key = portraitTransitionKey, header = true),
                     animatedVisibilityScope = animatedVisibilityScope,
                     boundsTransform = { _, _ -> spatialSpec },
                     clipInOverlayDuringTransition = rememberCoverClip(portraitShape)

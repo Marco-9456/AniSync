@@ -91,6 +91,33 @@ class AppTransitions(
     /** The page a turned around push is taking back off the stack, see [rememberPushBack]. */
     internal var turningAway by mutableStateOf<String?>(null)
 
+    /** The keys of the covers, titles and banners each page's header flies, see [rememberCoverState]. */
+    private val headerKeys = HashMap<String, HashSet<Any>>()
+
+    internal fun addHeaderKey(entryId: String, key: Any) {
+        headerKeys.getOrPut(entryId) { HashSet() }.add(key)
+    }
+
+    internal fun removeHeaderKey(entryId: String, key: Any) {
+        val keys = headerKeys[entryId] ?: return
+        keys.remove(key)
+        if (keys.isEmpty()) headerKeys.remove(entryId)
+    }
+
+    /**
+     * Whether an element with [key] on [entryId]'s page flies in the move in progress. A page's header
+     * flies while its page opens or closes, and a card only toward that header, never toward a card
+     * on the other page that shows the same title.
+     */
+    internal fun flies(entryId: String, key: Any, header: Boolean): Boolean {
+        val move = move ?: return false
+        return if (header) {
+            move.openedPage == entryId
+        } else {
+            move.underPage == entryId && headerKeys[move.openedPage]?.contains(key) == true
+        }
+    }
+
     /**
      * Every move starts here: it names the page underneath, records the move and lets cover flights
      * run again. [deeper] is true for a push, [morph] for a page growing out of a card or into it.
@@ -235,11 +262,17 @@ class AppTransitions(
  */
 @Immutable
 internal data class Move(val from: String, val to: String, val deeper: Boolean, val morph: Boolean = false) {
+    /** The page a push brings in or a pop takes away. */
+    val openedPage: String get() = if (deeper) to else from
+
+    /** The page under [openedPage], which holds the card it was opened from. */
+    val underPage: String get() = if (deeper) from else to
+
     /** The page that grows out of a card in this move or shrinks back into one. */
-    val morphingPage: String? get() = if (!morph) null else if (deeper) to else from
+    val morphingPage: String? get() = openedPage.takeIf { morph }
 
     /** The page that holds the card [morphingPage] grows out of or shrinks into. */
-    val cardPage: String? get() = if (!morph) null else if (deeper) from else to
+    val cardPage: String? get() = underPage.takeIf { morph }
 }
 
 internal fun NavDestination.isTab(): Boolean =

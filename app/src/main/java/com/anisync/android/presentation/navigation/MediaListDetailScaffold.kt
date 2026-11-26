@@ -684,6 +684,14 @@ internal inline fun <reified T : Any> NavGraphBuilder.paneComposable(
     noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
-        Box(Modifier.fillMaxSize().ignoresTouchesOncePassed(entry.id, transitions)) { content(entry) }
+        Box(Modifier.fillMaxSize().ignoresTouchesOncePassed(entry.id, transitions)) {
+            // The pane's own moves decide what flies in it, not the page that hosts the pane.
+            CompositionLocalProvider(
+                LocalNavEntryId provides entry.id,
+                LocalAppTransitions provides transitions,
+            ) {
+                content(entry)
+            }
+        }
     }
 }

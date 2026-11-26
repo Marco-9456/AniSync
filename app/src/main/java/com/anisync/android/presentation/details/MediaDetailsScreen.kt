@@ -301,7 +301,7 @@ fun MediaDetailsScreen(
     // draws. While it does, the header's cover and title and the bar ride a layer above it, or the
     // banner hides them until it lands.
     val bannerState = with(sharedTransitionScope) {
-        rememberCoverState(key = TransitionKeys.banner(sourceScreen, mediaId))
+        rememberCoverState(key = TransitionKeys.banner(sourceScreen, mediaId), header = true)
     }
     val bannerInFlight: () -> Boolean = remember(bannerState, sharedTransitionScope) {
         { bannerState.isMatchFound && sharedTransitionScope.isTransitionActive }
@@ -1908,7 +1908,8 @@ fun PageHeaderSection(
                 with(sharedTransitionScope) {
                     Modifier.sharedBounds(
                         sharedContentState = bannerState ?: rememberCoverState(
-                            key = TransitionKeys.banner(sourceScreen, details.id)
+                            key = TransitionKeys.banner(sourceScreen, details.id),
+                            header = true
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
                         boundsTransform = { _, _ -> spatialSpec },
@@ -2259,7 +2260,7 @@ private fun ContentRow(
                     .then(
                         if (joinsMove) {
                             Modifier.sharedBounds(
-                                sharedContentState = rememberCoverState(key = coverKey),
+                                sharedContentState = rememberCoverState(key = coverKey, header = true),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 boundsTransform = { _, _ -> spatialSpec },
                                 clipInOverlayDuringTransition = rememberCoverClip(coverShape)
@@ -2305,7 +2306,7 @@ private fun ContentRow(
                         .then(
                             if (joinsMove) {
                                 Modifier.sharedBounds(
-                                    sharedContentState = rememberCoverState(key = titleKey),
+                                    sharedContentState = rememberCoverState(key = titleKey, header = true),
                                     animatedVisibilityScope = animatedVisibilityScope,
                                     boundsTransform = { _, _ -> spatialSpec },
                                     resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
