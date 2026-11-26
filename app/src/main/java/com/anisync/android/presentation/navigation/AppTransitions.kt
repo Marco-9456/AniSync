@@ -178,6 +178,7 @@ private const val ScrimAlpha = 0.3f
 fun AnimatedVisibilityScope.DepthScrim(
     entry: NavBackStackEntry,
     transitions: AppTransitions,
+    besideRail: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // Only the page underneath animates, so a tab switch is not held open by a scrim nobody sees.
@@ -201,6 +202,7 @@ fun AnimatedVisibilityScope.DepthScrim(
     }
     Box(
         Modifier
+            .then(if (besideRail) Modifier.besideRail(LocalRailInset.current) else Modifier)
             .fillMaxSize()
             .nestedScroll(landing)
             // A page the back stack has moved past takes no more touches, so a quick second tap on a
@@ -255,6 +257,6 @@ inline fun <reified T : Any> NavGraphBuilder.tab(
         popEnterTransition = { with(transitions) { tabPopEnter() } },
         popExitTransition = { with(transitions) { tabPopExit() } },
     ) { entry ->
-        DepthScrim(entry, transitions) { content(entry) }
+        DepthScrim(entry, transitions, besideRail = entry.destination.showsRail()) { content(entry) }
     }
 }

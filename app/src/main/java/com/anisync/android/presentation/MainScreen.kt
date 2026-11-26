@@ -3,6 +3,7 @@ package com.anisync.android.presentation
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -52,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -63,6 +65,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +82,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -87,8 +92,12 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.anisync.android.presentation.navigation.LocalRailInset
+import com.anisync.android.presentation.navigation.RailInset
+import com.anisync.android.presentation.navigation.showsRail
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.settlingAt
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import com.anisync.android.R
@@ -484,29 +493,31 @@ private fun RailNavLayout(
     // rail rather than floating it bottom-end). Provided above both the rail and the NavHost so the
     // active tab can publish into it and the rail can render it.
     val railFabState = remember { RailFabState() }
+    val railInset = remember { RailInset() }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        CompositionLocalProvider(LocalRailFabState provides railFabState) {
-            Row(modifier = Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalRailFabState provides railFabState, LocalRailInset provides railInset) {
+            // The rail is measured first, so the tab pages read its width in the same pass, and drawn
+            // over the pages, so it can clip away over a push without resizing either page.
+            Box(modifier = Modifier.fillMaxSize()) {
                 MainWideNavigationRail(
                     navController = navController,
                     unreadNotificationCount = unreadNotificationCount,
                     onTabSelected = onTabSelected,
                     onTabTapped = onTabTapped,
-                    onTabSearch = onTabSearch
+                    onTabSearch = onTabSearch,
+                    modifier = Modifier.zIndex(1f)
                 )
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    CompositionLocalProvider(LocalMainNavBarInset provides 0.dp) {
-                        MainNavHost(
-                            navController = navController,
-                            startDestination = startDestination,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                CompositionLocalProvider(LocalMainNavBarInset provides 0.dp) {
+                    MainNavHost(
+                        navController = navController,
+                        startDestination = startDestination,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
         }
@@ -703,7 +714,8 @@ private fun MainWideNavigationRail(
     unreadNotificationCount: Int,
     onTabSelected: (String) -> Unit,
     onTabTapped: (MainTab, Boolean) -> Unit,
-    onTabSearch: (MainTab) -> Unit
+    onTabSearch: (MainTab) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val navItems = rememberMainNavItems()
     val tabSwitches = rememberTabSwitches(navController, onTabSelected)
@@ -717,17 +729,28 @@ private fun MainWideNavigationRail(
     // outgoing tab's action sitting in the header well after the new tab had taken over.
     val railFab = LocalRailFabState.current?.fab?.takeIf { it.tab == openTab }
 
-    val isRailVisible by remember(navBarSuppressor) {
-        derivedStateOf {
-            val dest = navBackStackEntryState.value?.destination
-            val onWhitelistedRoute = dest?.hasRoute<Library>() == true ||
-                    dest?.hasRoute<Discover>() == true ||
-                    dest?.hasRoute<Feed>() == true ||
-                    dest?.hasRoute<Forum>() == true ||
-                    dest?.hasRoute<Profile>() == true
-            onWhitelistedRoute && navBarSuppressor?.isSuppressed != true
-        }
+    val onRailRoute by remember {
+        derivedStateOf { navBackStackEntryState.value?.destination?.showsRail() == true }
     }
+    val isRailVisible by remember(navBarSuppressor) {
+        derivedStateOf { onRailRoute && navBarSuppressor?.isSuppressed != true }
+    }
+
+    val railInset = LocalRailInset.current
+    val shown = remember { Animatable(if (isRailVisible) 1f else 0f).also { railInset?.shown = it } }
+    val history = remember { RailHistory(isRailVisible, onRailRoute) }
+    SideEffect {
+        if (history.visible != isRailVisible) {
+            // A search hiding the rail on the same tab moves the tab's edge with it. A move between
+            // pages leaves each page at its own width.
+            railInset?.followsRail = history.onRailRoute == onRailRoute
+            history.visible = isRailVisible
+        }
+        history.onRailRoute = onRailRoute
+    }
+    val motionScheme = MaterialTheme.motionScheme
+    val shownSpec = remember(motionScheme) { motionScheme.slowSpatialSpec<Float>().settlingAt(RailShownThreshold) }
+    LaunchedEffect(isRailVisible) { shown.animateTo(if (isRailVisible) 1f else 0f, shownSpec) }
 
     val railState = rememberWideNavigationRailState()
     val scope = rememberCoroutineScope()
@@ -738,10 +761,22 @@ private fun MainWideNavigationRail(
     val expandedStateDesc = stringResource(R.string.rail_expanded)
     val collapsedStateDesc = stringResource(R.string.rail_collapsed)
 
-    AnimatedVisibility(
-        visible = isRailVisible,
-        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .clipToBounds()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minWidth = 0))
+                if (railInset != null && railInset.railWidth != placeable.width) {
+                    railInset.railWidth = placeable.width
+                }
+                // The spring overshoots, the rail's edge does not.
+                val fraction = shown.value.coerceIn(0f, 1f)
+                // Unplaced while hidden, so it takes no touches, focus or screen reader.
+                layout((placeable.width * fraction).roundToInt(), placeable.height) {
+                    if (fraction > 0f) placeable.placeRelative(0, 0)
+                }
+            }
     ) {
         WideNavigationRail(
             state = railState,
@@ -839,6 +874,11 @@ private fun MainWideNavigationRail(
         }
     }
 }
+
+/** What the rail last showed for, to tell a search hiding it from a move between pages. */
+private class RailHistory(var visible: Boolean, var onRailRoute: Boolean)
+
+private const val RailShownThreshold = 0.002f
 
 /**
  * Profile destination icon with the inbox unread badge.
