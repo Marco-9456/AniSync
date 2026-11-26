@@ -311,16 +311,7 @@ fun AnimatedVisibilityScope.DepthScrim(
             .then(if (besideRail) Modifier.besideRail(LocalRailInset.current) else Modifier)
             .fillMaxSize()
             .nestedScroll(landing)
-            // A page the back stack has moved past takes no more touches, so a quick second tap on a
-            // row cannot open its page again while the first one slides in.
-            .pointerInput(entry.id) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (transitions.isPassed(entry.id)) event.changes.forEach { it.consume() }
-                    }
-                }
-            }
+            .ignoresTouchesOncePassed(entry.id, transitions)
             .drawWithContent {
                 drawContent()
                 if (transitions.underneath == entry.id) {
@@ -337,6 +328,20 @@ fun AnimatedVisibilityScope.DepthScrim(
         )
     }
 }
+
+/**
+ * A page the back stack has moved past takes no more touches, so a quick second tap on a row cannot
+ * open its page again while the first one slides in.
+ */
+fun Modifier.ignoresTouchesOncePassed(entryId: String, transitions: AppTransitions): Modifier =
+    pointerInput(entryId) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (transitions.isPassed(entryId)) event.changes.forEach { it.consume() }
+            }
+        }
+    }
 
 /** A destination below the tabs: pushed over the page it came from and popped back off it. */
 inline fun <reified T : Any> NavGraphBuilder.page(
