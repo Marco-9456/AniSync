@@ -42,12 +42,12 @@ object Morphs {
         PROFILE_FAVOURITES,
         STAFF_CREDITS,
         NOTES,
-        "fav_anime",
-        "fav_manga",
-        "compare_both",
-        "compare_also",
-        "compare_tens",
-        "compare_only",
+        FAVOURITE_ANIME,
+        FAVOURITE_MANGA,
+        COMPARE_BOTH,
+        COMPARE_ALSO,
+        COMPARE_TENS,
+        COMPARE_ONLY,
     )
 
     fun isTitleSource(source: String?): Boolean = source != null && source in titleSources
@@ -118,6 +118,16 @@ object Morphs {
 
     /** The notes journal's cards. */
     const val NOTES = "notes"
+
+    /** A profile's Favourites tab, anime and manga. */
+    const val FAVOURITE_ANIME = "fav_anime"
+    const val FAVOURITE_MANGA = "fav_manga"
+
+    /** The shelves of a profile's comparison with the viewer's list. */
+    const val COMPARE_BOTH = "compare_both"
+    const val COMPARE_ALSO = "compare_also"
+    const val COMPARE_TENS = "compare_tens"
+    const val COMPARE_ONLY = "compare_only"
 }
 
 /** The key this entry's page shares with the card it grows out of, or null when it slides in. */
