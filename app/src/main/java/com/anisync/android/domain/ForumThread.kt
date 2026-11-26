@@ -33,5 +33,10 @@ data class ForumThread(
     val siteUrl: String?,
     val mediaTitle: String? = null,
     val mediaCoverUrl: String? = null,
-    val mediaCover: CoverImage? = null
+    val mediaCover: CoverImage? = null,
+    /**
+     * Built from the saved copy in Room, which keeps neither the creation date nor the author's
+     * donator badge. [createdAt] holds when it was saved.
+     */
+    val isSavedCopy: Boolean = false
 )
