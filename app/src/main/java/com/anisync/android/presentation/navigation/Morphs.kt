@@ -89,6 +89,9 @@ object Morphs {
     const val USER = "user"
     const val REVIEW = "review"
 
+    /** Search results for people, studios and users. */
+    const val SEARCH = "search"
+
     /** A profile's list rows. */
     const val PROFILE_LIST = "profile_list"
 

@@ -156,9 +156,11 @@ fun PersonResultPoster(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    /** The key the card shares with the page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, morphKey = morphKey) {
         PersonPortrait(
             imageUrl = imageUrl,
             contentDescription = name,
@@ -182,9 +184,11 @@ fun UserResultCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     donatorTier: Int = 0,
-    donatorBadge: String? = null
+    donatorBadge: String? = null,
+    /** The key the card shares with the profile it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, modifier = modifier, morphKey = morphKey) {
         // The badge sits on the avatar, so a donator's card keeps the height of the cards beside it.
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
             PersonPortrait(
@@ -213,9 +217,11 @@ fun StudioResultCard(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    /** The key the card shares with the studio page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, morphKey = morphKey) {
         Box(modifier = Modifier.padding(start = 12.dp, top = 16.dp)) {
             StudioTile(size = 56.dp)
         }
