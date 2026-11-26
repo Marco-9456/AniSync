@@ -30,6 +30,11 @@ object Morphs {
         TransitionKeys.RECOMMENDATIONS,
         TransitionKeys.RELATIONS_GRID,
         TransitionKeys.RECOMMENDATIONS_GRID,
+        TransitionKeys.CHARACTER,
+        TransitionKeys.CHARACTER_GRID,
+        TransitionKeys.STUDIO,
+        TransitionKeys.STUDIO_GRID,
+        TransitionKeys.STAFF_PRODUCTION_GRID,
     )
 
     fun isTitleSource(source: String?): Boolean = source != null && source in titleSources

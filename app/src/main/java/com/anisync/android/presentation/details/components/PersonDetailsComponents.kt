@@ -90,6 +90,8 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -951,11 +953,19 @@ fun AppearanceRow(
     } else {
         Modifier
     }
+    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope, RowShape)
+        }
+    } else {
+        Modifier
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),
+            .height(PersonRowHeight)
+            .then(morphModifier),
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick
