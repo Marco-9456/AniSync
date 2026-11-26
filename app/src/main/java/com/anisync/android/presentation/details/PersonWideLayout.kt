@@ -83,6 +83,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
+import com.anisync.android.presentation.components.SteadyAsyncImage
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
@@ -387,11 +388,8 @@ fun PersonWideLayout(
             if (portraitContent != null) {
                 Box(modifier = portraitSlot) { portraitContent() }
             } else {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(portraitUrl)
-                        .crossfade(true)
-                        .build(),
+                SteadyAsyncImage(
+                    url = portraitUrl,
                     contentDescription = name,
                     contentScale = ContentScale.Crop,
                     modifier = portraitSlot

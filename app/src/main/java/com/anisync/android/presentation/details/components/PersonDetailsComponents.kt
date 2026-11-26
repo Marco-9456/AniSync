@@ -85,6 +85,7 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.domain.CoverImage
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.components.SteadyAsyncImage
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
@@ -261,11 +262,8 @@ fun PersonHero(
                 imageContent()
             }
         } else {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(imageUrl)
-                    .crossfade(true)
-                    .build(),
+            SteadyAsyncImage(
+                url = imageUrl,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = portraitSlot
