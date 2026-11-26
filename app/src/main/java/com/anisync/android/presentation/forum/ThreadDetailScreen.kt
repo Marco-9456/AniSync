@@ -366,6 +366,7 @@ fun ThreadDetailScreen(
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
                     val siteUrl = uiState.thread?.siteUrl
+                    val shareChooserTitle = stringResource(R.string.forum_share_thread_chooser)
                     if (siteUrl != null) {
                         IconTooltip(stringResource(R.string.cd_share)) {
                             IconButton(onClick = {
@@ -374,7 +375,7 @@ fun ThreadDetailScreen(
                                     putExtra(Intent.EXTRA_TEXT, siteUrl)
                                     putExtra(Intent.EXTRA_SUBJECT, uiState.thread?.title ?: "")
                                 }
-                                context.startActivity(Intent.createChooser(intent, "Share thread"))
+                                context.startActivity(Intent.createChooser(intent, shareChooserTitle))
                             }) {
                                 Icon(
                                     Icons.Default.Share,
