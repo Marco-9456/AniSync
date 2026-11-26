@@ -39,4 +39,22 @@ class MoveTest {
         assertEquals("character", move.morphingPage)
         assertEquals("title", move.cardPage)
     }
+
+    @Test
+    fun `a push opens the new page over the one that holds its card`() {
+        val move = Move(from = "title", to = "part one", deeper = true)
+
+        assertEquals("part one", move.openedPage)
+        assertEquals("title", move.underPage)
+    }
+
+    @Test
+    fun `a pop closes the page it leaves over the one it returns to`() {
+        // Back from the second title to the first: only the first title's card for it may meet the
+        // second title's header, not the first title's cards that the second title also lists.
+        val move = Move(from = "part one", to = "title", deeper = false)
+
+        assertEquals("part one", move.openedPage)
+        assertEquals("title", move.underPage)
+    }
 }
