@@ -46,9 +46,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDeepLink
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import androidx.navigation.toRoute
 import androidx.navigationevent.NavigationEvent
-import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.settlingAt
 
 /**
@@ -70,8 +68,8 @@ class AppTransitions(
     private val currentEntryId: () -> String? = { null },
     /** Whether an entry grows out of the card that opened it instead of sliding in. */
     private val morphs: (NavBackStackEntry) -> Boolean = { false },
-    /** Told as a morph starts, opening or closing. */
-    private val onMorph: (opening: Boolean) -> Unit = {},
+    /** Told as the morph of an entry's page starts, opening or closing. */
+    private val onMorph: (entry: NavBackStackEntry, opening: Boolean) -> Unit = { _, _ -> },
 ) {
     private val page: FiniteAnimationSpec<IntOffset> =
         scheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
@@ -95,11 +93,15 @@ class AppTransitions(
 
     /**
      * Every move starts here: it names the page underneath, records the move and lets cover flights
-     * run again. [deeper] is true for a push.
+     * run again. [deeper] is true for a push, [morph] for a page growing out of a card or into it.
      */
-    private fun AnimatedContentTransitionScope<NavBackStackEntry>.begin(underneath: String?, deeper: Boolean) {
+    private fun AnimatedContentTransitionScope<NavBackStackEntry>.begin(
+        underneath: String?,
+        deeper: Boolean,
+        morph: Boolean = false,
+    ) {
         this@AppTransitions.underneath = underneath
-        val started = Move(from = initialState.id, to = targetState.id, deeper = deeper)
+        val started = Move(from = initialState.id, to = targetState.id, deeper = deeper, morph = morph)
         move = started
         if (deeper) lastPush = started
         if (turningAway != null && turningAway != initialState.id) turningAway = null
@@ -141,12 +143,12 @@ class AppTransitions(
         when {
             initialState.destination.isTab() && targetState.destination.isTab() -> tabIn(forward())
             !back && morphs(targetState) -> {
-                begin(null, deeper = true)
-                onMorph(true)
+                begin(null, deeper = true, morph = true)
+                onMorph(targetState, true)
                 EnterTransition.None
             }
             back && morphs(initialState) -> {
-                begin(null, deeper = false)
+                begin(null, deeper = false, morph = true)
                 EnterTransition.None
             }
             !back -> push()
@@ -157,12 +159,12 @@ class AppTransitions(
         when {
             initialState.destination.isTab() && targetState.destination.isTab() -> tabOut(forward())
             !back && morphs(targetState) -> {
-                begin(null, deeper = true)
+                begin(null, deeper = true, morph = true)
                 ExitTransition.KeepUntilTransitionsFinished
             }
             back && morphs(initialState) -> {
-                begin(null, deeper = false)
-                onMorph(false)
+                begin(null, deeper = false, morph = true)
+                onMorph(initialState, false)
                 ExitTransition.KeepUntilTransitionsFinished
             }
             !back -> cover()
@@ -227,9 +229,12 @@ class AppTransitions(
     }
 }
 
-/** A move between two back stack entries. [deeper] is true for a push, false for a pop or a tab switch. */
+/**
+ * A move between two back stack entries. [deeper] is true for a push, false for a pop or a tab
+ * switch, and [morph] when the page grows out of a card or shrinks back into it.
+ */
 @Immutable
-internal data class Move(val from: String, val to: String, val deeper: Boolean)
+internal data class Move(val from: String, val to: String, val deeper: Boolean, val morph: Boolean = false)
 
 internal fun NavDestination.isTab(): Boolean =
     hasRoute<Login>() || hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() ||
@@ -243,13 +248,15 @@ private fun NavDestination.tabOrder(): Int = when {
     else -> 0
 }
 
-/** A title opened from a Library card grows out of the card instead of sliding in. */
-internal fun NavBackStackEntry.morphsFromLibrary(): Boolean =
-    destination.hasRoute<MediaDetails>() && toRoute<MediaDetails>().sourceScreen == TransitionKeys.LIBRARY
+/** The transitions of the navigation host the page belongs to. */
+val LocalAppTransitions = staticCompositionLocalOf<AppTransitions?> { null }
 
 /** The shared transition scope the navigation host's pages move in. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalNavSharedScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
+
+/** The page's own visibility in the navigation host, for cards that fly or morph out of it. */
+val LocalNavAnimatedScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 
 private val ScrimColor = Color.Black
 private const val ScrimAlpha = 0.3f
@@ -316,7 +323,12 @@ fun AnimatedVisibilityScope.DepthScrim(
                 }
             }
     ) {
-        CompositionLocalProvider(LocalNavEntryId provides entry.id, content = content)
+        CompositionLocalProvider(
+            LocalNavEntryId provides entry.id,
+            LocalAppTransitions provides transitions,
+            LocalNavAnimatedScope provides this@DepthScrim,
+            content = content,
+        )
     }
 }
 
