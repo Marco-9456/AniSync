@@ -85,7 +85,8 @@ private const val KEY_KIND = "back_trail_kind"
 private const val KEY_FORMAT = "back_trail_format"
 private const val KEY_YEAR = "back_trail_year"
 
-internal fun NavDestination.isMainTab(): Boolean =
+/** The five pages of the bottom bar and the rail. */
+fun NavDestination.isMainTab(): Boolean =
     hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() || hasRoute<Forum>() ||
         hasRoute<Profile>()
 

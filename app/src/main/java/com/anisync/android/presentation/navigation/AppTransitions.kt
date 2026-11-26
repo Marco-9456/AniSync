@@ -275,9 +275,7 @@ internal data class Move(val from: String, val to: String, val deeper: Boolean, 
     val cardPage: String? get() = underPage.takeIf { morph }
 }
 
-internal fun NavDestination.isTab(): Boolean =
-    hasRoute<Login>() || hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() ||
-        hasRoute<Forum>() || hasRoute<Profile>()
+internal fun NavDestination.isTab(): Boolean = isMainTab() || hasRoute<Login>()
 
 private fun NavDestination.tabOrder(): Int = when {
     hasRoute<Discover>() -> 1
@@ -406,6 +404,6 @@ inline fun <reified T : Any> NavGraphBuilder.tab(
         popEnterTransition = { with(transitions) { popEnter() } },
         popExitTransition = { with(transitions) { popExit() } },
     ) { entry ->
-        DepthScrim(entry, transitions, besideRail = entry.destination.showsRail()) { content(entry) }
+        DepthScrim(entry, transitions, besideRail = entry.destination.isMainTab()) { content(entry) }
     }
 }

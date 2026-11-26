@@ -11,8 +11,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.offset
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlin.math.roundToInt
 
 /**
@@ -39,10 +37,6 @@ class RailInset {
 }
 
 val LocalRailInset = staticCompositionLocalOf<RailInset?> { null }
-
-/** The destinations the rail shows beside. */
-fun NavDestination.showsRail(): Boolean =
-    hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() || hasRoute<Forum>() || hasRoute<Profile>()
 
 /** Leaves the rail's room at a tab page's leading edge. */
 internal fun Modifier.besideRail(inset: RailInset?): Modifier =
