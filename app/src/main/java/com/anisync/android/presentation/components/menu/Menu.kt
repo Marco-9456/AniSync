@@ -105,9 +105,10 @@ fun Menu(
 }
 
 /**
- * Material's `DropdownMenuPopup`, opened once its window is on screen. Adding the window and drawing
- * it the first time take longer than the whole expand on a slow phone, so Material's own menu
- * arrived with its expand already spent. The menu still grows from its anchor on the same springs.
+ * Material's `DropdownMenuPopup`, drawn in the app's window by [MenuHost] where there is one, so it
+ * starts to grow on its first frame. In a dialog or a sheet it keeps a popup window and opens once
+ * that window is on screen: adding the window and drawing it the first time take longer than the
+ * whole expand on a slow phone, so Material's own menu arrived with its expand already spent.
  */
 @Composable
 private fun MenuPopup(
@@ -121,6 +122,15 @@ private fun MenuPopup(
     if (!expanded) expandedState.targetState = false
     if (!expanded && !expandedState.currentState && !expandedState.targetState) return
 
+    val host = LocalMenuHost.current?.takeIf { it.view === LocalView.current }
+    if (host != null) {
+        if (expanded) expandedState.targetState = true
+        InWindowMenu(host, onDismissRequest, positionProvider) {
+            MenuSurface(expandedState, modifier, positionProvider, content)
+        }
+        return
+    }
+
     Popup(
         onDismissRequest = onDismissRequest,
         popupPositionProvider = positionProvider,
@@ -133,27 +143,37 @@ private fun MenuPopup(
                 expandedState.targetState = true
             }
         }
-        val transition = rememberTransition(expandedState, label = "DropDownMenu")
-        val scaleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-        val alphaSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-        val scale by transition.animateFloat(transitionSpec = { scaleSpec }) { open ->
-            if (open) 1f else ClosedScale
-        }
-        val alpha by transition.animateFloat(transitionSpec = { alphaSpec }) { open ->
-            if (open) 1f else 0f
-        }
-        Column(
-            modifier = modifier
-                .width(IntrinsicSize.Max)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    this.alpha = alpha
-                    transformOrigin = positionProvider.transformOrigin
-                },
-            content = content
-        )
+        MenuSurface(expandedState, modifier, positionProvider, content)
     }
+}
+
+@Composable
+private fun MenuSurface(
+    expandedState: MutableTransitionState<Boolean>,
+    modifier: Modifier,
+    positionProvider: DropdownMenuPopupPositionProvider,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val transition = rememberTransition(expandedState, label = "DropDownMenu")
+    val scaleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val alphaSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val scale by transition.animateFloat(transitionSpec = { scaleSpec }) { open ->
+        if (open) 1f else ClosedScale
+    }
+    val alpha by transition.animateFloat(transitionSpec = { alphaSpec }) { open ->
+        if (open) 1f else 0f
+    }
+    Column(
+        modifier = modifier
+            .width(IntrinsicSize.Max)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                this.alpha = alpha
+                transformOrigin = positionProvider.transformOrigin
+            },
+        content = content
+    )
 }
 
 /** A focusable popup takes focus once it is shown. The wait is capped for one that never does. */
