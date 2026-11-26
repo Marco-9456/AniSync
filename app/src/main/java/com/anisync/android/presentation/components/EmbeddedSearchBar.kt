@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
@@ -193,8 +192,6 @@ fun EmbeddedFullScreenSearchBar(
     modifier: Modifier = Modifier,
     /** For the expanded field as a whole, its pill included, such as [SearchFieldCollapse.field]. */
     fieldModifier: Modifier = Modifier,
-    colors: SearchBarColors = SearchBarDefaults.colors(containerColor = SearchPageColor),
-    fieldColor: Color = SearchBarDefaults.collapsedContainedSearchBarColor,
     windowInsets: WindowInsets = SearchBarDefaults.fullScreenWindowInsets,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -314,7 +311,7 @@ fun EmbeddedFullScreenSearchBar(
                     .then(fieldModifier)
                     .padding(nonTopInsets.only(WindowInsetsSides.Horizontal).asPaddingValues())
                     .clip(inputFieldShape)
-                    .background(fieldColor),
+                    .background(SearchBarDefaults.collapsedContainedSearchBarColor),
                 propagateMinConstraints = true
             ) {
                 Box(
@@ -335,8 +332,8 @@ fun EmbeddedFullScreenSearchBar(
             Surface(
                 modifier = Modifier.layoutId(SURFACE_ID),
                 shape = surfaceShape,
-                color = colors.containerColor,
-                contentColor = contentColorFor(colors.containerColor),
+                color = SearchPageColor,
+                contentColor = contentColorFor(SearchPageColor),
                 content = {}
             )
             Column(
