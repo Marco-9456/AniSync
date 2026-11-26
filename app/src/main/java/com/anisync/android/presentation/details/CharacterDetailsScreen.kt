@@ -588,6 +588,7 @@ private fun CharacterDetailsContent(
                             titleCount = count,
                             imageUrl = actor.imageUrl,
                             onClick = {
+                                actor.offerAsHandoff()
                                 Morphs.offer(Morphs.STAFF, actor.id, CharacterVoiceActorsSource)
                                 onStaffClick(actor.id)
                             },
