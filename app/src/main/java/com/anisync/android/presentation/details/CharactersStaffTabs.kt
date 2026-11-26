@@ -59,6 +59,7 @@ import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.StaffItem
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.ui.theme.emphasis
 
 /** Grid vs. list layout for the Characters / Staff tabs. */
@@ -178,12 +179,13 @@ fun LazyListScope.castTabContent(
                         val voiceActor = character.voiceActorFor(language)
                         Box(modifier = Modifier.weight(1f)) {
                             val first = firstCharacterRow[character.id] == index
+                            val canMorph = canMorphHere()
                             CastGridCard(
                                 character = character,
                                 voiceActor = voiceActor,
                                 onClick = {
                                     character.offerAsHandoff()
-                                    if (first) Morphs.offer(Morphs.CHARACTER, character.id, CastSource)
+                                    if (first && canMorph) Morphs.offer(Morphs.CHARACTER, character.id, CastSource)
                                     onCharacterClick(character.id)
                                 },
                                 onVoiceActorClick = onVoiceActorClick,
@@ -208,12 +210,13 @@ fun LazyListScope.castTabContent(
                 val character = characters[i]
                 val voiceActor = character.voiceActorFor(language)
                 val first = firstCharacterRow[character.id] == i
+                val canMorph = canMorphHere()
                 CastListCard(
                     character = character,
                     voiceActor = voiceActor,
                     onClick = {
                         character.offerAsHandoff()
-                        if (first) Morphs.offer(Morphs.CHARACTER, character.id, CastSource)
+                        if (first && canMorph) Morphs.offer(Morphs.CHARACTER, character.id, CastSource)
                         onCharacterClick(character.id)
                     },
                     onVoiceActorClick = onVoiceActorClick,
@@ -265,12 +268,13 @@ fun LazyListScope.staffTabContent(
                 PeopleGridRow {
                     row.forEach { (index, member) ->
                         val shared = firstStaffRow[member.id] == index
+                        val canMorph = canMorphHere()
                         Box(modifier = Modifier.weight(1f)) {
                             StaffItem(
                                 staff = member,
                                 onClick = {
                                     member.offerAsHandoff()
-                                    if (shared) Morphs.offer(Morphs.STAFF, member.id, StaffSource)
+                                    if (shared && canMorph) Morphs.offer(Morphs.STAFF, member.id, StaffSource)
                                     onStaffClick(member.id)
                                 },
                                 fillCell = true,
@@ -291,11 +295,12 @@ fun LazyListScope.staffTabContent(
                 key = { i -> "staff_list_${staff[i].id}_${staff[i].role}" }
             ) { i ->
                 val first = firstStaffRow[staff[i].id] == i
+                val canMorph = canMorphHere()
                 StaffListCard(
                     staff = staff[i],
                     onClick = {
                         staff[i].offerAsHandoff()
-                        if (first) Morphs.offer(Morphs.STAFF, staff[i].id, StaffSource)
+                        if (first && canMorph) Morphs.offer(Morphs.STAFF, staff[i].id, StaffSource)
                         onStaffClick(staff[i].id)
                     },
                     sharedTransitionScope = sharedTransitionScope.takeIf { first },

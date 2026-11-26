@@ -47,6 +47,7 @@ import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 import java.time.ZoneId
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.canMorphHere
 
 private val CoverWidth = 112.dp
 private val CoverHeight = 160.dp
@@ -135,6 +136,7 @@ private fun OverviewTile(
     /** The source and title a title tile opens, which it grows into, see [Morphs]. */
     titleSource: Pair<String, Int>? = null
 ) {
+    val canMorph = canMorphHere()
     val cacheKey = titleSource?.let { (source, mediaId) ->
         TransitionKeys.imageCacheKey(source, mediaId) + "-" + LocalCoverQuality.current.name +
             TransitionKeys.coverVersion(imageUrl)
@@ -144,7 +146,7 @@ private fun OverviewTile(
             .width(width)
             .bouncyClickable(
                 onClick = {
-                    titleSource?.let { (source, mediaId) -> Morphs.offer(Morphs.TITLE, mediaId, source) }
+                    if (canMorph) titleSource?.let { (source, mediaId) -> Morphs.offer(Morphs.TITLE, mediaId, source) }
                     onClick()
                 },
                 onClickLabel = name

@@ -173,10 +173,13 @@ fun MediaPosterCard(
         Modifier
     }
 
-    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            coverMorphCard(Morphs.titleKey(transitionPrefix, item.mediaId), animatedVisibilityScope, CoverShape)
-        }
+    val morphKey = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        Morphs.titleKey(transitionPrefix, item.mediaId)
+    } else {
+        null
+    }
+    val morphModifier = if (morphKey != null) {
+        with(sharedTransitionScope!!) { coverMorphCard(morphKey, animatedVisibilityScope!!, CoverShape) }
     } else {
         Modifier
     }
@@ -186,7 +189,7 @@ fun MediaPosterCard(
             .bouncyClickable(
                 onClick = {
                     item.offerAsHandoff(onList = listStatus)
-                    Morphs.offer(Morphs.TITLE, item.mediaId, transitionPrefix)
+                    if (morphKey != null) Morphs.offer(Morphs.TITLE, item.mediaId, transitionPrefix)
                     onClick()
                 },
                 role = Role.Button,

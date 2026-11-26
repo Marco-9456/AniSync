@@ -114,6 +114,7 @@ import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.navigation.canMorphHere
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -311,6 +312,7 @@ private fun StaffDetailsContent(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    val canMorph = canMorphHere()
     var showImageViewer by rememberSaveable { mutableStateOf(false) }
     var showNamesSheet by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -526,7 +528,7 @@ private fun StaffDetailsContent(
                             otherTitles = (character.mediaAppearances.size - 1).coerceAtLeast(0),
                             onClick = {
                                 character.offerAsHandoff()
-                                Morphs.offer(Morphs.CHARACTER, character.characterId, StaffCharactersSource)
+                                if (canMorph) Morphs.offer(Morphs.CHARACTER, character.characterId, StaffCharactersSource)
                                 onCharacterClick(character.characterId)
                             },
                             morphKey = Morphs.pageKey(StaffCharactersSource, Morphs.CHARACTER, character.characterId),

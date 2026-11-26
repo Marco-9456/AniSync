@@ -52,6 +52,7 @@ import com.anisync.android.presentation.profile.lists.ProfileListSort
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.toLabel
+import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.getTitle
 import java.text.DateFormat
@@ -92,6 +93,7 @@ fun ProfileListRow(
         TransitionKeys.imageCacheKey(it, entry.mediaId) + "-" + LocalCoverQuality.current.name +
             TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
     }
+    val canMorph = canMorphHere()
     var noteOpen by remember(entry.id) { mutableStateOf(false) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -101,7 +103,7 @@ fun ProfileListRow(
             .clip(shape)
             .bouncyCombinedClickable(
                 onClick = {
-                    transitionPrefix?.let { Morphs.offer(Morphs.TITLE, entry.mediaId, it) }
+                    if (canMorph) transitionPrefix?.let { Morphs.offer(Morphs.TITLE, entry.mediaId, it) }
                     onClick()
                 },
                 role = Role.Button,

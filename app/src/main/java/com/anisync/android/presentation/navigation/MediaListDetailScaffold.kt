@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -69,6 +70,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.navigation.NavController
 import com.anisync.android.presentation.components.MediaArtworkThemeOverride
 import com.anisync.android.presentation.details.CharacterDetailsScreen
 import com.anisync.android.presentation.details.CharacterMediaGridScreen
@@ -419,6 +421,13 @@ internal fun PaneDetailHost(
 
         BackHandler(enabled = true) {
             if (!paneNav.popBackStack()) onClose()
+        }
+
+        // Nothing in the pane takes a card's morph offer, so a pane move drops any left behind.
+        DisposableEffect(paneNav) {
+            val listener = NavController.OnDestinationChangedListener { _, _, _ -> Morphs.clear() }
+            paneNav.addOnDestinationChangedListener(listener)
+            onDispose { paneNav.removeOnDestinationChangedListener(listener) }
         }
 
         var isFirstSelection by remember { mutableStateOf(true) }
