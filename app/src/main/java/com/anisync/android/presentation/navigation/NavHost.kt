@@ -404,7 +404,10 @@ fun AniSyncNavHost(
                     sourceScreen = details.sourceScreen,
                     onBackClick = popBack,
                     onRelationClick = { relationMediaId ->
-                        navController.navigate(MediaDetails(relationMediaId, "media_details"))
+                        navController.navigate(MediaDetails(relationMediaId, TransitionKeys.MEDIA_DETAILS))
+                    },
+                    onRecommendationClick = { recommendedMediaId ->
+                        navController.navigate(MediaDetails(recommendedMediaId, TransitionKeys.RECOMMENDATIONS))
                     },
                     onCharacterClick = { characterId ->
                         navController.navigate(CharacterDetails(characterId))
@@ -472,7 +475,7 @@ fun AniSyncNavHost(
                         mediaTitle = grid.mediaTitle,
                         onBackClick = popBack,
                         onRecommendationClick = { recId ->
-                            navController.navigate(MediaDetails(recId, "recommendations_grid"))
+                            navController.navigate(MediaDetails(recId, TransitionKeys.RECOMMENDATIONS_GRID))
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this

@@ -1,4 +1,5 @@
 package com.anisync.android.presentation.details
+import com.anisync.android.presentation.util.TransitionKeys
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -215,6 +216,7 @@ fun MediaRecommendationsGridScreen(
                                 RecommendationItem(
                                     recommendation = recommendation,
                                     fillCell = true,
+                                    transitionPrefix = TransitionKeys.RECOMMENDATIONS_GRID,
                                     onClick = {
                                         recommendation.offerAsHandoff()
                                         navigateToRecommendation(recommendation.id)

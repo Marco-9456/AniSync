@@ -211,6 +211,8 @@ fun MediaDetailsScreen(
     sourceScreen: String = "unknown",
     onBackClick: () -> Unit,
     onRelationClick: (Int) -> Unit = {},
+    /** A recommended title, which opens from its own card apart from a related one, see [Morphs]. */
+    onRecommendationClick: (Int) -> Unit = onRelationClick,
     onCharacterClick: (Int) -> Unit = {},
     onStaffClick: (Int) -> Unit = {},
     onStudioClick: (Int) -> Unit = {},
@@ -314,6 +316,14 @@ fun MediaDetailsScreen(
             shouldKeepChromeOverlayForReturn = true
             hasObservedDetailsReEnter = false
             onRelationClick(relationMediaId)
+        }
+    }
+
+    val navigateToRecommendation: (Int) -> Unit = remember(onRecommendationClick) {
+        { recommendedMediaId ->
+            shouldKeepChromeOverlayForReturn = true
+            hasObservedDetailsReEnter = false
+            onRecommendationClick(recommendedMediaId)
         }
     }
 
@@ -614,6 +624,7 @@ fun MediaDetailsScreen(
                                         onOpenSearch(PresetSearch(searchMediaType(details.type), tag = tag.name))
                                     },
                                     onRelationClick = navigateToRelationDetails,
+                                    onRecommendationClick = navigateToRecommendation,
                                     onCharacterClick = navigateToCharacterDetails,
                                     onStaffClick = navigateToStaffDetails,
                                     onVoiceActorClick = navigateToStaffDetails,
@@ -984,6 +995,7 @@ fun DetailsPageContent(
     onGenreClick: (String) -> Unit,
     onTagClick: (com.anisync.android.domain.Tag) -> Unit,
     onRelationClick: (Int) -> Unit,
+    onRecommendationClick: (Int) -> Unit,
     onCharacterClick: (Int) -> Unit,
     onStaffClick: (Int) -> Unit,
     onVoiceActorClick: (Int) -> Unit,
@@ -1446,7 +1458,7 @@ fun DetailsPageContent(
                                                 recommendation = recommendation,
                                                 onClick = {
                                                     recommendation.offerAsHandoff()
-                                                    onRelationClick(recommendation.id)
+                                                    onRecommendationClick(recommendation.id)
                                                 },
                                                 onRate = { isUpvote ->
                                                     val rating = when {
