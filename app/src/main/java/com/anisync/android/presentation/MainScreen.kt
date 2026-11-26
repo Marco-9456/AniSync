@@ -603,8 +603,6 @@ private fun MainBottomBar(
         enter = enterAnim,
         exit = exitAnim
     ) {
-        // Measured inside the animation, which grows and clips the container but lays the bar
-        // out at its full height throughout.
         CompactNavBar(
             style = style,
             cornerRadius = cornerRadius,

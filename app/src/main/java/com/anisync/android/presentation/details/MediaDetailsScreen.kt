@@ -310,8 +310,8 @@ fun MediaDetailsScreen(
         { bannerState.isMatchFound && sharedTransitionScope.isTransitionActive }
     }
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    // Hoisted to the screen (alongside listState) so the selected tab survives a character/staff
-    // round-trip and anything that rebuilds the Success subtree, which would reset state kept inside
+    // Hoisted to the screen (alongside listState) so the selected tab survives a character or staff
+    // round trip and anything that rebuilds the page's content, which would reset state kept inside
     // it to OVERVIEW.
     var selectedTab by rememberSaveable { mutableStateOf(DetailsTab.OVERVIEW) }
 
@@ -365,11 +365,9 @@ fun MediaDetailsScreen(
     }
     val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f } }
 
-    // While the banner is showing behind a transparent app bar (Loading/Success, unscrolled), the
-    // status-bar icons must stay white over the dark scrim regardless of theme — like the Play
-    // Store. Once the app bar fades in (scrolled) or on an error page, revert to the theme default.
-    // A title with neither artwork nor a trailer draws no banner at all, so there is nothing for
-    // the scrim to sit over and nothing for the chrome to sit on.
+    // Whether a banner sits behind the transparent app bar, which then wears the scrim. While the
+    // page does not know yet, its place is kept. A title with neither artwork nor a trailer draws no
+    // banner at all, so there is nothing for the scrim to sit over and nothing for the chrome to sit on.
     val bannerVisible = when {
         shownDetails == null -> false
         known?.banner == false -> true

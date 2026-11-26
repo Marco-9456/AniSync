@@ -67,9 +67,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Material 3 Expressive dropdown menu. Builds on `DropdownMenuPopup` /
- * `DropdownMenuGroup` / `DropdownMenuItem` so items get segmented shapes, group
- * container colors, partial-width dividers, and refined motion automatically.
+ * Material 3 Expressive dropdown menu, drawn by [MenuPopup] and [MenuSurface] with Material's
+ * `DropdownMenuGroup` and `DropdownMenuItem`, so items get segmented shapes, group container
+ * colors, partial-width dividers and refined motion.
  *
  * Author content with the [MenuScope] DSL: [MenuScope.item],
  * [MenuScope.divider], [MenuScope.gap]. `gap()` splits subsequent items

@@ -79,8 +79,8 @@ import kotlin.math.roundToInt
  * closed once scrolling stops.
  *
  * The bar height is updated *synchronously* inside the nested-scroll callbacks, so the amount of
- * scroll the bar reports as consumed always matches the amount it actually moved — no frame-lag
- * desync between the bar and the content padding that tracks it.
+ * scroll the bar reports as consumed always matches the amount it actually moved. The content keeps
+ * a fixed top padding of the hero height and is offset in layout to follow the bar.
  *
  * PullToRefresh interaction: the bar collapses on upward scroll and expands on downward scroll
  * only while the content is already at the top. Once the bar is fully expanded it stops consuming
@@ -414,9 +414,9 @@ private fun BoxScope.CollapsingTitle(
     val titleEndPadding = androidx.compose.ui.unit.lerp(16.dp, actionsWidthDp + 12.dp, fraction)
     val titleFontSize = androidx.compose.ui.unit.lerp(32.sp, 20.sp, fraction)
     // Expanded: hero title sits near the bottom edge. Collapsed: the title's vertical
-    // centre lines up with the back button / action icons (their centre is at
-    // statusBar + 28dp; with a ~24dp tall collapsed title in a 64dp+statusBar bar that
-    // means a 24dp bottom inset).
+    // centre lines up with the back button and action icons, whose centre is at
+    // statusBar + 28dp. A ~24dp tall collapsed title in a 64dp+statusBar bar needs a 24dp
+    // bottom inset for that.
     val titleBottomPadding = androidx.compose.ui.unit.lerp(16.dp, 24.dp, fraction)
 
     // A screen that owns its own title hands it over mid-scroll, so the swap fades

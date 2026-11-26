@@ -469,9 +469,9 @@ private val VerticalPadding = 8.dp
 private val ContentFadeIn = tween<Float>(durationMillis = 100, delayMillis = 50, easing = CubicBezierEasing(0.3f, 0f, 1f, 1f))
 private val ContentFadeOut = tween<Float>(durationMillis = 100, easing = CubicBezierEasing(0f, 0f, 0f, 1f))
 private const val BACK_MIN_SCALE = 9f / 10f
-
-// The page's height times this is a couple of pixels at the end of the move, not twenty.
-private const val ProgressThreshold = 0.001f
 private val BackMinMargin = 8.dp
 private val BackMaxOffsetY = 24.dp
 private val BackEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
+
+// The page's height times this is a couple of pixels at the end of the move, not twenty.
+private const val ProgressThreshold = 0.001f

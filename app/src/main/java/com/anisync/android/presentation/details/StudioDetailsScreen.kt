@@ -77,6 +77,7 @@ import com.anisync.android.presentation.components.bannerChromeTint
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
 import com.anisync.android.presentation.details.components.AppearanceRow

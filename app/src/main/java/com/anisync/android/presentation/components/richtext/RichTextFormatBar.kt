@@ -54,8 +54,9 @@ import com.anisync.android.R
 import com.anisync.android.presentation.components.menu.Menu
 
 /**
- * Row of formatting buttons (bold, italic, strike, code, link, spoiler). Buttons that don't fit
- * the width move into an overflow [Menu]. Pure content — caller owns insets, surface, layout.
+ * Row of editor actions: undo and redo, attach when [onAttachClick] is given, then the formatting
+ * buttons (bold, italic, strike, code, link, spoiler). Buttons that don't fit the width move into
+ * an overflow [Menu]. Pure content, the caller owns insets, surface and layout.
  */
 @Composable
 fun RichTextFormatBar(
