@@ -130,6 +130,23 @@ object Morphs {
     const val COMPARE_ONLY = "compare_only"
 }
 
+/**
+ * Each entry's morph key, decoded from its route once. A move asks for the keys of its two entries
+ * several times while it picks its transitions.
+ */
+internal class EntryMorphKeys(private val capacity: Int = 16) {
+    private val keys = object : LinkedHashMap<String, String?>(capacity, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String?>) = size > capacity
+    }
+
+    fun of(entry: NavBackStackEntry): String? = keyFor(entry.id) { entry.morphKey() }
+
+    internal fun keyFor(entryId: String, decode: () -> String?): String? {
+        if (keys.containsKey(entryId)) return keys[entryId]
+        return decode().also { keys[entryId] = it }
+    }
+}
+
 /** The key this entry's page shares with the card it grows out of, or null when it slides in. */
 internal fun NavBackStackEntry.morphKey(): String? = when {
     destination.hasRoute<MediaDetails>() -> toRoute<MediaDetails>().let { Morphs.titleKey(it.sourceScreen, it.mediaId) }

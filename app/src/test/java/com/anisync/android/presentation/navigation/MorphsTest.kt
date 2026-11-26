@@ -70,3 +70,37 @@ class MorphsTest {
         assertEquals("discover_review_container_7", Morphs.pageKey("discover", Morphs.REVIEW, 7))
     }
 }
+
+class EntryMorphKeysTest {
+
+    @Test
+    fun `an entry's key is decoded once`() {
+        val keys = EntryMorphKeys()
+        var decoded = 0
+
+        repeat(3) { keys.keyFor("entry") { decoded++; "library_container_21" } }
+
+        assertEquals(1, decoded)
+        assertEquals("library_container_21", keys.keyFor("entry") { "other" })
+    }
+
+    @Test
+    fun `an entry without a key is remembered too`() {
+        val keys = EntryMorphKeys()
+        var decoded = 0
+
+        repeat(2) { keys.keyFor("link") { decoded++; null } }
+
+        assertEquals(1, decoded)
+    }
+
+    @Test
+    fun `old entries make room for new ones`() {
+        val keys = EntryMorphKeys(capacity = 2)
+        keys.keyFor("a") { "a" }
+        keys.keyFor("b") { "b" }
+        keys.keyFor("c") { "c" }
+
+        assertEquals("again", keys.keyFor("a") { "again" })
+    }
+}
