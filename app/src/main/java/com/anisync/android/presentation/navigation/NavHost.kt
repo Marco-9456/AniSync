@@ -207,6 +207,7 @@ fun AniSyncNavHost(
                 LibraryListDetail(
                     navController = navController,
                     onMediaClickFullScreen = onLibraryMediaClick,
+                    onSearchResultClickFullScreen = { onMediaClick(it, TransitionKeys.LIBRARY_SEARCH) },
                     onNavigateToCalendar = { navController.navigate(Calendar) },
                     onNavigateToNotes = { navController.navigate(Notes) },
                     // An empty list is a dead end without this: same options the bottom bar uses,
