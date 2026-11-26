@@ -28,14 +28,26 @@ data class MediaHandoff(val details: MediaDetails, val known: KnownParts)
  */
 object MediaHandoffs {
     private val offers = HandoffStore<Int, MediaHandoff>()
+    private val coverKeys = HandoffStore<Int, String>()
 
     fun offer(handoff: MediaHandoff) = offers.offer(handoff.details.id, handoff)
 
     /** Taken once, so a later open of the same title from a link never reuses an old card's entry. */
     fun take(mediaId: Int): MediaHandoff? = offers.take(mediaId)
 
+    /**
+     * The memory cache key the tapped card drew its cover under. A page in a detail pane names its
+     * cover by the pane, so without it the header's cover would start empty.
+     */
+    fun offerCoverKey(mediaId: Int, key: String) = coverKeys.offer(mediaId, key)
+
+    fun takeCoverKey(mediaId: Int): String? = coverKeys.take(mediaId)
+
     /** A Library card's offer carries the viewer's entry, which must not reach another account. */
-    fun clear() = offers.clear()
+    fun clear() {
+        offers.clear()
+        coverKeys.clear()
+    }
 }
 
 /**

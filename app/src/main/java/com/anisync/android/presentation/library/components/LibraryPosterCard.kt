@@ -75,6 +75,7 @@ import com.anisync.android.presentation.util.lengthFact
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.coverCacheKey
+import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.ListIndicatorKind
@@ -125,9 +126,14 @@ fun LibraryPosterCard(
     val hasProgress = entry.progress > 0 && (total == null || entry.progress < total)
 
     val cardShape = ExpressiveShapes.mediaCover
+    val coverKey = coverCacheKey(transitionPrefix, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
+    val open = {
+        MediaHandoffs.offerCoverKey(entry.mediaId, coverKey)
+        onClick()
+    }
     val clickModifier = if (onLongPress != null) {
         Modifier.bouncyCombinedClickable(
-            onClick = onClick,
+            onClick = open,
             onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onLongPress()
@@ -139,7 +145,7 @@ fun LibraryPosterCard(
         )
     } else {
         Modifier.bouncyClickable(
-            onClick = onClick,
+            onClick = open,
             role = Role.Button,
             onClickLabel = stringResource(R.string.a11y_action_open_details, title),
             clipShape = cardShape
@@ -197,7 +203,8 @@ fun LibraryPosterCard(
                 selected = selected,
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
-                transitionPrefix = transitionPrefix
+                transitionPrefix = transitionPrefix,
+                cacheKey = coverKey
             )
 
             Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
@@ -232,11 +239,12 @@ private fun PosterArt(
     selected: Boolean,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
-    transitionPrefix: String
+    transitionPrefix: String,
+    /** The card's [coverCacheKey], also handed to the page it opens. */
+    cacheKey: String
 ) {
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val shape = ExpressiveShapes.mediaCover
-    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {

@@ -599,6 +599,7 @@ fun MediaDetailsScreen(
                             } else {
                                 val details = shownDetails
                                 DetailsPageContent(
+                                    placeholderCoverKey = viewModel.handoffCoverKey,
                                     details = details,
                                     known = known,
                                     bannerPainter = bannerPainter,
@@ -985,6 +986,7 @@ private fun DetailsTabsButtonGroup(
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsPageContent(
+    placeholderCoverKey: String? = null,
     details: MediaDetails,
     /** Null once [details] is complete. Until then only these parts are drawn for real. */
     known: KnownParts?,
@@ -1210,6 +1212,7 @@ fun DetailsPageContent(
                     bannerInFlight = bannerInFlight,
                     bannerPainter = bannerPainter,
                     sourceScreen = sourceScreen,
+                    placeholderCoverKey = placeholderCoverKey,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     titleLanguage = titleLanguage,
@@ -1880,6 +1883,7 @@ fun PageHeaderSection(
     details: MediaDetails,
     bannerPainter: Painter,
     sourceScreen: String,
+    placeholderCoverKey: String? = null,
     headerKnown: Boolean = true,
     factsKnown: Boolean = true,
     bannerKnown: Boolean = true,
@@ -1959,6 +1963,7 @@ fun PageHeaderSection(
                     coverKey = coverKey,
                     titleKey = titleKey,
                     cacheKey = cacheKey,
+                    placeholderCoverKey = placeholderCoverKey,
                     coverShape = coverShape,
                     spatialSpec = spatialSpec,
                     sharedTransitionScope = sharedTransitionScope,
@@ -2236,6 +2241,7 @@ private fun ContentRow(
     coverKey: Any,
     titleKey: Any,
     cacheKey: Any,
+    placeholderCoverKey: String?,
     coverShape: RoundedCornerShape,
     spatialSpec: FiniteAnimationSpec<Rect>,
     sharedTransitionScope: SharedTransitionScope,
@@ -2247,14 +2253,14 @@ private fun ContentRow(
     val joinsMove = animatedVisibilityScope.rememberJoinsMove()
     val context = LocalContext.current
     val coverData = details.cover.url() ?: details.coverUrl
-    val coverImageRequest = remember(coverData, cacheKey) {
+    val coverImageRequest = remember(coverData, cacheKey, placeholderCoverKey) {
         ImageRequest.Builder(context)
             .data(coverData)
             .crossfade(true)
             // cacheKey carries a cover-URL token (TransitionKeys.coverVersion), so it matches the
             // source card's key for the shared-element morph yet changes when AniList swaps the
             // cover — busting the old bitmap instead of leaving it pinned under the media-id key.
-            .placeholderMemoryCacheKey(cacheKey.toString())
+            .placeholderMemoryCacheKey(placeholderCoverKey ?: cacheKey.toString())
             .memoryCacheKey(cacheKey.toString())
             .build()
     }

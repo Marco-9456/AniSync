@@ -75,6 +75,7 @@ import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.coverCacheKey
+import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ListIndicatorKind
 import com.anisync.android.ui.theme.listIndicatorColor
@@ -134,9 +135,14 @@ fun LibraryQueueRow(
     )
 
     val shape = RoundedCornerShape(16.dp)
+    val coverKey = coverCacheKey(TransitionKeys.LIBRARY, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
+    val open = {
+        MediaHandoffs.offerCoverKey(entry.mediaId, coverKey)
+        onClick()
+    }
     val clickModifier = if (onLongPress != null) {
         Modifier.bouncyCombinedClickable(
-            onClick = onClick,
+            onClick = open,
             onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onLongPress()
@@ -148,7 +154,7 @@ fun LibraryQueueRow(
         )
     } else {
         Modifier.bouncyClickable(
-            onClick = onClick,
+            onClick = open,
             role = Role.Button,
             onClickLabel = stringResource(R.string.a11y_action_open_details, title),
             clipShape = shape

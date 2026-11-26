@@ -153,6 +153,9 @@ class MediaDetailsViewModel @Inject constructor(
     /** What the card that opened the page knew, drawn until the page itself is known. */
     private val handoff: MediaHandoff? = MediaHandoffs.take(mediaId)
 
+    /** The opening card's cover in memory, which the header draws until its own copy loads. */
+    val handoffCoverKey: String? = MediaHandoffs.takeCoverKey(mediaId)
+
     /**
      * The card's cover colour joins the page once its scheme is built, so the first frame never
      * builds one on the main thread. A card left on screen for a moment usually built it already.
