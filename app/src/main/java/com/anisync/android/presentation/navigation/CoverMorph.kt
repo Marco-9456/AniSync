@@ -123,7 +123,7 @@ fun SharedTransitionScope.coverMorphCard(
     val morph = LocalCoverMorph.current
     val scheme = MaterialTheme.motionScheme
     val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
-    val state = rememberCoverState(key)
+    val state = rememberMorphState(key, page = false)
     val rest = remember { intArrayOf(0, 0) }
     return Modifier
         .sharedBounds(
@@ -204,7 +204,7 @@ fun SharedTransitionScope.coverMorphPage(
     val morph = LocalCoverMorph.current ?: return Modifier
     val scheme = MaterialTheme.motionScheme
     val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
-    val state = rememberCoverState(key)
+    val state = rememberMorphState(key, page = true)
     val track = remember(key) { morph.trackFor(key) }
     DisposableEffect(morph, key) { onDispose { morph.release(key) } }
     val transitions = LocalAppTransitions.current
@@ -232,10 +232,8 @@ fun SharedTransitionScope.coverMorphPage(
         }
         .graphicsLayer {
             val leaving = animatedVisibilityScope.transition.targetState != EnterExitState.Visible
-            val move = transitions?.move
-            // The page this move grows or shrinks: the new one on the way in, the old one on the way
-            // back. A morphed page that opens another one stays put under it.
-            val morphing = move != null && move.morph && (if (move.deeper) move.to else move.from) == entryId
+            // A morphed page that opens another one stays put under it.
+            val morphing = entryId != null && transitions?.move?.morphingPage == entryId
             when {
                 state.isMatchFound -> alpha = pageAlpha(track.openness.floatValue)
                 !morphing -> Unit
@@ -244,6 +242,38 @@ fun SharedTransitionScope.coverMorphPage(
                 else -> translationX = direction * fallback * size.width
             }
         }
+}
+
+/**
+ * Keys name a kind of page, not one page, so a page on screen shares its key with the card for the
+ * same title on another page of that kind. Each side joins only the morph it is part of: the page
+ * that grows or shrinks, and the cards of the page under it.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun SharedTransitionScope.rememberMorphState(key: String, page: Boolean): SharedTransitionScope.SharedContentState {
+    val transitions = LocalAppTransitions.current
+    val entryId = LocalNavEntryId.current
+    val config = remember(transitions, entryId, page) { MorphConfig(transitions, entryId, page) }
+    return rememberSharedContentState(key, config)
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+private class MorphConfig(
+    private val transitions: AppTransitions?,
+    private val entryId: String?,
+    private val page: Boolean,
+) : SharedTransitionScope.SharedContentConfig {
+    override val SharedTransitionScope.SharedContentState.isEnabled: Boolean
+        get() {
+            if (CoverFlights.landed) return false
+            if (transitions == null || entryId == null) return true
+            val move = transitions.move ?: return false
+            return entryId == if (page) move.morphingPage else move.cardPage
+        }
+
+    override val shouldKeepEnabledForOngoingAnimation: Boolean
+        get() = false
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
