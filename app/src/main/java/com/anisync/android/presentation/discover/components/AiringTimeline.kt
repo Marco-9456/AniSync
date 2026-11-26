@@ -49,7 +49,6 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.AiringEpisode
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
@@ -61,6 +60,7 @@ import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.TitleUtils
 import java.util.Date
@@ -229,8 +229,7 @@ private fun AiringCard(
     val timeText = remember(context, episode.airingAt) {
         DateFormat.getTimeFormat(context).format(Date(episode.airingAt * 1000))
     }
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER_AIRING, episode.mediaId) +
-        "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(episode.coverImageUrl)
+    val cacheKey = coverCacheKey(TransitionKeys.DISCOVER_AIRING, episode.mediaId, episode.coverImageUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         val spec = AppMotion.rememberSlowSpatialSpec()

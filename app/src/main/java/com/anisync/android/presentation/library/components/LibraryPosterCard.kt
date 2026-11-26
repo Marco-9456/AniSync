@@ -74,6 +74,7 @@ import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.presentation.util.lengthFact
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.rememberHapticFeedback
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.ListIndicatorKind
@@ -235,9 +236,7 @@ private fun PosterArt(
 ) {
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val shape = ExpressiveShapes.mediaCover
-    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
-        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
-        TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
+    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {

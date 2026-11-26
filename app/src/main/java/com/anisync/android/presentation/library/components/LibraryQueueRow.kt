@@ -74,6 +74,7 @@ import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.presentation.util.rememberHapticFeedback
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ListIndicatorKind
 import com.anisync.android.ui.theme.listIndicatorColor
@@ -268,9 +269,7 @@ internal fun QueueCover(
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
     val shape = RoundedCornerShape(12.dp)
-    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
-        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
-        TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
+    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {

@@ -45,7 +45,6 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
@@ -59,6 +58,7 @@ import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 
@@ -214,8 +214,7 @@ private fun MarkerCard(
     val shape = ExpressiveShapes.mediaCover
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
     val coverData = item.cover.url() ?: item.coverUrl
-    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, item.mediaId) +
-        "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
+    val cacheKey = coverCacheKey(transitionPrefix, item.mediaId, coverData)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         val spec = AppMotion.rememberSlowSpatialSpec()

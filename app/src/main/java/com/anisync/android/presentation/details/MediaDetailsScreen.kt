@@ -1901,8 +1901,7 @@ fun PageHeaderSection(
     val coverQuality = com.anisync.android.domain.LocalCoverQuality.current
     val headerCoverData = details.cover.url() ?: details.coverUrl
     val cacheKey = remember(details.id, coverQuality, headerCoverData) {
-        TransitionKeys.imageCacheKey(sourceScreen, details.id) + "-" + coverQuality.name +
-            TransitionKeys.coverVersion(headerCoverData)
+        TransitionKeys.coverCacheKey(sourceScreen, details.id, coverQuality.name, headerCoverData)
     }
 
     // --- UI Constants ---

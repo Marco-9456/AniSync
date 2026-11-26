@@ -208,6 +208,10 @@ object TransitionKeys {
         val file = url.substringAfterLast('/').substringBefore('?')
         return "-v" + Integer.toHexString(file.hashCode())
     }
+
+    /** The memory cache key a card draws its cover under, which the page it opens draws first. */
+    fun coverCacheKey(prefix: String, mediaId: Int, quality: String, url: String?): String =
+        imageCacheKey(prefix, mediaId) + "-" + quality + coverVersion(url)
     
     /**
      * Creates a shared element key for relation/related media covers.

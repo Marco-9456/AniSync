@@ -45,8 +45,8 @@ import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.util.formatTimeUntilAiring
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.util.TitleUtils
 import java.util.Date
 
@@ -84,8 +84,7 @@ fun AiringEpisodeCard(
     }
 
     // The page opens from the card, its cover flying to the header, see Morphs.
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.CALENDAR, episode.mediaId) + "-" +
-        LocalCoverQuality.current.name + TransitionKeys.coverVersion(episode.coverImageUrl)
+    val cacheKey = coverCacheKey(TransitionKeys.CALENDAR, episode.mediaId, episode.coverImageUrl)
 
     Card(
         shape = RoundedCornerShape(16.dp),
