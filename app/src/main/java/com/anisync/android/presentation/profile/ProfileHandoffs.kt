@@ -18,4 +18,8 @@ object ProfileHandoffs {
     }
 
     fun avatarFor(name: String): String? = synchronized(avatars) { avatars[name.lowercase()] }
+
+    fun clear() {
+        synchronized(avatars) { avatars.clear() }
+    }
 }

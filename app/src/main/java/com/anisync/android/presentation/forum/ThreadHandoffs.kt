@@ -19,4 +19,9 @@ object ThreadHandoffs {
     }
 
     fun peek(threadId: Int): ForumThread? = synchronized(threads) { threads[threadId] }
+
+    /** A thread carries the viewer's like and subscription, so it does not outlive their account. */
+    fun clear() {
+        synchronized(threads) { threads.clear() }
+    }
 }

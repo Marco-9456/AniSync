@@ -9,6 +9,7 @@ import com.anisync.android.data.local.dao.AiringScheduleDao
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.SavedForumThreadDao
+import com.anisync.android.domain.AccountMemory
 import com.anisync.android.domain.ActivityRepository
 import com.anisync.android.domain.PreferencesRepository
 import com.anisync.android.widget.core.WidgetRefresh
@@ -57,6 +58,7 @@ class AccountManager @Inject constructor(
     private val notificationReadStore: com.anisync.android.data.NotificationReadStore,
     private val activityRepository: ActivityRepository,
     private val tokenedClientFactory: TokenedApolloClientFactory,
+    private val accountMemory: AccountMemory,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -134,6 +136,7 @@ class AccountManager @Inject constructor(
                 }
                 // Drop the removed account's notification dedup state and cached token client.
                 preferencesRepository.clearForAccount(id)
+                accountMemory.forget(id)
                 // Recaps hold the account's whole list history, so they leave with it.
                 runCatching { recapRepository.clearOwner(id) }
                 recapNotices.clear(id)
@@ -209,6 +212,8 @@ class AccountManager @Inject constructor(
         // Runs after the switch, so the badge picks up the account we are moving to rather than
         // the one whose state was just cleared.
         notificationReadStore.syncBadge()
+        // Last, so a card tapped while the switch ran cannot hand its account's data to the next.
+        accountMemory.clearHandoffs()
         _sessionEpoch.value += 1
     }
 
