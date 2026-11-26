@@ -17,8 +17,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -47,9 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +77,7 @@ import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.type.MediaFormat
 import com.anisync.android.presentation.util.rememberIntegerFormat
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -96,17 +93,9 @@ internal fun ProfileListTopBar(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    // Local text: the strip is drawn twice, and the round trip through the ViewModel drops fast keys.
-    val textState = rememberTextFieldState(query)
+    // The strip is drawn twice, so each copy keeps its own text in step with the query.
+    val textState = rememberSyncedTextFieldState(query, onQueryChange)
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(query) {
-        if (!focused && query != textState.text.toString()) textState.setTextAndPlaceCursorAtEnd(query)
-    }
-    val currentQuery by rememberUpdatedState(query)
-    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
-    LaunchedEffect(textState) {
-        snapshotFlow { textState.text.toString() }.collect { if (it != currentQuery) currentOnQueryChange(it) }
-    }
     val focusManager = LocalFocusManager.current
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(imeVisible) { if (!imeVisible && focused) focusManager.clearFocus() }
