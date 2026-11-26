@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.anisync.android.presentation.util.RecentPages
+import com.anisync.android.presentation.util.retryRateLimited
 
 @HiltViewModel
 class CharacterDetailsViewModel @Inject constructor(
@@ -57,7 +58,7 @@ class CharacterDetailsViewModel @Inject constructor(
                     currentPage = 1
                 }
             }
-            when (val result = detailsRepository.getCharacterDetails(characterId, 1)) {
+            when (val result = retryRateLimited { detailsRepository.getCharacterDetails(characterId, 1) }) {
                 is Result.Success -> {
                     recentPages.characters.put(ownerId(), characterId, result.data)
                     val shown = (_uiState.value as? CharacterDetailsUiState.Success)?.details
@@ -72,7 +73,8 @@ class CharacterDetailsViewModel @Inject constructor(
                 }
 
                 is Result.Error -> {
-                    if (_uiState.value !is CharacterDetailsUiState.Success) {
+                    // Only a page with nothing on it shows the error, and never for a rate limit.
+                    if (_uiState.value is CharacterDetailsUiState.Loading && result.countdownSeconds == null) {
                         _uiState.value = CharacterDetailsUiState.Error(result.message)
                     }
                 }
