@@ -30,7 +30,7 @@ class StaffDetailsViewModel @Inject constructor(
         "Staff ID is required"
     }
 
-    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+    private fun ownerId(): Int = accountStore.activeOwnerId()
 
     /** The page as it was last drawn, while the network is asked again. */
     private val _uiState = MutableStateFlow<StaffDetailsUiState>(
@@ -200,9 +200,7 @@ class StaffDetailsViewModel @Inject constructor(
                     is Result.Success -> {
                         // Keep optimistic state. Mutation success is sufficient;
                         // the paged response payload cannot be trusted to derive the new flag.
-                        recentPages.staff.get(ownerId(), staffId)?.let {
-                            recentPages.staff.put(ownerId(), staffId, it.copy(isFavourite = newState))
-                        }
+                        recentPages.staff.update(ownerId(), staffId) { it.copy(isFavourite = newState) }
                     }
 
                     is Result.Error -> {

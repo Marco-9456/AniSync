@@ -120,7 +120,7 @@ class DetailsRepositoryImpl @Inject constructor(
     private val accountStore: com.anisync.android.data.account.AccountStore
 ) : DetailsRepository {
 
-    private fun currentOwnerId(): Int = accountStore.activeAccount.value?.id ?: -1
+    private fun currentOwnerId(): Int = accountStore.activeOwnerId()
 
     override fun observeMediaDetails(id: Int): Flow<MediaDetails?> {
         return mediaDetailsDao.observeById(id)

@@ -28,7 +28,7 @@ class CharacterDetailsViewModel @Inject constructor(
         "Character ID is required"
     }
 
-    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+    private fun ownerId(): Int = accountStore.activeOwnerId()
 
     /** The page as it was last drawn, while the network is asked again. */
     private val _uiState = MutableStateFlow<CharacterDetailsUiState>(
@@ -129,9 +129,7 @@ class CharacterDetailsViewModel @Inject constructor(
                     is Result.Success -> {
                         // Keep optimistic state. Mutation success is sufficient;
                         // the paged response payload cannot be trusted to derive the new flag.
-                        recentPages.characters.get(ownerId(), characterId)?.let {
-                            recentPages.characters.put(ownerId(), characterId, it.copy(isFavourite = newState))
-                        }
+                        recentPages.characters.update(ownerId(), characterId) { it.copy(isFavourite = newState) }
                     }
 
                     is Result.Error -> {

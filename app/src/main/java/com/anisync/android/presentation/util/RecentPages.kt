@@ -31,6 +31,14 @@ class PageMemory<K : Any, T : Any>(private val capacity: Int) {
     fun get(ownerId: Int, key: K): T? =
         synchronized(entries) { entries[key]?.takeIf { it.ownerId == ownerId }?.page }
 
+    /** Rewrites the page kept for [key], for a change the viewer made on it, such as a favourite. */
+    fun update(ownerId: Int, key: K, transform: (T) -> T) {
+        synchronized(entries) {
+            val entry = entries[key]?.takeIf { it.ownerId == ownerId } ?: return
+            entries[key] = Entry(ownerId, transform(entry.page))
+        }
+    }
+
     fun forget(ownerId: Int) {
         synchronized(entries) { entries.values.removeAll { it.ownerId == ownerId } }
     }

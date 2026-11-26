@@ -54,6 +54,9 @@ class AccountStore @Inject constructor(
     /** Synchronous active-token read for [AuthorizationInterceptor]. */
     fun activeToken(): String? = _activeAccount.value?.token
 
+    /** The active account's id, or -1 with none signed in, which owns nothing. */
+    fun activeOwnerId(): Int = _activeAccount.value?.id ?: -1
+
     /**
      * Inserts a new account or replaces an existing one with the same id (re-auth). Does not change
      * which account is active — callers switch explicitly via [switchTo].
