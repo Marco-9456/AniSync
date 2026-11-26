@@ -44,6 +44,11 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.anisync.android.R
+import com.anisync.android.presentation.details.PersonHandoff
+import com.anisync.android.presentation.details.PersonHandoffs
+import com.anisync.android.presentation.details.offerTitleHandoff
+import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.domain.LinkPreview
 import com.anisync.android.domain.parser.RichTextBlock
@@ -72,6 +77,29 @@ private fun String.parseHexColor(): Color? =
     runCatching { Color(android.graphics.Color.parseColor(this)) }.getOrNull()
 
 private fun typeLabel(type: String): String = type.replaceFirstChar { it.uppercase() }
+
+private fun RichTextBlock.AnilistLink.mediaType(): MediaType? = when (type.lowercase()) {
+    "anime" -> MediaType.ANIME
+    "manga" -> MediaType.MANGA
+    else -> null
+}
+
+/** Hands the card's name and picture to the page it opens, so the page starts on them. */
+private fun offerPersonHandoff(block: RichTextBlock.AnilistLink, preview: LinkPreview) {
+    val kind = when (block.type.lowercase()) {
+        "character" -> PersonHandoffs.Kind.CHARACTER
+        "staff" -> PersonHandoffs.Kind.STAFF
+        else -> {
+            ProfileHandoffs.offered(block.slug ?: preview.title, preview.imageUrl)
+            return
+        }
+    }
+    PersonHandoffs.offer(
+        kind,
+        block.id,
+        PersonHandoff(preview.fullName ?: preview.title, preview.title, preview.nativeName, preview.imageUrl)
+    )
+}
 
 /**
  * Renders an AniList deep link as a rich preview card. Three shapes:
@@ -118,7 +146,15 @@ private fun MediaLinkCard(
             .clip(CardShape)
             .background(container)
             .border(1.dp, outline, CardShape)
-            .clickable { onLinkClick(block.url) }
+            .clickable {
+                preview?.let {
+                    offerTitleHandoff(
+                        block.id, it.title, it.imageUrl, coverColor = it.coverColor, bannerUrl = it.bannerUrl,
+                        type = block.mediaType(), bannerKnown = it.bannerKnown
+                    )
+                }
+                onLinkClick(block.url)
+            }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -176,7 +212,10 @@ private fun ProfileLinkCard(
             .clip(CardShape)
             .background(accent.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest))
             .border(1.dp, accent.copy(alpha = 0.40f), CardShape)
-            .clickable { onLinkClick(block.url) }
+            .clickable {
+                preview?.let { offerPersonHandoff(block, it) }
+                onLinkClick(block.url)
+            }
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
