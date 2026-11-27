@@ -111,7 +111,9 @@ fun LibraryPosterCard(
     selectionMode: Boolean = false,
     selected: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    /** Where the card sits, which names its shared elements, see [TransitionKeys]. */
+    transitionPrefix: String = TransitionKeys.LIBRARY
 ) {
     val haptic = rememberHapticFeedback()
     val title = entry.getTitle(titleLanguage)
@@ -146,7 +148,7 @@ fun LibraryPosterCard(
     val sharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             coverMorphCard(
-                key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId),
+                key = TransitionKeys.container(transitionPrefix, entry.mediaId),
                 animatedVisibilityScope = animatedVisibilityScope,
                 shape = cardShape
             )
@@ -193,7 +195,8 @@ fun LibraryPosterCard(
                 selectionMode = selectionMode,
                 selected = selected,
                 sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope
+                animatedVisibilityScope = animatedVisibilityScope,
+                transitionPrefix = transitionPrefix
             )
 
             Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
@@ -227,11 +230,12 @@ private fun PosterArt(
     selectionMode: Boolean,
     selected: Boolean,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    transitionPrefix: String
 ) {
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val shape = ExpressiveShapes.mediaCover
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
+    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, entry.mediaId) +
         "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
         TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
 
@@ -239,7 +243,7 @@ private fun PosterArt(
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
                 sharedContentState = rememberCoverState(
-                    key = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
+                    key = TransitionKeys.cover(transitionPrefix, entry.mediaId)
                 ),
                 animatedVisibilityScope = animatedVisibilityScope,
                 boundsTransform = { _, _ -> spatialSpec },
