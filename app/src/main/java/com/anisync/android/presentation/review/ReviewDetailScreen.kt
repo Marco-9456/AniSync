@@ -204,7 +204,8 @@ fun ReviewDetailScreen(
                                         with(sharedTransitionScope) {
                                             Modifier.sharedBounds(
                                                 sharedContentState = rememberCoverState(
-                                                    key = TransitionKeys.reviewBanner(sourceScreen, reviewId)
+                                                    key = TransitionKeys.reviewBanner(sourceScreen, reviewId),
+                                                    header = true
                                                 ),
                                                 animatedVisibilityScope = animatedVisibilityScope,
                                                 boundsTransform = { _, _ -> spatialSpec },
