@@ -64,6 +64,7 @@ import com.anisync.android.domain.VoicedCharacter
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -356,6 +357,7 @@ fun RelationItem(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    PrepareArtworkPalette(relation.header?.coverColor)
     val imageShape = ExpressiveShapes.mediaCover
 
     val widthModifier = if (fillCell) {
@@ -385,7 +387,10 @@ fun RelationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
-            .clickable(onClick = onClick)
+            .clickable {
+                relation.offerAsHandoff()
+                onClick()
+            }
             .then(morphModifier)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
@@ -445,6 +450,7 @@ fun RecommendationItem(
     /** The source the card opens its title from, see [Morphs]. */
     transitionPrefix: String = TransitionKeys.RECOMMENDATIONS
 ) {
+    PrepareArtworkPalette(recommendation.header?.coverColor)
     val imageShape = ExpressiveShapes.mediaCover
     val isUpvoted = recommendation.userRating == "RATE_UP"
     val isDownvoted = recommendation.userRating == "RATE_DOWN"
@@ -469,7 +475,10 @@ fun RecommendationItem(
             .then(widthModifier)
             .clip(imageShape)
             .bouncyClickable(
-                onClick = onClick,
+                onClick = {
+                    recommendation.offerAsHandoff()
+                    onClick()
+                },
                 role = Role.Button,
                 onClickLabel = recommendation.titleUserPreferred
             )
