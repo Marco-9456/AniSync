@@ -12,9 +12,7 @@ class HandoffStore<K : Any, V : Any>(
 ) {
     private class Offer<V>(val value: V, val atMillis: Long)
 
-    private val offers = object : LinkedHashMap<K, Offer<V>>(capacity, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, Offer<V>>) = size > capacity
-    }
+    private val offers = lruMap<K, Offer<V>>(capacity)
 
     fun offer(key: K, value: V) {
         synchronized(offers) { offers[key] = Offer(value, now()) }
