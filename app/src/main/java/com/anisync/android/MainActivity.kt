@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
@@ -443,6 +444,8 @@ class MainActivity : AppCompatActivity() {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
+                                            // Taps would otherwise reach the account being left.
+                                            .pointerInput(Unit) {}
                                             .background(
                                                 MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)
                                             ),
