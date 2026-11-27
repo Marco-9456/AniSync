@@ -354,7 +354,7 @@ class ProfileViewModel @Inject constructor(
         ?.removePrefix("@")
         ?.takeIf { it.isNotBlank() }
 
-    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+    private fun ownerId(): Int = accountStore.activeOwnerId()
     private val profileKey = targetUsername?.lowercase().orEmpty()
 
     /** The profile as it was last drawn, so opening it again draws it on the first frame. */

@@ -148,7 +148,7 @@ class MediaDetailsViewModel @Inject constructor(
         "Media ID is required for MediaDetailsViewModel"
     }
 
-    private fun ownerId(): Int = accountStore.activeAccount.value?.id ?: -1
+    private fun ownerId(): Int = accountStore.activeOwnerId()
 
     /** What the card that opened the page knew, drawn until the page itself is known. */
     private val handoff: MediaHandoff? = MediaHandoffs.take(mediaId)
