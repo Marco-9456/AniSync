@@ -2,6 +2,7 @@ package com.anisync.android.presentation.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import com.anisync.android.R
@@ -395,7 +397,11 @@ internal fun PaneDetailHost(
     onClose: () -> Unit,
     listIcon: ImageVector,
     @StringRes listLabel: Int,
-    extraGraph: NavGraphBuilder.(paneNav: NavHostController, sharedScope: SharedTransitionScope) -> Unit = { _, _ -> },
+    extraGraph: NavGraphBuilder.(
+        paneNav: NavHostController,
+        sharedScope: SharedTransitionScope,
+        transitions: AppTransitions,
+    ) -> Unit = { _, _, _ -> },
 ) {
     SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
         val paneNav = rememberNavController()
@@ -427,7 +433,9 @@ internal fun PaneDetailHost(
         }
 
         val motionScheme = MaterialTheme.motionScheme
-        val transitions = remember(motionScheme) { AppTransitions(motionScheme) }
+        val transitions = remember(motionScheme, paneNav) {
+            AppTransitions(motionScheme, currentEntryId = { paneNav.currentBackStackEntry?.id })
+        }
 
         CompositionLocalProvider(
             LocalPaneIsRoot provides paneIsRoot,
@@ -448,9 +456,10 @@ internal fun PaneDetailHost(
                 paneNav = paneNav,
                 navController = navController,
                 sharedScope = this@SharedTransitionLayout,
+                transitions = transitions,
                 onClose = onClose,
             )
-            extraGraph(paneNav, this@SharedTransitionLayout)
+            extraGraph(paneNav, this@SharedTransitionLayout, transitions)
         }
         }
     }
@@ -467,9 +476,10 @@ internal fun NavGraphBuilder.mediaPaneGraph(
     paneNav: NavHostController,
     navController: NavHostController,
     sharedScope: SharedTransitionScope,
+    transitions: AppTransitions,
     onClose: () -> Unit,
 ) {
-    composable<MediaDetails> { backStackEntry ->
+    paneComposable<MediaDetails>(transitions) { backStackEntry ->
         val route: MediaDetails = backStackEntry.toRoute()
         MediaDetailsScreen(
             mediaId = route.mediaId,
@@ -509,7 +519,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         )
     }
 
-    composable<CharacterDetails> { backStackEntry ->
+    paneComposable<CharacterDetails>(transitions) { backStackEntry ->
         val route: CharacterDetails = backStackEntry.toRoute()
         CharacterDetailsScreen(
             characterId = route.characterId,
@@ -522,7 +532,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         )
     }
 
-    composable<StaffDetails> { backStackEntry ->
+    paneComposable<StaffDetails>(transitions) { backStackEntry ->
         val route: StaffDetails = backStackEntry.toRoute()
         StaffDetailsScreen(
             staffId = route.staffId,
@@ -535,7 +545,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         )
     }
 
-    composable<StudioDetails> { backStackEntry ->
+    paneComposable<StudioDetails>(transitions) { backStackEntry ->
         val route: StudioDetails = backStackEntry.toRoute()
         StudioDetailsScreen(
             studioId = route.studioId,
@@ -547,7 +557,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         )
     }
 
-    composable<MediaThemes> { backStackEntry ->
+    paneComposable<MediaThemes>(transitions) { backStackEntry ->
         val route: MediaThemes = backStackEntry.toRoute()
         MediaArtworkThemeOverride(route.coverColor) {
             MediaThemesScreen(
@@ -562,7 +572,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         }
     }
 
-    composable<MediaRelationsGrid> { backStackEntry ->
+    paneComposable<MediaRelationsGrid>(transitions) { backStackEntry ->
         val route: MediaRelationsGrid = backStackEntry.toRoute()
         MediaArtworkThemeOverride(route.coverColor) {
             MediaRelationsGridScreen(
@@ -576,7 +586,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         }
     }
 
-    composable<MediaRecommendationsGrid> { backStackEntry ->
+    paneComposable<MediaRecommendationsGrid>(transitions) { backStackEntry ->
         val route: MediaRecommendationsGrid = backStackEntry.toRoute()
         MediaArtworkThemeOverride(route.coverColor) {
             MediaRecommendationsGridScreen(
@@ -590,7 +600,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         }
     }
 
-    composable<CharacterMediaGrid> { backStackEntry ->
+    paneComposable<CharacterMediaGrid>(transitions) { backStackEntry ->
         val route: CharacterMediaGrid = backStackEntry.toRoute()
         CharacterMediaGridScreen(
             characterId = route.characterId,
@@ -602,7 +612,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         )
     }
 
-    composable<StaffMediaGrid> { backStackEntry ->
+    paneComposable<StaffMediaGrid>(transitions) { backStackEntry ->
         val route: StaffMediaGrid = backStackEntry.toRoute()
         StaffMediaGridScreen(
             staffId = route.staffId,
@@ -615,7 +625,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         )
     }
 
-    composable<StaffProductionMediaGrid> { backStackEntry ->
+    paneComposable<StaffProductionMediaGrid>(transitions) { backStackEntry ->
         val route: StaffProductionMediaGrid = backStackEntry.toRoute()
         StaffProductionMediaGridScreen(
             staffId = route.staffId,
@@ -627,7 +637,7 @@ internal fun NavGraphBuilder.mediaPaneGraph(
         )
     }
 
-    composable<StudioMediaGrid> { backStackEntry ->
+    paneComposable<StudioMediaGrid>(transitions) { backStackEntry ->
         val route: StudioMediaGrid = backStackEntry.toRoute()
         StudioMediaGridScreen(
             studioId = route.studioId,
@@ -665,5 +675,15 @@ fun DetailPanePlaceholder(icon: ImageVector, text: String, modifier: Modifier = 
                 textAlign = TextAlign.Center,
             )
         }
+    }
+}
+
+/** A pane destination, which takes no more touches once the pane has moved past it. */
+internal inline fun <reified T : Any> NavGraphBuilder.paneComposable(
+    transitions: AppTransitions,
+    noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry ->
+        Box(Modifier.fillMaxSize().ignoresTouchesOncePassed(entry.id, transitions)) { content(entry) }
     }
 }

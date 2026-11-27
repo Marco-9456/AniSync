@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.anisync.android.R
 import com.anisync.android.presentation.components.KeepBackFromCovered
@@ -32,6 +31,7 @@ import com.anisync.android.presentation.navigation.CharacterDetails
 import com.anisync.android.presentation.navigation.LIST_DETAIL_PANE_SOURCE
 import com.anisync.android.presentation.navigation.MediaDetails
 import com.anisync.android.presentation.navigation.PaneDetailHost
+import com.anisync.android.presentation.navigation.paneComposable
 import com.anisync.android.presentation.navigation.RecentReviews
 import com.anisync.android.presentation.navigation.ReviewDetail
 import com.anisync.android.presentation.navigation.SectionGrid
@@ -187,10 +187,10 @@ private fun DiscoverTwoPane(
                 onClose = onClose,
                 listIcon = Icons.Outlined.Explore,
                 listLabel = R.string.nav_discover,
-                extraGraph = { paneNav, sharedScope ->
+                extraGraph = { paneNav, sharedScope, transitions ->
                     // Reviews are a Discover list item, so their detail lives in the pane too. The
                     // review's media banner drills to the media WITHIN the pane; users escalate.
-                    composable<ReviewDetail> { backStackEntry ->
+                    paneComposable<ReviewDetail>(transitions) { backStackEntry ->
                         val route: ReviewDetail = backStackEntry.toRoute()
                         ReviewDetailScreen(
                             reviewId = route.reviewId,
