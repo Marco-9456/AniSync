@@ -122,8 +122,9 @@ fun AniSyncNavHost(
 
     SharedTransitionLayout(modifier = modifier.coverViewportOrigin(coverViewports)) {
         val sharedScope = this
+        // Decoded once per entry, for the transitions and for the page that grows out of a card.
+        val morphKeys = remember { EntryMorphKeys() }
         val transitions = remember(motionScheme, navController, sharedScope) {
-            val morphKeys = EntryMorphKeys()
             AppTransitions(
                 scheme = motionScheme,
                 currentEntryId = { navController.currentBackStackEntry?.id },
@@ -368,7 +369,7 @@ fun AniSyncNavHost(
                         onNavigateToSettings = { }, // Not used for other users
                         isOwnProfile = false,
                         onBackClick = popBack,
-                        morphKey = Morphs.pageKey(user.from, Morphs.USER, user.username),
+                        morphKey = morphKeys.of(backStackEntry),
                         onShareCard = { navController.navigate(it) },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -530,7 +531,7 @@ fun AniSyncNavHost(
                     reviewId = route.reviewId,
                     sourceScreen = route.sourceScreen,
                     coverColor = route.coverColor,
-                    morphKey = Morphs.pageKey(route.from, Morphs.REVIEW, route.reviewId),
+                    morphKey = morphKeys.of(backStackEntry),
                     onBackClick = popBack,
                     onUserClick = navigateToUserProfile,
                     onMediaClick = { mediaId ->
@@ -613,7 +614,7 @@ fun AniSyncNavHost(
                 val character: CharacterDetails = backStackEntry.toRoute()
                 CharacterDetailsScreen(
                     characterId = character.characterId,
-                    morphKey = Morphs.pageKey(character.from, Morphs.CHARACTER, character.characterId),
+                    morphKey = morphKeys.of(backStackEntry),
                     onBackClick = popBack,
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.CHARACTER.name, id)) },
                     onMediaClick = { mediaId ->
@@ -639,7 +640,7 @@ fun AniSyncNavHost(
                 val staff: StaffDetails = backStackEntry.toRoute()
                 StaffDetailsScreen(
                     staffId = staff.staffId,
-                    morphKey = Morphs.pageKey(staff.from, Morphs.STAFF, staff.staffId),
+                    morphKey = morphKeys.of(backStackEntry),
                     onBackClick = popBack,
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.STAFF.name, id)) },
                     onMediaClick = { mediaId ->
@@ -665,7 +666,7 @@ fun AniSyncNavHost(
                 val studio: StudioDetails = backStackEntry.toRoute()
                 StudioDetailsScreen(
                     studioId = studio.studioId,
-                    morphKey = Morphs.pageKey(studio.from, Morphs.STUDIO, studio.studioId),
+                    morphKey = morphKeys.of(backStackEntry),
                     onBackClick = popBack,
                     onMediaClick = { mediaId ->
                         navController.navigate(MediaDetails(mediaId, "studio"))
@@ -860,7 +861,7 @@ fun AniSyncNavHost(
                                 )
                             },
                             onTrailLabel = backStackEntry::recordTrailLabel,
-                            morphKey = Morphs.pageKey(route.from, Morphs.THREAD, route.threadId)
+                            morphKey = morphKeys.of(backStackEntry)
                         )
                     }
                 }
@@ -885,7 +886,7 @@ fun AniSyncNavHost(
                         onEditActivity = {
                             navController.navigate(EditActivity(it, profileColor = route.profileColor))
                         },
-                        morphKey = Morphs.pageKey(route.from, Morphs.ACTIVITY, route.activityId)
+                        morphKey = morphKeys.of(backStackEntry)
                     )
                 }
             }
