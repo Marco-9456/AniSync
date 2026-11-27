@@ -206,6 +206,9 @@ import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.review.ReviewHandoffs
 import com.anisync.android.presentation.review.withTitle
+import com.anisync.android.presentation.forum.ThreadHandoffs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphCard
 
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -826,6 +829,8 @@ fun ErrorStateContent(message: String, onBackClick: () -> Unit) {
     }
 }
 
+private const val DiscussionsSource = "media_discussions"
+
 /**
  * Compact, read-only preview row for a discussion thread in the media-detail
  * Discussions section. Full thread actions live on the dedicated media-threads
@@ -837,9 +842,17 @@ private fun DiscussionPreviewRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val morphKey = Morphs.pageKey(DiscussionsSource, Morphs.THREAD, thread.id)
+    val morphs = canMorphHere()
     Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        onClick = {
+            ThreadHandoffs.offer(thread)
+            if (morphs) Morphs.offer(Morphs.THREAD, thread.id, DiscussionsSource)
+            onClick()
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .morphCard(morphKey, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

@@ -241,7 +241,9 @@ data class ForumThreadDetail(
     val threadTitle: String = "",
     val commentId: Int = 0,
     val coverColor: String? = null,
-    val profileColor: String? = null
+    val profileColor: String? = null,
+    /** Where the card that opened it sits, which the page grows out of, see [Morphs]. */
+    val from: String? = null
 )
 
 /**
@@ -382,7 +384,9 @@ data class WriteReview(
 data class ActivityDetail(
     val activityId: Int,
     val targetReplyId: Int = 0,
-    val profileColor: String? = null
+    val profileColor: String? = null,
+    /** Where the card that opened it sits, which the page grows out of, see [Morphs]. */
+    val from: String? = null
 )
 
 /**

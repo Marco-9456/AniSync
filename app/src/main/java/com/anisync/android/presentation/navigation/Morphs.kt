@@ -96,6 +96,8 @@ object Morphs {
     const val STUDIO = "studio"
     const val USER = "user"
     const val REVIEW = "review"
+    const val THREAD = "thread"
+    const val ACTIVITY = "activity"
 
     /** Search results for people, studios and users. */
     const val SEARCH = "search"
@@ -119,5 +121,9 @@ internal fun NavBackStackEntry.morphKey(): String? = when {
     destination.hasRoute<StudioDetails>() -> toRoute<StudioDetails>().let { Morphs.pageKey(it.from, Morphs.STUDIO, it.studioId) }
     destination.hasRoute<UserProfile>() -> toRoute<UserProfile>().let { Morphs.pageKey(it.from, Morphs.USER, it.username) }
     destination.hasRoute<ReviewDetail>() -> toRoute<ReviewDetail>().let { Morphs.pageKey(it.from, Morphs.REVIEW, it.reviewId) }
+    destination.hasRoute<ActivityDetail>() ->
+        toRoute<ActivityDetail>().let { Morphs.pageKey(it.from, Morphs.ACTIVITY, it.activityId) }
+    destination.hasRoute<ForumThreadDetail>() ->
+        toRoute<ForumThreadDetail>().let { Morphs.pageKey(it.from, Morphs.THREAD, it.threadId) }
     else -> null
 }

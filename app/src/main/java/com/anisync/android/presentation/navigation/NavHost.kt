@@ -102,11 +102,13 @@ fun AniSyncNavHost(
     }
 
     val navigateToActivity: (Int) -> Unit = { activityId ->
-        navController.navigate(ActivityDetail(activityId))
+        navController.navigate(ActivityDetail(activityId, from = Morphs.take(Morphs.ACTIVITY, activityId)))
     }
 
     val navigateToProfileActivity: (Int, String?) -> Unit = { activityId, profileColor ->
-        navController.navigate(ActivityDetail(activityId, profileColor = profileColor))
+        navController.navigate(
+            ActivityDetail(activityId, profileColor = profileColor, from = Morphs.take(Morphs.ACTIVITY, activityId))
+        )
     }
 
     val navigateToProfileActivityReply: (Int, Int, String?) -> Unit = { activityId, replyId, profileColor ->
@@ -289,7 +291,12 @@ fun AniSyncNavHost(
                     onUserClick = navigateToUserProfile,
                     onThreadClick = { threadId, threadTitle, profileColor ->
                         navController.navigate(
-                            ForumThreadDetail(threadId, threadTitle, profileColor = profileColor)
+                            ForumThreadDetail(
+                                threadId,
+                                threadTitle,
+                                profileColor = profileColor,
+                                from = Morphs.take(Morphs.THREAD, threadId)
+                            )
                         )
                     },
                     onCommentClick = { threadId, commentId, threadTitle, profileColor ->
@@ -346,7 +353,12 @@ fun AniSyncNavHost(
                         onUserClick = navigateToUserProfile,
                         onThreadClick = { threadId, threadTitle, profileColor ->
                             navController.navigate(
-                                ForumThreadDetail(threadId, threadTitle, profileColor = profileColor)
+                                ForumThreadDetail(
+                                    threadId,
+                                    threadTitle,
+                                    profileColor = profileColor,
+                                    from = Morphs.take(Morphs.THREAD, threadId)
+                                )
                             )
                         },
                         onCommentClick = { threadId, commentId, threadTitle, profileColor ->
@@ -373,7 +385,9 @@ fun AniSyncNavHost(
             tab<Forum>(transitions) {
                 val onThreadClick = remember(navController) {
                     { threadId: Int, threadTitle: String ->
-                        navController.navigate(ForumThreadDetail(threadId, threadTitle))
+                        navController.navigate(
+                            ForumThreadDetail(threadId, threadTitle, from = Morphs.take(Morphs.THREAD, threadId))
+                        )
                     }
                 }
                 ForumListDetail(
@@ -446,7 +460,12 @@ fun AniSyncNavHost(
                     },
                     onDiscussionClick = { threadId, threadTitle, coverColor ->
                         navController.navigate(
-                            ForumThreadDetail(threadId, threadTitle, coverColor = coverColor)
+                            ForumThreadDetail(
+                                threadId,
+                                threadTitle,
+                                coverColor = coverColor,
+                                from = Morphs.take(Morphs.THREAD, threadId)
+                            )
                         )
                     },
                     onViewAllDiscussions = { mediaId, mediaTitle, coverColor ->
@@ -805,7 +824,9 @@ fun AniSyncNavHost(
                     categoryName = route.categoryName,
                     onBackClick = popBack,
                     onThreadClick = { threadId, threadTitle ->
-                        navController.navigate(ForumThreadDetail(threadId, threadTitle))
+                        navController.navigate(
+                            ForumThreadDetail(threadId, threadTitle, from = Morphs.take(Morphs.THREAD, threadId))
+                        )
                     },
                     onThreadCommentClick = { threadId, commentId ->
                         navController.navigate(
@@ -843,7 +864,8 @@ fun AniSyncNavHost(
                                     EditThreadBody(it, route.coverColor, route.profileColor)
                                 )
                             },
-                            onTrailLabel = backStackEntry::recordTrailLabel
+                            onTrailLabel = backStackEntry::recordTrailLabel,
+                            morphKey = Morphs.pageKey(route.from, Morphs.THREAD, route.threadId)
                         )
                     }
                 }
@@ -867,7 +889,8 @@ fun AniSyncNavHost(
                         onUserClick = navigateToUserProfile,
                         onEditActivity = {
                             navController.navigate(EditActivity(it, profileColor = route.profileColor))
-                        }
+                        },
+                        morphKey = Morphs.pageKey(route.from, Morphs.ACTIVITY, route.activityId)
                     )
                 }
             }
@@ -963,7 +986,12 @@ fun AniSyncNavHost(
                         onBackClick = popBack,
                         onThreadClick = { threadId, threadTitle ->
                             navController.navigate(
-                                ForumThreadDetail(threadId, threadTitle, coverColor = route.coverColor)
+                                ForumThreadDetail(
+                                    threadId,
+                                    threadTitle,
+                                    coverColor = route.coverColor,
+                                    from = Morphs.take(Morphs.THREAD, threadId)
+                                )
                             )
                         },
                         onThreadCommentClick = { threadId, commentId ->

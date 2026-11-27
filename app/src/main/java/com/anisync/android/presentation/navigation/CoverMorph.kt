@@ -166,6 +166,10 @@ fun Modifier.morphCard(key: String?, shape: Shape): Modifier {
     return this.then(with(shared) { coverMorphCard(key, visibility, shape) })
 }
 
+/** Whether a card here sits on a page of the navigation host, so the page it opens can grow out of it. */
+@Composable
+fun canMorphHere(): Boolean = LocalNavSharedScope.current != null && LocalNavAnimatedScope.current != null
+
 /** The page side of a morph, for a page root that reads the navigation scopes of its host. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable

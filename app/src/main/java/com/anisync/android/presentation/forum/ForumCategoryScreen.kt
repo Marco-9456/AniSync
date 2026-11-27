@@ -157,6 +157,7 @@ fun ForumCategoryScreen(
                                     onClick = { onThreadClick(thread.id, thread.title) },
                                     onUserClick = onUserClick,
                                     onLastReplyClick = onThreadCommentClick,
+                                    morphSource = "forum_category",
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 6.dp)
