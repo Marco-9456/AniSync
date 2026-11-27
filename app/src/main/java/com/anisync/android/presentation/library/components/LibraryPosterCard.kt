@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,12 +38,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -261,15 +261,13 @@ private fun PosterArt(
         Modifier
     }
 
-    BoxWithConstraints(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(PosterAspect)
             .then(coverModifier)
             .clip(shape)
     ) {
-        // 10dp inset either side, the 48dp action, and an 8dp gap the chip must never cross.
-        val chipMaxWidth = (maxWidth - ActionSize - 28.dp).coerceAtLeast(0.dp)
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(entry.cover.url() ?: entry.coverUrl)
@@ -323,10 +321,11 @@ private fun PosterArt(
             PosterStateChip(
                 entry = entry,
                 aired = aired,
+                // 10dp inset either side, the 48dp action, and an 8dp gap the chip must never cross.
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .leaving(ActionSize + 8.dp)
                     .padding(10.dp)
-                    .widthIn(max = chipMaxWidth)
             )
         }
 
@@ -356,6 +355,15 @@ private fun PosterArt(
             }
         }
     }
+}
+
+/** Narrows the incoming maximum width by [reserved]. */
+private fun Modifier.leaving(reserved: Dp): Modifier = layout { measurable, constraints ->
+    val maxWidth = (constraints.maxWidth - reserved.roundToPx()).coerceAtLeast(0)
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = minOf(constraints.minWidth, maxWidth), maxWidth = maxWidth)
+    )
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /**
