@@ -17,10 +17,6 @@ import android.view.Menu
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -36,9 +32,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
-import com.anisync.android.R
-import com.anisync.android.presentation.components.AppAlertDialog
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -57,11 +50,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.os.LocaleListCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.anisync.android.R
 import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.AuthRepository
@@ -70,6 +68,8 @@ import com.anisync.android.data.update.UpdateManager
 import com.anisync.android.data.update.UpdateState
 import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.presentation.MainScreen
+import com.anisync.android.presentation.components.AppAlertDialog
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.menu.MenuHost
 import com.anisync.android.presentation.login.LoginScreen
 import com.anisync.android.presentation.onboarding.OnboardingScreen
@@ -84,9 +84,9 @@ import com.anisync.android.presentation.util.SearchShortcut
 import com.anisync.android.presentation.util.rememberAdaptiveInfo
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.AppTheme
+import com.anisync.android.ui.theme.PresetPalettes
 import com.anisync.android.ui.theme.ProvideDisplaySize
 import com.anisync.android.ui.theme.applySystemBarAppearance
-import com.anisync.android.ui.theme.PresetPalettes
 import com.anisync.android.ui.theme.resolveDarkTheme
 import com.anisync.android.worker.LibrarySyncWorker
 import dagger.hilt.android.AndroidEntryPoint

@@ -1,7 +1,5 @@
 package com.anisync.android.presentation.details
 
-import com.anisync.android.presentation.navigation.LocalNavSharedScope
-import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -31,8 +29,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,7 +40,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Badge
@@ -56,6 +53,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ButtonDefaults
@@ -86,14 +84,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -116,8 +116,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.geometry.Offset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -126,73 +124,83 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
+import com.anisync.android.domain.ExternalLinkType
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MediaDetails
+import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.MediaRanking
 import com.anisync.android.domain.MediaRankingType
 import com.anisync.android.domain.SearchSortColumn
 import com.anisync.android.domain.coverageEpisodeCount
-import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.AppPullToRefreshBox
+import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.IconTooltip
+import com.anisync.android.presentation.components.ImageViewerDialog
+import com.anisync.android.presentation.components.MediaArtworkThemeOverride
+import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.components.ReviewCard
+import com.anisync.android.presentation.components.SectionHeader
+import com.anisync.android.presentation.components.SegmentedTabGroup
+import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.components.bannerChromeColors
 import com.anisync.android.presentation.components.bannerChromeContainer
 import com.anisync.android.presentation.components.bannerChromeTint
 import com.anisync.android.presentation.components.bannerScrimBrush
 import com.anisync.android.presentation.components.bannerScrimHeight
 import com.anisync.android.presentation.components.hiddenWhilePulled
-import com.anisync.android.presentation.components.shownWhilePulled
-import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
-import com.anisync.android.presentation.components.SegmentedTabGroup
-import com.anisync.android.presentation.components.HeaderLevel
-import com.anisync.android.presentation.components.ImageViewerDialog
-import com.anisync.android.presentation.components.MediaArtworkThemeOverride
-import com.anisync.android.presentation.components.ReviewCard
-import com.anisync.android.presentation.components.SectionHeader
-import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.components.shownWhilePulled
+import com.anisync.android.presentation.details.components.CategoriesPlaceholder
 import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.ContentMetadataSection
-import com.anisync.android.presentation.details.components.CategoriesPlaceholder
-import com.anisync.android.presentation.details.components.HeaderContentPlaceholder
-import com.anisync.android.presentation.details.components.InformationPlaceholder
-import com.anisync.android.presentation.details.components.PendingLine
-import com.anisync.android.presentation.details.components.SynopsisPlaceholder
-import com.anisync.android.presentation.details.components.TrackingCardPlaceholder
-import com.anisync.android.presentation.details.components.WatchOnRowPlaceholder
 import com.anisync.android.presentation.details.components.ExpandableSynopsis
 import com.anisync.android.presentation.details.components.ExternalLinksSection
-import com.anisync.android.presentation.details.components.MediaThemesSection
-import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.FollowingListSheet
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.coverMorphPage
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
-import com.anisync.android.presentation.navigation.rememberJoinsMove
-import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.details.components.FollowingRow
-import com.anisync.android.presentation.details.components.UserNotesCard
-import com.anisync.android.presentation.details.components.RecommendMediaSheet
+import com.anisync.android.presentation.details.components.HeaderContentPlaceholder
+import com.anisync.android.presentation.details.components.InformationPlaceholder
 import com.anisync.android.presentation.details.components.MediaInformationSection
+import com.anisync.android.presentation.details.components.MediaThemesSection
 import com.anisync.android.presentation.details.components.NextEpisodeStrip
-import com.anisync.android.presentation.details.components.TrackingCard
-import com.anisync.android.presentation.details.components.WatchOnRow
+import com.anisync.android.presentation.details.components.PendingLine
+import com.anisync.android.presentation.details.components.RecommendMediaSheet
 import com.anisync.android.presentation.details.components.RecommendationItem
 import com.anisync.android.presentation.details.components.RelationItem
 import com.anisync.android.presentation.details.components.ReviewsListSheet
 import com.anisync.android.presentation.details.components.ScoreInfoSheet
+import com.anisync.android.presentation.details.components.StaffItem
+import com.anisync.android.presentation.details.components.SynopsisPlaceholder
+import com.anisync.android.presentation.details.components.ThemeSheet
+import com.anisync.android.presentation.details.components.TrackingCard
+import com.anisync.android.presentation.details.components.TrackingCardPlaceholder
+import com.anisync.android.presentation.details.components.UserNotesCard
 import com.anisync.android.presentation.details.components.WEIGHTED_SCORE_THREAD_ID
 import com.anisync.android.presentation.details.components.WEIGHTED_SCORE_THREAD_TITLE
-import com.anisync.android.presentation.details.components.StaffItem
+import com.anisync.android.presentation.details.components.WatchOnRow
+import com.anisync.android.presentation.details.components.WatchOnRowPlaceholder
 import com.anisync.android.presentation.details.components.mediaStatsTabContent
+import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.library.components.ScoreOnCompleteSheet
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.PresetSearch
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.coverMorphPage
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.rememberJoinsMove
+import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.review.ReviewHandoffs
+import com.anisync.android.presentation.review.withTitle
+import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import com.anisync.android.presentation.util.TransitionKeys
@@ -201,14 +209,8 @@ import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.toIcon
 import com.anisync.android.presentation.util.toLabel
+import com.anisync.android.type.MediaType
 import com.anisync.android.util.getTitle
-import com.anisync.android.presentation.components.PrepareArtworkPalette
-import com.anisync.android.presentation.profile.ProfileHandoffs
-import com.anisync.android.presentation.review.ReviewHandoffs
-import com.anisync.android.presentation.review.withTitle
-import com.anisync.android.presentation.forum.ThreadHandoffs
-import com.anisync.android.presentation.navigation.canMorphHere
-import com.anisync.android.presentation.navigation.morphCard
 
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -284,7 +286,7 @@ fun MediaDetailsScreen(
     val completeDetails = (uiState as? DetailsUiState.Success)?.details
 
     // AnimeThemes only carries anime, so the lookup waits until the page says which it is.
-    val isAnime = headerKnown && shownDetails?.type == com.anisync.android.type.MediaType.ANIME
+    val isAnime = headerKnown && shownDetails?.type == MediaType.ANIME
     LaunchedEffect(isAnime) { themesViewModel.start(isAnime) }
 
     val trailLabel = shownDetails?.takeIf { headerKnown }?.let { details ->
@@ -1268,11 +1270,11 @@ fun DetailsPageContent(
                     if (partial) {
                         // Most anime carry streaming links and manga do not, so the row's place is
                         // held for anime and the tabs stay where they are when the links land.
-                        if (details.type == com.anisync.android.type.MediaType.ANIME) {
+                        if (details.type == MediaType.ANIME) {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                             WatchOnRowPlaceholder()
                         }
-                    } else if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                    } else if (details.externalLinks.any { it.type == ExternalLinkType.STREAMING }) {
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                         WatchOnRow(
                             externalLinks = details.externalLinks,

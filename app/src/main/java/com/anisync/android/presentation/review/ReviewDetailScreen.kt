@@ -1,7 +1,5 @@
 package com.anisync.android.presentation.review
 
-import com.anisync.android.presentation.navigation.morphPage
-import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -11,13 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Share
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.anisync.android.R
 import com.anisync.android.domain.parser.ParsedRichText
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.IconTooltip
@@ -62,9 +60,12 @@ import com.anisync.android.presentation.components.ReviewAuthorBar
 import com.anisync.android.presentation.components.ReviewScorePill
 import com.anisync.android.presentation.components.ReviewVoteActions
 import com.anisync.android.presentation.components.RichTextHost
+import com.anisync.android.presentation.components.TranslateIconButton
 import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
-import com.anisync.android.presentation.components.TranslateIconButton
+import com.anisync.android.presentation.details.offerTitleHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphPage
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
@@ -74,7 +75,6 @@ import com.anisync.android.presentation.util.adaptiveReadingWidth
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.AniListUrls
 import com.anisync.android.util.ShareUtils
-import com.anisync.android.presentation.details.offerTitleHandoff
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable

@@ -62,9 +62,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.ui.theme.ProvideDisplaySize
-import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 
 /**
  * Material 3 Expressive dropdown menu, drawn by [MenuPopup] and [MenuSurface] with Material's

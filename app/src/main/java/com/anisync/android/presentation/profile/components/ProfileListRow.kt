@@ -1,8 +1,5 @@
 package com.anisync.android.presentation.profile.components
 
-import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.navigation.coverFlight
-import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,18 +24,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import com.anisync.android.presentation.components.MediaPosterCard
-import com.anisync.android.presentation.components.MediaPosterCardDefaults
-import com.anisync.android.presentation.components.NoteBottomSheet
-import com.anisync.android.presentation.components.NotePreview
-import com.anisync.android.presentation.util.LocalLibraryStatuses
-import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.anisync.android.R
@@ -48,14 +38,25 @@ import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.components.MediaPosterCard
+import com.anisync.android.presentation.components.MediaPosterCardDefaults
+import com.anisync.android.presentation.components.NoteBottomSheet
+import com.anisync.android.presentation.components.NotePreview
 import com.anisync.android.presentation.components.UserAvatar
-import com.anisync.android.presentation.profile.lists.ProfileListSort
-import com.anisync.android.presentation.util.bouncyCombinedClickable
-import com.anisync.android.presentation.util.formatAndYear
-import com.anisync.android.presentation.util.toLabel
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.profile.lists.ProfileListSort
+import com.anisync.android.presentation.util.LocalLibraryStatuses
+import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
+import com.anisync.android.presentation.util.formatAndYear
+import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.type.MediaType
+import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -63,7 +64,6 @@ import java.time.Instant
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import com.anisync.android.ui.theme.ExpressiveShapes
 
 /**
  * A title on someone's list: what it is, then their line (status, progress, score, when), then the

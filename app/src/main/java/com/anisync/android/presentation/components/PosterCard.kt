@@ -1,12 +1,5 @@
 package com.anisync.android.presentation.components
 
-import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
-import com.anisync.android.ui.theme.ExpressiveShapes
-import com.anisync.android.domain.url
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -44,13 +37,19 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
+import com.anisync.android.domain.url
+import com.anisync.android.presentation.components.ListIndicatorCorner
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
-import com.anisync.android.presentation.components.ListIndicatorCorner
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
-import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.util.coverCacheKey
+import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 
 /**

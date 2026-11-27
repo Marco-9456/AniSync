@@ -19,15 +19,12 @@ import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.local.toDomain
 import com.anisync.android.data.local.toEntity
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
-import com.anisync.android.data.mapper.toCardHeader
 import com.anisync.android.data.mapper.toApiStatus
+import com.anisync.android.data.mapper.toCardHeader
 import com.anisync.android.data.mapper.toDomainStatus
 import com.anisync.android.data.mapper.todayUtcMillis
 import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
-import com.anisync.android.fragment.StaffProductionMediaFields
-import com.anisync.android.fragment.StaffVoicedCharacterFields
-import com.anisync.android.fragment.ViewerListEntryFields
 import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.CharacterInfo
 import com.anisync.android.domain.CharacterMedia
@@ -38,8 +35,8 @@ import com.anisync.android.domain.ExternalLink
 import com.anisync.android.domain.ExternalLinkType
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaAiringTrend
+import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.MediaRanking
 import com.anisync.android.domain.MediaRankingType
@@ -61,6 +58,10 @@ import com.anisync.android.domain.Tag
 import com.anisync.android.domain.Trailer
 import com.anisync.android.domain.VoiceActor
 import com.anisync.android.domain.VoicedCharacter
+import com.anisync.android.fragment.StaffProductionMediaFields
+import com.anisync.android.fragment.StaffVoicedCharacterFields
+import com.anisync.android.fragment.ViewerListEntryFields
+import com.anisync.android.type.MediaSeason
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.stripHtml
 import com.apollographql.apollo.ApolloClient
@@ -560,7 +561,7 @@ class DetailsRepositoryImpl @Inject constructor(
                             trailerId = cachedMedia.trailer?.id,
                             trailerSite = cachedMedia.trailer?.site,
                             trailerThumbnail = cachedMedia.trailer?.thumbnail,
-                            season = cachedMedia.season?.let { com.anisync.android.type.MediaSeason.safeValueOf(it) },
+                            season = cachedMedia.season?.let { MediaSeason.safeValueOf(it) },
                             duration = cachedMedia.duration,
                             headerFetched = true
                         )

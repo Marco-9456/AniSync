@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.details
 
-import com.anisync.android.presentation.navigation.morphPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -25,12 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
@@ -70,16 +69,14 @@ import com.anisync.android.domain.StudioDetails
 import com.anisync.android.domain.StudioMediaEntry
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
+import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.IconTooltip
+import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.bannerChromeColors
 import com.anisync.android.presentation.components.bannerChromeContainer
 import com.anisync.android.presentation.components.bannerChromeTint
-import com.anisync.android.presentation.components.HeaderLevel
-import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.navigation.BackTrailButton
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.TrailKind
-import com.anisync.android.presentation.navigation.TrailLabel
 import com.anisync.android.presentation.details.components.AppearanceRow
 import com.anisync.android.presentation.details.components.CharacterSkeletonContent
 import com.anisync.android.presentation.details.components.PersonDropdownChip
@@ -92,6 +89,10 @@ import com.anisync.android.presentation.details.components.PersonToggleChip
 import com.anisync.android.presentation.details.components.StudioCoverMark
 import com.anisync.android.presentation.details.components.StudioLinkRow
 import com.anisync.android.presentation.details.components.personGridItems
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.TrailKind
+import com.anisync.android.presentation.navigation.TrailLabel
+import com.anisync.android.presentation.navigation.morphPage
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.LocalPaneIsRoot
@@ -102,7 +103,6 @@ import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
 import kotlin.math.roundToInt
-import com.anisync.android.presentation.components.PrepareArtworkPalette
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable

@@ -48,18 +48,18 @@ import com.anisync.android.R
 import com.anisync.android.domain.CharacterInfo
 import com.anisync.android.domain.StaffInfo
 import com.anisync.android.domain.VoiceActor
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.type.CharacterSort
-import com.anisync.android.type.StaffSort
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.StaffItem
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
-import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.type.CharacterSort
+import com.anisync.android.type.StaffSort
 import com.anisync.android.ui.theme.emphasis
 
 /** Grid vs. list layout for the Characters / Staff tabs. */

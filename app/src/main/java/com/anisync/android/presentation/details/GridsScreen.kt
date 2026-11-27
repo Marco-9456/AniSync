@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import com.anisync.android.presentation.components.IconTooltip
-import com.anisync.android.presentation.util.posterGridColumns
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -24,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SwapVert
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -51,7 +48,10 @@ import com.anisync.android.R
 import com.anisync.android.domain.CharacterMedia
 import com.anisync.android.domain.StaffProductionMedia
 import com.anisync.android.domain.StudioMediaEntry
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
+import com.anisync.android.presentation.components.IconTooltip
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.FeaturedMediaItem
 import com.anisync.android.presentation.details.components.MediaSort
@@ -59,8 +59,8 @@ import com.anisync.android.presentation.details.components.MediaSortBottomSheet
 import com.anisync.android.presentation.details.components.RelationItem
 import com.anisync.android.presentation.details.components.VoicedCharacterItem
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.posterGridColumns
 import com.anisync.android.util.getTitle
-import com.anisync.android.presentation.components.PrepareArtworkPalette
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable

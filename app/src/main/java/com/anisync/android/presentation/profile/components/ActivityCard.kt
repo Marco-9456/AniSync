@@ -51,17 +51,17 @@ import com.anisync.android.R
 import com.anisync.android.domain.ActivityMediaType
 import com.anisync.android.domain.ActivityType
 import com.anisync.android.domain.UserActivity
+import com.anisync.android.presentation.activity.ActivityHandoffs
 import com.anisync.android.presentation.components.AsyncRichTextRenderer
 import com.anisync.android.presentation.components.NameWithDonatorBadge
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
-import com.anisync.android.presentation.util.selectedPaneItem
-import com.anisync.android.presentation.profile.ProfileHandoffs
-import com.anisync.android.presentation.activity.ActivityHandoffs
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.util.selectedPaneItem
 
 /**
  * Single card for every activity type — status ([ActivityType.TEXT]), message

@@ -42,9 +42,9 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import kotlinx.collections.immutable.ImmutableList
-import com.anisync.android.presentation.details.offerAsHandoff
 
 /**
  * One card for the run of list updates a person posts while catching up.

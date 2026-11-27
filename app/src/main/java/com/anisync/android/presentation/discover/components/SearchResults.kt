@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.discover.components
 
-import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,7 +43,6 @@ import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.OnSearchSurface
 import com.anisync.android.presentation.components.PinnedRail
 import com.anisync.android.presentation.components.RailChip
-import com.anisync.android.presentation.components.revealChip
 import com.anisync.android.presentation.components.ViewModeToggle
 import com.anisync.android.presentation.components.result.DiscoverResultPoster
 import com.anisync.android.presentation.components.result.DiscoverResultRow
@@ -55,12 +53,14 @@ import com.anisync.android.presentation.components.result.StudioResultCard
 import com.anisync.android.presentation.components.result.StudioResultRow
 import com.anisync.android.presentation.components.result.UserResultCard
 import com.anisync.android.presentation.components.result.UserResultRow
+import com.anisync.android.presentation.components.revealChip
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.discover.SearchPaging
 import com.anisync.android.presentation.discover.SearchTarget
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.posterGridColumns
-import com.anisync.android.presentation.navigation.canMorphHere
 
 /** How many of each kind the All list previews before its See all. */
 private const val PreviewCount = 3

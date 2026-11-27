@@ -1,6 +1,4 @@
 package com.anisync.android.presentation.details
-import com.anisync.android.presentation.util.TransitionKeys
-
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -13,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import com.anisync.android.presentation.util.posterGridColumns
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,10 +30,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.components.RecommendationItem
 import com.anisync.android.presentation.util.AppMotion
-import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.posterGridColumns
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable

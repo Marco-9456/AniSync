@@ -1,19 +1,17 @@
 package com.anisync.android.presentation.details
 
-import com.anisync.android.R
-import com.anisync.android.data.network.RequestPriority
-import com.anisync.android.data.network.withRequestPriority
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.entity.LibraryEntryEntity
+import com.anisync.android.data.network.RequestPriority
+import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.ForumRepository
-import com.anisync.android.presentation.components.alert.ToastType
-import com.anisync.android.presentation.library.progressChangedElsewhere
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.GetMediaDetailsUseCase
 import com.anisync.android.domain.LibraryEntry
@@ -25,6 +23,9 @@ import com.anisync.android.domain.Result
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.shouldAskForScore
 import com.anisync.android.domain.withCompletionScore
+import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.library.progressChangedElsewhere
+import com.anisync.android.presentation.util.RecentPages
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.anisync.android.util.ShareUtils
@@ -45,7 +46,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
-import com.anisync.android.presentation.util.RecentPages
 
 @HiltViewModel
 class MediaDetailsViewModel @Inject constructor(

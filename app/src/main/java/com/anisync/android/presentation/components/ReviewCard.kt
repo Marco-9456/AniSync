@@ -1,7 +1,5 @@
 package com.anisync.android.presentation.components
 
-import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -40,12 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.anisync.android.domain.MediaReview
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
-import com.anisync.android.presentation.util.AppMotion
-import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.review.ReviewHandoffs
+import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.TransitionKeys
 
 /**
  * Single review card shared by the Discover "Recent Reviews" carousel, the profile

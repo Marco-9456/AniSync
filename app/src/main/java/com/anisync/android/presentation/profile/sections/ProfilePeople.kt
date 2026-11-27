@@ -43,6 +43,9 @@ import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.SegmentedTabGroup
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.profile.PeopleOrder
 import com.anisync.android.presentation.profile.ProfileSocialTab
 import com.anisync.android.presentation.profile.ProfileUiState
@@ -50,9 +53,6 @@ import com.anisync.android.presentation.profile.components.UnfollowDialog
 import com.anisync.android.presentation.profile.components.UserLinkItems
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberIntegerFormat
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.canMorphHere
-import com.anisync.android.presentation.navigation.morphCard
 
 private val PeopleTabs = listOf(ProfileSocialTab.FOLLOWING, ProfileSocialTab.FOLLOWERS, ProfileSocialTab.MUTUALS)
 

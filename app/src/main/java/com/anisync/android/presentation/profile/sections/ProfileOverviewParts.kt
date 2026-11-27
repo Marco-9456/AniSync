@@ -1,9 +1,5 @@
 package com.anisync.android.presentation.profile.sections
 
-import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.navigation.coverFlight
-import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.anisync.android.R
@@ -40,19 +36,23 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
+import com.anisync.android.presentation.details.PersonHandoff
+import com.anisync.android.presentation.details.PersonHandoffs
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.profile.components.ActivityUpdateRow
 import com.anisync.android.presentation.profile.components.progressText
+import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 import java.time.ZoneId
-import com.anisync.android.presentation.details.offerAsHandoff
-import com.anisync.android.presentation.navigation.canMorphHere
-import com.anisync.android.presentation.details.PersonHandoff
-import com.anisync.android.presentation.details.PersonHandoffs
-import com.anisync.android.presentation.util.coverCacheKey
 
 private val CoverWidth = 112.dp
 private val CoverHeight = 160.dp

@@ -3,9 +3,12 @@ package com.anisync.android.presentation.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.anisync.android.data.account.AccountStore
 import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.Result
+import com.anisync.android.presentation.util.RecentPages
+import com.anisync.android.presentation.util.retryRateLimited
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,14 +16,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.anisync.android.presentation.util.RecentPages
-import com.anisync.android.presentation.util.retryRateLimited
 
 @HiltViewModel
 class CharacterDetailsViewModel @Inject constructor(
     private val detailsRepository: DetailsRepository,
     appSettings: com.anisync.android.data.AppSettings,
-    private val accountStore: com.anisync.android.data.account.AccountStore,
+    private val accountStore: AccountStore,
     private val recentPages: RecentPages,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {

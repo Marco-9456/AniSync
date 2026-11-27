@@ -14,18 +14,18 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.ActivityHistoryDay
 import com.anisync.android.domain.ActivityType
-import com.anisync.android.domain.canDelete
-import com.anisync.android.domain.canEdit
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.domain.canDelete
+import com.anisync.android.domain.canEdit
 import com.anisync.android.presentation.components.ReviewCard
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.ProfileFavoritesFilter
 import com.anisync.android.presentation.profile.components.ActivityCard
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.presentation.statistics.ActivityHistorySection
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
-import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.util.getTitle
 
 private const val RECENT_UPDATES = 5

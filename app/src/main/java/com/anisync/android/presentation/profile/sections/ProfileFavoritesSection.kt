@@ -35,25 +35,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.anisync.android.presentation.components.MediaPosterCard
-import com.anisync.android.presentation.util.pluralStringResourceOrDefault
-import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.StudioInfo
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.MediaPosterCard
 import com.anisync.android.presentation.components.RailChip
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.profile.ProfileFavoritesFilter
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.presentation.profile.components.ProfileTabRail
 import com.anisync.android.presentation.util.bouncyClickable
-import com.anisync.android.util.getTitle
-import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberIntegerFormat
-import com.anisync.android.presentation.details.offerAsHandoff
-import com.anisync.android.presentation.navigation.canMorphHere
-import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.ui.theme.emphasis
+import com.anisync.android.util.getTitle
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 fun LazyListScope.profileFavoritesTab(

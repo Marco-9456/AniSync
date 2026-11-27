@@ -1,15 +1,5 @@
 package com.anisync.android.presentation.details.components
 
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.coverFlight
-import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.ui.theme.ExpressiveShapes
-import com.anisync.android.ui.theme.emphasis
-import com.anisync.android.domain.url
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -21,9 +11,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,8 +61,16 @@ import com.anisync.android.domain.RecommendedMedia
 import com.anisync.android.domain.RelatedMedia
 import com.anisync.android.domain.StaffInfo
 import com.anisync.android.domain.VoicedCharacter
+import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -80,9 +78,10 @@ import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.rememberCopyToClipboard
+import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
-import com.anisync.android.presentation.details.offerAsHandoff
 
 /**
  * Portrait aspect for character/staff cards (matches the 100×140 fixed-cell dimens).

@@ -1,7 +1,5 @@
 package com.anisync.android.presentation.details
 
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.morphPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -77,14 +75,13 @@ import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.ImageViewerDialog
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.components.bannerChromeColors
 import com.anisync.android.presentation.components.bannerChromeContainer
 import com.anisync.android.presentation.components.bannerChromeTint
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.details.components.AppearanceRow
 import com.anisync.android.presentation.details.components.CharacterSkeletonContent
-import com.anisync.android.presentation.details.components.PersonSidebarPlaceholder
-import com.anisync.android.presentation.details.components.PersonRowsPlaceholder
 import com.anisync.android.presentation.details.components.ExpandableBiography
 import com.anisync.android.presentation.details.components.PersonDropdownChip
 import com.anisync.android.presentation.details.components.PersonEmptyState
@@ -94,14 +91,19 @@ import com.anisync.android.presentation.details.components.PersonHero
 import com.anisync.android.presentation.details.components.PersonListFooter
 import com.anisync.android.presentation.details.components.PersonNamesRow
 import com.anisync.android.presentation.details.components.PersonNamesSheetContent
+import com.anisync.android.presentation.details.components.PersonRowsPlaceholder
+import com.anisync.android.presentation.details.components.PersonSidebarPlaceholder
 import com.anisync.android.presentation.details.components.PersonTab
 import com.anisync.android.presentation.details.components.PersonTabs
 import com.anisync.android.presentation.details.components.PersonToggleChip
 import com.anisync.android.presentation.details.components.VoiceActorRow
 import com.anisync.android.presentation.details.components.formatPersonBirthday
 import com.anisync.android.presentation.details.components.personGridItems
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.morphPage
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import com.anisync.android.presentation.util.TransitionKeys
@@ -110,8 +112,6 @@ import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
-import com.anisync.android.presentation.components.PrepareArtworkPalette
-import com.anisync.android.presentation.navigation.canMorphHere
 
 /** How many rows a tab previews before handing off to the full grid. */
 private const val PreviewCount = 6
