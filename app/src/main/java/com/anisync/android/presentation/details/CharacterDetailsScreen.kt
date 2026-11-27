@@ -111,6 +111,7 @@ import com.anisync.android.type.MediaType
 import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.navigation.canMorphHere
 
 /** How many rows a tab previews before handing off to the full grid. */
 private const val PreviewCount = 6
@@ -309,6 +310,7 @@ private fun CharacterDetailsContent(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    val canMorph = canMorphHere()
     var showImageViewer by rememberSaveable { mutableStateOf(false) }
     var showNamesSheet by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -582,7 +584,7 @@ private fun CharacterDetailsContent(
                             imageUrl = actor.imageUrl,
                             onClick = {
                                 actor.offerAsHandoff()
-                                Morphs.offer(Morphs.STAFF, actor.id, CharacterVoiceActorsSource)
+                                if (canMorph) Morphs.offer(Morphs.STAFF, actor.id, CharacterVoiceActorsSource)
                                 onStaffClick(actor.id)
                             },
                             morphKey = Morphs.pageKey(CharacterVoiceActorsSource, Morphs.STAFF, actor.id),
