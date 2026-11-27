@@ -76,6 +76,7 @@ class DiscoverRepositoryImpl @Inject constructor(
                     userName = review.user?.name ?: "Unknown",
                     userAvatarUrl = review.user?.avatar?.large,
                     createdAt = review.createdAt.toLong(),
+                    mediaId = review.media?.id,
                     mediaTitle = review.media?.title?.userPreferred,
                     mediaCoverUrl = review.media?.coverImage?.large,
                     mediaCover = com.anisync.android.domain.CoverImage.of(
@@ -83,7 +84,8 @@ class DiscoverRepositoryImpl @Inject constructor(
                         review.media?.coverImage?.large,
                         review.media?.coverImage?.extraLarge
                     ),
-                    mediaBannerUrl = review.media?.bannerImage
+                    mediaBannerUrl = review.media?.bannerImage,
+                    mediaCoverColor = review.media?.coverImage?.color
                 )
             } ?: emptyList()
 

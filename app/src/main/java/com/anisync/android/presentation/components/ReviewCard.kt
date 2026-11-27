@@ -45,6 +45,7 @@ import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.review.ReviewHandoffs
 
 /**
  * Single review card shared by the Discover "Recent Reviews" carousel, the profile
@@ -86,6 +87,8 @@ fun ReviewCard(
         review.mediaBannerUrl ?: review.mediaCoverUrl
     }
 
+    PrepareArtworkPalette(review.mediaCoverColor)
+
     val morphKey = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         Morphs.pageKey(transitionPrefix, Morphs.REVIEW, review.id)
     } else {
@@ -103,6 +106,7 @@ fun ReviewCard(
             .then(morph),
         shape = RoundedCornerShape(16.dp),
         onClick = {
+            ReviewHandoffs.offer(review)
             if (morphKey != null && transitionPrefix != null) Morphs.offer(Morphs.REVIEW, review.id, transitionPrefix)
             onClick()
         },

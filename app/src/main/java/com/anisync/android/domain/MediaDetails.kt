@@ -275,5 +275,6 @@ data class MediaReview(
     val mediaTitle: String? = null,
     val mediaCoverUrl: String? = null,
     val mediaCover: CoverImage? = null,
-    val mediaBannerUrl: String? = null
+    val mediaBannerUrl: String? = null,
+    val mediaCoverColor: String? = null
 )

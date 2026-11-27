@@ -6,6 +6,7 @@ import com.anisync.android.presentation.details.PersonHandoffs
 import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.review.ReviewHandoffs
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,6 +20,7 @@ class AccountMemoryImpl @Inject constructor(
         PersonHandoffs.clear()
         ProfileHandoffs.clear()
         ThreadHandoffs.clear()
+        ReviewHandoffs.clear()
         Morphs.clear()
     }
 

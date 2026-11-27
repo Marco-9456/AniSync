@@ -204,6 +204,8 @@ import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.util.getTitle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.review.ReviewHandoffs
+import com.anisync.android.presentation.review.withTitle
 
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -1050,8 +1052,9 @@ fun DetailsPageContent(
         details.recommendations.filter { it.rating > 0 }.distinctBy { it.id }.take(10)
     }
 
-    val displayReviews = remember(details.reviews) {
-        details.reviews.distinctBy { it.id }.take(5)
+    // With the title they belong to, so a review page opened from one draws it in its header.
+    val displayReviews = remember(details.reviews, details.id, details.bannerUrl, details.coverColor) {
+        details.reviews.distinctBy { it.id }.take(5).map { it.withTitle(details) }
     }
 
     // ImageViewerDialog state for cover/banner image; it opens on whichever was tapped.
@@ -1781,6 +1784,7 @@ fun DetailsPageContent(
             mediaId = details.id,
             onDismiss = { showAllReviewsSheet = false },
             onReviewClick = {
+                ReviewHandoffs.offer(it.withTitle(details))
                 showAllReviewsSheet = false
                 onReviewClick(it.id)
             },
