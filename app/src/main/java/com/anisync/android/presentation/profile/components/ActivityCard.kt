@@ -58,6 +58,7 @@ import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.activity.ActivityHandoffs
 
 /**
  * Single card for every activity type — status ([ActivityType.TEXT]), message
@@ -94,10 +95,14 @@ fun ActivityCard(
     /** Replaces the relative time, for lists that already say which day it was. */
     timeText: String? = null
 ) {
+    val open = {
+        ActivityHandoffs.offer(activity)
+        onClick()
+    }
     if (activity.type == ActivityType.MEDIA_LIST) {
         ActivityListCard(
             activity = activity,
-            onClick = onClick,
+            onClick = open,
             modifier = modifier,
             showAuthor = showAuthor,
             selected = selected,
@@ -114,7 +119,7 @@ fun ActivityCard(
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
     Card(
-        onClick = onClick,
+        onClick = open,
         modifier = modifier
             .fillMaxWidth()
             .selectedPaneItem(selected, RoundedCornerShape(24.dp)),
@@ -183,7 +188,7 @@ fun ActivityCard(
                         // While collapsed, the visible preview is a teaser: a tap anywhere in it
                         // (including on a peeking image or embedded link) opens the activity rather
                         // than firing the image viewer / following the link.
-                        onBodyClick = onClick
+                        onBodyClick = open
                     ) {
                         ActivityCardBody(activity = activity)
                     }
@@ -194,7 +199,7 @@ fun ActivityCard(
             ActivityCardFooter(
                 activity = activity,
                 onLastReplyClick = onLastReplyClick,
-                onCommentClick = onClick,
+                onCommentClick = open,
                 onLikeClick = onLikeClick
             )
         }

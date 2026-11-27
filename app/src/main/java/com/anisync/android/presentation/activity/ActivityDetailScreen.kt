@@ -428,7 +428,17 @@ fun ActivityDetailScreen(
                             }
                         }
 
-                        if (visibleComments.isEmpty()) {
+                        if (visibleComments.isEmpty() && uiState.isLoading && activity.replyCount > 0) {
+                            // Opened on the card's post: its replies are still on their way.
+                            item(key = "loading_replies") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 48.dp),
+                                    contentAlignment = Alignment.Center
+                                ) { AppCircularProgressIndicator() }
+                            }
+                        } else if (visibleComments.isEmpty()) {
                             item(key = "empty_replies") {
                                 Box(
                                     modifier = Modifier
