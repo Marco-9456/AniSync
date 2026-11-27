@@ -43,6 +43,19 @@ class BaselineProfileGenerator {
         device.waitForTag("library_card")
         Thread.sleep(1_500)
 
+        // A menu, which MenuHost draws in the app's own window.
+        device.clickTag("library_overflow")
+        Thread.sleep(800)
+        device.pressBack()
+        Thread.sleep(800)
+
+        // Back while the page is still growing out of its card, which PushBack turns around.
+        device.clickTag("library_card")
+        Thread.sleep(120)
+        device.pressBack()
+        device.waitForTag("library_card")
+        Thread.sleep(1_200)
+
         device.clickTag("library_card")
         device.waitForTag("tab_OVERVIEW")
         Thread.sleep(1_500)
@@ -77,6 +90,13 @@ class BaselineProfileGenerator {
         Thread.sleep(1_000)
         device.flingUp(2)
         device.flingDown(2)
+
+        // A long list on someone else's profile, kept clear of its top, where a swipe refreshes.
+        openLink("https://anilist.co/user/Hameru/animelist")
+        device.waitForTag("tab_LISTS")
+        Thread.sleep(3_000)
+        device.flingUp(5)
+        device.flingDown(3)
         restBetweenRuns()
     }
 }

@@ -85,6 +85,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -1235,7 +1236,7 @@ private fun LibrarySearchBarInputField(
                     Box {
                         val moreLabel = stringResource(R.string.more)
                         IconTooltip(moreLabel) {
-                            IconButton(onClick = onOverflow) {
+                            IconButton(onClick = onOverflow, modifier = Modifier.testTag("library_overflow")) {
                                 Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreLabel)
                             }
                         }
