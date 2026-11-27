@@ -73,13 +73,19 @@ object NotificationChannels {
             ChannelSpec(UPDATE_CHANNEL_ID, R.string.update_notification_channel_name, R.string.update_notification_channel_desc, GROUP_OTHER_ID),
         )
 
+        // A channel's group is frozen at creation, so channels from versions before the groups
+        // existed sit ungrouped ("Other" bucket in system settings) forever. Delete those once;
+        // recreating under the same id revives them inside their group. Each lookup is a binder call
+        // on the main thread at start, so the first channel stands for all of them, which were
+        // always created together.
+        val first = notificationManager.getNotificationChannel(specs.first().id)
+        val regroup = first != null && first.group == null
         val channels = specs.map { spec ->
-            // A channel's group is frozen at creation, so channels from versions before the groups
-            // existed sit ungrouped ("Other" bucket in system settings) forever. Delete those once;
-            // recreating under the same id revives them inside their group.
-            val existing = notificationManager.getNotificationChannel(spec.id)
-            if (existing != null && existing.group == null) {
-                notificationManager.deleteNotificationChannel(spec.id)
+            if (regroup) {
+                val existing = notificationManager.getNotificationChannel(spec.id)
+                if (existing != null && existing.group == null) {
+                    notificationManager.deleteNotificationChannel(spec.id)
+                }
             }
             NotificationChannel(
                 spec.id,
