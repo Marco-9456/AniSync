@@ -1,6 +1,7 @@
 package com.anisync.android.presentation
 
 import android.annotation.SuppressLint
+import androidx.activity.compose.ReportDrawn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -294,6 +295,8 @@ fun MainScreen(
             else -> Library
         }
     }
+    // The Library tells when its rows and covers are in. Any other first tab is complete once drawn.
+    if (startDestination != Library) ReportDrawn()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshNotificationBadge()

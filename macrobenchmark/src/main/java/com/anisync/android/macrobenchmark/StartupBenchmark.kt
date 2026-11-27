@@ -31,6 +31,10 @@ class StartupBenchmark {
         }
     ) {
         startApp()
+        // The Library reports itself fully drawn once its covers are in, which the trace has to
+        // hold for StartupTimingMetric to give the time to full display.
+        device.waitForTag("library_card")
+        Thread.sleep(1_500)
         capture("startup-${mode.name.lowercase()}")
     }
 }

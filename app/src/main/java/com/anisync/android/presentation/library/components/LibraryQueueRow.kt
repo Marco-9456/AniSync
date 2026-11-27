@@ -307,6 +307,7 @@ internal fun QueueCover(
                 .memoryCacheKey(cacheKey)
                 .build(),
             contentDescription = stringResource(R.string.a11y_media_poster, title),
+            onState = rememberCoverDrawnReport(cacheKey),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
