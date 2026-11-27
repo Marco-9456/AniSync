@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.IntSize
  * 
  * ## Usage
  * ```kotlin
- * val spatialSpec = AppMotion.rememberSpatialSpec()
+ * val spatialSpec = AppMotion.rememberSlowSpatialSpec()
  * ```
  * 
  * ## Motion Spec Types
@@ -37,26 +37,6 @@ import androidx.compose.ui.unit.IntSize
 object AppMotion {
     
     // ==================== SPATIAL SPECS (for movement) ====================
-    
-    /**
-     * Default spatial motion spec for Rect transformations.
-     * Use for shared element bounds, container transforms.
-     */
-    @Composable
-    fun rememberSpatialSpec(): FiniteAnimationSpec<Rect> {
-        val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.defaultSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
-    }
-    
-    /**
-     * Fast spatial motion for quick, responsive feedback.
-     * Use for button presses, tab switches, small element movements.
-     */
-    @Composable
-    fun rememberFastSpatialSpec(): FiniteAnimationSpec<Rect> {
-        val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.fastSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
-    }
     
     /**
      * Slow spatial motion for emphasized transitions.
@@ -76,16 +56,6 @@ object AppMotion {
     fun rememberOffsetSpatialSpec(): FiniteAnimationSpec<IntOffset> {
         val motionScheme = MaterialTheme.motionScheme
         return remember(motionScheme) { motionScheme.defaultSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold) }
-    }
-    
-    /**
-     * Fast spatial motion for IntOffset animations.
-     * Use for quick slide transitions.
-     */
-    @Composable
-    fun rememberFastOffsetSpatialSpec(): FiniteAnimationSpec<IntOffset> {
-        val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.fastSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold) }
     }
     
     /**
