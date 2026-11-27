@@ -51,9 +51,8 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -217,17 +216,7 @@ private fun MarkerCard(
     val cacheKey = coverCacheKey(transitionPrefix, item.mediaId, coverData)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSlowSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(
-                    key = TransitionKeys.cover(transitionPrefix, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = rememberCoverClip(shape)
-            )
-        }
+        Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, item.mediaId), sharedTransitionScope, animatedVisibilityScope, shape)
     } else {
         Modifier
     }

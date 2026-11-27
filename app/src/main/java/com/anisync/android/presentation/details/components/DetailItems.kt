@@ -69,7 +69,6 @@ import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -143,19 +142,9 @@ fun CharacterItem(
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 imageSizeModifier
-                    .sharedBounds(
-                        sharedContentState = rememberCoverState(
-                            key = TransitionKeys.characterImage(
-                                character.id
-                            )
-                        ),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = rememberCoverClip(imageShape)
-                    )
+                    .coverFlight(TransitionKeys.characterImage(character.id), sharedTransitionScope, animatedVisibilityScope, imageShape)
                     .clip(imageShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             }
@@ -251,17 +240,9 @@ fun StaffItem(
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 imageSizeModifier
-                    .sharedBounds(
-                        sharedContentState = rememberCoverState(
-                            key = TransitionKeys.staffImage(staff.id)
-                        ),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = rememberCoverClip(imageShape)
-                    )
+                    .coverFlight(TransitionKeys.staffImage(staff.id), sharedTransitionScope, animatedVisibilityScope, imageShape)
                     .clip(imageShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             }
@@ -409,17 +390,9 @@ fun RelationItem(
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
         val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
             with(sharedTransitionScope) {
                 imageSizeModifier
-                    .sharedBounds(
-                        sharedContentState = rememberCoverState(
-                            key = TransitionKeys.cover(transitionPrefix, relation.id)
-                        ),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = rememberCoverClip(imageShape)
-                    )
+                    .coverFlight(TransitionKeys.cover(transitionPrefix, relation.id), sharedTransitionScope, animatedVisibilityScope, imageShape)
                     .clip(imageShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             }
@@ -615,19 +588,11 @@ fun VoicedCharacterItem(
         sharedTransitionScope != null &&
         animatedVisibilityScope != null
     ) {
-        val characterSpatialSpec = AppMotion.rememberSlowSpatialSpec()
         with(sharedTransitionScope) {
             Modifier
                 .width(56.dp)
                 .wrapContentHeight()
-                .sharedBounds(
-                    sharedContentState = rememberCoverState(
-                        key = TransitionKeys.characterImage(voicedCharacter.characterId)
-                    ),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> characterSpatialSpec },
-                    clipInOverlayDuringTransition = rememberCoverClip(cardShape)
-                )
+                .coverFlight(TransitionKeys.characterImage(voicedCharacter.characterId), sharedTransitionScope, animatedVisibilityScope, cardShape)
                 .clip(cardShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         }

@@ -57,8 +57,8 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.TranslateIconButton
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -334,14 +334,7 @@ fun FeaturedMediaItem(
             .clickable(onClick = onClick)
     }
     val coverModifier = if (shared) {
-        with(sharedTransitionScope!!) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(key = coverKey),
-                animatedVisibilityScope = animatedVisibilityScope!!,
-                boundsTransform = { _, _ -> spatialSpec!! },
-                clipInOverlayDuringTransition = rememberCoverClip(cardShape)
-            )
-        }
+        Modifier.coverFlight(coverKey, sharedTransitionScope!!, animatedVisibilityScope!!, cardShape, spec = spatialSpec!!)
     } else {
         Modifier
     }
