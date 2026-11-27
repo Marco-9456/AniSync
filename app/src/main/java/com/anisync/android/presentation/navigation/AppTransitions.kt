@@ -234,7 +234,13 @@ class AppTransitions(
  * switch, and [morph] when the page grows out of a card or shrinks back into it.
  */
 @Immutable
-internal data class Move(val from: String, val to: String, val deeper: Boolean, val morph: Boolean = false)
+internal data class Move(val from: String, val to: String, val deeper: Boolean, val morph: Boolean = false) {
+    /** The page that grows out of a card in this move or shrinks back into one. */
+    val morphingPage: String? get() = if (!morph) null else if (deeper) to else from
+
+    /** The page that holds the card [morphingPage] grows out of or shrinks into. */
+    val cardPage: String? get() = if (!morph) null else if (deeper) from else to
+}
 
 internal fun NavDestination.isTab(): Boolean =
     hasRoute<Login>() || hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() ||
