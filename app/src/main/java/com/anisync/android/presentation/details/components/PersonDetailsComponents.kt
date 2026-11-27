@@ -1173,12 +1173,15 @@ fun CreditRow(
     coverUrl: String?,
     cover: CoverImage?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The key the title page it opens grows out of, see [Morphs]. Null slides the page in. */
+    morphKey: String? = null
 ) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(PersonRowHeight),
+            .height(PersonRowHeight)
+            .morphCard(morphKey, RowShape),
         shape = RowShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onClick

@@ -413,6 +413,10 @@ private fun StaffDetailsContent(
                 }
             )
     }
+    // Each title's first credit row, keyed by title so a row checks itself without hashing a credit.
+    val firstCredits = remember(credits) {
+        HashMap<Int, StaffProductionMedia>().apply { credits.forEach { putIfAbsent(it.mediaId, it) } }
+    }
 
     val tabs = listOf(
         PersonTab(stringResource(R.string.person_tab_characters), charactersTotal.takeUnless { partial }),
@@ -591,6 +595,9 @@ private fun StaffDetailsContent(
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { credit ->
                         PrepareArtworkPalette(credit.header?.coverColor)
+                        // One title can sit in several rows, one per role, and a key may only be on
+                        // screen once, so only its first row grows into the page.
+                        val first = firstCredits[credit.mediaId] == credit
                         CreditRow(
                             title = credit.getTitle(titleLanguage),
                             role = credit.staffRole,
@@ -599,9 +606,11 @@ private fun StaffDetailsContent(
                             cover = credit.cover,
                             onClick = {
                                 credit.offerAsHandoff()
+                                if (first && canMorph) Morphs.offer(Morphs.TITLE, credit.mediaId, Morphs.STAFF_CREDITS)
                                 onMediaClick(credit.mediaId)
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            morphKey = if (first) Morphs.titleKey(Morphs.STAFF_CREDITS, credit.mediaId) else null
                         )
                     }
                     if (staff.productionMediaHasNextPage) {
