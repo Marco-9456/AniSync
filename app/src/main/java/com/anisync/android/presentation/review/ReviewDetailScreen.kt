@@ -1,7 +1,6 @@
 package com.anisync.android.presentation.review
 
-import androidx.compose.ui.graphics.RectangleShape
-import com.anisync.android.presentation.navigation.coverMorphPage
+import com.anisync.android.presentation.navigation.morphPage
 import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -100,20 +99,11 @@ fun ReviewDetailScreen(
 
     val listState = rememberLazyListState()
 
-    // The review card it was opened from grows into the page, see Morphs.
-    val morph = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            coverMorphPage(morphKey, animatedVisibilityScope, RectangleShape)
-        }
-    } else {
-        Modifier
-    }
-
     MediaArtworkThemeOverride(coverColor ?: uiState.mediaCoverColor) {
         CollapsingTopBarScaffold(
             title = stringResource(R.string.label_review),
             onBackClick = onBackClick,
-            modifier = morph,
+            modifier = Modifier.morphPage(morphKey),
             scrollableState = listState,
             scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
             actions = {

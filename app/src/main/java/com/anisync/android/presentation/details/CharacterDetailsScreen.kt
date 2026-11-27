@@ -1,8 +1,7 @@
 package com.anisync.android.presentation.details
 
 import com.anisync.android.presentation.navigation.Morphs
-import androidx.compose.ui.graphics.RectangleShape
-import com.anisync.android.presentation.navigation.coverMorphPage
+import com.anisync.android.presentation.navigation.morphPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -169,14 +168,8 @@ fun CharacterDetailsScreen(
         }
     }
 
-    val morph = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) { coverMorphPage(morphKey, animatedVisibilityScope, RectangleShape) }
-    } else {
-        Modifier
-    }
-
     Scaffold(
-        modifier = morph.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.morphPage(morphKey).nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {

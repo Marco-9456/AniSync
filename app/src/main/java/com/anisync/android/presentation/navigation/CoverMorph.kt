@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.graphicsLayer
@@ -163,6 +164,16 @@ fun Modifier.morphCard(key: String?, shape: Shape): Modifier {
     val shared = LocalNavSharedScope.current ?: return this
     val visibility = LocalNavAnimatedScope.current ?: return this
     return this.then(with(shared) { coverMorphCard(key, visibility, shape) })
+}
+
+/** The page side of a morph, for a page root that reads the navigation scopes of its host. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.morphPage(key: String?, shape: Shape = RectangleShape): Modifier {
+    if (key == null) return this
+    val shared = LocalNavSharedScope.current ?: return this
+    val visibility = LocalNavAnimatedScope.current ?: return this
+    return this.then(with(shared) { coverMorphPage(key, visibility, shape) })
 }
 
 /**
