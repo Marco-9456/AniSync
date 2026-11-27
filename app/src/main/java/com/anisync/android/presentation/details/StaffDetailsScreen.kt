@@ -532,6 +532,7 @@ private fun StaffDetailsContent(
                             primaryTitle = primary?.getTitle(titleLanguage),
                             otherTitles = (character.mediaAppearances.size - 1).coerceAtLeast(0),
                             onClick = {
+                                character.offerAsHandoff()
                                 Morphs.offer(Morphs.CHARACTER, character.characterId, StaffCharactersSource)
                                 onCharacterClick(character.characterId)
                             },

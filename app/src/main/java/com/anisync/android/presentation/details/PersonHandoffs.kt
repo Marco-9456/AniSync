@@ -2,9 +2,11 @@ package com.anisync.android.presentation.details
 
 import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.CharacterInfo
+import com.anisync.android.domain.SearchResult
 import com.anisync.android.domain.StaffDetails
 import com.anisync.android.domain.StaffInfo
 import com.anisync.android.domain.VoiceActor
+import com.anisync.android.domain.VoicedCharacter
 import com.anisync.android.presentation.util.HandoffStore
 
 /** What a tapped character or staff row knew: the names and the picture. */
@@ -47,6 +49,24 @@ fun VoiceActor.offerAsHandoff() = PersonHandoffs.offer(
     PersonHandoffs.Kind.STAFF,
     id,
     PersonHandoff(nameFull, nameUserPreferred, nameNative, imageUrl)
+)
+
+fun VoicedCharacter.offerAsHandoff() = PersonHandoffs.offer(
+    PersonHandoffs.Kind.CHARACTER,
+    characterId,
+    PersonHandoff(characterName, characterNameUserPreferred, characterNameNative, characterImageUrl)
+)
+
+fun SearchResult.CharacterResult.offerAsHandoff() = PersonHandoffs.offer(
+    PersonHandoffs.Kind.CHARACTER,
+    id,
+    PersonHandoff(fullName ?: displayName, displayName, nativeName, imageUrl)
+)
+
+fun SearchResult.StaffResult.offerAsHandoff() = PersonHandoffs.offer(
+    PersonHandoffs.Kind.STAFF,
+    id,
+    PersonHandoff(fullName ?: displayName, displayName, nativeName, imageUrl)
 )
 
 internal fun PersonHandoff.toCharacter(id: Int) = CharacterDetails(

@@ -55,8 +55,10 @@ import com.anisync.android.presentation.components.result.StudioResultCard
 import com.anisync.android.presentation.components.result.StudioResultRow
 import com.anisync.android.presentation.components.result.UserResultCard
 import com.anisync.android.presentation.components.result.UserResultRow
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.discover.SearchPaging
 import com.anisync.android.presentation.discover.SearchTarget
+import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.posterGridColumns
 
 /** How many of each kind the All list previews before its See all. */
@@ -198,13 +200,19 @@ private class SearchResultSet(
     private fun morphKey(item: SearchResult): String? =
         item.page()?.let { (kind, id) -> Morphs.pageKey(Morphs.SEARCH, kind, id) }
 
-    /** Opens a result's page, which grows out of the result. */
+    /** Opens a result's page, which grows out of the result and starts from its name and picture. */
     private fun open(item: SearchResult) {
         item.page()?.let { (kind, id) -> Morphs.offer(kind, id, Morphs.SEARCH) }
         when (item) {
-            is SearchResult.CharacterResult -> actions.onCharacter(item.id)
-            is SearchResult.StaffResult -> actions.onStaff(item.id)
-            is SearchResult.UserResult -> actions.onUser(item.displayName)
+            is SearchResult.CharacterResult -> {
+                item.offerAsHandoff()
+                actions.onCharacter(item.id)
+            }
+            is SearchResult.StaffResult -> {
+                item.offerAsHandoff()
+                actions.onStaff(item.id)
+            }
+            is SearchResult.UserResult -> actions.onUser(ProfileHandoffs.offered(item.displayName, item.imageUrl))
             is SearchResult.StudioResult -> actions.onStudio(item.id)
             is SearchResult.MediaResult -> Unit
         }

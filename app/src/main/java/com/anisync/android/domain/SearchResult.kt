@@ -23,7 +23,8 @@ sealed interface SearchResult {
         override val displayName: String,
         val nativeName: String?,
         override val imageUrl: String?,
-        val favourites: Int?
+        val favourites: Int?,
+        val fullName: String? = null
     ) : SearchResult
 
     @Immutable
@@ -33,7 +34,8 @@ sealed interface SearchResult {
         val nativeName: String?,
         override val imageUrl: String?,
         val primaryOccupations: List<String>,
-        val favourites: Int?
+        val favourites: Int?,
+        val fullName: String? = null
     ) : SearchResult
 
     @Immutable

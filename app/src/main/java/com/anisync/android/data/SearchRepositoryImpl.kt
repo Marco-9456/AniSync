@@ -142,6 +142,7 @@ class SearchRepositoryImpl @Inject constructor(
                 SearchResult.CharacterResult(
                     id = c.id,
                     displayName = c.name?.userPreferred ?: c.name?.full ?: "Unknown",
+                    fullName = c.name?.full,
                     nativeName = c.name?.native,
                     imageUrl = c.image?.medium,
                     favourites = c.favourites
@@ -152,6 +153,7 @@ class SearchRepositoryImpl @Inject constructor(
                 SearchResult.StaffResult(
                     id = s.id,
                     displayName = s.name?.userPreferred ?: s.name?.full ?: "Unknown",
+                    fullName = s.name?.full,
                     nativeName = s.name?.native,
                     imageUrl = s.image?.medium,
                     primaryOccupations = s.primaryOccupations?.filterNotNull() ?: emptyList(),
@@ -251,6 +253,7 @@ class SearchRepositoryImpl @Inject constructor(
                     SearchResult.CharacterResult(
                         id = c.id,
                         displayName = c.name?.userPreferred ?: c.name?.full ?: "Unknown",
+                        fullName = c.name?.full,
                         nativeName = c.name?.native,
                         imageUrl = c.image?.medium,
                         favourites = c.favourites
@@ -261,6 +264,7 @@ class SearchRepositoryImpl @Inject constructor(
                     SearchResult.StaffResult(
                         id = s.id,
                         displayName = s.name?.userPreferred ?: s.name?.full ?: "Unknown",
+                        fullName = s.name?.full,
                         nativeName = s.name?.native,
                         imageUrl = s.image?.medium,
                         primaryOccupations = s.primaryOccupations?.filterNotNull() ?: emptyList(),
