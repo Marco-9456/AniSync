@@ -25,6 +25,7 @@ import com.anisync.android.presentation.profile.components.ActivityCard
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.presentation.statistics.ActivityHistorySection
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.util.getTitle
 
 private const val RECENT_UPDATES = 5
@@ -202,8 +203,12 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                 FavouriteKindLabel(stringResource(R.string.profile_cast_characters))
                 FavouritePortraitRow(
                     items = profile.favoriteCharactersOverview.take(FAVOURITES_PER_KIND).map {
-                        FavouritePortrait(it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage))
+                        FavouritePortrait(
+                            it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage),
+                            fullName = it.nameFull, nativeName = it.nameNative
+                        )
                     },
+                    kind = Morphs.CHARACTER,
                     onClick = blocks.onCharacterClick
                 )
             }
@@ -211,8 +216,12 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                 FavouriteKindLabel(stringResource(R.string.profile_cast_staff))
                 FavouritePortraitRow(
                     items = profile.favoriteStaffOverview.take(FAVOURITES_PER_KIND).map {
-                        FavouritePortrait(it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull())
+                        FavouritePortrait(
+                            it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull(),
+                            fullName = it.name, nativeName = it.nativeName
+                        )
                     },
+                    kind = Morphs.STAFF,
                     onClick = blocks.onStaffClick
                 )
             }

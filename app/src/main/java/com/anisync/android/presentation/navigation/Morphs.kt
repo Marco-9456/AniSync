@@ -41,6 +41,7 @@ object Morphs {
         PROFILE_WATCHING,
         PROFILE_FAVOURITES,
         STAFF_CREDITS,
+        NOTES,
         "fav_anime",
         "fav_manga",
         "compare_both",
@@ -114,6 +115,9 @@ object Morphs {
 
     /** A staff page's production credits, where only a title's first row carries the morph. */
     const val STAFF_CREDITS = "staff_credits"
+
+    /** The notes journal's cards. */
+    const val NOTES = "notes"
 }
 
 /** The key this entry's page shares with the card it grows out of, or null when it slides in. */

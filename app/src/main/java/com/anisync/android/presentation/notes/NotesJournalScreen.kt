@@ -61,6 +61,8 @@ import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.util.getTitle
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
 
 /**
  * The Notes journal — a personal, searchable diary of every entry the viewer has annotated. Reached
@@ -192,6 +194,7 @@ private fun NoteJournalCard(
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 clipShape = RoundedCornerShape(16.dp)
             )
+            .morphCard(Morphs.titleKey(Morphs.NOTES, entry.mediaId), RoundedCornerShape(16.dp))
     ) {
         Row(
             modifier = Modifier
