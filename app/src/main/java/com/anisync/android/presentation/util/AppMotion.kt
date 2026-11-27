@@ -1,6 +1,8 @@
 package com.anisync.android.presentation.util
 
+import android.content.Context
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VisibilityThreshold
@@ -158,6 +160,10 @@ object AppMotion {
 @Suppress("UNCHECKED_CAST")
 fun <T> FiniteAnimationSpec<T>.settlingAt(threshold: T): FiniteAnimationSpec<T> =
     (this as? SpringSpec<T>)?.let { spring(it.dampingRatio, it.stiffness, threshold) } ?: this
+
+/** Whether TalkBack or another service explores the screen by touch. */
+internal fun Context.isTouchExploring(): Boolean =
+    (getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
 
 /**
  * False when the system's animator duration scale is 0, the Remove animations accessibility
