@@ -1667,18 +1667,25 @@ fun DetailsPageContent(
                     item(key = "discussions_header") {
                         Column {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
+                            // Both open pages that need the title and its cover, which a link has not
+                            // named yet.
+                            val headerKnown = known?.header != false
                             SectionHeader(
                                 title = stringResource(R.string.forum_discussions_title),
                                 level = HeaderLevel.Section,
-                                onActionClick = if (discussions.isNotEmpty()) onViewAllDiscussions else null,
-                                trailingContent = {
-                                    IconButton(onClick = onStartDiscussion) {
-                                        Icon(
-                                            imageVector = Icons.Default.Edit,
-                                            contentDescription = stringResource(R.string.forum_discussions_start),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
+                                onActionClick = if (discussions.isNotEmpty() && headerKnown) onViewAllDiscussions else null,
+                                trailingContent = if (headerKnown) {
+                                    {
+                                        IconButton(onClick = onStartDiscussion) {
+                                            Icon(
+                                                imageVector = Icons.Default.Edit,
+                                                contentDescription = stringResource(R.string.forum_discussions_start),
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
+                                } else {
+                                    null
                                 }
                             )
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
