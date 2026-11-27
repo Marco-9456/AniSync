@@ -279,13 +279,7 @@ internal data class Move(val from: String, val to: String, val deeper: Boolean, 
 
 internal fun NavDestination.isTab(): Boolean = isMainTab() || hasRoute<Login>()
 
-private fun NavDestination.tabOrder(): Int = when {
-    hasRoute<Discover>() -> 1
-    hasRoute<Feed>() -> 2
-    hasRoute<Forum>() -> 3
-    hasRoute<Profile>() -> 4
-    else -> 0
-}
+private fun NavDestination.tabOrder(): Int = mainTab()?.ordinal ?: 0
 
 /** The transitions of the navigation host the page belongs to. */
 val LocalAppTransitions = staticCompositionLocalOf<AppTransitions?> { null }

@@ -44,6 +44,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph
 import androidx.navigation.toRoute
 import com.anisync.android.R
+import com.anisync.android.domain.MainTab
 import com.anisync.android.presentation.forum.forumCategoryTabs
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.type.MediaFormat
@@ -85,10 +86,18 @@ private const val KEY_KIND = "back_trail_kind"
 private const val KEY_FORMAT = "back_trail_format"
 private const val KEY_YEAR = "back_trail_year"
 
+/** Which of the five pages of the bottom bar and the rail this is, in their order, or null. */
+fun NavDestination.mainTab(): MainTab? = when {
+    hasRoute<Library>() -> MainTab.LIBRARY
+    hasRoute<Discover>() -> MainTab.DISCOVER
+    hasRoute<Feed>() -> MainTab.FEED
+    hasRoute<Forum>() -> MainTab.FORUM
+    hasRoute<Profile>() -> MainTab.PROFILE
+    else -> null
+}
+
 /** The five pages of the bottom bar and the rail. */
-fun NavDestination.isMainTab(): Boolean =
-    hasRoute<Library>() || hasRoute<Discover>() || hasRoute<Feed>() || hasRoute<Forum>() ||
-        hasRoute<Profile>()
+fun NavDestination.isMainTab(): Boolean = mainTab() != null
 
 /** Editors leave the trail out: their back means discard, and nothing navigates on from them. */
 private fun NavDestination.isEditor(): Boolean =
