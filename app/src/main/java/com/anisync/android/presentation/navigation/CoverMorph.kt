@@ -25,6 +25,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -249,6 +250,13 @@ fun SharedTransitionScope.coverMorphPage(
             val leaving = animatedVisibilityScope.transition.targetState != EnterExitState.Visible
             // A morphed page that opens another one stays put under it.
             val morphing = entryId != null && transitions?.move?.morphingPage == entryId
+            // The page does not change while it grows or shrinks, so it is drawn once and the
+            // drawing is scaled, instead of the whole page being drawn again on every frame.
+            compositingStrategy = if (state.isMatchFound && animatedVisibilityScope.transition.isRunning) {
+                CompositingStrategy.Offscreen
+            } else {
+                CompositingStrategy.Auto
+            }
             when {
                 state.isMatchFound -> alpha = pageAlpha(track.openness.floatValue)
                 !morphing -> Unit
