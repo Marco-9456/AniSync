@@ -9,7 +9,6 @@ import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request as ExtractorRequest
 import org.schabi.newpipe.extractor.downloader.Response as ExtractorResponse
-import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -105,20 +104,23 @@ internal object YouTubeStreamResolver {
     suspend fun resolve(pageUrl: String): Resolved = withContext(Dispatchers.IO) {
         initialize()
         val info = StreamInfo.getInfo(pageUrl)
-        // AnimeW resolves manifest.muxed: a progressive stream containing BOTH video
-        // and audio. NewPipe exposes the equivalent entries in videoStreams; explicitly
-        // reject adaptive/video-only entries and prefer the highest muxed bitrate.
-        val stream = info.videoStreams
+        // AnimeW's manifest.muxed is a stream containing both audio and video.
+        // NewPipe may label muxed URLs with different delivery methods across clients,
+        // so do not require PROGRESSIVE_HTTP here. The important guarantees are that
+        // the stream has a direct URL and is not video-only.
+        val candidates = info.videoStreams
             .asSequence()
-            .filter {
-                it.isUrl &&
-                    !it.isVideoOnly &&
-                    it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP
-            }
-            .maxWithOrNull(compareBy<org.schabi.newpipe.extractor.stream.VideoStream> { it.bitrate }
-                .thenBy { it.height })
+            .filter { it.isUrl && !it.isVideoOnly && it.content.isNotBlank() }
+            .toList()
+
+        val stream = candidates
+            .maxWithOrNull(
+                compareBy<org.schabi.newpipe.extractor.stream.VideoStream> { it.bitrate }
+                    .thenBy { it.height }
+            )
             ?: throw IOException(
-                "YouTube tidak menyediakan stream video+audio yang bisa diputar langsung."
+                "YouTube tidak memberikan URL stream gabungan audio+video yang didukung. " +
+                    "Coba video lain atau perbarui ekstraktor."
             )
 
         val directUrl = stream.content
