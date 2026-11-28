@@ -308,8 +308,9 @@ fun MediaDetailsScreen(
     val bannerState = with(sharedTransitionScope) {
         rememberCoverState(key = TransitionKeys.banner(sourceScreen, mediaId), header = true)
     }
-    val bannerInFlight: () -> Boolean = remember(bannerState, sharedTransitionScope) {
-        { bannerState.isMatchFound && sharedTransitionScope.isTransitionActive }
+    val bannerFlies = bannerFliesFrom(sourceScreen)
+    val bannerInFlight: () -> Boolean = remember(bannerState, sharedTransitionScope, bannerFlies) {
+        if (bannerFlies) { -> bannerState.isMatchFound && sharedTransitionScope.isTransitionActive } else NoBannerFlight
     }
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     // Hoisted to the screen (alongside listState) so the selected tab survives a character or staff
@@ -743,9 +744,15 @@ fun MediaDetailsScreen(
                         // Above a flying banner and under the bar, or it only shows once the banner lands.
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .renderInSharedTransitionScopeOverlay(
-                                zIndexInOverlay = 0.5f,
-                                renderInOverlay = bannerInFlight
+                            .then(
+                                if (bannerFlies) {
+                                    Modifier.renderInSharedTransitionScopeOverlay(
+                                        zIndexInOverlay = 0.5f,
+                                        renderInOverlay = bannerInFlight
+                                    )
+                                } else {
+                                    Modifier
+                                }
                             )
                     )
                 }
@@ -1911,12 +1918,21 @@ fun PageHeaderSection(
             .height(headerHeight(details, bannerKnown))
     ) {
         val joinsMove = animatedVisibilityScope.rememberJoinsMove()
+        // Only the spotlight's banner flies in, so every other page leaves out the layers it needs.
+        val bannerFlies = bannerFliesFrom(sourceScreen)
+        val aboveFlyingBanner = if (bannerFlies) {
+            with(sharedTransitionScope) {
+                Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f, renderInOverlay = bannerInFlight)
+            }
+        } else {
+            Modifier
+        }
         HeaderBanner(
             details = details,
             painter = bannerPainter,
             bannerKnown = bannerKnown,
             modifier = Modifier.hiddenWhilePulled(),
-            bannerModifier = if (joinsMove) {
+            bannerModifier = if (joinsMove && bannerFlies) {
                 with(sharedTransitionScope) {
                     Modifier.sharedBounds(
                         sharedContentState = bannerState,
@@ -1928,19 +1944,15 @@ fun PageHeaderSection(
                 Modifier
             },
             onBannerClick = onBannerClick,
-            fadeWhileFlying = bannerInFlight,
-            chipModifier = with(sharedTransitionScope) {
-                Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f, renderInOverlay = bannerInFlight)
-            }
+            fadeWhileFlying = bannerInFlight.takeIf { bannerFlies },
+            chipModifier = aboveFlyingBanner
         )
 
         if (headerKnown) {
             Box(
-                modifier = with(sharedTransitionScope) {
-                    Modifier
-                        .fillMaxSize()
-                        .renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f, renderInOverlay = bannerInFlight)
-                }
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(aboveFlyingBanner)
             ) {
                 ContentRow(
                     details = details,
@@ -1983,7 +1995,8 @@ private fun HeaderBanner(
     bannerKnown: Boolean,
     bannerModifier: Modifier = Modifier,
     onBannerClick: (() -> Unit)? = null,
-    fadeWhileFlying: () -> Boolean = { false },
+    /** Null when no banner flies into this page. */
+    fadeWhileFlying: (() -> Boolean)? = null,
     /** Lifts the trailer chip above a flying banner, as the cover and title are. */
     chipModifier: Modifier = Modifier
 ) {
@@ -2025,7 +2038,7 @@ private fun HeaderBanner(
                     .fillMaxWidth()
                     .height(topInset + BannerHeight)
                     .then(bannerModifier)
-                    .flightFade(fadeWhileFlying)
+                    .then(fadeWhileFlying?.let { Modifier.flightFade(it) } ?: Modifier)
                     .then(
                         if (isArtwork && onBannerClick != null) Modifier.clickable(onClick = onBannerClick)
                         else Modifier
@@ -2129,6 +2142,11 @@ private fun BannerGradients(themeBackground: Color) {
         )
     }
 }
+
+/** Only the Trending spotlight's banner flies into a title page, as its own key says. */
+private fun bannerFliesFrom(sourceScreen: String): Boolean = sourceScreen == TransitionKeys.DISCOVER_SPOTLIGHT
+
+private val NoBannerFlight: () -> Boolean = { false }
 
 /**
  * While the banner flies in the shared transition overlay it is drawn above the page's fade, so it
