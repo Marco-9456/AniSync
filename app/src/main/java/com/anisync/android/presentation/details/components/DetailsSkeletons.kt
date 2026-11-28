@@ -37,7 +37,7 @@ private val UntrackedActionsHeight = 56.dp
 private val SynopsisCardHeight = 238.dp
 
 @Composable
-private fun PlaceholderBlock(modifier: Modifier, shape: RoundedCornerShape = RoundedCornerShape(4.dp)) {
+internal fun PlaceholderBlock(modifier: Modifier, shape: RoundedCornerShape = RoundedCornerShape(4.dp)) {
     Box(modifier = modifier.clip(shape).shimmerEffect())
 }
 
