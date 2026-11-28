@@ -125,7 +125,8 @@ class SearchRepositoryImpl @Inject constructor(
 
             val firstResponse = if (randomSort) fetchPage(1) else null
             val firstPageInfo = firstResponse?.data?.Page?.pageInfo
-            val totalPages = (firstPageInfo?.lastPage ?: 1).coerceAtLeast(1)
+            val totalItems = firstPageInfo?.total ?: perPage
+            val totalPages = ((totalItems + perPage - 1) / perPage).coerceAtLeast(1)
             val requestedPage = if (randomSort) {
                 randomPage("media:$query:${type.name}:${filters.hashCode()}:$perPage", totalPages, page)
             } else page
@@ -261,12 +262,12 @@ class SearchRepositoryImpl @Inject constructor(
 
                 val firstResponse = if (randomSort) fetchPage(1) else null
                 val firstData = firstResponse?.data
-                val firstPageInfo = when {
-                    wantAnime -> firstData?.anime?.pageInfo
-                    wantManga -> firstData?.manga?.pageInfo
+                val totalItems = when {
+                    wantAnime -> firstData?.anime?.pageInfo?.total
+                    wantManga -> firstData?.manga?.pageInfo?.total
                     else -> null
-                }
-                val totalPages = (firstPageInfo?.lastPage ?: 1).coerceAtLeast(1)
+                } ?: perPage
+                val totalPages = ((totalItems + perPage - 1) / perPage).coerceAtLeast(1)
                 val requestedPage = if (randomSort && (wantAnime || wantManga)) {
                     randomPage(
                         "all:$query:${filters.hashCode()}:$perPage:$wantAnime:$wantManga",
