@@ -47,6 +47,7 @@ import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -162,13 +163,12 @@ fun MediaPosterCard(
         Modifier
     }
 
-    val morphKey = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        Morphs.titleKey(transitionPrefix, item.mediaId)
-    } else {
-        null
-    }
-    val morphModifier = if (morphKey != null) {
-        with(sharedTransitionScope!!) { coverMorphCard(morphKey, animatedVisibilityScope!!, CoverShape) }
+    val morph = rememberMorphSource(
+        Morphs.TITLE, item.mediaId, transitionPrefix,
+        enabled = sharedTransitionScope != null && animatedVisibilityScope != null,
+    )
+    val morphModifier = if (morph != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) { coverMorphCard(morph.key, animatedVisibilityScope, CoverShape) }
     } else {
         Modifier
     }
@@ -178,7 +178,7 @@ fun MediaPosterCard(
             .bouncyClickable(
                 onClick = {
                     item.offerAsHandoff(onList = listStatus)
-                    if (morphKey != null) Morphs.offer(Morphs.TITLE, item.mediaId, transitionPrefix)
+                    morph?.offer()
                     onClick()
                 },
                 role = Role.Button,

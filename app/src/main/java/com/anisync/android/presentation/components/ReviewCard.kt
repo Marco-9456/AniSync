@@ -41,6 +41,7 @@ import com.anisync.android.domain.MediaReview
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.review.ReviewHandoffs
 import com.anisync.android.presentation.util.TransitionKeys
@@ -87,13 +88,12 @@ fun ReviewCard(
 
     PrepareArtworkPalette(review.mediaCoverColor)
 
-    val morphKey = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        Morphs.pageKey(transitionPrefix, Morphs.REVIEW, review.id)
-    } else {
-        null
-    }
-    val morph = if (morphKey != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) { coverMorphCard(morphKey, animatedVisibilityScope, RoundedCornerShape(16.dp)) }
+    val morphSource = rememberMorphSource(
+        Morphs.REVIEW, review.id, transitionPrefix,
+        enabled = sharedTransitionScope != null && animatedVisibilityScope != null,
+    )
+    val morph = if (morphSource != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) { coverMorphCard(morphSource.key, animatedVisibilityScope, RoundedCornerShape(16.dp)) }
     } else {
         Modifier
     }
@@ -105,7 +105,7 @@ fun ReviewCard(
         shape = RoundedCornerShape(16.dp),
         onClick = {
             ReviewHandoffs.offer(review)
-            if (morphKey != null && transitionPrefix != null) Morphs.offer(Morphs.REVIEW, review.id, transitionPrefix)
+            morphSource?.offer()
             onClick()
         },
         colors = CardDefaults.cardColors(

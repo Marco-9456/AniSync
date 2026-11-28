@@ -190,11 +190,11 @@ import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.PresetSearch
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
-import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.review.ReviewHandoffs
 import com.anisync.android.presentation.review.withTitle
@@ -835,17 +835,16 @@ private fun DiscussionPreviewRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val morphKey = Morphs.pageKey(DiscussionsSource, Morphs.THREAD, thread.id)
-    val morphs = canMorphHere()
+    val morph = rememberMorphSource(Morphs.THREAD, thread.id, DiscussionsSource)
     Card(
         onClick = {
             ThreadHandoffs.offer(thread)
-            if (morphs) Morphs.offer(Morphs.THREAD, thread.id, DiscussionsSource)
+            morph?.offer()
             onClick()
         },
         modifier = modifier
             .fillMaxWidth()
-            .morphCard(morphKey, RoundedCornerShape(16.dp)),
+            .morphCard(morph?.key, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

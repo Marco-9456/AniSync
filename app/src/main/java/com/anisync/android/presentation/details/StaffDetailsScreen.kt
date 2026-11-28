@@ -106,7 +106,7 @@ import com.anisync.android.presentation.details.components.personGridItems
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
-import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import com.anisync.android.presentation.util.TransitionKeys
@@ -309,7 +309,6 @@ private fun StaffDetailsContent(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    val canMorph = canMorphHere()
     var showImageViewer by rememberSaveable { mutableStateOf(false) }
     var showNamesSheet by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -520,6 +519,7 @@ private fun StaffDetailsContent(
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { character ->
                         val primary = character.mediaAppearances.firstOrNull()
+                        val morph = rememberMorphSource(Morphs.CHARACTER, character.characterId, StaffCharactersSource)
                         PersonCharacterRow(
                             name = character.getName(titleLanguage),
                             nativeName = character.characterNameNative,
@@ -529,10 +529,10 @@ private fun StaffDetailsContent(
                             otherTitles = (character.mediaAppearances.size - 1).coerceAtLeast(0),
                             onClick = {
                                 character.offerAsHandoff()
-                                if (canMorph) Morphs.offer(Morphs.CHARACTER, character.characterId, StaffCharactersSource)
+                                morph?.offer()
                                 onCharacterClick(character.characterId)
                             },
-                            morphKey = Morphs.pageKey(StaffCharactersSource, Morphs.CHARACTER, character.characterId),
+                            morphKey = morph?.key,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -594,7 +594,10 @@ private fun StaffDetailsContent(
                         PrepareArtworkPalette(credit.header?.coverColor)
                         // One title can sit in several rows, one per role, and a key may only be on
                         // screen once, so only its first row grows into the page.
-                        val first = firstCredits[credit.mediaId] == credit
+                        val morph = rememberMorphSource(
+                            Morphs.TITLE, credit.mediaId, Morphs.STAFF_CREDITS,
+                            enabled = firstCredits[credit.mediaId] == credit,
+                        )
                         CreditRow(
                             title = credit.getTitle(titleLanguage),
                             role = credit.staffRole,
@@ -603,11 +606,11 @@ private fun StaffDetailsContent(
                             cover = credit.cover,
                             onClick = {
                                 credit.offerAsHandoff()
-                                if (first && canMorph) Morphs.offer(Morphs.TITLE, credit.mediaId, Morphs.STAFF_CREDITS)
+                                morph?.offer()
                                 onMediaClick(credit.mediaId)
                             },
                             modifier = Modifier.weight(1f),
-                            morphKey = if (first) Morphs.titleKey(Morphs.STAFF_CREDITS, credit.mediaId) else null
+                            morphKey = morph?.key
                         )
                     }
                     if (staff.productionMediaHasNextPage) {
