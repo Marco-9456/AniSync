@@ -367,6 +367,7 @@ fun RelationItem(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val imageShape = ExpressiveShapes.mediaCover
+    val artworkColor = remember(relation.coverColor) { relation.coverColor?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } }
 
     val widthModifier = if (fillCell) {
         Modifier.fillMaxWidth()
@@ -387,6 +388,7 @@ fun RelationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
+            .background(artworkColor?.copy(alpha = 0.12f) ?: Color.Transparent)
             .clickable(onClick = onClick)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
@@ -403,12 +405,12 @@ fun RelationItem(
                         clipInOverlayDuringTransition = OverlayClip(imageShape)
                     )
                     .clip(imageShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
             }
         } else {
             imageSizeModifier
                 .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
         }
 
         Box(modifier = Modifier.clip(imageShape)) {
@@ -453,6 +455,7 @@ fun RecommendationItem(
     fillCell: Boolean = false
 ) {
     val imageShape = ExpressiveShapes.mediaCover
+    val artworkColor = remember(recommendation.coverColor) { recommendation.coverColor?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } }
     val isUpvoted = recommendation.userRating == "RATE_UP"
     val isDownvoted = recommendation.userRating == "RATE_DOWN"
 
@@ -475,6 +478,7 @@ fun RecommendationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
+            .background(artworkColor?.copy(alpha = 0.12f) ?: Color.Transparent)
             .bouncyClickable(
                 onClick = onClick,
                 role = Role.Button,
@@ -485,7 +489,7 @@ fun RecommendationItem(
         Box(
             modifier = imageSizeModifier
                 .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
         ) {
             AsyncImage(
                 model = recommendation.cover.url() ?: recommendation.coverUrl,
@@ -607,14 +611,14 @@ fun VoicedCharacterItem(
                     clipInOverlayDuringTransition = OverlayClip(cardShape)
                 )
                 .clip(cardShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
         }
     } else {
         Modifier
             .width(56.dp)
             .wrapContentHeight()
             .clip(cardShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
     }
 
     ElevatedCard(
