@@ -357,7 +357,7 @@ fun ThreadCommentItem(
                     // Match the Feed activity body's horizontal bounds: the outer comment
                     // container already supplies the content inset, so adding the header's
                     // 4dp inset here made text and media previews narrower than Feed.
-                    ActivityPostBody(html = comment.body)
+                    ActivityPostBody(html = comment.body, compactAdjacentMediaLinks = true)
 
                     Spacer(Modifier.height(12.dp))
 
