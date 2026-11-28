@@ -986,7 +986,7 @@ private fun DetailsTabsButtonGroup(
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsPageContent(
-    placeholderCoverKey: String? = null,
+    placeholderCoverKey: String?,
     details: MediaDetails,
     /** Null once [details] is complete. Until then only these parts are drawn for real. */
     known: KnownParts?,
@@ -1045,6 +1045,7 @@ fun DetailsPageContent(
     /** Height of the page's top app bar, which is where the sticky tab strip docks. */
     topBarHeight: Dp
 ) {
+    val headerKnown = known?.header != false
     val displayCharacters = remember(details.characters, titleLanguage) {
         details.characters.distinctBy { it.id }.take(10).map { character ->
             character.copy(
@@ -1205,7 +1206,7 @@ fun DetailsPageContent(
             item(key = "header") {
                 PageHeaderSection(
                     details = details,
-                    headerKnown = known?.header != false,
+                    headerKnown = headerKnown,
                     factsKnown = known?.facts != false,
                     bannerKnown = known?.banner != false,
                     bannerState = bannerState,
@@ -1677,7 +1678,6 @@ fun DetailsPageContent(
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
                             // Both open pages that need the title and its cover, which a link has not
                             // named yet.
-                            val headerKnown = known?.header != false
                             SectionHeader(
                                 title = stringResource(R.string.forum_discussions_title),
                                 level = HeaderLevel.Section,
@@ -1875,12 +1875,12 @@ fun PageHeaderSection(
     details: MediaDetails,
     bannerPainter: Painter,
     sourceScreen: String,
-    placeholderCoverKey: String? = null,
+    placeholderCoverKey: String?,
     headerKnown: Boolean,
     factsKnown: Boolean,
     bannerKnown: Boolean,
     bannerState: SharedTransitionScope.SharedContentState,
-    bannerInFlight: () -> Boolean = { false },
+    bannerInFlight: () -> Boolean,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
