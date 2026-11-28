@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.navigation
 
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -47,5 +48,22 @@ class CoverMorphTest {
         morph.start("next", opening = true)
 
         assertNotNull(morph.track("open page"))
+    }
+
+    @Test
+    fun `follow updates openness smoothly from card size to page size`() {
+        morph.start("a", opening = true)
+        val track = morph.track("a")!!
+        track.cardSize = IntSize(300, 400)
+        track.pageSize = IntSize(1100, 2400)
+
+        track.follow(Size(300f, 400f))
+        assertEquals(0f, track.openness.floatValue, 0.001f)
+
+        track.follow(Size(700f, 1400f))
+        assertEquals(0.5f, track.openness.floatValue, 0.001f)
+
+        track.follow(Size(1100f, 2400f))
+        assertEquals(1f, track.openness.floatValue, 0.001f)
     }
 }

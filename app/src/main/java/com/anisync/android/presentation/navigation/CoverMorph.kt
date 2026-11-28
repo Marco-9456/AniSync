@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -33,7 +32,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
@@ -47,12 +45,13 @@ import kotlinx.coroutines.flow.first
 /**
  * A card growing into the page it opens and shrinking back into it.
  *
- * The page is laid out once at full size and scaled with the container, so the morph never lays out
- * a page per frame. Each side is drawn only while the container is close to its own size: the page
- * takes over from the card early in the move and hands back late on the way home, so the card is
- * never shown blown up and nothing large is ever faded. How open the morph is comes from the
- * container's bounds on screen, not from a clock, so a slow first frame cannot put the hand-over out
- * of step.
+ * The page is laid out once at full size (`skipToLookaheadSize` and `skipToLookaheadPosition`)
+ * and revealed through the container's animating bounds (`RemeasureToBounds`), so the morph never
+ * relayouts or scales the page on every frame. Each side is drawn only while the container is close
+ * to its own size: the page takes over from the card early in the move and hands back late on the
+ * way home, so the card is never shown blown up and nothing large is ever faded. How open the morph
+ * is comes from the container's bounds on screen, not from a clock, so a slow first frame cannot put
+ * the hand-over out of step.
  *
  * Every card and page pair has its own track, keyed like their shared bounds, so a second morph
  * started while the first is still moving, or a row next to a poster, never reads the other's sizes.
@@ -104,8 +103,10 @@ internal class MorphTrack : CornerBlend {
      * Follows the container's bounds. The side that changes most measures it: a poster grows wider
      * and taller, a row that already spans the page mostly grows taller.
      */
-    fun follow(bounds: Rect) {
-        openness.floatValue = sizeFraction(bounds.size, cardSize.toSize(), pageSize.toSize()) ?: return
+    fun follow(bounds: Rect) = follow(bounds.size)
+
+    fun follow(size: Size) {
+        openness.floatValue = sizeFraction(size, cardSize.toSize(), pageSize.toSize()) ?: return
     }
 }
 
@@ -132,9 +133,17 @@ fun SharedTransitionScope.coverMorphCard(
     val spec = AppMotion.rememberSlowSpatialSpec()
     val state = rememberMorphState(key, page = false)
     val rest = remember { intArrayOf(0, 0) }
-    // Both sides clip to the same blended corners, so the shape holds as they hand over.
+    // Both sides clip to the same blended corners and update openness from the moving bounds, so a
+    // slow first frame cannot draw the card opaque after the container has already expanded.
     val blend = remember(morph, key) {
-        morph?.let { CornerBlend { size, direction, density -> it.track(key)?.roundRect(size, direction, density) } }
+        morph?.let {
+            CornerBlend { size, direction, density ->
+                it.track(key)?.let { track ->
+                    track.follow(size)
+                    track.roundRect(size, direction, density)
+                }
+            }
+        }
     }
     return Modifier
         .sharedBounds(
@@ -143,8 +152,11 @@ fun SharedTransitionScope.coverMorphCard(
             enter = EnterTransition.None,
             exit = ExitTransition.None,
             boundsTransform = { _, _ -> spec },
+            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
             clipInOverlayDuringTransition = rememberCoverClip(shape, blend),
         )
+        .skipToLookaheadSize { state.isMatchFound && isTransitionActive }
+        .skipToLookaheadPosition { state.isMatchFound && isTransitionActive }
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             // The lookahead pass lays the card out where it rests, even while it is in a morph.
@@ -278,9 +290,11 @@ fun SharedTransitionScope.coverMorphPage(
             enter = EnterTransition.None,
             exit = ExitTransition.None,
             boundsTransform = { _, _ -> spec },
-            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop, Alignment.TopCenter),
+            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
             clipInOverlayDuringTransition = remember(shape, track) { TrackingClip(shape, track) },
         )
+        .skipToLookaheadSize { state.isMatchFound && isTransitionActive }
+        .skipToLookaheadPosition { state.isMatchFound && isTransitionActive }
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             if (isLookingAhead) track.pageSize = IntSize(placeable.width, placeable.height)
@@ -290,8 +304,8 @@ fun SharedTransitionScope.coverMorphPage(
             val leaving = animatedVisibilityScope.transition.targetState != EnterExitState.Visible
             // A morphed page that opens another one stays put under it.
             val morphing = entryId != null && transitions?.move?.morphingPage == entryId
-            // The page does not change while it grows or shrinks, so it is drawn once and the
-            // drawing is scaled, instead of the whole page being drawn again on every frame.
+            // The page stays at full size while the container reveals it, so drawing offscreen
+            // keeps child layers from bleeding through during the alpha handover.
             compositingStrategy = if (state.isMatchFound && animatedVisibilityScope.transition.isRunning) {
                 CompositingStrategy.Offscreen
             } else {

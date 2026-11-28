@@ -39,6 +39,7 @@ import androidx.navigation.NavController
 class CoverViewports(private val navController: NavController) {
     private val areas = HashMap<String, () -> Rect>()
     private var origin = Offset.Zero
+    internal var landingEntryId: (() -> String?)? = null
 
     fun setOrigin(position: Offset) {
         origin = position
@@ -54,7 +55,7 @@ class CoverViewports(private val navController: NavController) {
 
     /** The landing page's visible area in the overlay's coordinates, or null when it has none. */
     fun landingArea(): Rect? {
-        val id = navController.currentBackStackEntry?.id ?: return null
+        val id = landingEntryId?.invoke() ?: navController.currentBackStackEntry?.id ?: return null
         return areas[id]?.invoke()?.translate(-origin)
     }
 }
