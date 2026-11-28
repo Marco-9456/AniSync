@@ -3,6 +3,7 @@ package com.anisync.android.presentation.navigation
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
+import com.anisync.android.presentation.util.HandoffStore
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.lruMap
 
@@ -61,34 +62,32 @@ object Morphs {
     fun pageKey(source: String?, kind: String, id: Any): String? =
         source?.let { "${it}_${kind}_container_$id" }
 
-    @Volatile
-    private var offered: Offer? = null
-
-    private class Offer(val kind: String, val id: String, val source: String, val atMillis: Long)
-
     internal var now: () -> Long = { System.nanoTime() / 1_000_000 }
+
+    /** The one card tapped last, by the kind and id of the page it opens. */
+    private val offers = HandoffStore<Pair<String, String>, String>(
+        capacity = 1,
+        lifetimeMillis = OfferLifetimeMillis,
+        now = { now() },
+    )
 
     /**
      * Called by a card as it is tapped: the page it opens grows out of it. Pages other than titles
      * are opened by id alone from many places, so the card says where it sits rather than every
      * caller passing it along.
      */
-    fun offer(kind: String, id: Any, source: String) {
-        offered = Offer(kind, id.toString(), source, now())
-    }
+    fun offer(kind: String, id: Any, source: String) = offers.offer(kind to id.toString(), source)
 
     /** The source a card offered for the page about to open, taken once. */
     fun take(kind: String, id: Any): String? {
-        val offer = offered ?: return null
-        offered = null
-        val fresh = now() - offer.atMillis < OfferLifetimeMillis
-        return offer.source.takeIf { fresh && offer.kind == kind && offer.id == id.toString() }
+        val source = offers.take(kind to id.toString())
+        // An offer for another page does not outlive the navigation that passed it over.
+        offers.clear()
+        return source
     }
 
     /** Drops an offer that no navigation took. */
-    fun clear() {
-        offered = null
-    }
+    fun clear() = offers.clear()
 
     /** Long enough for the tap to reach the navigation call, short enough not to reach a later one. */
     private const val OfferLifetimeMillis = 1_000L

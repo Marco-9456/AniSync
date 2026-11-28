@@ -1,7 +1,11 @@
 package com.anisync.android.presentation.util
 
+import com.anisync.android.domain.ActivityType
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.MediaReview
+import com.anisync.android.domain.UserActivity
+import com.anisync.android.presentation.activity.ActivityHandoffs
 import com.anisync.android.presentation.details.KnownParts
 import com.anisync.android.presentation.details.MediaHandoff
 import com.anisync.android.presentation.details.MediaHandoffs
@@ -11,6 +15,7 @@ import com.anisync.android.presentation.details.blankMediaDetails
 import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.review.ReviewHandoffs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -50,6 +55,13 @@ class AccountMemoryImplTest {
         PersonHandoffs.offer(PersonHandoffs.Kind.CHARACTER, 40, PersonHandoff("Luffy", "Luffy", null, null))
         ProfileHandoffs.offered("someone", "https://example.org/a.png")
         ThreadHandoffs.offer(thread(5))
+        ReviewHandoffs.offer(
+            MediaReview(
+                id = 9, summary = "", score = 80, rating = 0, ratingAmount = 0,
+                userName = "reviewer", userAvatarUrl = null, createdAt = 0L,
+            )
+        )
+        ActivityHandoffs.offer(UserActivity(id = 3, type = ActivityType.TEXT, timestamp = 0L))
         Morphs.offer(Morphs.CHARACTER, 40, Morphs.SEARCH)
 
         memory.clearHandoffs()
@@ -58,7 +70,19 @@ class AccountMemoryImplTest {
         assertNull(PersonHandoffs.take(PersonHandoffs.Kind.CHARACTER, 40))
         assertNull(ProfileHandoffs.avatarFor("someone"))
         assertNull(ThreadHandoffs.peek(5))
+        assertNull(ReviewHandoffs.take(9))
+        assertNull(ActivityHandoffs.take(3))
         assertNull(Morphs.take(Morphs.CHARACTER, 40))
+    }
+
+    @Test
+    fun `a store added later is cleared without being listed`() {
+        val store = HandoffStore<Int, String>()
+        store.offer(1, "card")
+
+        memory.clearHandoffs()
+
+        assertNull(store.take(1))
     }
 
     @Test
