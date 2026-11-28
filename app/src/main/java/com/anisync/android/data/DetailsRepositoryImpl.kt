@@ -179,6 +179,7 @@ class DetailsRepositoryImpl @Inject constructor(
                     titleUserPreferred = node?.title?.userPreferred ?: "Unknown",
                     coverUrl = node?.coverImage?.large,
                     cover = com.anisync.android.domain.CoverImage.of(node?.coverImage?.medium, node?.coverImage?.large, node?.coverImage?.extraLarge),
+                    coverColor = node?.coverImage?.color,
                     format = node?.format?.name,
                     status = node?.status?.name,
                     relationType = edge.relationType?.name ?: "UNKNOWN"
@@ -249,6 +250,7 @@ class DetailsRepositoryImpl @Inject constructor(
                         titleUserPreferred = rec.title?.userPreferred ?: "Unknown",
                         coverUrl = rec.coverImage?.large,
                         cover = com.anisync.android.domain.CoverImage.of(rec.coverImage?.medium, rec.coverImage?.large, rec.coverImage?.extraLarge),
+                        coverColor = rec.coverImage?.color,
                         format = rec.format?.name,
                         score = rec.averageScore,
                         rating = node.rating ?: 0,
