@@ -36,8 +36,6 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
-import com.anisync.android.presentation.details.PersonHandoff
-import com.anisync.android.presentation.details.PersonHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.canMorphHere
@@ -279,8 +277,8 @@ internal data class FavouritePortrait(
     val imageUrl: String?,
     val name: String,
     val detail: String?,
-    val fullName: String = name,
-    val nativeName: String? = null,
+    /** Hands the person to the page the tap opens. */
+    val offer: () -> Unit,
 )
 
 /** A row of favourite characters or staff, [kind] being [Morphs.CHARACTER] or [Morphs.STAFF]. */
@@ -304,11 +302,7 @@ internal fun FavouritePortraitRow(
                 height = PortraitHeight,
                 personPage = kind to portrait.id,
                 onClick = {
-                    PersonHandoffs.offer(
-                        if (kind == Morphs.STAFF) PersonHandoffs.Kind.STAFF else PersonHandoffs.Kind.CHARACTER,
-                        portrait.id,
-                        PersonHandoff(portrait.fullName, portrait.name, portrait.nativeName, portrait.imageUrl)
-                    )
+                    portrait.offer()
                     onClick(portrait.id)
                 }
             )
