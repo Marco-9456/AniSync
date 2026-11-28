@@ -405,12 +405,12 @@ fun RelationItem(
                         clipInOverlayDuringTransition = OverlayClip(imageShape)
                     )
                     .clip(imageShape)
-                    .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             }
         } else {
             imageSizeModifier
                 .clip(imageShape)
-                .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         }
 
         Box(modifier = Modifier.clip(imageShape)) {
@@ -489,7 +489,7 @@ fun RecommendationItem(
         Box(
             modifier = imageSizeModifier
                 .clip(imageShape)
-                .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
             AsyncImage(
                 model = recommendation.cover.url() ?: recommendation.coverUrl,
@@ -611,14 +611,14 @@ fun VoicedCharacterItem(
                     clipInOverlayDuringTransition = OverlayClip(cardShape)
                 )
                 .clip(cardShape)
-                .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         }
     } else {
         Modifier
             .width(56.dp)
             .wrapContentHeight()
             .clip(cardShape)
-            .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
     }
 
     ElevatedCard(
