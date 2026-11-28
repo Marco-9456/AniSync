@@ -89,6 +89,24 @@ object Morphs {
     /** Drops an offer that no navigation took. */
     fun clear() = offers.clear()
 
+    /**
+     * [route] with the source its card offered, for a page that grows out of the card it was opened
+     * from. The kind and id come from the route itself, so a call cannot pair the wrong ones. A title
+     * page keeps the source it was given when no card offered one.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> claim(route: T): T = when (route) {
+        is MediaDetails -> route.copy(sourceScreen = take(TITLE, route.mediaId) ?: route.sourceScreen)
+        is CharacterDetails -> route.copy(from = take(CHARACTER, route.characterId))
+        is StaffDetails -> route.copy(from = take(STAFF, route.staffId))
+        is StudioDetails -> route.copy(from = take(STUDIO, route.studioId))
+        is UserProfile -> route.copy(from = take(USER, route.username))
+        is ReviewDetail -> route.copy(from = take(REVIEW, route.reviewId))
+        is ActivityDetail -> route.copy(from = take(ACTIVITY, route.activityId))
+        is ForumThreadDetail -> route.copy(from = take(THREAD, route.threadId))
+        else -> route
+    } as T
+
     /** Long enough for the tap to reach the navigation call, short enough not to reach a later one. */
     private const val OfferLifetimeMillis = 1_000L
 

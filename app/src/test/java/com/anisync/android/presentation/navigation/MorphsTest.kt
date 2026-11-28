@@ -49,6 +49,28 @@ class MorphsTest {
     }
 
     @Test
+    fun `a claimed route carries the source its own card offered`() {
+        Morphs.offer(Morphs.CHARACTER, 40, Morphs.SEARCH)
+
+        assertEquals(CharacterDetails(40, from = Morphs.SEARCH), Morphs.claim(CharacterDetails(40)))
+    }
+
+    @Test
+    fun `a claimed route for another page stays without a source`() {
+        Morphs.offer(Morphs.STAFF, 40, Morphs.SEARCH)
+
+        assertEquals(CharacterDetails(40), Morphs.claim(CharacterDetails(40)))
+    }
+
+    @Test
+    fun `a claimed title keeps its own source when no card offered one`() {
+        assertEquals(MediaDetails(21, "staff"), Morphs.claim(MediaDetails(21, "staff")))
+
+        Morphs.offer(Morphs.TITLE, 21, Morphs.STAFF_CREDITS)
+        assertEquals(MediaDetails(21, Morphs.STAFF_CREDITS), Morphs.claim(MediaDetails(21, "staff")))
+    }
+
+    @Test
     fun `clear drops a pending offer`() {
         Morphs.offer(Morphs.THREAD, 5, "forum")
 

@@ -141,7 +141,7 @@ fun DiscoverListDetail(
                 } else {
                     feed(
                         onMediaClickFullScreen,
-                        { navController.navigate(ReviewDetail(it, sourceScreen = "discover", from = Morphs.take(Morphs.REVIEW, it))) },
+                        { navController.navigate(Morphs.claim(ReviewDetail(it, sourceScreen = "discover"))) },
                     )
                 }
             }
@@ -155,10 +155,10 @@ fun DiscoverListDetail(
             searchAnchor = searchAnchor,
             navController = navController,
             onMediaClick = { onMediaClickFullScreen(it, TransitionKeys.DISCOVER) },
-            onCharacterClick = { navController.navigate(CharacterDetails(it, Morphs.take(Morphs.CHARACTER, it))) },
-            onStaffClick = { navController.navigate(StaffDetails(it, Morphs.take(Morphs.STAFF, it))) },
-            onStudioClick = { navController.navigate(StudioDetails(it, Morphs.take(Morphs.STUDIO, it))) },
-            onUserClick = { navController.navigateSafely(UserProfile(it, from = Morphs.take(Morphs.USER, it))) },
+            onCharacterClick = { navController.navigate(Morphs.claim(CharacterDetails(it))) },
+            onStaffClick = { navController.navigate(Morphs.claim(StaffDetails(it))) },
+            onStudioClick = { navController.navigate(Morphs.claim(StudioDetails(it))) },
+            onUserClick = { navController.navigateSafely(Morphs.claim(UserProfile(it))) },
         )
     }
 }
