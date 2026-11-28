@@ -549,7 +549,7 @@ private fun ActivityCardHeader(
 fun ActivityPostBody(
     html: String,
     modifier: Modifier = Modifier,
-    compactAdjacentMediaLinks: Boolean = false
+    compactAdjacentMediaLinks: Boolean = true
 ) {
     if (html.isNotBlank()) {
         Spacer(Modifier.height(12.dp))
