@@ -89,9 +89,6 @@ class SearchRepositoryImpl @Inject constructor(
     ): Result<SearchPage> {
         return safeApiCall {
             val randomSort = filters.sort.column == com.anisync.android.domain.SearchSortColumn.RANDOM
-            // Random mode shuffles each normally paginated result page locally. Selecting a
-            // random API page can land on an empty/out-of-range page when AniList totals change
-            // between the count request and the selected-page request.
             suspend fun fetchPage(requestPage: Int) = apolloClient.query(
                 SearchMediaQuery(
                     search = if (query.isBlank()) Optional.absent() else Optional.present(query),
@@ -126,7 +123,13 @@ class SearchRepositoryImpl @Inject constructor(
                 )
             ).fetchPolicy(FetchPolicy.NetworkOnly).doNotStore(true).execute()
 
-            val response = fetchPage(page)
+            val firstResponse = if (randomSort) fetchPage(1) else null
+            val firstPageInfo = firstResponse?.data?.Page?.pageInfo
+            val totalPages = (firstPageInfo?.lastPage ?: 1).coerceAtLeast(1)
+            val requestedPage = if (randomSort) {
+                randomPage("media:$query:${type.name}:${filters.hashCode()}:$perPage", totalPages, page)
+            } else page
+            val response = if (randomSort && requestedPage == 1) firstResponse!! else fetchPage(requestedPage)
             val pageData = response.data?.Page
             val pageInfo = pageData?.pageInfo
             val mappedEntries = pageData?.media?.filterNotNull()?.map { it.toLibraryEntry() } ?: emptyList()
@@ -134,8 +137,8 @@ class SearchRepositoryImpl @Inject constructor(
             SearchPage(
                 entries = entries,
                 total = pageInfo?.total ?: entries.size,
-                hasNextPage = pageInfo?.hasNextPage ?: false,
-                currentPage = pageInfo?.currentPage ?: page
+                hasNextPage = if (randomSort) page < totalPages else pageInfo?.hasNextPage ?: false,
+                currentPage = if (randomSort) page else pageInfo?.currentPage ?: page
             )
         }
     }
@@ -218,8 +221,6 @@ class SearchRepositoryImpl @Inject constructor(
         return dedupe(key) {
             safeApiCall {
                 val randomSort = filters.sort.column == com.anisync.android.domain.SearchSortColumn.RANDOM
-                // Keep AniList's ordinary page sequence and randomize only the returned cards.
-                // This avoids selecting a random page from a stale total and returning no anime.
                 suspend fun fetchPage(requestPage: Int) = apolloClient.query(
                     SearchEverythingQuery(
                         search = if (query.isBlank()) Optional.absent() else Optional.present(query),
@@ -258,7 +259,22 @@ class SearchRepositoryImpl @Inject constructor(
                     )
                 ).fetchPolicy(FetchPolicy.NetworkOnly).execute()
 
-                val response = fetchPage(page)
+                val firstResponse = if (randomSort) fetchPage(1) else null
+                val firstData = firstResponse?.data
+                val firstPageInfo = when {
+                    wantAnime -> firstData?.anime?.pageInfo
+                    wantManga -> firstData?.manga?.pageInfo
+                    else -> null
+                }
+                val totalPages = (firstPageInfo?.lastPage ?: 1).coerceAtLeast(1)
+                val requestedPage = if (randomSort && (wantAnime || wantManga)) {
+                    randomPage(
+                        "all:$query:${filters.hashCode()}:$perPage:$wantAnime:$wantManga",
+                        totalPages,
+                        page
+                    )
+                } else page
+                val response = if (randomSort && requestedPage == 1) firstResponse!! else fetchPage(requestedPage)
                 val entityData = response.data
                 val animePage = entityData?.anime
                 val mangaPage = entityData?.manga
@@ -318,8 +334,8 @@ class SearchRepositoryImpl @Inject constructor(
                 SearchEverythingResult(
                     anime = animeEntries,
                     manga = mangaEntries,
-                    animeHasNextPage = animePage?.pageInfo?.hasNextPage ?: false,
-                    mangaHasNextPage = mangaPage?.pageInfo?.hasNextPage ?: false,
+                    animeHasNextPage = if (randomSort && wantAnime) page < totalPages else animePage?.pageInfo?.hasNextPage ?: false,
+                    mangaHasNextPage = if (randomSort && wantManga) page < totalPages else mangaPage?.pageInfo?.hasNextPage ?: false,
                     animeTotal = animePage?.pageInfo?.total ?: animeEntries.size,
                     mangaTotal = mangaPage?.pageInfo?.total ?: mangaEntries.size,
                     charactersHasNextPage = entityData?.characters?.pageInfo?.hasNextPage ?: false,
