@@ -542,6 +542,12 @@ fun LazyListScope.richTextItems(
             if (current is RichTextBlock.Text && next is RichTextBlock.AnilistLink) {
                 add(listOf(current, next))
                 index += 2
+            } else if (current is RichTextBlock.AnilistLink && next is RichTextBlock.Text) {
+                // Also keep prose immediately AFTER an AniList preview in the same lazy item.
+                // Otherwise LazyColumn's 8dp item spacing creates an oversized gap when
+                // the source text is URL-first (preview then "this is my recommendation").
+                add(listOf(current, next))
+                index += 2
             } else {
                 add(listOf(current))
                 index++
