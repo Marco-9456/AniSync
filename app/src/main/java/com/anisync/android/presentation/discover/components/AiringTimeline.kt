@@ -51,6 +51,7 @@ import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.components.ListIndicator
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
@@ -280,7 +281,7 @@ private fun AiringCard(
                     .fillMaxWidth()
                     .aspectRatio(PosterAspect)
                     .clip(shape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(episode.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
                     .bouncyClickable(
                         onClick = onClick,
                         role = Role.Button,
