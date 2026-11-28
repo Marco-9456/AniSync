@@ -196,6 +196,7 @@ fun Modifier.morphPage(key: String?, shape: Shape = RectangleShape): Modifier {
 /**
  * A cover that flies to the page it opens. The page's cover carries the same [key] and passes
  * [header]: a header joins only a move its page was part of from the start, see [rememberJoinsMove].
+ * [state] is for a header that reads its own flight state elsewhere on the page.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -206,13 +207,14 @@ fun Modifier.coverFlight(
     shape: Shape,
     header: Boolean = false,
     spec: FiniteAnimationSpec<Rect> = AppMotion.rememberSlowSpatialSpec(),
+    state: SharedTransitionScope.SharedContentState? = null,
 ): Modifier {
     if (header && !animatedVisibilityScope.rememberJoinsMove()) return this
     val end = rememberFlightEnd(key, shape)
     return with(sharedTransitionScope) {
         this@coverFlight
             .sharedBounds(
-                sharedContentState = rememberCoverState(key, header = header),
+                sharedContentState = state ?: rememberCoverState(key, header = header),
                 animatedVisibilityScope = animatedVisibilityScope,
                 // Both ends show the same picture. The one leaving stays whole under the one fading
                 // in, where two copies fading against each other let the page show through.
