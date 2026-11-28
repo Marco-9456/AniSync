@@ -2,10 +2,8 @@ package com.anisync.android.presentation.discover
 
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +59,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -185,77 +182,6 @@ fun DiscoverScreen(
 
     ScrollToTopOnRequest(uiState.scrollToTopRequest, mainListState)
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedDiscoverReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToMediaDetails: (Int, String) -> Unit = remember(onMediaClick) {
-        { mediaId, sourceSection ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedDiscoverReEnter = false
-            onMediaClick(mediaId, sourceSection)
-        }
-    }
-
-    val isDiscoverEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDiscoverTargetingVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDiscoverFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    // Never while the search is open: the overlay layer would draw the bar over the results.
-    val shouldRenderTopBarInOverlay by remember {
-        derivedStateOf {
-            shouldKeepTopBarOverlayForReturn &&
-                isDiscoverTargetingVisible &&
-                searchBarState.currentValue == SearchBarValue.Collapsed &&
-                searchBarState.targetValue == SearchBarValue.Collapsed &&
-                (
-                    isDiscoverEnteringFromBackStack ||
-                        (hasObservedDiscoverReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "DiscoverTopBarOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isDiscoverEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isDiscoverEnteringFromBackStack) {
-            hasObservedDiscoverReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedDiscoverReEnter,
-        isDiscoverFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedDiscoverReEnter &&
-            isDiscoverFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedDiscoverReEnter = false
-        }
-    }
-
     var showOverflow by remember { mutableStateOf(false) }
     var showReorderSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -269,41 +195,31 @@ fun DiscoverScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            with(sharedTransitionScope) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .renderInSharedTransitionScopeOverlay(
-                            zIndexInOverlay = 1f,
-                            renderInOverlay = { shouldRenderTopBarInOverlay }
-                        )
-                        .graphicsLayer {
-                            alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                        },
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    DiscoverTopBar(
-                        scrollBehavior = scrollBehavior,
-                        searchBarState = searchBarState,
-                        searchAnchor = searchAnchor,
-                        textFieldState = textFieldState,
-                        mediaType = currentMediaType,
-                        coroutineScope = coroutineScope,
-                        overflowExpanded = showOverflow,
-                        onSearch = { onSearchAction(DiscoverSearchAction.OnSearch(textFieldState.text.toString())) },
-                        onMediaTypeChange = { viewModel.onAction(DiscoverAction.OnMediaTypeChange(it)) },
-                        onOverflowClick = { showOverflow = true },
-                        onOverflowDismiss = { showOverflow = false },
-                        onReorderSections = { showReorderSheet = true },
-                        onOpenCalendar = onNavigateToCalendar,
-                        onRefresh = onRefresh,
-                        onOpenSettings = onNavigateToSettings,
-                        onBrowseChip = { chip ->
-                            if (chip == BrowseChip.SCHEDULE) onNavigateToCalendar()
-                            else onSearchAction(DiscoverSearchAction.OnBrowseChip(chip, currentMediaType))
-                        }
-                    )
-                }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                DiscoverTopBar(
+                    scrollBehavior = scrollBehavior,
+                    searchBarState = searchBarState,
+                    searchAnchor = searchAnchor,
+                    textFieldState = textFieldState,
+                    mediaType = currentMediaType,
+                    coroutineScope = coroutineScope,
+                    overflowExpanded = showOverflow,
+                    onSearch = { onSearchAction(DiscoverSearchAction.OnSearch(textFieldState.text.toString())) },
+                    onMediaTypeChange = { viewModel.onAction(DiscoverAction.OnMediaTypeChange(it)) },
+                    onOverflowClick = { showOverflow = true },
+                    onOverflowDismiss = { showOverflow = false },
+                    onReorderSections = { showReorderSheet = true },
+                    onOpenCalendar = onNavigateToCalendar,
+                    onRefresh = onRefresh,
+                    onOpenSettings = onNavigateToSettings,
+                    onBrowseChip = { chip ->
+                        if (chip == BrowseChip.SCHEDULE) onNavigateToCalendar()
+                        else onSearchAction(DiscoverSearchAction.OnBrowseChip(chip, currentMediaType))
+                    }
+                )
             }
         }
     ) { paddingValues ->
@@ -313,7 +229,7 @@ fun DiscoverScreen(
             mainListState = mainListState,
             paddingValues = PaddingValues(top = paddingValues.calculateTopPadding()),
             onRefresh = onRefresh,
-            onMediaClick = navigateToMediaDetails,
+            onMediaClick = onMediaClick,
             onSectionSeeAllClick = onSectionSeeAllClick,
             onReviewClick = onReviewClick,
             onRecentReviewsSeeAllClick = onRecentReviewsSeeAllClick,

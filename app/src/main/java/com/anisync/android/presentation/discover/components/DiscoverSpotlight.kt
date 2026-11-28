@@ -52,7 +52,10 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -118,10 +121,36 @@ fun DiscoverSpotlight(
     val lengthLabel = remember(item) { item.lengthLabel() }
     val genreLabel = remember(item.genres) { item.genres.take(3).joinToString(" · ") }
 
-    val rootModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        modifier.coverFlight(TransitionKeys.banner(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId), sharedTransitionScope, animatedVisibilityScope, shape)
+    val morph = rememberMorphSource(
+        Morphs.TITLE,
+        item.mediaId,
+        TransitionKeys.DISCOVER_SPOTLIGHT,
+        enabled = sharedTransitionScope != null && animatedVisibilityScope != null,
+    )
+    val rootModifier = if (morph != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            modifier.then(coverMorphCard(morph.key, animatedVisibilityScope, shape))
+        }
     } else {
         modifier
+    }
+
+    // Only real banner artwork flies into the details header banner. A title without a banner
+    // falls back to its cover here, which must not fly into a trailer thumbnail or cover slot.
+    val backdropFlightModifier = if (
+        item.bannerUrl != null &&
+        sharedTransitionScope != null &&
+        animatedVisibilityScope != null
+    ) {
+        Modifier.coverFlight(
+            key = TransitionKeys.banner(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId),
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+            shape = shape,
+            renderInOverlayDuringTransition = false,
+        )
+    } else {
+        Modifier
     }
 
     val isCompact = LocalAdaptiveInfo.current.isCompact
@@ -137,6 +166,7 @@ fun DiscoverSpotlight(
             .clickable(
                 onClick = {
                     item.offerAsHandoff()
+                    morph?.offer()
                     onClick()
                 },
                 role = Role.Button,
@@ -156,7 +186,9 @@ fun DiscoverSpotlight(
                 .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .then(backdropFlightModifier)
         )
         Box(Modifier.fillMaxSize().background(SpotlightScrim))
 

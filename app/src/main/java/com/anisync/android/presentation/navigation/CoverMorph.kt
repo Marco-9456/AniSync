@@ -220,6 +220,7 @@ fun Modifier.coverFlight(
     header: Boolean = false,
     spec: FiniteAnimationSpec<Rect> = AppMotion.rememberSlowSpatialSpec(),
     state: SharedTransitionScope.SharedContentState? = null,
+    renderInOverlayDuringTransition: Boolean = true,
 ): Modifier {
     if (header && !animatedVisibilityScope.rememberJoinsMove()) return this
     val end = rememberFlightEnd(key, shape)
@@ -232,6 +233,7 @@ fun Modifier.coverFlight(
                 // in, where two copies fading against each other let the page show through.
                 exit = ExitTransition.None,
                 boundsTransform = { _, _ -> spec },
+                renderInOverlayDuringTransition = renderInOverlayDuringTransition,
                 clipInOverlayDuringTransition = rememberCoverClip(shape, end?.blend),
             )
             .then(if (end != null) Modifier.restSize(end) else Modifier)

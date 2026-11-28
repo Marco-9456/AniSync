@@ -19,6 +19,7 @@ object Morphs {
     /** The sources whose title cards carry [TransitionKeys.container]. */
     private val titleSources = setOf(
         TransitionKeys.LIBRARY,
+        TransitionKeys.DISCOVER_SPOTLIGHT,
         TransitionKeys.DISCOVER_TRENDING,
         TransitionKeys.DISCOVER_RELEASING,
         TransitionKeys.DISCOVER_POPULAR,

@@ -82,6 +82,7 @@ class MorphsTest {
     @Test
     fun `only title sources whose cards carry the container key morph a title`() {
         assertNotNull(Morphs.titleKey(TransitionKeys.LIBRARY, 21))
+        assertNotNull(Morphs.titleKey(TransitionKeys.DISCOVER_SPOTLIGHT, 21))
         assertNull(Morphs.titleKey("link", 21))
         assertNull(Morphs.titleKey(null, 21))
     }

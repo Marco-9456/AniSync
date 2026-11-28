@@ -298,13 +298,12 @@ fun MediaDetailsScreen(
     }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
 
-    // The Trending spotlight's banner flies into this page in the overlay, above everything the page
-    // draws. While it does, the header's cover and title and the bar ride a layer above it, or the
-    // banner hides them until it lands.
+    // Only real banner artwork from the Trending spotlight flies into the details header banner.
+    // The banner renders in place inside the morphing container, behind the cover and top bar.
     val bannerState = with(sharedTransitionScope) {
         rememberCoverState(key = TransitionKeys.banner(sourceScreen, mediaId), header = true)
     }
-    val bannerFlies = bannerFliesFrom(sourceScreen)
+    val bannerFlies = bannerFliesFrom(sourceScreen) && shownDetails?.bannerUrl != null
     val bannerInFlight: () -> Boolean = remember(bannerState, sharedTransitionScope, bannerFlies) {
         if (bannerFlies) { -> bannerState.isMatchFound && sharedTransitionScope.isTransitionActive } else NoBannerFlight
     }
@@ -453,7 +452,7 @@ fun MediaDetailsScreen(
                                 modifier = Modifier
                                     .renderInSharedTransitionScopeOverlay(
                                         zIndexInOverlay = 1f,
-                                        renderInOverlay = { shouldRenderChromeInOverlay || bannerInFlight() }
+                                        renderInOverlay = { shouldRenderChromeInOverlay }
                                     )
                                     .graphicsLayer {
                                         alpha =
@@ -548,9 +547,23 @@ fun MediaDetailsScreen(
                 ) { paddingValues ->
                     // One request feeds the banner in the list and the copy a pull holds still behind it.
                     val bannerModel = shownDetails?.headerBanner
+                    val bannerCacheKey = shownDetails?.bannerUrl
+                        ?.takeIf { it == bannerModel }
+                        ?.let { coverCacheKey(sourceScreen, mediaId, it) }
                     val bannerContext = LocalContext.current
-                    val bannerRequest = remember(bannerModel) {
-                        bannerModel?.let { ImageRequest.Builder(bannerContext).data(it).crossfade(true).build() }
+                    val bannerRequest = remember(bannerModel, bannerCacheKey) {
+                        bannerModel?.let {
+                            ImageRequest.Builder(bannerContext)
+                                .data(it)
+                                .crossfade(true)
+                                .apply {
+                                    if (bannerCacheKey != null) {
+                                        placeholderMemoryCacheKey(bannerCacheKey)
+                                        memoryCacheKey(bannerCacheKey)
+                                    }
+                                }
+                                .build()
+                        }
                     }
                     val bannerPainter = rememberAsyncImagePainter(
                         model = bannerRequest,
@@ -726,19 +739,7 @@ fun MediaDetailsScreen(
                 if (bannerVisible) {
                     StatusBarScrim(
                         alpha = { 1f - overlappedFraction },
-                        // Above a flying banner and under the bar, or it only shows once the banner lands.
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .then(
-                                if (bannerFlies) {
-                                    Modifier.renderInSharedTransitionScopeOverlay(
-                                        zIndexInOverlay = 0.5f,
-                                        renderInOverlay = bannerInFlight
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
+                        modifier = Modifier.align(Alignment.TopCenter)
                     )
                 }
             }
@@ -1902,15 +1903,7 @@ fun PageHeaderSection(
             .height(headerHeight(details, bannerKnown))
     ) {
         val joinsMove = animatedVisibilityScope.rememberJoinsMove()
-        // Only the spotlight's banner flies in, so every other page leaves out the layers it needs.
-        val bannerFlies = bannerFliesFrom(sourceScreen)
-        val aboveFlyingBanner = if (bannerFlies) {
-            with(sharedTransitionScope) {
-                Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f, renderInOverlay = bannerInFlight)
-            }
-        } else {
-            Modifier
-        }
+        val bannerFlies = bannerFliesFrom(sourceScreen) && details.bannerUrl != null
         HeaderBanner(
             details = details,
             painter = bannerPainter,
@@ -1925,38 +1918,32 @@ fun PageHeaderSection(
                     header = true,
                     spec = spatialSpec,
                     state = bannerState,
+                    renderInOverlayDuringTransition = false,
                 )
             } else {
                 Modifier
             },
             onBannerClick = onBannerClick,
             fadeWhileFlying = bannerInFlight.takeIf { bannerFlies },
-            chipModifier = aboveFlyingBanner
         )
 
         if (headerKnown) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(aboveFlyingBanner)
-            ) {
-                ContentRow(
-                    details = details,
-                    displayTitle = displayTitle,
-                    formattedScore = formattedScore,
-                    coverKey = coverKey,
-                    titleKey = titleKey,
-                    cacheKey = cacheKey,
-                    placeholderCoverKey = placeholderCoverKey,
-                    coverShape = coverShape,
-                    spatialSpec = spatialSpec,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    onCoverClick = onCoverClick,
-                    onScoreClick = onScoreClick,
-                    factsKnown = factsKnown
-                )
-            }
+            ContentRow(
+                details = details,
+                displayTitle = displayTitle,
+                formattedScore = formattedScore,
+                coverKey = coverKey,
+                titleKey = titleKey,
+                cacheKey = cacheKey,
+                placeholderCoverKey = placeholderCoverKey,
+                coverShape = coverShape,
+                spatialSpec = spatialSpec,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                onCoverClick = onCoverClick,
+                onScoreClick = onScoreClick,
+                factsKnown = factsKnown
+            )
         } else {
             HeaderContentPlaceholder()
         }
@@ -1983,8 +1970,6 @@ private fun HeaderBanner(
     onBannerClick: (() -> Unit)? = null,
     /** Null when no banner flies into this page. */
     fadeWhileFlying: (() -> Boolean)? = null,
-    /** Lifts the trailer chip above a flying banner, as the cover and title are. */
-    chipModifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
     val themeBackground = MaterialTheme.colorScheme.background
@@ -2049,13 +2034,20 @@ private fun HeaderBanner(
                         end = dimensionResource(R.dimen.spacing_medium),
                         top = topInset + 104.dp
                     )
-                    .then(chipModifier)
             )
         }
 
-        // 3. Gradient Overlays (Visual integration)
+        // 3. Gradient Overlays (Visual integration). Hidden while the banner flies in place because
+        // flightFade already feathers the banner's own bottom edge into the page background.
         if (bannerModel != null || !bannerKnown) {
-            BannerGradients(themeBackground = themeBackground)
+            BannerGradients(
+                themeBackground = themeBackground,
+                modifier = if (fadeWhileFlying != null) {
+                    Modifier.graphicsLayer { alpha = if (fadeWhileFlying()) 0f else 1f }
+                } else {
+                    Modifier
+                }
+            )
         }
     }
 }
@@ -2106,7 +2098,7 @@ private fun BannerImage(
 }
 
 @Composable
-private fun BannerGradients(themeBackground: Color) {
+private fun BannerGradients(themeBackground: Color, modifier: Modifier = Modifier) {
     // The fade and the solid block behind the title are one layer. As two layers meeting at an
     // edge, a scaled page (the card morph) blends both edges into one pixel row and the banner
     // shows through it as a thin line.
@@ -2118,7 +2110,7 @@ private fun BannerGradients(themeBackground: Color) {
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
