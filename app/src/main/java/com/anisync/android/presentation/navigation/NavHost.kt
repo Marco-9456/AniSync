@@ -128,13 +128,14 @@ fun AniSyncNavHost(
     SharedTransitionLayout(modifier = modifier.coverViewportOrigin(coverViewports)) {
         val sharedScope = this
         val transitions = remember(motionScheme, navController, sharedScope) {
+            val morphKeys = EntryMorphKeys()
             AppTransitions(
                 scheme = motionScheme,
                 currentEntryId = { navController.currentBackStackEntry?.id },
-                morphs = { it.morphKey() != null },
+                morphs = { morphKeys.of(it) != null },
                 // A morph turned around mid move keeps the openness it has tracked.
                 onMorph = { entry, opening ->
-                    entry.morphKey()?.let { coverMorph.start(it, opening, turning = sharedScope.isTransitionActive) }
+                    morphKeys.of(entry)?.let { coverMorph.start(it, opening, turning = sharedScope.isTransitionActive) }
                 },
             )
         }
