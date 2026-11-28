@@ -121,6 +121,7 @@ fun YouTubePlayerDialog(
                             headers = stream.headers,
                             modifier = Modifier.fillMaxSize(),
                             playerCache = null,
+                            httpClient = YouTubeStreamResolver.playbackHttpClient,
                             startMuted = false,
                             loop = false,
                             autoPlay = true
