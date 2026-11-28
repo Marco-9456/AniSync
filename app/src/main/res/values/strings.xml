@@ -1622,6 +1622,7 @@
     <string name="cd_like_review">Like Review</string>
     <string name="cd_dislike_review">Dislike Review</string>
     <string name="cd_share">Share</string>
+    <string name="forum_share_thread_chooser">Share thread</string>
     <string name="cd_reply">Reply</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="mute">Mute</string>
