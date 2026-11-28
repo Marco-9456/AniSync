@@ -197,6 +197,7 @@ data class RelatedMedia(
     val titleUserPreferred: String,
     val coverUrl: String?,
     val cover: CoverImage? = null,
+    val coverColor: String? = null,
     val format: String?,
     val status: String?,
     val relationType: String
@@ -214,6 +215,7 @@ data class RecommendedMedia(
     val titleUserPreferred: String,
     val coverUrl: String?,
     val cover: CoverImage? = null,
+    val coverColor: String? = null,
     val format: String?,
     val score: Int?,
     val rating: Int, // Community recommendation rating
@@ -255,5 +257,6 @@ data class MediaReview(
     val mediaTitle: String? = null,
     val mediaCoverUrl: String? = null,
     val mediaCover: CoverImage? = null,
-    val mediaBannerUrl: String? = null
+    val mediaBannerUrl: String? = null,
+    val mediaCoverColor: String? = null
 )
