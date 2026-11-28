@@ -1215,6 +1215,7 @@ internal fun VideoControlsOverlay(
     onDisplayModeChange: (String) -> Unit = {},
     onToggleFullscreen: () -> Unit,
     onBack: (() -> Unit)?,
+    controlsTransitionKey: Int? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1242,6 +1243,7 @@ internal fun VideoControlsOverlay(
     var levelHudRevision by remember { mutableIntStateOf(0) }
     var controlsVisible by remember { mutableStateOf(true) }
     var suppressPauseReveal by remember { mutableStateOf(false) }
+    var lastControlsTransitionKey by remember { mutableStateOf(controlsTransitionKey) }
     // Bumped on every interaction to restart the auto-hide countdown.
     var interactions by remember { mutableIntStateOf(0) }
     var seekFeedback by remember { mutableStateOf<String?>(null) }
@@ -1297,6 +1299,19 @@ internal fun VideoControlsOverlay(
             controlsVisible = false
         }
     }
+    // A new media item (Auto Next) starts with controls hidden. Suppress the
+    // normal pause-reveal behavior during the brief transition between items.
+    LaunchedEffect(controlsTransitionKey) {
+        if (controlsTransitionKey != null && lastControlsTransitionKey != controlsTransitionKey) {
+            controlsVisible = false
+            suppressPauseReveal = true
+            lastControlsTransitionKey = controlsTransitionKey
+        }
+    }
+    LaunchedEffect(isPlaying, suppressPauseReveal) {
+        if (isPlaying && suppressPauseReveal) suppressPauseReveal = false
+    }
+
     // Always reveal controls when playback pauses or stalls.
     LaunchedEffect(isPlaying, isBuffering) {
         if (isBuffering) controlsVisible = false

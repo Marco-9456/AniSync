@@ -304,6 +304,7 @@ private fun FullscreenVideoContent(
         mutableFloatStateOf(aspectRatio.takeIf { it > 0f } ?: DEFAULT_VIDEO_ASPECT)
     }
     var playbackEndHandled by remember(player) { mutableStateOf(false) }
+    var mediaTransitionKey by remember(player) { mutableIntStateOf(0) }
     val episodeLabel by FullscreenVideoBridge.episodeLabel
     var episodePopupVisible by remember { mutableStateOf(false) }
     LaunchedEffect(episodeLabel) {
@@ -327,6 +328,7 @@ private fun FullscreenVideoContent(
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                mediaTransitionKey++
                 playbackEndHandled = false
                 positionMs = 0L
                 durationMs = 0L
@@ -578,7 +580,8 @@ private fun FullscreenVideoContent(
                 displayMode = displayMode,
                 onDisplayModeChange = { displayMode = it; PlayerPreferences.setDisplayMode(context, it) },
                 onToggleFullscreen = closeFullscreenOnce,
-                onBack = closeFullscreenOnce
+                onBack = closeFullscreenOnce,
+                controlsTransitionKey = mediaTransitionKey
             )
         }
     }
