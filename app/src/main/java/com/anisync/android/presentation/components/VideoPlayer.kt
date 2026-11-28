@@ -709,6 +709,18 @@ private object PlayerSurfaceRegistry {
         player.clearVideoTextureView(view)
         attachedViews.remove(player)
     }
+
+    @Synchronized
+    fun rebind(player: ExoPlayer, view: TextureView) {
+        if (!view.isAttachedToWindow || !view.isAvailable) return
+        val attached = attachedViews[player]
+        if (attached?.view === view) {
+            player.clearVideoTextureView(view)
+            attachedViews.remove(player)
+        }
+        player.setVideoTextureView(view)
+        attachedViews[player] = AttachedSurface(view, view.surfaceTexture)
+    }
 }
 
 /**
@@ -785,6 +797,78 @@ internal fun PlayerSurface(
     DisposableEffect(exoPlayer, textureView) {
         onDispose {
             textureView?.let { PlayerSurfaceRegistry.detach(exoPlayer, it) }
+        }
+    }
+    DisposableEffect(exoPlayer, textureView, active) {
+        val view = textureView
+        if (view == null || !active) {
+            onDispose { }
+        } else {
+            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            var generation = 0
+            var attempts = 0
+            var pending: Runnable? = null
+            var firstFrameReceived = false
+
+            fun cancelPending() {
+                pending?.let(handler::removeCallbacks)
+                pending = null
+            }
+
+            fun scheduleSurfaceRecovery() {
+                generation += 1
+                val currentGeneration = generation
+                attempts = 0
+                cancelPending()
+
+                fun attempt() {
+                    if (currentGeneration != generation || firstFrameReceived) return
+                    val retry = Runnable {
+                        if (currentGeneration != generation || firstFrameReceived) return@Runnable
+                        if (!view.isAttachedToWindow || !view.isAvailable ||
+                            exoPlayer.playbackState == Player.STATE_IDLE
+                        ) {
+                            if (attempts++ < 4) attempt()
+                            return@Runnable
+                        }
+                        if (exoPlayer.playWhenReady) {
+                            PlayerSurfaceRegistry.rebind(exoPlayer, view)
+                        }
+                        if (attempts++ < 3) attempt()
+                    }
+                    pending = retry
+                    handler.postDelayed(retry, if (attempts == 0) 1_000L else 850L)
+                }
+                attempt()
+            }
+
+            val listener = object : Player.Listener {
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    firstFrameReceived = false
+                    scheduleSurfaceRecovery()
+                }
+
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY && !firstFrameReceived) {
+                        scheduleSurfaceRecovery()
+                    }
+                }
+
+                override fun onRenderedFirstFrame() {
+                    firstFrameReceived = true
+                    generation += 1
+                    cancelPending()
+                }
+            }
+            exoPlayer.addListener(listener)
+            if (exoPlayer.playbackState == Player.STATE_READY) scheduleSurfaceRecovery()
+
+            onDispose {
+                generation += 1
+                cancelPending()
+                exoPlayer.removeListener(listener)
+                handler.removeCallbacksAndMessages(null)
+            }
         }
     }
     DisposableEffect(exoPlayer, textureView, lifecycleOwner) {
