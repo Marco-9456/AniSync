@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.profile.sections
 
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.coverFlight
@@ -22,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -30,7 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
@@ -50,6 +52,7 @@ import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.details.PersonHandoff
 import com.anisync.android.presentation.details.PersonHandoffs
+import com.anisync.android.presentation.util.coverCacheKey
 
 private val CoverWidth = 112.dp
 private val CoverHeight = 160.dp
@@ -142,10 +145,7 @@ private fun OverviewTile(
 ) {
     val canMorph = canMorphHere()
     val pageKey = personPage?.let { (kind, id) -> Morphs.pageKey(Morphs.PROFILE_FAVOURITES, kind, id) }
-    val cacheKey = titleSource?.let { (source, mediaId) ->
-        TransitionKeys.imageCacheKey(source, mediaId) + "-" + LocalCoverQuality.current.name +
-            TransitionKeys.coverVersion(imageUrl)
-    }
+    val cacheKey = titleSource?.let { (source, mediaId) -> coverCacheKey(source, mediaId, imageUrl) }
     Column(
         modifier = Modifier
             .width(width)
@@ -159,11 +159,14 @@ private fun OverviewTile(
             )
             .morphCard(titleSource?.let { (source, mediaId) -> Morphs.titleKey(source, mediaId) } ?: pageKey, CoverShape)
     ) {
+        val context = LocalContext.current
         AsyncImage(
-            model = coil3.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
-                .data(imageUrl)
-                .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
-                .build(),
+            model = remember(imageUrl, cacheKey) {
+                ImageRequest.Builder(context)
+                    .data(imageUrl)
+                    .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
+                    .build()
+            },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
