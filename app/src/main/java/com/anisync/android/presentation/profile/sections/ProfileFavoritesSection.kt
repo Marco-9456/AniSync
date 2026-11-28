@@ -76,7 +76,7 @@ fun LazyListScope.profileFavoritesTab(
             val items = if (anime) profile.favoriteAnime else profile.favoriteMangaOverview
             favoritesGrid(
                 items = items,
-                keyPrefix = if (anime) "fav_anime" else "fav_manga",
+                keyPrefix = if (anime) Morphs.FAVOURITE_ANIME else Morphs.FAVOURITE_MANGA,
                 columns = gridColumns,
                 emptyMessage = if (anime) R.string.profile_placeholder_anime else R.string.profile_placeholder_manga,
                 key = { it.mediaId },
@@ -86,7 +86,7 @@ fun LazyListScope.profileFavoritesTab(
                     item = entry,
                     onClick = { onMediaClick(entry.mediaId) },
                     titleLanguage = titleLanguage,
-                    transitionPrefix = if (anime) "fav_anime" else "fav_manga",
+                    transitionPrefix = if (anime) Morphs.FAVOURITE_ANIME else Morphs.FAVOURITE_MANGA,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     modifier = cellModifier
