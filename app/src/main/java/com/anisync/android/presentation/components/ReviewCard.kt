@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +72,8 @@ fun ReviewCard(
     transitionPrefix: String? = null,
 ) {
     val scoreColor = remember(review.score) { communityScoreTint(review.score.toDouble()) }
+    val artworkColor = remember(review.mediaCoverColor) { review.mediaCoverColor?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } }
+    val cardColor = artworkColor?.copy(alpha = 0.13f)?.compositeOver(MaterialTheme.colorScheme.surfaceContainerLow) ?: MaterialTheme.colorScheme.surfaceContainerLow
     val headerImageUrl = remember(review.mediaBannerUrl, review.mediaCoverUrl) {
         review.mediaBannerUrl ?: review.mediaCoverUrl
     }
@@ -82,7 +85,7 @@ fun ReviewCard(
         shape = RoundedCornerShape(16.dp),
         onClick = onClick,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = cardColor
         )
     ) {
         Column(
@@ -120,7 +123,7 @@ fun ReviewCard(
                         .fillMaxWidth()
                         .height(130.dp)
                         .clip(bannerShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .background(artworkColor?.copy(alpha = 0.18f) ?: MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     if (headerImageUrl != null) {
                         AsyncImage(
