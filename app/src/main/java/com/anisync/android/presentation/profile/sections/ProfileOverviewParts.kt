@@ -33,6 +33,7 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.profile.components.ActivityUpdateRow
 import com.anisync.android.presentation.profile.components.progressText
 import com.anisync.android.presentation.util.bouncyClickable
@@ -74,6 +75,7 @@ internal fun WatchingRow(
             val total = if (manga) entry.totalChapters else entry.totalEpisodes
             OverviewTile(
                 imageUrl = entry.cover.url() ?: entry.coverUrl,
+                backgroundColor = entry.coverColor,
                 name = entry.getTitle(titleLanguage),
                 detail = if (entry.progress == 0) {
                     stringResource(R.string.profile_watching_not_started)
@@ -116,6 +118,7 @@ private fun FlatProgress(fraction: Float, modifier: Modifier = Modifier) {
 @Composable
 private fun OverviewTile(
     imageUrl: String?,
+    backgroundColor: String? = null,
     name: String,
     detail: String?,
     width: Dp,
@@ -136,7 +139,7 @@ private fun OverviewTile(
                 .width(width)
                 .height(height)
                 .clip(CoverShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(backgroundColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
         )
         belowImage?.invoke()
         Text(
@@ -218,6 +221,7 @@ internal fun FavouritePosterRow(
         items(entries, key = { it.mediaId }) { entry ->
             OverviewTile(
                 imageUrl = entry.cover.url() ?: entry.coverUrl,
+                backgroundColor = entry.coverColor,
                 name = entry.getTitle(titleLanguage),
                 detail = entry.formatAndYear(),
                 width = CoverWidth,

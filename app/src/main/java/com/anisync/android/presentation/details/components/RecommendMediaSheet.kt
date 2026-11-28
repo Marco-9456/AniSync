@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.details.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import com.anisync.android.R
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.details.RecommendMediaViewModel
 import com.anisync.android.type.MediaType
 
@@ -175,6 +177,7 @@ private fun RecommendResultRow(entry: LibraryEntry, onClick: () -> Unit) {
                 modifier = Modifier
                     .size(width = 48.dp, height = 64.dp)
                     .clip(ExpressiveShapes.mediaCover)
+                    .background(entry.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {

@@ -128,6 +128,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.LibraryStatus
@@ -2247,6 +2248,7 @@ private fun ContentRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(details.coverColor.toAniListCoverColor() ?: Color.Transparent)
                         .clickable { onCoverClick() }
                 )
             }

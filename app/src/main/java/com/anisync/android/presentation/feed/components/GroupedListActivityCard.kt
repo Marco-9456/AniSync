@@ -41,6 +41,7 @@ import com.anisync.android.R
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import kotlinx.collections.immutable.ImmutableList
@@ -190,7 +191,7 @@ private fun GroupedCover(activity: UserActivity, onMediaClick: (Int) -> Unit) {
             val mediaId = activity.mediaId
             if (mediaId != null) base.clickable { onMediaClick(mediaId) } else base
         }
-        .background(MaterialTheme.colorScheme.surfaceVariant)
+        .background(activity.mediaCoverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceVariant)
 
     if (activity.mediaCoverUrl != null) {
         AsyncImage(
