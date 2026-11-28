@@ -64,6 +64,8 @@ fun ProfileTopSection(
     followingTotal: Int? = null,
     followersTotal: Int? = null,
     onPeopleClick: (() -> Unit)? = null,
+    onAvatarClick: () -> Unit = {},
+    onBannerClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val band = profile.bannerUrl == null
@@ -78,6 +80,7 @@ fun ProfileTopSection(
             isOwnProfile = isOwnProfile,
             onSettingsClick = onSettingsClick,
             onBackClick = onBackClick,
+            onBannerClick = onBannerClick,
             modifier = Modifier.hiddenWhilePulled()
         )
 
@@ -110,6 +113,7 @@ fun ProfileTopSection(
 
         ProfileHeaderAvatar(
             url = profile.avatarUrl,
+            onClick = onAvatarClick,
             modifier = Modifier
                 .padding(start = 16.dp)
                 .offset(y = avatarTop)
@@ -143,6 +147,7 @@ internal fun ProfileBackdrop(
     isOwnProfile: Boolean,
     onSettingsClick: () -> Unit,
     onBackClick: (() -> Unit)?,
+    onBannerClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val band = profile.bannerUrl == null
@@ -180,6 +185,7 @@ internal fun ProfileBackdrop(
             profile = profile,
             height = height,
             onBackClick = onBackClick,
+            onBannerClick = onBannerClick,
             // Settings on your own banner sits where the docked bar has it.
             chromeHeight = if (isOwnProfile) 64.dp else 72.dp,
             endControl = {

@@ -154,7 +154,9 @@ fun ProfileContent(
     onShareCard: (ShareStudio) -> Unit = {},
     onOpenRecap: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    onBackClick: (() -> Unit)? = null
+    onBackClick: (() -> Unit)? = null,
+    onAvatarClick: () -> Unit = {},
+    onBannerClick: () -> Unit = {}
 ) {
     val statsColumns = dashboardColumns()
 
@@ -212,7 +214,9 @@ fun ProfileContent(
             statsColumns = statsColumns,
             onOpenRecap = onOpenRecap,
             modifier = modifier,
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
+            onAvatarClick = onAvatarClick,
+            onBannerClick = onBannerClick
         )
     } else {
     // Portrait grids (favorite characters/staff, social following/followers) keep their 3-up phone
@@ -311,6 +315,7 @@ fun ProfileContent(
                 isOwnProfile = isOwnProfile,
                 onSettingsClick = onSettingsClick,
                 onBackClick = onBackClick,
+                onBannerClick = onBannerClick,
                 modifier = Modifier.shownWhilePulled()
             )
         }
@@ -343,7 +348,9 @@ fun ProfileContent(
                     onBackClick = onBackClick,
                     followingTotal = uiState.followingTotal,
                     followersTotal = uiState.followersTotal,
-                    onPeopleClick = { onAction(ProfileAction.SelectTab(ProfileTab.SOCIAL)) }
+                    onPeopleClick = { onAction(ProfileAction.SelectTab(ProfileTab.SOCIAL)) },
+                    onAvatarClick = onAvatarClick,
+                    onBannerClick = onBannerClick
                 )
                 if (uiState.isShowingSavedCopy) SavedCopyNotice(onRetry = { onAction(ProfileAction.Refresh()) })
             }

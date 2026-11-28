@@ -162,6 +162,7 @@ fun ProfileBannerSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RectangleShape,
     onBackClick: (() -> Unit)? = null,
+    onBannerClick: () -> Unit = {},
     /** The controls' row, which keeps them as far from its sides as from its top. */
     chromeHeight: Dp = 72.dp,
     /** False for a card that does not reach the status bar, which has no system icons to carry. */
@@ -182,7 +183,7 @@ fun ProfileBannerSurface(
                 // Anchor the crop to the top so the banner shows from above — banners often carry the
                 // details the user put up top, which center-cropping would hide.
                 alignment = Alignment.TopCenter,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().clickable(onClick = onBannerClick)
             )
 
             val scrimBrush = remember {
@@ -734,8 +735,17 @@ internal fun bandChromeColors(): IconButtonColors = IconButtonDefaults.filledTon
 
 /** Drawn from its bottom edge, so an unshaped avatar taller than wide overflows upward rather than be cropped. */
 @Composable
-internal fun ProfileHeaderAvatar(url: String?, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.height(ProfileAvatarSize), contentAlignment = Alignment.BottomStart) {
+internal fun ProfileHeaderAvatar(
+    url: String?,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    Box(
+        modifier = modifier
+            .height(ProfileAvatarSize)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.BottomStart
+    ) {
         UserAvatar(
             url = url,
             contentDescription = stringResource(R.string.content_description_profile_avatar),

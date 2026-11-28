@@ -148,7 +148,9 @@ fun ProfileWideLayout(
     statsColumns: Int,
     onOpenRecap: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onBackClick: (() -> Unit)? = null
+    onBackClick: (() -> Unit)? = null,
+    onAvatarClick: () -> Unit = {},
+    onBannerClick: () -> Unit = {}
 ) {
     val appSettings = LocalAppSettings.current
     var leadingFraction by rememberSaveable { mutableFloatStateOf(appSettings.paneProfileFraction.value) }
@@ -198,7 +200,9 @@ fun ProfileWideLayout(
                 unreadNotificationCount = unreadNotificationCount,
                 accounts = accounts,
                 onSettingsClick = onSettingsClick,
-                onBackClick = onBackClick
+                onBackClick = onBackClick,
+                onAvatarClick = onAvatarClick,
+                onBannerClick = onBannerClick
             )
         },
         trailing = {
@@ -275,6 +279,8 @@ private fun ProfileIdentityColumn(
     accounts: ProfileAccounts?,
     onSettingsClick: () -> Unit,
     onBackClick: (() -> Unit)?,
+    onAvatarClick: () -> Unit,
+    onBannerClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val hasBanner = profile.bannerUrl != null
@@ -294,6 +300,7 @@ private fun ProfileIdentityColumn(
                             profile = profile,
                             height = bannerHeight,
                             onBackClick = onBackClick,
+                            onBannerClick = onBannerClick,
                             shape = TwoPaneDefaults.PaneShape,
                             statusScrim = false,
                             endControl = {
@@ -325,7 +332,7 @@ private fun ProfileIdentityColumn(
                         }
                     }
                 },
-                { ProfileHeaderAvatar(url = profile.avatarUrl) },
+                { ProfileHeaderAvatar(url = profile.avatarUrl, onClick = onAvatarClick) },
                 {
                     ProfileActionButtons(
                         isOwnProfile = isOwnProfile,

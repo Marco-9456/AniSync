@@ -25,9 +25,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.presentation.components.ErrorState
+import com.anisync.android.presentation.components.ImageViewerDialog
 import com.anisync.android.presentation.components.ProfileColorThemeOverride
 import com.anisync.android.presentation.login.AniListAuth
 import com.anisync.android.presentation.profile.components.EditProfileSheet
@@ -115,6 +119,18 @@ fun ProfileScreen(
     }
 
     val profileColor = uiState.profile?.profileColor.takeUnless { isOwnProfile }
+    val profileImageUrls = remember(uiState.profile?.avatarUrl, uiState.profile?.bannerUrl) {
+        listOfNotNull(uiState.profile?.avatarUrl, uiState.profile?.bannerUrl).distinct()
+    }
+    var showProfileImageViewer by rememberSaveable { mutableStateOf(false) }
+    var profileImageViewerIndex by rememberSaveable { mutableIntStateOf(0) }
+    val openProfileImage: (String?) -> Unit = { imageUrl ->
+        val index = imageUrl?.let(profileImageUrls::indexOf) ?: -1
+        if (index >= 0) {
+            profileImageViewerIndex = index
+            showProfileImageViewer = true
+        }
+    }
 
     ProfileColorThemeOverride(profileColor = profileColor) {
     Scaffold(
@@ -190,7 +206,9 @@ fun ProfileScreen(
                         accounts = profileAccounts,
                         onShareCard = onShareCard,
                         onOpenRecap = onOpenRecap,
-                        onBackClick = onBackClick
+                        onBackClick = onBackClick,
+                        onAvatarClick = { openProfileImage(uiState.profile?.avatarUrl) },
+                        onBannerClick = { openProfileImage(uiState.profile?.bannerUrl) }
                     )
                 }
 
@@ -207,6 +225,14 @@ fun ProfileScreen(
             }
         }
     }
+    }
+
+    if (showProfileImageViewer && profileImageUrls.isNotEmpty()) {
+        ImageViewerDialog(
+            imageUrls = profileImageUrls,
+            initialIndex = profileImageViewerIndex.coerceIn(profileImageUrls.indices),
+            onDismiss = { showProfileImageViewer = false }
+        )
     }
 
     val profile = uiState.profile

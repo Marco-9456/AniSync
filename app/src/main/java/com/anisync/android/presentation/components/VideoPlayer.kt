@@ -693,12 +693,12 @@ private object PlayerSurfaceRegistry {
     private val attachedViews = java.util.WeakHashMap<ExoPlayer, AttachedSurface>()
 
     @Synchronized
-    fun attach(player: ExoPlayer, view: TextureView) {
+    fun attach(player: ExoPlayer, view: TextureView, force: Boolean = false) {
         val currentSurface = view.surfaceTexture
         val attached = attachedViews[player]
-        // A TextureView can survive rotation while Android replaces its SurfaceTexture.
-        // Compare the actual surface too; view identity alone leaves the decoder detached.
-        if (attached?.view === view && attached.surfaceTexture === currentSurface) return
+        // Some devices retain the TextureView wrapper while its underlying output is invalidated
+        // by a configuration change. Lifecycle and size changes can force Media3 to bind it again.
+        if (!force && attached?.view === view && attached.surfaceTexture === currentSurface) return
         player.setVideoTextureView(view)
         attachedViews[player] = AttachedSurface(view, currentSurface)
     }
@@ -727,6 +727,7 @@ internal fun PlayerSurface(
     stretchScaleX: Float = 1f
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var textureView by remember(exoPlayer) { mutableStateOf<TextureView?>(null) }
     var videoSize by remember(exoPlayer) { mutableStateOf(exoPlayer.videoSize) }
     var backgroundFrame by remember(exoPlayer) { mutableStateOf<android.graphics.Bitmap?>(null) }
@@ -785,6 +786,22 @@ internal fun PlayerSurface(
         onDispose {
             textureView?.let { PlayerSurfaceRegistry.detach(exoPlayer, it) }
         }
+    }
+    DisposableEffect(exoPlayer, textureView, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                textureView?.let { view ->
+                    view.post {
+                        if (latestActive && view.isAttachedToWindow && view.isAvailable) {
+                            PlayerSurfaceRegistry.attach(exoPlayer, view, force = true)
+                            updateTextureTransform(view)
+                        }
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     DisposableEffect(textureView, active, cinematicEnabled, exoPlayer) {
         val view = textureView
@@ -871,13 +888,27 @@ internal fun PlayerSurface(
             factory = { ctx ->
                 TextureView(ctx).also { view ->
                     textureView = view
+                    view.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+                        override fun onViewAttachedToWindow(attachedView: android.view.View) {
+                            attachedView.post {
+                                val texture = attachedView as TextureView
+                                if (latestActive && texture.isAvailable) {
+                                    PlayerSurfaceRegistry.attach(exoPlayer, texture, force = true)
+                                    updateTextureTransform(texture)
+                                }
+                            }
+                        }
+                        override fun onViewDetachedFromWindow(detachedView: android.view.View) = Unit
+                    })
                     view.addOnLayoutChangeListener { changed, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                         val texture = changed as TextureView
                         updateTextureTransform(texture)
                         // Reattach when rotation recreates the underlying SurfaceTexture
                         // without replacing the Compose TextureView instance.
-                        if (latestActive && texture.isAvailable) {
-                            PlayerSurfaceRegistry.attach(exoPlayer, texture)
+                        val sizeChanged = (right - left) != (oldRight - oldLeft) ||
+                            (bottom - top) != (oldBottom - oldTop)
+                        if (latestActive && texture.isAvailable && sizeChanged) {
+                            PlayerSurfaceRegistry.attach(exoPlayer, texture, force = true)
                         }
                     }
                 }
@@ -1601,6 +1632,24 @@ internal fun VideoControlsOverlay(
 
                 DropdownMenu(expanded = quickSettingsExpanded, onDismissRequest = { quickSettingsExpanded = false }) {
                     DropdownMenuItem(text = { Text("Pengaturan lengkap") }, onClick = { quickSettingsExpanded = false; playerSettingsExpanded = true; poke() })
+                    DropdownMenuItem(
+                        text = { Text("${if (autoSkipOpeningEnabled) "✓ " else ""}Lewati Opening otomatis") },
+                        onClick = {
+                            autoSkipOpeningEnabled = !autoSkipOpeningEnabled
+                            PlayerPreferences.setAutoSkipOpening(context, autoSkipOpeningEnabled)
+                            quickSettingsExpanded = false
+                            poke()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("${if (autoSkipEndingEnabled) "✓ " else ""}Lewati Ending otomatis") },
+                        onClick = {
+                            autoSkipEndingEnabled = !autoSkipEndingEnabled
+                            PlayerPreferences.setAutoSkipEnding(context, autoSkipEndingEnabled)
+                            quickSettingsExpanded = false
+                            poke()
+                        }
+                    )
                     if (audioRenderer != null) {
                         DropdownMenuItem(text = { Text("Renderer audio") }, onClick = {})
                         EpisodeAudioRenderer.entries.forEach { renderer ->
