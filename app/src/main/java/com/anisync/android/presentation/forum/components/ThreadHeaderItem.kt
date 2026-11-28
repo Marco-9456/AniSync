@@ -226,7 +226,8 @@ fun ThreadBodyItem(
     ) {
         ActivityPostBody(
             html = html,
-            modifier = Modifier.padding(horizontal = 10.dp)
+            modifier = Modifier.padding(horizontal = 10.dp),
+            compactAdjacentMediaLinks = true
         )
     }
 }
