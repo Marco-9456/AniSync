@@ -204,6 +204,7 @@ import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.copyOnLongPress
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.toIcon
@@ -1893,11 +1894,8 @@ fun PageHeaderSection(
     // --- Transition Keys ---
     val coverKey = remember(details.id) { TransitionKeys.cover(sourceScreen, details.id) }
     val titleKey = remember(details.id) { TransitionKeys.title(sourceScreen, details.id) }
-    val coverQuality = com.anisync.android.domain.LocalCoverQuality.current
-    val headerCoverData = details.cover.url() ?: details.coverUrl
-    val cacheKey = remember(details.id, coverQuality, headerCoverData) {
-        TransitionKeys.coverCacheKey(sourceScreen, details.id, coverQuality.name, headerCoverData)
-    }
+    // The same key the card that opened the page built, so the cover it drew is reused.
+    val cacheKey = coverCacheKey(sourceScreen, details.id, details.cover.url() ?: details.coverUrl)
 
     // --- UI Constants ---
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
