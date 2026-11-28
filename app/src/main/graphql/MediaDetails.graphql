@@ -134,6 +134,7 @@ query GetMediaDetails($id: Int) {
                       medium
                       large
                       extraLarge
+                      color
                     }
                 }
             }
@@ -165,6 +166,7 @@ query GetMediaDetails($id: Int) {
                       medium
                       large
                       extraLarge
+                      color
                     }
                     format
                     averageScore: weightedScore
