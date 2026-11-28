@@ -44,6 +44,7 @@ import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.profile.lists.ProfileListSort
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.formatAndYear
@@ -109,7 +110,7 @@ fun ProfileListRow(
                 modifier = Modifier
                     .size(width = 56.dp, height = 80.dp)
                     .clip(ExpressiveShapes.mediaCover)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(entry.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
             )
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
