@@ -405,12 +405,12 @@ fun RelationItem(
                         clipInOverlayDuringTransition = OverlayClip(imageShape)
                     )
                     .clip(imageShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
             }
         } else {
             imageSizeModifier
                 .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
         }
 
         Box(modifier = Modifier.clip(imageShape)) {
@@ -489,7 +489,7 @@ fun RecommendationItem(
         Box(
             modifier = imageSizeModifier
                 .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(artworkColor?.copy(alpha = 0.20f) ?: MaterialTheme.colorScheme.surfaceVariant)
         ) {
             AsyncImage(
                 model = recommendation.cover.url() ?: recommendation.coverUrl,
