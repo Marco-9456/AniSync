@@ -50,6 +50,7 @@ import com.anisync.android.presentation.components.ListIndicatorCorner
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.util.getTitle
 
 /**
@@ -90,7 +91,7 @@ fun PosterCard(
     val coverKey = TransitionKeys.cover(transitionPrefix, item.mediaId)
     val gradientKey = TransitionKeys.gradient(transitionPrefix, item.mediaId)
     val titleKey = TransitionKeys.title(transitionPrefix, item.mediaId)
-    val cacheKey = (TransitionKeys.imageCacheKey(transitionPrefix, item.mediaId) + "-" + com.anisync.android.domain.LocalCoverQuality.current.name + TransitionKeys.coverVersion(item.cover.url() ?: item.coverUrl))
+    val cacheKey = coverCacheKey(transitionPrefix, item.mediaId, item.cover.url() ?: item.coverUrl)
 
     with(sharedTransitionScope) {
         Card(

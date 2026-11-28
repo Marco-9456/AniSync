@@ -40,7 +40,6 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
@@ -61,6 +60,7 @@ import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
 
@@ -82,8 +82,7 @@ fun DiscoverResultPoster(
     val title = entry.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[entry.mediaId]
     val coverUrl = entry.cover.url() ?: entry.coverUrl
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER, entry.mediaId) +
-        "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverUrl)
+    val cacheKey = coverCacheKey(TransitionKeys.DISCOVER, entry.mediaId, coverUrl)
 
     val open = {
         entry.offerAsHandoff(onList = listStatus)

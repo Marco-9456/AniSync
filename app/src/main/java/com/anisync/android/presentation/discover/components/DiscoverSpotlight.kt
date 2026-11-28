@@ -47,7 +47,6 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
@@ -62,6 +61,7 @@ import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
@@ -114,8 +114,7 @@ fun DiscoverSpotlight(
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
     val coverData = item.cover.url() ?: item.coverUrl
     val artData = item.bannerUrl ?: coverData
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId) +
-        "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(artData)
+    val cacheKey = coverCacheKey(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId, artData)
 
     val formattedScore = remember(item.averageScore) { item.communityScoreLabel() }
     val lengthLabel = remember(item) { item.lengthLabel() }
