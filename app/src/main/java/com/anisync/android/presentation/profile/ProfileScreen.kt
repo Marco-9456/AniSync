@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -47,7 +46,6 @@ import com.anisync.android.presentation.components.ProfileColorThemeOverride
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.login.AniListAuth
 import com.anisync.android.presentation.navigation.ShareStudio
-import com.anisync.android.presentation.navigation.coverMorphPage
 import com.anisync.android.presentation.profile.components.EditProfileSheet
 import com.anisync.android.presentation.profile.components.ProfileAccounts
 import com.anisync.android.presentation.profile.components.ProfileLoadingSkeleton
@@ -78,8 +76,6 @@ fun ProfileScreen(
     onShareCard: (ShareStudio) -> Unit = {},
     onOpenRecap: (String) -> Unit = {},
     onBackClick: (() -> Unit)? = null,
-    /** The key the profile shares with the card it grows out of, see [Morphs]. */
-    morphKey: String? = null,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,11 +116,8 @@ fun ProfileScreen(
 
     val profileColor = uiState.profile?.profileColor.takeUnless { isOwnProfile }
 
-    val morph = with(sharedTransitionScope) { coverMorphPage(morphKey, animatedVisibilityScope, RectangleShape) }
-
     ProfileColorThemeOverride(profileColor = profileColor) {
     Scaffold(
-        modifier = morph,
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->

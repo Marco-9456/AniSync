@@ -64,9 +64,7 @@ import com.anisync.android.presentation.components.TranslateIconButton
 import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
 import com.anisync.android.presentation.details.offerTitleHandoff
-import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
-import com.anisync.android.presentation.navigation.morphPage
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.adaptiveReadingWidth
@@ -87,8 +85,6 @@ fun ReviewDetailScreen(
     coverColor: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    /** The key the page shares with the card it grows out of, see [Morphs]. */
-    morphKey: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -101,7 +97,6 @@ fun ReviewDetailScreen(
         CollapsingTopBarScaffold(
             title = stringResource(R.string.label_review),
             onBackClick = onBackClick,
-            modifier = Modifier.morphPage(morphKey),
             scrollableState = listState,
             scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
             actions = {

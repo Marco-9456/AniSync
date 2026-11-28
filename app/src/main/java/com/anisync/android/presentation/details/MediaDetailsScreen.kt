@@ -192,7 +192,6 @@ import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
 import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.navigation.coverFlight
-import com.anisync.android.presentation.navigation.coverMorphPage
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
@@ -298,9 +297,6 @@ fun MediaDetailsScreen(
         )
     }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
-
-    // Null when the source slides its page in, see Morphs.
-    val containerKey = Morphs.titleKey(sourceScreen, mediaId)
 
     // The Trending spotlight's banner flies into this page in the overlay, above everything the page
     // draws. While it does, the header's cover and title and the bar ride a layer above it, or the
@@ -439,18 +435,7 @@ fun MediaDetailsScreen(
     // Everything the page draws sits inside the override: chrome, banner blend, tabs and sheets.
     MediaArtworkThemeOverride(coverColor = shownDetails?.coverColor) {
         with(sharedTransitionScope) {
-            // A card grows into the whole page, app bar and status bar scrim included.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        coverMorphPage(
-                            key = containerKey,
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            shape = RoundedCornerShape(0.dp)
-                        )
-                    )
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = ScaffoldDefaults.contentWindowInsets,

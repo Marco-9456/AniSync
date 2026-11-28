@@ -89,10 +89,8 @@ import com.anisync.android.presentation.details.components.PersonToggleChip
 import com.anisync.android.presentation.details.components.StudioCoverMark
 import com.anisync.android.presentation.details.components.StudioLinkRow
 import com.anisync.android.presentation.details.components.personGridItems
-import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
-import com.anisync.android.presentation.navigation.morphPage
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.LocalPaneIsRoot
@@ -111,8 +109,6 @@ fun StudioDetailsScreen(
     onBackClick: () -> Unit,
     onMediaClick: (Int) -> Unit = {},
     onTrailLabel: (TrailLabel) -> Unit = {},
-    /** The key the page shares with the card it grows out of, see [Morphs]. */
-    morphKey: String? = null,
     viewModel: StudioDetailsViewModel = hiltViewModel(),
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
@@ -157,7 +153,7 @@ fun StudioDetailsScreen(
     }
 
     Scaffold(
-        modifier = Modifier.morphPage(morphKey).nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
