@@ -729,7 +729,6 @@ fun AniSyncNavHost(
             }
 
             // --- Section grid screen ---
-            // Grid view for "See All" uses same depth pattern as Details
             page<SectionGrid>(transitions) { backStackEntry ->
                 val sectionGrid: SectionGrid = backStackEntry.toRoute()
 
