@@ -40,7 +40,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -88,7 +87,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -146,7 +144,7 @@ import com.anisync.android.presentation.library.components.ListManagementSheet
 import com.anisync.android.presentation.library.components.ScoreOnCompleteSheet
 import com.anisync.android.presentation.library.components.SkeletonGrid
 import com.anisync.android.presentation.library.components.SkeletonList
-import com.anisync.android.presentation.library.components.SortIcon
+import com.anisync.android.presentation.library.components.SortActionButton
 import com.anisync.android.presentation.library.components.airedCount
 import com.anisync.android.presentation.navigation.coverViewport
 import com.anisync.android.presentation.recap.RecapBanner
@@ -1203,38 +1201,12 @@ private fun LibrarySearchBarInputField(
                             }
                         }
                     }
-                    val sortLabel = stringResource(R.string.cd_sort_library)
-                    IconTooltip(sortLabel) {
-                        IconButton(
-                            onClick = onSort,
-                            modifier = Modifier.semantics { contentDescription = sortLabel }
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .then(
-                                        if (isNonDefaultSort) {
-                                            Modifier.background(
-                                                MaterialTheme.colorScheme.tertiaryContainer,
-                                                CircleShape
-                                            )
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
-                            ) {
-                                SortIcon(
-                                    isAscending = isAscending,
-                                    activeColor = if (isNonDefaultSort) {
-                                        MaterialTheme.colorScheme.onTertiaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    SortActionButton(
+                        label = stringResource(R.string.cd_sort_library),
+                        isAscending = isAscending,
+                        highlighted = isNonDefaultSort,
+                        onClick = onSort
+                    )
                     Box {
                         val moreLabel = stringResource(R.string.more)
                         IconTooltip(moreLabel) {
