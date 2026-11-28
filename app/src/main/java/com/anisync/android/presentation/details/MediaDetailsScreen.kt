@@ -2270,13 +2270,7 @@ private fun ContentRow(
                     // sharedBounds (not sharedElement) to match the library card's cover, which
                     // also uses sharedBounds for this key. Mixing the two APIs on one key made the
                     // cover mis-size mid-flight.
-                    .then(
-                        if (joinsMove) {
-                            Modifier.coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, coverShape, header = true, spec = spatialSpec)
-                        } else {
-                            Modifier
-                        }
-                    ),
+                    .coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, coverShape, header = true, spec = spatialSpec),
                 shape = coverShape,
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)

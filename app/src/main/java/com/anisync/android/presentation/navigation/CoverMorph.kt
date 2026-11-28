@@ -183,7 +183,7 @@ fun Modifier.morphPage(key: String?, shape: Shape = RectangleShape): Modifier {
 
 /**
  * A cover that flies to the page it opens. The page's cover carries the same [key] and passes
- * [header].
+ * [header]: a header joins only a move its page was part of from the start, see [rememberJoinsMove].
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -194,13 +194,16 @@ fun Modifier.coverFlight(
     shape: Shape,
     header: Boolean = false,
     spec: FiniteAnimationSpec<Rect> = AppMotion.rememberSlowSpatialSpec(),
-): Modifier = with(sharedTransitionScope) {
-    this@coverFlight.sharedBounds(
-        sharedContentState = rememberCoverState(key, header = header),
-        animatedVisibilityScope = animatedVisibilityScope,
-        boundsTransform = { _, _ -> spec },
-        clipInOverlayDuringTransition = rememberCoverClip(shape),
-    )
+): Modifier {
+    if (header && !animatedVisibilityScope.rememberJoinsMove()) return this
+    return with(sharedTransitionScope) {
+        this@coverFlight.sharedBounds(
+            sharedContentState = rememberCoverState(key, header = header),
+            animatedVisibilityScope = animatedVisibilityScope,
+            boundsTransform = { _, _ -> spec },
+            clipInOverlayDuringTransition = rememberCoverClip(shape),
+        )
+    }
 }
 
 /** [coverFlight] for a card that does not hold the navigation scopes itself. */
@@ -270,7 +273,7 @@ fun SharedTransitionScope.coverMorphPage(
                 state.isMatchFound -> alpha = pageAlpha(track.openness.floatValue)
                 !morphing -> Unit
                 // Out of the morph on the way back: its exit was the morph, so it leaves at once.
-                transitions?.landed == true && leaving -> alpha = 0f
+                transitions.landed && leaving -> alpha = 0f
                 else -> translationX = direction * fallback * size.width
             }
         }
