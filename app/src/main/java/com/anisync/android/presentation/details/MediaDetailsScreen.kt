@@ -1684,7 +1684,7 @@ fun DetailsPageContent(
                             key = { "review_${it.id}" }
                         ) { review ->
                             ReviewCard(
-                                review = review,
+                                review = review.copy(mediaCoverColor = details.coverColor),
                                 onClick = { onReviewClick(review.id) },
                                 onUserClick = onUserClick,
                                 showBanner = false,
