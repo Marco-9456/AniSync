@@ -53,9 +53,8 @@ import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.StaffItem
 import com.anisync.android.presentation.navigation.MorphSource
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
@@ -508,20 +507,12 @@ private fun CastGridCard(
     Column(modifier = modifier.morphCard(morph?.key, imageShape)) {
         Box {
             val imageBase = if (characterImageShared && sharedTransitionScope != null && animatedVisibilityScope != null) {
-                with(sharedTransitionScope) {
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(PORTRAIT_ASPECT)
-                        .sharedBounds(
-                            sharedContentState = rememberCoverState(
-                                key = TransitionKeys.characterImage(character.id)
-                            ),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            clipInOverlayDuringTransition = rememberCoverClip(imageShape)
-                        )
-                        .clip(imageShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                }
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(PORTRAIT_ASPECT)
+                    .coverFlight(TransitionKeys.characterImage(character.id), sharedTransitionScope, animatedVisibilityScope, imageShape)
+                    .clip(imageShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             } else {
                 Modifier
                     .fillMaxWidth()
@@ -540,15 +531,7 @@ private fun CastGridCard(
                 // into the staff details hero, matching the character image treatment.
                 val vaShared =
                     if (voiceActorImageShared && sharedTransitionScope != null && animatedVisibilityScope != null) {
-                        with(sharedTransitionScope) {
-                            Modifier.sharedBounds(
-                                sharedContentState = rememberCoverState(
-                                    key = TransitionKeys.staffImage(voiceActor.id)
-                                ),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                clipInOverlayDuringTransition = rememberCoverClip(CircleShape)
-                            )
-                        }
+                        Modifier.coverFlight(TransitionKeys.staffImage(voiceActor.id), sharedTransitionScope, animatedVisibilityScope, CircleShape)
                     } else {
                         Modifier
                     }
@@ -758,18 +741,12 @@ private fun PersonThumb(
     modifier: Modifier = Modifier
 ) {
     val base = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier
-                .width(56.dp)
-                .aspectRatio(PORTRAIT_ASPECT)
-                .sharedBounds(
-                    sharedContentState = rememberCoverState(key = transitionKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    clipInOverlayDuringTransition = rememberCoverClip(shape)
-                )
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        }
+        Modifier
+            .width(56.dp)
+            .aspectRatio(PORTRAIT_ASPECT)
+            .coverFlight(transitionKey, sharedTransitionScope, animatedVisibilityScope, shape)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
     } else {
         Modifier
             .width(56.dp)
