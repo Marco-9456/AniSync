@@ -89,12 +89,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.anisync.android.presentation.navigation.LocalRailInset
 import com.anisync.android.presentation.navigation.RailInset
-import com.anisync.android.presentation.navigation.showsRail
+import com.anisync.android.presentation.navigation.isMainTab
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.settlingAt
 import kotlin.math.roundToInt
@@ -220,6 +221,10 @@ private fun NavHostController.navigateToMainTab(route: Any, persistKey: String?,
 private class TabSwitches(private val navController: NavHostController) {
     var pending by mutableStateOf<BottomNavItem<*>?>(null)
         private set
+
+    /** The tab a switch is heading to counts as selected before its page lands. */
+    fun isSelected(item: BottomNavItem<*>, destination: NavDestination?): Boolean =
+        pending?.let { it.tab == item.tab } ?: (destination?.hasRoute(item.routeClass) == true)
 
     fun request(item: BottomNavItem<*>, onTabSelected: (String) -> Unit) {
         if (navController.visibleEntries.value.size > 1) {
@@ -526,6 +531,13 @@ private fun RailNavLayout(
     }
 }
 
+/** A bar or rail item's test tag and its search action. */
+@Composable
+private fun navItemModifier(tab: MainTab, tabTitle: String, onTabSearch: (MainTab) -> Unit): Modifier =
+    Modifier
+        .testTag("nav_${tab.name.lowercase()}")
+        .then(tabSearchActionModifier(tab, tabTitle, onTabSearch))
+
 /**
  * Gives a navigation item an explicit "search this tab" accessibility action.
  *
@@ -570,11 +582,7 @@ private fun MainBottomBar(
         derivedStateOf {
             val entry = navBackStackEntryState.value
             val dest = entry?.destination
-            val onWhitelistedRoute = dest?.hasRoute<Library>() == true ||
-                    dest?.hasRoute<Discover>() == true ||
-                    dest?.hasRoute<Feed>() == true ||
-                    dest?.hasRoute<Forum>() == true ||
-                    dest?.hasRoute<Profile>() == true
+            val onWhitelistedRoute = dest?.isMainTab() == true
             onWhitelistedRoute && navBarSuppressor?.isSuppressed != true &&
                 navBarSuppressor?.hidesOn(entry.id) != true
         }
@@ -611,9 +619,7 @@ private fun MainBottomBar(
             val currentDestination = navBackStackEntryState.value?.destination
 
             navItems.forEach { item ->
-                val pendingTab = tabSwitches.pending
-                val isSelected = if (pendingTab != null) pendingTab.tab == item.tab
-                    else currentDestination?.hasRoute(item.routeClass) == true
+                val isSelected = tabSwitches.isSelected(item, currentDestination)
                 val isProfile = item.routeClass == Profile::class
                 val showBadge = isProfile && unreadNotificationCount > 0
                 val iconVector =
@@ -630,9 +636,7 @@ private fun MainBottomBar(
                         }
                         onTabTapped(item.tab, isSelected)
                     },
-                    modifier = Modifier
-                        .testTag("nav_${item.tab.name.lowercase()}")
-                        .then(tabSearchActionModifier(item.tab, itemTitle, onTabSearch)),
+                    modifier = navItemModifier(item.tab, itemTitle, onTabSearch),
                     icon = {
                         Icon(
                             imageVector = iconVector,
@@ -728,7 +732,7 @@ private fun MainWideNavigationRail(
     val railFab = LocalRailFabState.current?.fab?.takeIf { it.tab == openTab }
 
     val onRailRoute by remember {
-        derivedStateOf { navBackStackEntryState.value?.destination?.showsRail() == true }
+        derivedStateOf { navBackStackEntryState.value?.destination?.isMainTab() == true }
     }
     val isRailVisible by remember(navBarSuppressor) {
         derivedStateOf { onRailRoute && navBarSuppressor?.isSuppressed != true }
@@ -824,9 +828,7 @@ private fun MainWideNavigationRail(
             val currentDestination = navBackStackEntryState.value?.destination
 
             navItems.forEach { item ->
-                val pendingTab = tabSwitches.pending
-                val isSelected = if (pendingTab != null) pendingTab.tab == item.tab
-                    else currentDestination?.hasRoute(item.routeClass) == true
+                val isSelected = tabSwitches.isSelected(item, currentDestination)
                 val isProfile = item.routeClass == Profile::class
                 val showBadge = isProfile && unreadNotificationCount > 0
                 val iconVector = if (isSelected) item.selectedIcon else item.unselectedIcon
@@ -843,9 +845,7 @@ private fun MainWideNavigationRail(
                         }
                         onTabTapped(item.tab, isSelected)
                     },
-                    modifier = Modifier
-                        .testTag("nav_${item.tab.name.lowercase()}")
-                        .then(tabSearchActionModifier(item.tab, itemTitle, onTabSearch)),
+                    modifier = navItemModifier(item.tab, itemTitle, onTabSearch),
                     icon = {
                         if (showBadge) {
                             ProfileNavBarIconWithBadge(
