@@ -102,6 +102,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import com.anisync.android.presentation.details.components.PendingLine
+import com.anisync.android.presentation.components.IconTooltip
 
 // The wide person screen is built like the wide profile: a shorter banner pinned on top, inset to
 // the panes' width and rounded so it reads as a floating card, the portrait straddling its lower
@@ -509,21 +510,24 @@ fun BannerIconButton(
     modifier: Modifier = Modifier,
     tint: Color = Color.White
 ) {
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.36f))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
-        )
+    val button = @Composable {
+        Box(
+            modifier = modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.36f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
+    if (contentDescription != null) IconTooltip(contentDescription) { button() } else button()
 }
 
 /**
