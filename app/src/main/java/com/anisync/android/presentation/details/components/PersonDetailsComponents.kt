@@ -155,7 +155,8 @@ fun PersonHero(
     /** Drawn in the portrait slot instead of [imageUrl]. A studio hands in its cover mark here. */
     imageContent: (@Composable () -> Unit)? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    onBackdropClick: (() -> Unit)? = null
 ) {
     val copiedNameMessage = stringResource(R.string.copied_name)
     // The banner carries the status-bar height so the portrait stays put below it.
@@ -194,6 +195,7 @@ fun PersonHero(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(bannerHeight)
+                    .then(if (onBackdropClick != null) Modifier.clickable(onClick = onBackdropClick) else Modifier)
             )
         } else {
             Box(
@@ -219,6 +221,7 @@ fun PersonHero(
                         1f to MaterialTheme.colorScheme.background
                     )
                 )
+                .then(if (onBackdropClick != null) Modifier.clickable(onClick = onBackdropClick) else Modifier)
         )
 
         if (backdropCredit != null) {
