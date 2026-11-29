@@ -25,6 +25,7 @@ import coil3.compose.AsyncImage
 import com.anisync.android.cloudstream.CloudStreamRuntime
 import com.anisync.android.presentation.components.VideoPlayer
 import com.anisync.android.presentation.components.FullscreenVideoBridge
+import com.anisync.android.presentation.components.PlayerPreferences
 import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.SheetLabel
 import com.anisync.android.presentation.details.components.ThemeSheetIdentity
@@ -100,7 +101,8 @@ internal fun CloudStreamWatchContent(
     var error by remember { mutableStateOf<String?>(null) }
     var correction by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
-    var autoNextEnabled by remember { mutableStateOf(true) }
+    var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
+    var autoNextHandledEpisode by remember { mutableStateOf<String?>(null) }
     var autoNextFullscreen by remember { mutableStateOf(false) }
     var episodePopupVisible by remember { mutableStateOf(false) }
     var manualQuery by remember(mediaTitle) { mutableStateOf(mediaTitle) }
@@ -611,6 +613,10 @@ internal fun CloudStreamWatchContent(
     if (sheet && episode != null) {
         val current = episode!!
         val number = (current["episode"] as? Number)?.toInt()
+        val currentEpisodeKey = number?.toString()
+            ?: current["data"]?.toString()
+            ?: current["name"]?.toString()
+        LaunchedEffect(currentEpisodeKey) { autoNextHandledEpisode = null }
         val meta = number?.let { metadata[it] }
         LaunchedEffect(number, sheet) {
             FullscreenVideoBridge.episodeLabel.value = if (sheet) number?.let { "Episode $it" } else null
@@ -663,26 +669,24 @@ internal fun CloudStreamWatchContent(
                             aniskipMalId = malId,
                             aniskipEpisodeNumber = number,
                             onPlaybackEnded = {
-                                if (autoNextEnabled) {
+                                // Fullscreen and inline playback can both report the end of the
+                                // same episode during a surface handoff. Consume it only once.
+                                val next = nextEpisodeAfter(current)
+                                if (autoNextEnabled && next != null && autoNextHandledEpisode != currentEpisodeKey) {
+                                    autoNextHandledEpisode = currentEpisodeKey
                                     val preferredServerName = selectedStream?.get("name")?.toString()
                                     val readyNextSource = preloadStream?.takeIf {
                                         !preferredServerName.isNullOrBlank() &&
                                             it["name"]?.toString().equals(preferredServerName, ignoreCase = true)
                                     }
-                                    val next = nextEpisodeAfter(current)
-                                    if (next != null) {
-                                        // Keep the current player and fullscreen Activity mounted
-                                        // while resolving a fallback source. Once ready, changing
-                                        // its URL replaces the media item in-place, avoiding a
-                                        // close/relaunch race that could dismiss the player screen.
-                                        autoNextFullscreen = false
-                                        playEpisode(
-                                            next,
-                                            preferredServerName,
-                                            readyNextSource,
-                                            keepCurrentPlayer = readyNextSource == null
-                                        )
-                                    }
+                                    // Keep the current player mounted while a fallback source is
+                                    // resolved; the same fullscreen Activity follows its replacement.
+                                    playEpisode(
+                                        next,
+                                        preferredServerName,
+                                        readyNextSource,
+                                        keepCurrentPlayer = readyNextSource == null
+                                    )
                                 }
                             }
                         )
