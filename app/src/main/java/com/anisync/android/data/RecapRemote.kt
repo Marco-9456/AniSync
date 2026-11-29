@@ -30,7 +30,7 @@ interface RecapRemote {
     suspend fun activityPage(userId: Int, window: ActivityWindow, page: Int): FetchedPage
 
     /** Up to 50 titles in one request. Titles AniList cannot type are left out. */
-    suspend fun media(ids: List<Int>): List<RecapMedia>
+    suspend fun media(ids: List<Int>, userId: Int): List<RecapMedia>
 
     suspend fun airingPage(ids: List<Int>, window: ActivityWindow, page: Int): AiringPage
 
@@ -56,8 +56,8 @@ class ApolloRecapRemote @Inject constructor(private val apolloClient: ApolloClie
         return FetchedPage(activities, hasNextPage = data.Page?.pageInfo?.hasNextPage == true)
     }
 
-    override suspend fun media(ids: List<Int>): List<RecapMedia> {
-        val data = apolloClient.query(GetRecapMediaQuery(ids = ids, perPage = ids.size))
+    override suspend fun media(ids: List<Int>, userId: Int): List<RecapMedia> {
+        val data = apolloClient.query(GetRecapMediaQuery(ids = ids, perPage = ids.size, userId = userId))
             .fetchPolicy(FetchPolicy.NetworkOnly)
             .doNotStore(true)
             .execute()
