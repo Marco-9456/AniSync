@@ -180,24 +180,16 @@ class FullscreenPlayerActivity : ComponentActivity() {
         /** Float extra: the clip's width/height, used to pick the launch orientation. */
         const val EXTRA_ASPECT = "com.anisync.android.extra.ASPECT"
 
-        /** Smallest width at which the window fits the clip in either orientation. */
-        private const val LARGE_SCREEN_SW_DP = 600
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val aspect = intent.getFloatExtra(EXTRA_ASPECT, DEFAULT_VIDEO_ASPECT)
-        // A phone only fits the clip one way round, so rotate it there. A tablet or unfolded
-        // foldable has room either way and is often docked or held in portrait, so forcing a
-        // rotation there fights the user for nothing (Android 16 ignores the request on those
-        // windows anyway). Sensor variants still allow a 180° flip.
-        val largeScreen = resources.configuration.smallestScreenWidthDp >= LARGE_SCREEN_SW_DP
-        requestedOrientation = when {
-            largeScreen -> ActivityInfo.SCREEN_ORIENTATION_USER
-            aspect >= 1f -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-        }
+        // Do not lock orientation to the video's aspect ratio. The user must be able to rotate
+        // freely between portrait and landscape; this Activity handles configuration changes
+        // without being recreated (see AndroidManifest.xml), keeping the same player instance.
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
 
         // Edge-to-edge + hide the system bars for a true immersive view (swipe brings them back).
         WindowCompat.setDecorFitsSystemWindows(window, false)
