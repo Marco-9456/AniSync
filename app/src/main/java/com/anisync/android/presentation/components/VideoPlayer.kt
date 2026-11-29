@@ -180,7 +180,6 @@ fun VideoPlayer(
     headers: Map<String, String> = emptyMap(),
     httpClient: OkHttpClient? = null,
     mimeType: String? = null,
-    youtubeVideoId: String? = null,
     playerCache: ExoPlayerCache? = LocalExoPlayerCache.current,
     startMuted: Boolean = true,
     loop: Boolean = true,
@@ -198,7 +197,8 @@ fun VideoPlayer(
     preloadHeaders: Map<String, String> = emptyMap(),
     onBufferComplete: () -> Unit = {},
     aniskipMalId: Int? = null,
-    aniskipEpisodeNumber: Int? = null
+    aniskipEpisodeNumber: Int? = null,
+    youtubeVideoId: String? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
