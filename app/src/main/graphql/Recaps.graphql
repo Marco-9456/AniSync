@@ -40,7 +40,7 @@ What a recap needs to know about up to 50 titles, in one request.
 Relations stay in the batch: 50 titles with them were accepted in 413ms at 37 KB when probed on
 2026-11-04. Page.media(id_in:) returns adult titles too and sorts by id, not in the order asked.
 """
-query GetRecapMedia($ids: [Int!]!, $perPage: Int!, $userId: Int!) {
+query GetRecapMedia($ids: [Int!]!, $perPage: Int!) {
   Page(page: 1, perPage: $perPage) {
     media(id_in: $ids) {
       id
@@ -53,14 +53,6 @@ query GetRecapMedia($ids: [Int!]!, $perPage: Int!, $userId: Int!) {
       isAdult
       season
       seasonYear
-      mediaListEntry(userId: $userId) {
-        score
-        completedAt {
-          year
-          month
-          day
-        }
-      }
       title {
         romaji
         english
@@ -120,6 +112,25 @@ query GetRecapUser($userId: Int!) {
     avatar {
       large
       medium
+    }
+  }
+}
+
+"""
+The selected user's personal anime scores and completion dates, fetched once per recap build.
+"""
+query GetRecapListEntries($userId: Int!) {
+  MediaListCollection(userId: $userId, type: ANIME) {
+    lists {
+      entries {
+        mediaId
+        score
+        completedAt {
+          year
+          month
+          day
+        }
+      }
     }
   }
 }
