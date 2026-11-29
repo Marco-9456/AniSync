@@ -283,6 +283,22 @@ class MigrationTest {
         }
     }
 
+
+    /**
+     * v32 to v33 persists anime episode/minute statistics in the own-profile cache.
+     * Existing profile rows remain intact; the new counters default to zero until refreshed.
+     */
+    @Test
+    fun migrate32To33_addsProfileWatchStatistics() {
+        helper.createDatabase(TEST_DB, 32).apply { close() }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 33, true)
+        db.query("SELECT episodesWatched, minutesWatched FROM user_profile LIMIT 0").use { cursor ->
+            assertEquals(2, cursor.columnCount)
+        }
+        db.close()
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════
     //                         MIGRATION TEST TEMPLATES
     // ═══════════════════════════════════════════════════════════════════════════
