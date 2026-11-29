@@ -444,12 +444,6 @@ private fun StudioDetailsContent(
                     selected = onListOnly,
                     onToggle = { onListOnly = !onListOnly }
                 )
-                PersonDropdownChip(
-                    label = studioRoleOptions[studioRoleIndex],
-                    options = studioRoleOptions,
-                    selectedIndex = studioRoleIndex,
-                    onSelect = { studioRoleIndex = it }
-                )
                 if (formats.size > 1) {
                     PersonDropdownChip(
                         label = formatOptions[formatIndex],
@@ -458,6 +452,12 @@ private fun StudioDetailsContent(
                         onSelect = { formatIndex = it }
                     )
                 }
+                PersonDropdownChip(
+                    label = studioRoleOptions[studioRoleIndex],
+                    options = studioRoleOptions,
+                    selectedIndex = studioRoleIndex,
+                    onSelect = { studioRoleIndex = it }
+                )
             }
         }
     }
