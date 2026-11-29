@@ -49,6 +49,7 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.util.AppMotion
@@ -91,8 +92,8 @@ private val SpotlightHeightWide = 260.dp
  * title. This costs 176dp, carries enough to decide on (score, format, length, genres) and adds a
  * list action, and the ranked rail underneath continues from #2 so the section still has depth.
  *
- * [LibraryEntry.bannerUrl] is null for a good share of AniList titles, so the cover is not a
- * fallback of last resort, it is the common case.
+ * This card deliberately uses banner art only. If AniList has no banner for a title, keep the
+ * cover-color placeholder rather than substituting its portrait poster.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -107,8 +108,7 @@ fun DiscoverSpotlight(
 ) {
     val shape = ExpressiveShapes.mediaCover
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
-    val coverData = item.cover.url() ?: item.coverUrl
-    val artData = item.bannerUrl ?: coverData
+    val artData = item.bannerUrl
     val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId) +
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(artData)
 
@@ -141,7 +141,7 @@ fun DiscoverSpotlight(
                 else Modifier.height(SpotlightHeightWide)
             )
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(item.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
                 onClick = onClick,
                 role = Role.Button,
