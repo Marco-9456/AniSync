@@ -6,7 +6,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.settlingAt
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
@@ -123,8 +123,7 @@ fun SharedTransitionScope.coverMorphCard(
 ): Modifier {
     if (key == null) return Modifier
     val morph = LocalCoverMorph.current
-    val scheme = MaterialTheme.motionScheme
-    val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
+    val spec = AppMotion.rememberSlowSpatialSpec()
     val state = rememberMorphState(key, page = false)
     val rest = remember { intArrayOf(0, 0) }
     return Modifier
@@ -190,8 +189,7 @@ fun Modifier.morphPage(key: String?, shape: Shape = RectangleShape): Modifier {
 fun Modifier.coverFlight(key: String, shape: Shape): Modifier {
     val shared = LocalNavSharedScope.current ?: return this
     val visibility = LocalNavAnimatedScope.current ?: return this
-    val scheme = MaterialTheme.motionScheme
-    val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
+    val spec = AppMotion.rememberSlowSpatialSpec()
     return this.then(
         with(shared) {
             Modifier.sharedBounds(
@@ -219,7 +217,9 @@ fun SharedTransitionScope.coverMorphPage(
     if (key == null) return Modifier
     val morph = LocalCoverMorph.current ?: return Modifier
     val scheme = MaterialTheme.motionScheme
-    val spec = remember(scheme) { scheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
+    val spec = AppMotion.rememberSlowSpatialSpec()
+    // A share of the page's width, so the slide settles within about a pixel instead of ten.
+    val fallbackSpec = remember(scheme) { scheme.slowSpatialSpec<Float>().settlingAt(0.001f) }
     val state = rememberMorphState(key, page = true)
     val track = remember(key) { morph.trackFor(key) }
     DisposableEffect(morph, key) { onDispose { morph.release(key) } }
@@ -227,8 +227,7 @@ fun SharedTransitionScope.coverMorphPage(
     val entryId = LocalNavEntryId.current
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val fallback by animatedVisibilityScope.transition.animateFloat(
-        // A share of the page's width, so the slide settles within about a pixel instead of ten.
-        transitionSpec = { scheme.slowSpatialSpec<Float>().settlingAt(0.001f) },
+        transitionSpec = { fallbackSpec },
         label = "morphFallback",
     ) { visibility -> if (visibility == EnterExitState.Visible) 0f else 1f }
     return Modifier
