@@ -1590,119 +1590,137 @@ internal fun VideoControlsOverlay(
                                         poke()
                                     }) { Text("Buka di YouTube") }
                                 } else {
-                                    ement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("Fit", "Isi layar", "Stretch").forEach { mode ->
-                                        TextButton(onClick = { onDisplayModeChange(mode); poke() }) {
-                                            Text(if (displayMode == mode) "✓ $mode" else mode)
-                                        }
-                                    }
-                                }
-                                Text("Kecepatan pemutaran · ${selectedSpeed}x")
-                                Slider(
-                                    value = selectedSpeed,
-                                    onValueChange = { selectedSpeed = it; PlayerPreferences.setPlaybackSpeed(context, it); onSetPlaybackSpeed(it) },
-                                    valueRange = 0.5f..4f,
-                                    steps = 13
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Putar episode berikutnya otomatis")
-                                    androidx.compose.material3.Switch(
-                                        checked = autoNextEnabled,
-                                        onCheckedChange = { autoNextEnabled = it; PlayerPreferences.setAutoNext(context, it); onAutoNextChange(it); poke() }
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Lewati Opening otomatis")
-                                    androidx.compose.material3.Switch(
-                                        checked = autoSkipOpeningEnabled,
-                                        onCheckedChange = {
-                                            autoSkipOpeningEnabled = it
-                                            PlayerPreferences.setAutoSkipOpening(context, it)
-                                        }
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Lewati Ending otomatis")
-                                    androidx.compose.material3.Switch(
-                                        checked = autoSkipEndingEnabled,
-                                        onCheckedChange = {
-                                            autoSkipEndingEnabled = it
-                                            PlayerPreferences.setAutoSkipEnding(context, it)
-                                        }
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(if (isMuted) "Suara mati" else "Suara aktif")
-                                    androidx.compose.material3.Switch(
-                                        checked = !isMuted,
-                                        onCheckedChange = { onToggleMute(); poke() }
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Pencahayaan sinematik")
-                                    androidx.compose.material3.Switch(
-                                        checked = cinematicEnabled,
-                                        onCheckedChange = { enabled ->
-                                            cinematicEnabled = enabled
-                                            PlayerPreferences.setCinematicEnabled(context, enabled)
-                                            onCinematicLightingChange(if (enabled) cinematicIntensity else 0f)
-                                        }
-                                    )
-                                }
-                                Text("Intensitas cahaya · ${(cinematicIntensity * 100).toInt()}%")
-                                Slider(
-                                    value = cinematicIntensity,
-                                    onValueChange = { cinematicIntensity = it; if (cinematicEnabled) onCinematicLightingChange(it) },
-                                    onValueChangeFinished = { PlayerPreferences.setCinematicIntensity(context, cinematicIntensity) },
-                                    valueRange = 0.05f..0.8f,
-                                    enabled = cinematicEnabled
-                                )
-                                TextButton(onClick = { onResetStretch(); poke() }) { Text("Reset Stretch") }
-                                Text(
-                                    "Cubit layar dengan dua jari untuk mengatur lebar video. Garis rasio dan snap akan muncul selama pengaturan.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (!openInYouTubeVideoId.isNullOrBlank()) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("Buka video di aplikasi YouTube")
-                                        TextButton(onClick = {
-                                            val intent = Intent(
-                                                Intent.ACTION_VIEW,
-                                                android.net.Uri.parse("https://www.youtube.com/watch?v=$openInYouTubeVideoId")
-                                            )
-                                            context.startActivity(intent)
-                                            playerSettingsExpanded = false
-                                            poke()
-                                        }) {
-                                            Text("Buka di YouTube")
-                                        }
-                                    }
-
+                                    AlertDialog(
+                                                            onDismissRequest = { playerSettingsExpanded = false },
+                                                            title = { Text("Pengaturan pemutar") },
+                                                            text = {
+                                                                Column(
+                                                                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                                                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                                                ) {
+                                                                    Text("Mode tampilan")
+                                                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                                        listOf("Fit", "Isi layar", "Stretch").forEach { mode ->
+                                                                            TextButton(onClick = { onDisplayModeChange(mode); poke() }) {
+                                                                                Text(if (displayMode == mode) "✓ $mode" else mode)
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                    Text("Kecepatan pemutaran · ${selectedSpeed}x")
+                                                                    Slider(
+                                                                        value = selectedSpeed,
+                                                                        onValueChange = { selectedSpeed = it; PlayerPreferences.setPlaybackSpeed(context, it); onSetPlaybackSpeed(it) },
+                                                                        valueRange = 0.5f..4f,
+                                                                        steps = 13
+                                                                    )
+                                                                    Row(
+                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                                    ) {
+                                                                        Text("Putar episode berikutnya otomatis")
+                                                                        androidx.compose.material3.Switch(
+                                                                            checked = autoNextEnabled,
+                                                                            onCheckedChange = { autoNextEnabled = it; PlayerPreferences.setAutoNext(context, it); onAutoNextChange(it); poke() }
+                                                                        )
+                                                                    }
+                                                                    Row(
+                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                                    ) {
+                                                                        Text("Lewati Opening otomatis")
+                                                                        androidx.compose.material3.Switch(
+                                                                            checked = autoSkipOpeningEnabled,
+                                                                            onCheckedChange = {
+                                                                                autoSkipOpeningEnabled = it
+                                                                                PlayerPreferences.setAutoSkipOpening(context, it)
+                                                                            }
+                                                                        )
+                                                                    }
+                                                                    Row(
+                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                                    ) {
+                                                                        Text("Lewati Ending otomatis")
+                                                                        androidx.compose.material3.Switch(
+                                                                            checked = autoSkipEndingEnabled,
+                                                                            onCheckedChange = {
+                                                                                autoSkipEndingEnabled = it
+                                                                                PlayerPreferences.setAutoSkipEnding(context, it)
+                                                                            }
+                                                                        )
+                                                                    }
+                                                                    Row(
+                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                                    ) {
+                                                                        Text(if (isMuted) "Suara mati" else "Suara aktif")
+                                                                        androidx.compose.material3.Switch(
+                                                                            checked = !isMuted,
+                                                                            onCheckedChange = { onToggleMute(); poke() }
+                                                                        )
+                                                                    }
+                                                                    Row(
+                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                                    ) {
+                                                                        Text("Pencahayaan sinematik")
+                                                                        androidx.compose.material3.Switch(
+                                                                            checked = cinematicEnabled,
+                                                                            onCheckedChange = { enabled ->
+                                                                                cinematicEnabled = enabled
+                                                                                PlayerPreferences.setCinematicEnabled(context, enabled)
+                                                                                onCinematicLightingChange(if (enabled) cinematicIntensity else 0f)
+                                                                            }
+                                                                        )
+                                                                    }
+                                                                    Text("Intensitas cahaya · ${(cinematicIntensity * 100).toInt()}%")
+                                                                    Slider(
+                                                                        value = cinematicIntensity,
+                                                                        onValueChange = { cinematicIntensity = it; if (cinematicEnabled) onCinematicLightingChange(it) },
+                                                                        onValueChangeFinished = { PlayerPreferences.setCinematicIntensity(context, cinematicIntensity) },
+                                                                        valueRange = 0.05f..0.8f,
+                                                                        enabled = cinematicEnabled
+                                                                    )
+                                                                    TextButton(onClick = { onResetStretch(); poke() }) { Text("Reset Stretch") }
+                                                                    Text(
+                                                                        "Cubit layar dengan dua jari untuk mengatur lebar video. Garis rasio dan snap akan muncul selama pengaturan.",
+                                                                        style = MaterialTheme.typography.bodySmall,
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                                    )
+                                                                    if (!openInYouTubeVideoId.isNullOrBlank()) {
+                                                                        Row(
+                                                                            modifier = Modifier.fillMaxWidth(),
+                                                                            verticalAlignment = Alignment.CenterVertically,
+                                                                            horizontalArrangement = Arrangement.SpaceBetween
+                                                                        ) {
+                                                                            Text("Buka video di aplikasi YouTube")
+                                                                            TextButton(onClick = {
+                                                                                val intent = Intent(
+                                                                                    Intent.ACTION_VIEW,
+                                                                                    android.net.Uri.parse("https://www.youtube.com/watch?v=$openInYouTubeVideoId")
+                                                                                )
+                                                                                context.startActivity(intent)
+                                                                                playerSettingsExpanded = false
+                                                                                poke()
+                                                                            }) {
+                                                                                Text("Buka di YouTube")
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            },
+                                                            confirmButton = {
+                                                                TextButton(onClick = { playerSettingsExpanded = false }) { Text("Selesai") }
+                                                            }
+                                                        )
+                                                    }
+                                    
+                                    
                                 }
                             }
                         },
@@ -1743,49 +1761,80 @@ internal fun VideoControlsOverlay(
                 }
 
                 DropdownMenu(expanded = quickSettingsExpanded, onDismissRequest = { quickSettingsExpanded = false }) {
-                    listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
+                    if (youtubeQuality != null && !openInYouTubeVideoId.isNullOrBlank()) {
+                        listOf(1080, 720, 480, 360).forEach { height ->
+                            DropdownMenuItem(
+                                text = { Text("${if (youtubeQuality == height) "✓ " else ""}${height}p") },
+                                onClick = {
+                                    onYouTubeQualityChange(height)
+                                    quickSettingsExpanded = false
+                                    poke()
+                                }
+                            )
+                        }
                         DropdownMenuItem(
-                            text = { Text("${if (selectedSpeed == speed) "✓ " else ""}${speed}x") },
+                            text = { Text("Pencahayaan sinematik") },
                             onClick = {
-                                selectedSpeed = speed
-                                PlayerPreferences.setPlaybackSpeed(context, speed)
-                                onSetPlaybackSpeed(speed)
+                                quickSettingsExpanded = false
+                                cinematicSettingsExpanded = true
+                                poke()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Buka di YouTube") },
+                            onClick = {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=$openInYouTubeVideoId"))
+                                )
                                 quickSettingsExpanded = false
                                 poke()
                             }
                         )
+                    } else {
+                        listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
+                            DropdownMenuItem(
+                                text = { Text("${if (selectedSpeed == speed) "✓ " else ""}${speed}x") },
+                                onClick = {
+                                    selectedSpeed = speed
+                                    PlayerPreferences.setPlaybackSpeed(context, speed)
+                                    onSetPlaybackSpeed(speed)
+                                    quickSettingsExpanded = false
+                                    poke()
+                                }
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text("${if (autoNextEnabled) "✓ " else ""}Putar episode berikutnya otomatis") },
+                            onClick = {
+                                autoNextEnabled = !autoNextEnabled
+                                PlayerPreferences.setAutoNext(context, autoNextEnabled)
+                                onAutoNextChange(autoNextEnabled)
+                                quickSettingsExpanded = false
+                                poke()
+                            }
+                        )
+                        val autoSkipBothEnabled = autoSkipOpeningEnabled && autoSkipEndingEnabled
+                        DropdownMenuItem(
+                            text = { Text("${if (autoSkipBothEnabled) "✓ " else ""}Lewati opening & ending otomatis") },
+                            onClick = {
+                                val enabled = !autoSkipBothEnabled
+                                autoSkipOpeningEnabled = enabled
+                                autoSkipEndingEnabled = enabled
+                                PlayerPreferences.setAutoSkipOpening(context, enabled)
+                                PlayerPreferences.setAutoSkipEnding(context, enabled)
+                                quickSettingsExpanded = false
+                                poke()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Pencahayaan sinematik") },
+                            onClick = {
+                                quickSettingsExpanded = false
+                                cinematicSettingsExpanded = true
+                                poke()
+                            }
+                        )
                     }
-                    DropdownMenuItem(
-                        text = { Text("${if (autoNextEnabled) "✓ " else ""}Putar episode berikutnya otomatis") },
-                        onClick = {
-                            autoNextEnabled = !autoNextEnabled
-                            PlayerPreferences.setAutoNext(context, autoNextEnabled)
-                            onAutoNextChange(autoNextEnabled)
-                            quickSettingsExpanded = false
-                            poke()
-                        }
-                    )
-                    val autoSkipBothEnabled = autoSkipOpeningEnabled && autoSkipEndingEnabled
-                    DropdownMenuItem(
-                        text = { Text("${if (autoSkipBothEnabled) "✓ " else ""}Lewati opening & ending otomatis") },
-                        onClick = {
-                            val enabled = !autoSkipBothEnabled
-                            autoSkipOpeningEnabled = enabled
-                            autoSkipEndingEnabled = enabled
-                            PlayerPreferences.setAutoSkipOpening(context, enabled)
-                            PlayerPreferences.setAutoSkipEnding(context, enabled)
-                            quickSettingsExpanded = false
-                            poke()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Pencahayaan sinematik") },
-                        onClick = {
-                            quickSettingsExpanded = false
-                            cinematicSettingsExpanded = true
-                            poke()
-                        }
-                    )
                 }
 
                 // Centre play / pause (hidden while buffering — the spinner shows instead).
