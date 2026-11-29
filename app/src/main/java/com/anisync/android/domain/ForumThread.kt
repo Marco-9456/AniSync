@@ -1,5 +1,13 @@
 package com.anisync.android.domain
 
+/** A media entry linked to a forum thread through AniList's mediaCategories field. */
+data class ForumMediaCategory(
+    val mediaId: Int,
+    val title: String,
+    val coverUrl: String? = null,
+    val coverImage: CoverImage? = null
+)
+
 /**
  * Represents a forum thread on AniList.
  * @param body Nullable — not fetched in list queries, only in detail queries.
@@ -33,5 +41,7 @@ data class ForumThread(
     val siteUrl: String?,
     val mediaTitle: String? = null,
     val mediaCoverUrl: String? = null,
+    /** Every linked anime and manga entry, not just the first media category. */
+    val mediaCategories: List<ForumMediaCategory> = emptyList(),
     val mediaCover: CoverImage? = null
 )
