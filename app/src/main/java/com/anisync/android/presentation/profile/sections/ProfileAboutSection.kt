@@ -50,7 +50,6 @@ import com.anisync.android.R
 import com.anisync.android.domain.UserProfile
 import com.anisync.android.presentation.components.AsyncRichTextRenderer
 import com.anisync.android.presentation.components.EmptyState
-import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.presentation.util.formatMonthYear
 import com.anisync.android.presentation.util.openUrl
@@ -192,9 +191,12 @@ private fun AboutDetails(profile: UserProfile, horizontalPadding: Dp) {
                 }
                 profile.activeAt?.let {
                     val isOnline = isProfileOnline(it)
+                    val lastSeenFormat = remember(locale) {
+                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
+                    }
                     DetailRow(
                         icon = if (isOnline) null else Icons.Default.Schedule,
-                        text = if (isOnline) "Online" else stringResource(R.string.profile_active, formatRelativeTimeSeconds(LocalResources.current, it / 1000L)),
+                        text = if (isOnline) "Online" else stringResource(R.string.profile_active, lastSeenFormat.format(Date(it))),
                         onlineIndicator = isOnline
                     )
                 }
