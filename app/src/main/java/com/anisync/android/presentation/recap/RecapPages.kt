@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
+import java.time.ZoneId
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -1019,16 +1020,18 @@ private fun Rhythm(story: StoryModel) {
                                     Modifier.size(48.dp)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(fill)
-                                        .clickable(role = Role.Button) {
-                                            selectedDay = ActivityDay(
-                                                date = date,
-                                                amount = recap.episodesByDay[date] ?: 0,
-                                                state = DayDataState.Counted,
-                                                isToday = date == LocalDate.now(),
-                                                epochSeconds = null,
-                                            )
-                                            onHold(true)
-                                        },
+                                        .then(
+                                            if (story.userId != null) Modifier.clickable(role = Role.Button) {
+                                                selectedDay = ActivityDay(
+                                                    date = date,
+                                                    amount = recap.episodesByDay[date] ?: 0,
+                                                    state = DayDataState.Counted,
+                                                    isToday = date == LocalDate.now(),
+                                                    epochSeconds = null,
+                                                )
+                                                onHold(true)
+                                            } else Modifier
+                                        ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     FrameText(
@@ -1061,6 +1064,7 @@ private fun Rhythm(story: StoryModel) {
             ActivityDaySheet(
                 userId = userId,
                 day = day,
+                dayZone = ZoneId.systemDefault(),
                 onDismiss = {
                     selectedDay = null
                     onHold(false)
