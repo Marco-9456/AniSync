@@ -102,7 +102,7 @@ fun ImageViewerDialog(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.75f))
+                    .background(Color.Black.copy(alpha = 0.32f))
             ) {
                 HorizontalPager(
                     state = pagerState,
