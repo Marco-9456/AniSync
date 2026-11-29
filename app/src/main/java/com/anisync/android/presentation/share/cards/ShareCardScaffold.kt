@@ -179,22 +179,7 @@ fun Modifier.fadeToBottom(topAlpha: Float = 1f): Modifier = this
 
 /** The AniSync mark: the brand glyph on a primary circle. */
 @Composable
-fun CardMark(modifier: Modifier = Modifier, size: Dp = 28.dp) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_brand_glyph),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(size),
-        )
-    }
-}
+fun CardMark(modifier: Modifier = Modifier, size: Dp = 28.dp) = Unit
 
 /** The mark, AniSync and the handle, the attribution every card carries. */
 @Composable
@@ -205,31 +190,15 @@ fun CardBrand(
     modifier: Modifier = Modifier,
     content: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(container)
-            .padding(start = 6.dp, top = 6.dp, end = 14.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        CardMark()
-        Text(
-            text = stringResource(R.string.share_card_brand),
-            style = cardText(13, 18, FontWeight.Bold),
-            color = content,
-            maxLines = 1,
-        )
-        if (handle != null && spec.shows(CardDetail.HANDLE)) {
-            Text(
-                text = stringResource(R.string.share_card_handle, handle),
-                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp),
-                color = content.copy(alpha = 0.7f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    if (handle.isNullOrBlank() || !spec.shows(CardDetail.HANDLE)) return
+    Text(
+        text = stringResource(R.string.share_card_handle, handle),
+        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp),
+        color = content.copy(alpha = 0.7f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 /** The pill the brand sits on over artwork: a dark veil on a dark card, a tonal one on a light card. */
