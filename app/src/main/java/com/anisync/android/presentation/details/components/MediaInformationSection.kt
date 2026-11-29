@@ -841,12 +841,23 @@ private fun InfoExpandSheet(
                         }
                         val synonyms = details.synonyms.filter { it.isNotBlank() }
                         if (synonyms.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.details_label_synonyms),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.details_label_synonyms),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = synonyms.size.toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             CopyableNameChips(names = synonyms, onCopy = copyTitle)
                         }
                     }
