@@ -199,6 +199,17 @@ class AppTransitions(
     fun AnimatedContentTransitionScope<NavBackStackEntry>.predictivePopExit(swipeEdge: Int): ExitTransition =
         leaving(back = true, swipeEdge = swipeEdge)
 
+    /** Fade-through for swapping a peer root item in a list-detail pane without a directional push. */
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.peerEnter(): EnterTransition {
+        begin(null, deeper = false)
+        return fadeIn(tabFade)
+    }
+
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.peerExit(): ExitTransition {
+        begin(null, deeper = false)
+        return fadeOut(tabFade)
+    }
+
     /** The key [entry]'s page grows out of its card with, see [Morphs]. */
     internal fun morphKeyOf(entry: NavBackStackEntry): String? = morphKey(entry)
 

@@ -1,27 +1,39 @@
 package com.anisync.android.presentation.forum
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import com.anisync.android.R
 import com.anisync.android.presentation.navigation.CreateThread
 import com.anisync.android.presentation.navigation.DetailPanePlaceholder
-import com.anisync.android.presentation.navigation.EditThreadBody
 import com.anisync.android.presentation.navigation.ForumThreadDetail
+import com.anisync.android.presentation.navigation.PaneDetailHost
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
 import com.anisync.android.presentation.navigation.UserProfile
 import com.anisync.android.presentation.navigation.navigateSafely
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
-import com.anisync.android.presentation.util.LocalPaneIsRoot
+
+private data class ForumTarget(val threadId: Int, val threadTitle: String = "", val commentId: Int = 0)
+
+private val ForumTargetSaver = listSaver<ForumTarget?, Any>(
+    save = { target ->
+        if (target == null) emptyList() else listOf(target.threadId, target.threadTitle, target.commentId)
+    },
+    restore = { saved ->
+        if (saved.isEmpty()) null else ForumTarget(saved[0] as Int, saved[1] as String, saved[2] as Int)
+    },
+)
 
 /**
- * The Forum tab. Compact/medium widths show the plain [ForumScreen] and push the full-screen thread.
- * Expanded widths use the shared two-pane [TwoPaneListDetailScaffold] — the thread list as the
- * permanent list pane, the tapped thread in the on-demand resizable detail pane (closable ✕).
+ * The Forum tab. Expanded and wider windows open tapped threads and anchored comments inside
+ * [PaneDetailHost] with selection preserved across window resizes.
  */
 @Composable
 fun ForumListDetail(
@@ -29,10 +41,14 @@ fun ForumListDetail(
     onThreadClickFullScreen: (threadId: Int, threadTitle: String) -> Unit,
     onNavigateToSettings: () -> Unit,
 ) {
-    val forum: @Composable (selectedThreadId: Int?, onThreadOpen: (Int, String) -> Unit) -> Unit = { selectedThreadId, onThreadOpen ->
+    var selectedTarget by rememberSaveable(stateSaver = ForumTargetSaver) {
+        mutableStateOf<ForumTarget?>(null)
+    }
+
+    if (!LocalAdaptiveInfo.current.supportsTwoPane) {
         ForumScreen(
-            onThreadClick = onThreadOpen,
-            selectedThreadId = selectedThreadId,
+            onThreadClick = onThreadClickFullScreen,
+            selectedThreadId = null,
             onThreadCommentClick = { threadId, commentId ->
                 navController.navigate(ForumThreadDetail(threadId, "", commentId))
             },
@@ -43,41 +59,43 @@ fun ForumListDetail(
             onUserClick = { navController.navigateSafely(UserProfile(it)) },
             onNavigateToSettings = onNavigateToSettings,
         )
-    }
-
-    if (!LocalAdaptiveInfo.current.supportsTwoPane) {
-        forum(null, onThreadClickFullScreen)
         return
     }
 
     TwoPaneListDetailScaffold(
+        selected = selectedTarget,
+        onSelectedChange = { selectedTarget = it },
         placeholderPane = {
             DetailPanePlaceholder(
                 icon = Icons.Outlined.Forum,
                 text = stringResource(R.string.pane_placeholder_thread),
             )
         },
-        listPane = { selectedThreadId, onItemClick ->
-            forum(selectedThreadId) { threadId, _ -> onItemClick(threadId) }
+        listPane = { selected, onSelect ->
+            ForumScreen(
+                onThreadClick = { threadId, threadTitle ->
+                    onSelect(ForumTarget(threadId, threadTitle))
+                },
+                selectedThreadId = selected?.threadId,
+                onThreadCommentClick = { threadId, commentId ->
+                    onSelect(ForumTarget(threadId, commentId = commentId))
+                },
+                onCreateThreadClick = { navController.navigate(CreateThread()) },
+                onCreateThreadForMedia = { mediaId, title, coverUrl ->
+                    navController.navigate(CreateThread(mediaId, title, coverUrl.orEmpty()))
+                },
+                onUserClick = { navController.navigateSafely(UserProfile(it)) },
+                onNavigateToSettings = onNavigateToSettings,
+            )
         },
-        detailPane = { threadId, onClose ->
-            // Registered after the list pane's search, so back closes a thread opened from the
-            // results before it closes the search.
-            BackHandler(onBack = onClose)
-            // Single-screen pane (no in-pane drilling) → always the root: the detail shows the trailing
-            // close (✕) via LocalPaneIsRoot.
-            CompositionLocalProvider(LocalPaneIsRoot provides true) {
-                ThreadDetailScreen(
-                    threadId = threadId,
-                    threadTitle = "",
-                    onBackClick = onClose,
-                    onUserClick = { navController.navigateSafely(UserProfile(it)) },
-                    onEditThread = { navController.navigate(EditThreadBody(it)) },
-                    // Fill the resizable pane instead of the centered reading column, so collapsing the
-                    // list gives the thread the gained width (§6.4 follow-up).
-                    capContentWidth = false,
-                )
-            }
+        detailPane = { target, onClose ->
+            PaneDetailHost(
+                startRoute = ForumThreadDetail(target.threadId, target.threadTitle, target.commentId),
+                navController = navController,
+                onClose = onClose,
+                listIcon = Icons.Outlined.Forum,
+                listLabel = R.string.nav_forum,
+            )
         },
     )
 }

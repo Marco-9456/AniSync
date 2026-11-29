@@ -159,7 +159,10 @@ import com.anisync.android.presentation.util.LocalGridColumnsAuto
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.SearchShortcutTarget
 import com.anisync.android.presentation.util.posterGridColumns
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.util.toLabel
+import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.type.MediaType
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
@@ -225,8 +228,9 @@ fun LibraryScreen(
     onBrowseDiscover: () -> Unit,
     onOpenRecap: (String) -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    selectedMediaId: Int? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ReportDrawnWhen { !uiState.isLoading }
@@ -323,16 +327,7 @@ fun LibraryScreen(
         viewModel.onAction(LibraryAction.ClearSelection)
     }
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedLibraryReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToMediaDetails: (Int) -> Unit = remember(onMediaClick) {
-        { id ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedLibraryReEnter = false
-            onMediaClick(id)
-        }
-    }
+    val navigateToMediaDetails = onMediaClick
 
     // The result opens over the search, which stays open for back to return to. Dropping focus
     // keeps the keyboard closed when it does.
@@ -392,61 +387,6 @@ fun LibraryScreen(
         )
     }
 
-    val isLibraryEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isLibraryTargetingVisible by remember {
-        derivedStateOf { animatedVisibilityScope.transition.targetState == EnterExitState.Visible }
-    }
-    val isLibraryFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    // Never while the search is open: the overlay layer would draw the bar over the results.
-    val shouldRenderTopBarInOverlay by remember {
-        derivedStateOf {
-            shouldKeepTopBarOverlayForReturn &&
-                isLibraryTargetingVisible &&
-                searchBarState.currentValue == SearchBarValue.Collapsed &&
-                searchBarState.targetValue == SearchBarValue.Collapsed &&
-                (isLibraryEnteringFromBackStack || (hasObservedLibraryReEnter && isSharedTransitionRunning))
-        }
-    }
-    val topBarOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "TopBarOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isLibraryEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isLibraryEnteringFromBackStack) {
-            hasObservedLibraryReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedLibraryReEnter,
-        isLibraryFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedLibraryReEnter &&
-            isLibraryFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedLibraryReEnter = false
-        }
-    }
-
     Scaffold(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -454,24 +394,15 @@ fun LibraryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            with(sharedTransitionScope) {
-                Surface(
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .renderInSharedTransitionScopeOverlay(
-                            zIndexInOverlay = 1f,
-                            renderInOverlay = { shouldRenderTopBarInOverlay }
-                        )
-                        .graphicsLayer {
-                            alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                        },
-                    color = MaterialTheme.colorScheme.background
+                        .statusBarsPadding()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                    ) {
                         if (uiState.isSelectionMode) {
                             LibrarySelectionTopBar(
                                 count = uiState.selectedEntryIds.size,
@@ -525,7 +456,6 @@ fun LibraryScreen(
                         Spacer(Modifier.height(8.dp))
                     }
                 }
-            }
         }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding).coverViewport { 0f }) {
@@ -637,6 +567,7 @@ fun LibraryScreen(
                                             coroutineScope.launch { pagerState.animateScrollToPage(index) }
                                         }
                                     },
+                                    selectedMediaId = selectedMediaId,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope
                                 )
@@ -911,8 +842,9 @@ private fun LibraryTabContent(
     onWatchRecap: (String) -> Unit,
     onCloseRecap: () -> Unit,
     onGoToTab: (String) -> Unit,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    selectedMediaId: Int? = null,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
     if (entries.isEmpty()) {
         // One full-height item so the empty state still emits nested scroll, otherwise
@@ -1013,7 +945,12 @@ private fun LibraryTabContent(
                         selected = selected,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier
+                            .animateItem()
+                            .selectedPaneItem(
+                                selected = !selectionMode && entry.mediaId == selectedMediaId,
+                                shape = ExpressiveShapes.mediaCover,
+                            )
                     )
                 } else {
                     LibraryQueueRow(
@@ -1037,7 +974,12 @@ private fun LibraryTabContent(
                         selected = selected,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier
+                            .animateItem()
+                            .selectedPaneItem(
+                                selected = !selectionMode && entry.mediaId == selectedMediaId,
+                                shape = RoundedCornerShape(16.dp),
+                            )
                     )
                 }
             }

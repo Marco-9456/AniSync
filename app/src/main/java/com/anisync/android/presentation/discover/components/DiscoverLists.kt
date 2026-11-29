@@ -43,8 +43,8 @@ fun HorizontalMediaList(
     // Section-scoped shared-element prefix (TransitionKeys.DISCOVER_*): the same media can sit
     // in several Discover rows at once, and duplicate keys would misdirect the return morph.
     transitionPrefix: String,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val placementSpec = AppMotion.rememberOffsetSpatialSpec()
     val fadeSpec = AppMotion.rememberEffectsSpec()

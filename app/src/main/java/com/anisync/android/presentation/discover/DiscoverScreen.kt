@@ -156,8 +156,8 @@ fun DiscoverScreen(
     onNavigateToSettings: () -> Unit = {},
     onSearchAction: (DiscoverSearchAction) -> Unit,
     viewModel: DiscoverViewModel = hiltViewModel(),
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     DisposableEffect(Unit) {
         val startTime = System.currentTimeMillis()
@@ -550,8 +550,8 @@ private fun DiscoverContent(
     onAddToPlanning: (Int) -> Unit,
     onRetrySection: (DiscoverSection) -> Unit,
     onReorderSections: () -> Unit,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
     AppPullToRefreshBox(
         isRefreshing = state.isRefreshing,
@@ -629,8 +629,8 @@ private fun LazyListScope.discoverSection(
     onOpenCalendar: () -> Unit,
     onAddToPlanning: (Int) -> Unit,
     onRetrySection: (DiscoverSection) -> Unit,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
     val feeds = state.feeds
     val mediaType = state.mediaType

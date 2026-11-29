@@ -11,15 +11,16 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import androidx.navigation.toRoute
 import com.anisync.android.R
 import com.anisync.android.presentation.components.KeepBackFromCovered
 import com.anisync.android.presentation.components.SearchBarAnchor
@@ -40,18 +41,13 @@ import com.anisync.android.presentation.navigation.StudioDetails
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
 import com.anisync.android.presentation.navigation.UserProfile
 import com.anisync.android.presentation.navigation.navigateSafely
-import com.anisync.android.presentation.navigation.paneComposable
-import com.anisync.android.presentation.review.ReviewDetailScreen
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.SearchShortcutTarget
 import com.anisync.android.presentation.util.TransitionKeys
 import kotlinx.coroutines.launch
 
 /**
- * What a tapped Discover feed item opens in the wide detail pane. The feed carries two selectable
- * item kinds: media cards (all carousels) and recent-review cards. Per the Material 3 list-detail
- * guidance both open in the detail pane — a review is a list item like any other, not a
- * full-screen escalation.
+ * What a tapped Discover feed item opens in the wide detail pane: media cards and recent reviews.
  */
 sealed interface DiscoverTarget {
     data class Media(val id: Int) : DiscoverTarget
@@ -63,7 +59,6 @@ private fun DiscoverTarget.toPaneRoute(): Any = when (this) {
     is DiscoverTarget.Review -> ReviewDetail(id, sourceScreen = LIST_DETAIL_PANE_SOURCE)
 }
 
-/** Persists the open target across configuration changes (for the scaffold's selection). */
 private val DiscoverTargetSaver = listSaver<DiscoverTarget?, Any>(
     save = { target ->
         when (target) {
@@ -82,23 +77,19 @@ private val DiscoverTargetSaver = listSaver<DiscoverTarget?, Any>(
 )
 
 /**
- * The Discover tab. Compact/medium widths show the plain [DiscoverScreen] and push the full-screen
- * detail. Expanded widths use the shared two-pane [TwoPaneListDetailScaffold] — the discover feed as
- * the permanent list pane, the selected media's or review's detail in the on-demand resizable pane.
+ * The Discover tab. Compact and medium widths push full-screen details, while expanded and wider
+ * windows host media and reviews inside [TwoPaneListDetailScaffold].
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun DiscoverListDetail(
     navController: NavHostController,
-    // sourceSection = the TransitionKeys.DISCOVER_* prefix of the tapped section; becomes
-    // MediaDetails.sourceScreen so the return morph targets the exact card tapped.
     onMediaClickFullScreen: (mediaId: Int, sourceSection: String) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     viewModel: DiscoverViewModel = hiltViewModel(),
     searchViewModel: DiscoverSearchViewModel = hiltViewModel(),
 ) {
-    // Held here rather than in the feed: on expanded widths the search covers both panes.
     val searchBarState = rememberAppSearchBarState()
     val searchAnchor = remember { SearchBarAnchor() }
     val shortcutScope = rememberCoroutineScope()
@@ -108,10 +99,15 @@ fun DiscoverListDetail(
     val discoverState = viewModel.uiState.collectAsStateWithLifecycle()
     val mediaType by remember { derivedStateOf { discoverState.value.mediaType } }
 
+    var selectedTarget by rememberSaveable(stateSaver = DiscoverTargetSaver) {
+        mutableStateOf<DiscoverTarget?>(null)
+    }
+
     val feed: @Composable (
+        twoPane: Boolean,
         onMediaClick: (Int, String) -> Unit,
         onReviewClick: (Int) -> Unit,
-    ) -> Unit = { onMediaClick, onReviewClick ->
+    ) -> Unit = { twoPane, onMediaClick, onReviewClick ->
         DiscoverScreen(
             searchBarState = searchBarState,
             textFieldState = textFieldState,
@@ -128,8 +124,8 @@ fun DiscoverListDetail(
             onNavigateToSettings = { navController.navigate(Settings) },
             onSearchAction = searchViewModel::onAction,
             viewModel = viewModel,
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
+            sharedTransitionScope = if (twoPane) null else sharedTransitionScope,
+            animatedVisibilityScope = if (twoPane) null else animatedVisibilityScope,
         )
     }
 
@@ -137,9 +133,29 @@ fun DiscoverListDetail(
         Box(modifier = Modifier.fillMaxSize().coveredBySearch(searchBarState)) {
             KeepBackFromCovered(searchBarState) {
                 if (LocalAdaptiveInfo.current.supportsTwoPane) {
-                    DiscoverTwoPane(navController = navController, feed = feed)
+                    TwoPaneListDetailScaffold(
+                        selected = selectedTarget,
+                        onSelectedChange = { selectedTarget = it },
+                        listPane = { _, onItemClick ->
+                            feed(
+                                true,
+                                { mediaId, _ -> onItemClick(DiscoverTarget.Media(mediaId)) },
+                                { reviewId -> onItemClick(DiscoverTarget.Review(reviewId)) },
+                            )
+                        },
+                        detailPane = { target, onClose ->
+                            PaneDetailHost(
+                                startRoute = target.toPaneRoute(),
+                                navController = navController,
+                                onClose = onClose,
+                                listIcon = Icons.Outlined.Explore,
+                                listLabel = R.string.nav_discover,
+                            )
+                        },
+                    )
                 } else {
                     feed(
+                        false,
                         onMediaClickFullScreen,
                         { navController.navigate(Morphs.claim(ReviewDetail(it, sourceScreen = "discover"))) },
                     )
@@ -161,51 +177,4 @@ fun DiscoverListDetail(
             onUserClick = { navController.navigateSafely(Morphs.claim(UserProfile(it))) },
         )
     }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun DiscoverTwoPane(
-    navController: NavHostController,
-    feed: @Composable (onMediaClick: (Int, String) -> Unit, onReviewClick: (Int) -> Unit) -> Unit,
-) {
-    // Discover section items don't show a selected state, so the pane's selected id is ignored here.
-    // The pane detail uses its own LIST_DETAIL_PANE_SOURCE prefix (no cross-pane morph), so the
-    // tapped section is dropped.
-    TwoPaneListDetailScaffold(
-        selectionSaver = DiscoverTargetSaver,
-        listPane = { _, onItemClick ->
-            feed(
-                { mediaId, _ -> onItemClick(DiscoverTarget.Media(mediaId)) },
-                { reviewId -> onItemClick(DiscoverTarget.Review(reviewId)) },
-            )
-        },
-        detailPane = { target, onClose ->
-            PaneDetailHost(
-                startRoute = target.toPaneRoute(),
-                navController = navController,
-                onClose = onClose,
-                listIcon = Icons.Outlined.Explore,
-                listLabel = R.string.nav_discover,
-                extraGraph = { paneNav, sharedScope, transitions ->
-                    // Reviews are a Discover list item, so their detail lives in the pane too. The
-                    // review's media banner drills to the media WITHIN the pane; users escalate.
-                    paneComposable<ReviewDetail>(transitions) { backStackEntry ->
-                        val route: ReviewDetail = backStackEntry.toRoute()
-                        ReviewDetailScreen(
-                            reviewId = route.reviewId,
-                            sourceScreen = route.sourceScreen,
-                            onBackClick = { if (!paneNav.popBackStack()) onClose() },
-                            onUserClick = { navController.navigateSafely(UserProfile(it)) },
-                            onMediaClick = {
-                                paneNav.navigate(MediaDetails(it, LIST_DETAIL_PANE_SOURCE))
-                            },
-                            sharedTransitionScope = sharedScope,
-                            animatedVisibilityScope = this,
-                        )
-                    }
-                },
-            )
-        },
-    )
 }
