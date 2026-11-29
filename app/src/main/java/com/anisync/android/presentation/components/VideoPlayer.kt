@@ -1737,85 +1737,49 @@ internal fun VideoControlsOverlay(
                 }
 
                 DropdownMenu(expanded = quickSettingsExpanded, onDismissRequest = { quickSettingsExpanded = false }) {
-                    if (isFullscreen) {
-                        // Landscape fullscreen has a compact menu: direct speed presets and
-                        // combined OP/ED auto-skip, without portrait-only/general controls.
-                        listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
-                            DropdownMenuItem(
-                                text = { Text("${if (selectedSpeed == speed) "✓ " else ""}${speed}x") },
-                                onClick = {
-                                    selectedSpeed = speed
-                                    PlayerPreferences.setPlaybackSpeed(context, speed)
-                                    onSetPlaybackSpeed(speed)
-                                    quickSettingsExpanded = false
-                                    poke()
-                                }
-                            )
-                        }
-                        val autoSkipBothEnabled = autoSkipOpeningEnabled && autoSkipEndingEnabled
+                    listOf(0.5f, 1f, 2f, 3f, 4f).forEach { speed ->
                         DropdownMenuItem(
-                            text = { Text("${if (autoSkipBothEnabled) "✓ " else ""}Lewati opening & ending otomatis") },
+                            text = { Text("${if (selectedSpeed == speed) "✓ " else ""}${speed}x") },
                             onClick = {
-                                val enabled = !autoSkipBothEnabled
-                                autoSkipOpeningEnabled = enabled
-                                autoSkipEndingEnabled = enabled
-                                PlayerPreferences.setAutoSkipOpening(context, enabled)
-                                PlayerPreferences.setAutoSkipEnding(context, enabled)
+                                selectedSpeed = speed
+                                PlayerPreferences.setPlaybackSpeed(context, speed)
+                                onSetPlaybackSpeed(speed)
                                 quickSettingsExpanded = false
                                 poke()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text("Pencahayaan sinematik") },
-                            onClick = {
-                                quickSettingsExpanded = false
-                                cinematicSettingsExpanded = true
-                                poke()
-                            }
-                        )
-                    } else {
-                        DropdownMenuItem(text = { Text("Pengaturan lengkap") }, onClick = { quickSettingsExpanded = false; playerSettingsExpanded = true; poke() })
-                        DropdownMenuItem(
-                            text = { Text("${if (autoSkipOpeningEnabled) "✓ " else ""}Lewati Opening otomatis") },
-                            onClick = {
-                                autoSkipOpeningEnabled = !autoSkipOpeningEnabled
-                                PlayerPreferences.setAutoSkipOpening(context, autoSkipOpeningEnabled)
-                                quickSettingsExpanded = false
-                                poke()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("${if (autoSkipEndingEnabled) "✓ " else ""}Lewati Ending otomatis") },
-                            onClick = {
-                                autoSkipEndingEnabled = !autoSkipEndingEnabled
-                                PlayerPreferences.setAutoSkipEnding(context, autoSkipEndingEnabled)
-                                quickSettingsExpanded = false
-                                poke()
-                            }
-                        )
-                        if (audioRenderer != null) {
-                            DropdownMenuItem(text = { Text("Renderer audio") }, onClick = {})
-                            EpisodeAudioRenderer.entries.forEach { renderer ->
-                                DropdownMenuItem(
-                                    text = { Text("${if (audioRenderer == renderer) "✓ " else ""}${renderer.title}") },
-                                    onClick = { onSelectAudioRenderer(renderer); quickSettingsExpanded = false; poke() }
-                                )
-                            }
-                        }
-                        DropdownMenuItem(text = { Text("Kecepatan") }, onClick = {})
-                        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f, 4f).forEach { speed ->
-                            DropdownMenuItem(text = { Text("${if (selectedSpeed == speed) "✓ " else ""}${speed}x") }, onClick = { selectedSpeed = speed; PlayerPreferences.setPlaybackSpeed(context, speed); onSetPlaybackSpeed(speed); poke() })
-                        }
-                        if (sourceOptions.isNotEmpty()) {
-                            DropdownMenuItem(text = { Text("Ganti sumber") }, onClick = {})
-                            sourceOptions.forEachIndexed { index, label ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = { onSelectSource(index); quickSettingsExpanded = false; poke() })
-                            }
-                        }
-                        DropdownMenuItem(text = { Text("${if (autoNextEnabled) "✓ " else ""}Putar episode berikutnya otomatis") }, onClick = { autoNextEnabled = !autoNextEnabled; PlayerPreferences.setAutoNext(context, autoNextEnabled); onAutoNextChange(autoNextEnabled); poke() })
-                        DropdownMenuItem(text = { Text("Pencahayaan sinematik · Pengaturan") }, onClick = { quickSettingsExpanded = false; cinematicSettingsExpanded = true; poke() })
-                        DropdownMenuItem(text = { Text("${if (isMuted) "Aktifkan suara" else "Bisukan"}") }, onClick = { onToggleMute(); poke() })
                     }
+                    DropdownMenuItem(
+                        text = { Text("${if (autoNextEnabled) "✓ " else ""}Putar episode berikutnya otomatis") },
+                        onClick = {
+                            autoNextEnabled = !autoNextEnabled
+                            PlayerPreferences.setAutoNext(context, autoNextEnabled)
+                            onAutoNextChange(autoNextEnabled)
+                            quickSettingsExpanded = false
+                            poke()
+                        }
+                    )
+                    val autoSkipBothEnabled = autoSkipOpeningEnabled && autoSkipEndingEnabled
+                    DropdownMenuItem(
+                        text = { Text("${if (autoSkipBothEnabled) "✓ " else ""}Lewati opening & ending otomatis") },
+                        onClick = {
+                            val enabled = !autoSkipBothEnabled
+                            autoSkipOpeningEnabled = enabled
+                            autoSkipEndingEnabled = enabled
+                            PlayerPreferences.setAutoSkipOpening(context, enabled)
+                            PlayerPreferences.setAutoSkipEnding(context, enabled)
+                            quickSettingsExpanded = false
+                            poke()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Pencahayaan sinematik") },
+                        onClick = {
+                            quickSettingsExpanded = false
+                            cinematicSettingsExpanded = true
+                            poke()
+                        }
+                    )
                 }
 
                 // Centre play / pause (hidden while buffering — the spinner shows instead).
