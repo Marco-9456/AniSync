@@ -11,6 +11,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.io.File
+import java.util.regex.Pattern
 
 private val arguments get() = InstrumentationRegistry.getArguments()
 
@@ -50,6 +51,17 @@ fun UiDevice.waitForTag(tag: String, timeoutMs: Long = 20_000) {
 fun UiDevice.clickTag(tag: String) {
     waitForTag(tag)
     findObject(By.res(tag)).click()
+}
+
+/**
+ * Taps the All chip of a profile's list rail. Builds from before the rail's chips were tagged, the
+ * base of a comparison among them, are matched by the chip's label instead.
+ */
+fun UiDevice.clickAllListsChip() {
+    val chip = wait(Until.findObject(By.res("rail_ALL")), 5_000)
+        ?: wait(Until.findObject(By.desc(Pattern.compile("All, \\d+"))), 15_000)
+        ?: error("the All chip never appeared")
+    chip.click()
 }
 
 fun UiDevice.flingUp(times: Int) = repeat(times) {

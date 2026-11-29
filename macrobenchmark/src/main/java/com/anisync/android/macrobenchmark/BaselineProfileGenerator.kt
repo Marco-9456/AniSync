@@ -92,8 +92,9 @@ class BaselineProfileGenerator {
         device.flingDown(2)
 
         // A long list on someone else's profile, kept clear of its top, where a swipe refreshes.
+        // The profile opens on Watching, a handful of titles, so the list is switched to all of them.
         openLink("https://anilist.co/user/Hameru/animelist")
-        device.waitForTag("tab_LISTS")
+        device.clickTag("rail_ALL")
         Thread.sleep(3_000)
         device.flingUp(5)
         device.flingDown(3)
