@@ -302,7 +302,10 @@ private fun StudioDetailsContent(
     // Work the studio led comes first: a co-production is a poor face for the studio, and the
     // API already hands the list over in popularity order.
     val markSources = remember(studio.media) { studio.media.sortedByDescending { it.isMainStudio } }
-    val markCovers = markSources.take(4).mapNotNull { it.cover.url() ?: it.coverUrl }
+    val markCovers = markSources.take(4).mapNotNull { work ->
+        (work.cover.url() ?: work.coverUrl)?.let { url -> url to work.mediaId }
+    }
+    val bannerAnimeId = studio.media.getOrNull(4)?.mediaId
 
     // Exact from the API for a short catalogue, exact from what is loaded once the last page is
     // in, and absent while AniList is only willing to say "500".
@@ -382,8 +385,9 @@ private fun StudioDetailsContent(
             contentDescription = stringResource(R.string.cd_studio_mark, studio.name),
             transitionKey = TransitionKeys.cover(TransitionKeys.STUDIO, studio.id),
             onImageClick = null,
-            imageContent = { StudioCoverMark(covers = markCovers) },
-            backdropCredit = backdrop?.second
+            imageContent = { StudioCoverMark(covers = markCovers, onCoverClick = onMediaClick) },
+            backdropCredit = backdrop?.second,
+            onBackdropClick = bannerAnimeId?.let { id -> { onMediaClick(id) } }
         )
     }
 
