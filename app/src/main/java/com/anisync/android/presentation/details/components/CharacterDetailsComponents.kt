@@ -1,8 +1,6 @@
 package com.anisync.android.presentation.details.components
 
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -14,16 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -41,16 +34,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -61,9 +49,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import coil3.request.transformations
 import com.anisync.android.R
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
@@ -75,8 +60,6 @@ import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
-import com.anisync.android.presentation.navigation.rememberJoinsMove
-import com.anisync.android.presentation.share.cards.ArtworkBlur
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -84,107 +67,6 @@ import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import java.text.NumberFormat
-
-/**
- * Full-width hero image for character/staff details.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun DetailHeroImage(
-    imageUrl: String?,
-    contentDescription: String,
-    id: Int,
-    onImageClick: () -> Unit = {},
-    backdropUrl: String? = null,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    transitionKey: String = TransitionKeys.characterImage(id)
-) {
-    val bannerImageUrl = backdropUrl ?: imageUrl
-    // The banner carries the status-bar height so the portrait stays put below it.
-    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bannerHeight = topInset + 280.dp
-    val portraitShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
-    val joinsMove = animatedVisibilityScope?.rememberJoinsMove() == true
-    val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove) {
-        val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier
-                .sharedBounds(
-                    sharedContentState = rememberCoverState(key = transitionKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = rememberCoverClip(portraitShape)
-                )
-        }
-    } else {
-        Modifier
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .padding(bottom = 24.dp)
-    ) {
-        // Background Banner. Modifier.blur does nothing below Android 12, so there the portrait
-        // standing in for a backdrop is blurred in the bitmap instead.
-        val bakedBlur = backdropUrl == null && Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(bannerImageUrl)
-                .crossfade(true)
-                .apply { if (bakedBlur) transformations(ArtworkBlur()) }
-                .build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(bannerHeight)
-                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .graphicsLayer {
-                    scaleX = 1.1f
-                    scaleY = 1.1f
-                }
-                .then(if (backdropUrl == null) Modifier.blur(24.dp) else Modifier)
-        )
-
-        // Dark gradient overlay for the banner
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(bannerHeight)
-                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent),
-                        startY = 0f,
-                        endY = Float.POSITIVE_INFINITY
-                    )
-                )
-        )
-
-        // Overlapping Portrait — matches MediaCover styling: same rounded shape
-        // as the source thumbnail (corner_radius_large) so sharedBounds clip
-        // morph is smooth, no border.
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(imageUrl)
-                .crossfade(true)
-                .build(),
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .padding(start = 24.dp, top = topInset + 220.dp)
-                .width(140.dp)
-                .aspectRatio(5f / 7f)
-                .then(imageModifier)
-                .clip(portraitShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(onClick = onImageClick)
-        )
-    }
-}
 
 /**
  * Name card with tint showing name, native name, alternative names and favorites count.
