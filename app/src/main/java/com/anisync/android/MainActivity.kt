@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.os.LocaleListCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -160,8 +161,16 @@ class MainActivity : AppCompatActivity() {
         // (theme-aware background + icon) shows through cold start, then hands off to Theme.AniSync.
         val splashScreen = installSplashScreen()
         splashScreen.setOnExitAnimationListener { splashProvider ->
-            // Graceful handoff: the splash fades and drifts up slightly into the app content, instead
-            // of a hard cut. Framework animators only — no extra deps, runs on every supported API.
+            // On Android 12 (API 31-32), core-splashscreen runs applyAppSystemUiTheme() right
+            // before invoking this listener, which can restore decorFitsSystemWindows and rewrite
+            // bar icon appearance from the theme. Re-assert edge-to-edge and the app's own bar
+            // icon polarity before the exit animation draws.
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            applySystemBarAppearance(
+                window,
+                appSettings.themeMode.value
+                    .resolveDarkTheme(applicationContext.resources.configuration)
+            )
             val splashView = splashProvider.view
             val fade = ObjectAnimator.ofFloat(splashView, View.ALPHA, splashView.alpha, 0f)
             val rise = ObjectAnimator.ofFloat(

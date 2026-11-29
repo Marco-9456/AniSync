@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      API 29 adds system bar contrast enforcement and shortEdges cutout layout is available from
+      API 28. Disable contrast scrims so the starting and post-splash themes stay edge-to-edge
+      without painting black system bar strips during cold-start handoff.
+    -->
+    <style name="Theme.AniSync" parent="Base.Theme.AniSync">
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+
+    <style name="Theme.AniSync.Starting" parent="Base.Theme.AniSync.Starting">
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+</resources>

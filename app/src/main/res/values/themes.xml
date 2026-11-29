@@ -7,6 +7,17 @@
     -->
     <style name="Base.Theme.AniSync" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <!--
+          Keep the system bar colors transparent in the theme itself, not only via enableEdgeToEdge().
+          On Android 12 (API 31-32), core-splashscreen calls applyAppSystemUiTheme() when handing
+          the splash view off to setOnExitAnimationListener, which reads statusBarColor and
+          navigationBarColor from postSplashScreenTheme and writes them back over the window.
+          Without transparent declarations here, AppCompat/Material defaults paint opaque black bars
+          for the duration of the splash exit animation.
+        -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <!--
           The bar icon appearance has to live in the theme, not only in code. core-splashscreen
           reads windowLightStatusBar and windowLightNavigationBar off the activity theme and writes
@@ -20,13 +31,21 @@
     <style name="Theme.AniSync" parent="Base.Theme.AniSync" />
 
     <!--
-      Cold-start splash theme (androidx core-splashscreen). The launcher activity boots into this; it
-      draws the app surface + centered brand icon, then installSplashScreen() hands off to Theme.AniSync.
-      windowSplashScreenBackground shares splash_background, so the splash is dark on a dark device.
+      Cold-start splash theme (androidx core-splashscreen). The launcher activity boots into this:
+      it draws the app surface and centered brand icon, then installSplashScreen() hands off to
+      Theme.AniSync. Declaring transparent bars here as well keeps Android 12's starting window
+      and splash handoff edge-to-edge (core-splashscreen's values-v31 theme drops the transparent
+      bar attributes it uses pre-31).
     -->
-    <style name="Theme.AniSync.Starting" parent="Theme.SplashScreen">
+    <style name="Base.Theme.AniSync.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.AniSync</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
     </style>
+
+    <style name="Theme.AniSync.Starting" parent="Base.Theme.AniSync.Starting" />
 </resources>
