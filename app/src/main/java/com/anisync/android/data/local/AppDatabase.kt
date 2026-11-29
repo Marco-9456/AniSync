@@ -147,7 +147,7 @@ import com.anisync.android.data.local.entity.UserProfileEntity
         MediaTagsEntity::class,
         RecapEntity::class
     ],
-    version = 32,
+    version = 33,
     exportSchema = true,
     autoMigrations = [
         androidx.room.AutoMigration(from = 2, to = 3),
@@ -175,7 +175,8 @@ import com.anisync.android.data.local.entity.UserProfileEntity
         androidx.room.AutoMigration(from = 26, to = 27),
         androidx.room.AutoMigration(from = 27, to = 28),
         androidx.room.AutoMigration(from = 28, to = 29),
-        androidx.room.AutoMigration(from = 29, to = 30)
+        androidx.room.AutoMigration(from = 29, to = 30),
+        androidx.room.AutoMigration(from = 32, to = 33)
     ]
 )
 @TypeConverters(Converters::class)
