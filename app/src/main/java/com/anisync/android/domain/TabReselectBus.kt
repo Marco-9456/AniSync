@@ -9,13 +9,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The five top-level destinations, as the reselect gestures address them. */
+/** The top-level destinations, as the reselect gestures address them. */
 enum class MainTab {
     LIBRARY,
     DISCOVER,
     FEED,
     FORUM,
-    PROFILE;
+    PROFILE,
+    SETTINGS;
 
     /**
      * Whether this tab owns a search bar for the second tap to open. Feed has nothing to search

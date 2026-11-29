@@ -27,11 +27,13 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.DynamicFeed
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -92,8 +94,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.anisync.android.R
 import com.anisync.android.data.NavBarStyle
+import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.MainTab
 import com.anisync.android.presentation.components.SupportPromptCard
+import com.anisync.android.presentation.components.rememberActiveWhatsNew
 import com.anisync.android.presentation.components.alert.LocalRateLimitMonitor
 import com.anisync.android.presentation.components.alert.ProvideToastManager
 import com.anisync.android.presentation.components.alert.RateLimitNotice
@@ -109,8 +113,10 @@ import com.anisync.android.presentation.navigation.LocalRailInset
 import com.anisync.android.presentation.navigation.MediaDetails
 import com.anisync.android.presentation.navigation.Profile
 import com.anisync.android.presentation.navigation.RailInset
+import com.anisync.android.presentation.navigation.Settings
 import com.anisync.android.presentation.navigation.SettingsSupport
 import com.anisync.android.presentation.navigation.isMainTab
+import com.anisync.android.presentation.navigation.isRailTab
 import com.anisync.android.presentation.navigation.navigateSafely
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalMainNavBarInset
@@ -194,6 +200,25 @@ private fun rememberMainNavItems(): List<BottomNavItem<*>> = remember {
             Icons.Outlined.Person
         )
     )
+}
+
+/**
+ * Top-level destinations for the wide navigation rail on tablets, foldables, and desktop windows:
+ * the five primary tabs plus Settings as a direct top-level destination.
+ */
+@Composable
+private fun rememberRailNavItems(): List<BottomNavItem<*>> {
+    val mainItems = rememberMainNavItems()
+    return remember(mainItems) {
+        mainItems + BottomNavItem(
+            R.string.settings,
+            Settings,
+            Settings::class,
+            MainTab.SETTINGS,
+            Icons.Filled.Settings,
+            Icons.Outlined.Settings
+        )
+    }
 }
 
 /** Shared tab navigation: single-top, save/restore the tab back stack, then persist the tab. */
@@ -715,10 +740,11 @@ private fun MainWideNavigationRail(
     onTabSearch: (MainTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val navItems = rememberMainNavItems()
+    val navItems = rememberRailNavItems()
     val tabSwitches = rememberTabSwitches(navController, onTabSelected)
     val navBackStackEntryState = navController.currentBackStackEntryAsState()
     val navBarSuppressor = LocalMainNavBarSuppressor.current
+    val hasSettingsWhatsNew = rememberActiveWhatsNew().any { it.place == WhatsNewItem.Place.SETTINGS }
     val openTab = navItems.firstOrNull {
         navBackStackEntryState.value?.destination?.hasRoute(it.routeClass) == true
     }?.tab
@@ -728,7 +754,7 @@ private fun MainWideNavigationRail(
     val railFab = LocalRailFabState.current?.fab?.takeIf { it.tab == openTab }
 
     val onRailRoute by remember {
-        derivedStateOf { navBackStackEntryState.value?.destination?.isMainTab() == true }
+        derivedStateOf { navBackStackEntryState.value?.destination?.isRailTab() == true }
     }
     val isRailVisible by remember(navBarSuppressor) {
         derivedStateOf { onRailRoute && navBarSuppressor?.isSuppressed != true }
@@ -833,6 +859,7 @@ private fun MainWideNavigationRail(
                 val isSelected = tabSwitches.isSelected(item, currentDestination)
                 val isProfile = item.routeClass == Profile::class
                 val showBadge = isProfile && unreadNotificationCount > 0
+                val showSettingsDot = item.routeClass == Settings::class && hasSettingsWhatsNew && !isSelected
                 val iconVector = if (isSelected) item.selectedIcon else item.unselectedIcon
                 val itemTitle = stringResource(item.titleResId)
 
@@ -856,6 +883,14 @@ private fun MainWideNavigationRail(
                                 unreadCount = unreadNotificationCount,
                                 isSelected = isSelected
                             )
+                        } else if (showSettingsDot) {
+                            BadgedBox(
+                                badge = {
+                                    Badge(modifier = Modifier.semantics { contentDescription = "" })
+                                }
+                            ) {
+                                Icon(imageVector = iconVector, contentDescription = itemTitle)
+                            }
                         } else {
                             Icon(imageVector = iconVector, contentDescription = itemTitle)
                         }

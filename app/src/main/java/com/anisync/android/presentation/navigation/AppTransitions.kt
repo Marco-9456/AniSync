@@ -75,6 +75,8 @@ class AppTransitions(
     private val morphKey: (NavBackStackEntry) -> String? = { null },
     /** Told as the morph of an entry's page starts, opening or closing. */
     private val onMorph: (entry: NavBackStackEntry, opening: Boolean) -> Unit = { _, _ -> },
+    /** Whether Settings acts as a top-level rail destination rather than a pushed page. */
+    private val settingsInRail: () -> Boolean = { false },
 ) {
     private val page: FiniteAnimationSpec<IntOffset> =
         scheme.slowSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold)
@@ -296,6 +298,12 @@ class AppTransitions(
         } + fadeOut(tabFade)
     }
 
+    private fun NavDestination.isTab(): Boolean =
+        if (settingsInRail()) isRailTab() || hasRoute<Login>() else isMainTab() || hasRoute<Login>()
+
+    private fun NavDestination.tabOrder(): Int =
+        (if (settingsInRail()) railTab() else mainTab())?.ordinal ?: 0
+
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.forward(): Boolean =
         targetState.destination.tabOrder() > initialState.destination.tabOrder()
 
@@ -323,10 +331,6 @@ internal data class Move(val from: String, val to: String, val deeper: Boolean, 
     /** The page that holds the card [morphingPage] grows out of or shrinks into. */
     val cardPage: String? get() = underPage.takeIf { morph }
 }
-
-internal fun NavDestination.isTab(): Boolean = isMainTab() || hasRoute<Login>()
-
-private fun NavDestination.tabOrder(): Int = mainTab()?.ordinal ?: 0
 
 /** The transitions of the navigation host the page belongs to. */
 val LocalAppTransitions = staticCompositionLocalOf<AppTransitions?> { null }
@@ -453,7 +457,7 @@ inline fun <reified T : Any> NavGraphBuilder.page(
         popEnterTransition = { with(transitions) { popEnter() } },
         popExitTransition = { with(transitions) { popExit() } },
     ) { entry ->
-        DepthScrim(entry, transitions, besideRail = entry.destination.isMainTab()) { content(entry) }
+        DepthScrim(entry, transitions, besideRail = entry.destination.isRailTab()) { content(entry) }
     }
 }
 

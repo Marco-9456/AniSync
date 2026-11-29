@@ -93,7 +93,7 @@ private data class CategoryData(
 @Composable
 fun SettingsScreen(
     onCategorySelected: (SettingsCategory) -> Unit,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     // The category open in the two-pane detail (expanded list-detail), or null on compact / before a
     // selection. Its card shows the Material 3 selected state.

@@ -124,7 +124,22 @@ fun AniSyncNavHost(
     val coverViewports = remember(navController) { CoverViewports(navController) }
     val coverMorph = remember { CoverMorph() }
 
-    val allowFullScreenMorph by rememberUpdatedState(!LocalAdaptiveInfo.current.supportsTwoPane)
+    val adaptive = LocalAdaptiveInfo.current
+    val allowFullScreenMorph by rememberUpdatedState(!adaptive.supportsTwoPane)
+    val hasRail by rememberUpdatedState(!adaptive.isCompact && !adaptive.isCompactHeight)
+    val navigateToSettings: () -> Unit = remember(navController) {
+        {
+            if (hasRail) {
+                navController.navigate(Settings) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            } else {
+                navController.navigate(Settings)
+            }
+        }
+    }
 
     SharedTransitionLayout(modifier = modifier.coverViewportOrigin(coverViewports)) {
         val sharedScope = this
@@ -141,6 +156,7 @@ fun AniSyncNavHost(
                         morphKeys.of(entry)?.let { coverMorph.start(it, opening, turning = sharedScope.isTransitionActive) }
                     }
                 },
+                settingsInRail = { hasRail },
             )
         }
         SideEffect {
@@ -275,9 +291,6 @@ fun AniSyncNavHost(
                 val onStatistics = remember(navController) {
                     { userId: Int -> navController.navigate(Statistics(userId)) }
                 }
-                val onNavigateToSettings = remember(navController) {
-                    { navController.navigate(Settings) }
-                }
                 val onNavigateToNotifications = remember(navController) {
                     { navController.navigate(Notifications) }
                 }
@@ -314,7 +327,7 @@ fun AniSyncNavHost(
                     onActivityClick = navigateToProfileActivity,
                     onLastReplyClick = navigateToProfileActivityReply,
                     onLogoutClick = onLogout,
-                    onNavigateToSettings = onNavigateToSettings,
+                    onNavigateToSettings = navigateToSettings,
                     onManageAccounts = { navController.navigate(SettingsAniList) },
                     onNavigateToNotifications = onNavigateToNotifications,
                     onShareCard = { navController.navigate(it) },
@@ -400,7 +413,7 @@ fun AniSyncNavHost(
                 ForumListDetail(
                     navController = navController,
                     onThreadClickFullScreen = onThreadClick,
-                    onNavigateToSettings = { navController.navigate(Settings) },
+                    onNavigateToSettings = navigateToSettings,
                 )
             }
 
@@ -1018,7 +1031,7 @@ fun AniSyncNavHost(
             page<Settings>(transitions) {
                 SettingsListDetail(
                     navController = navController,
-                    onBackClick = popBack
+                    onBackClick = if (hasRail) null else popBack
                 )
             }
 

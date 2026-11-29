@@ -59,7 +59,7 @@ import com.anisync.android.presentation.util.adaptiveReadingWidth
 @Composable
 fun SettingsScreenScaffold(
     title: String,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable () -> Unit

@@ -1,7 +1,6 @@
 package com.anisync.android.presentation.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
@@ -16,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -46,6 +44,7 @@ import com.anisync.android.presentation.navigation.SettingsUpdates
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
+import com.anisync.android.presentation.util.TwoPaneDefaults
 
 /**
  * The Settings hub. Compact and medium widths push each subscreen full-screen, while expanded and
@@ -54,7 +53,7 @@ import com.anisync.android.presentation.util.LocalPaneIsRoot
 @Composable
 fun SettingsListDetail(
     navController: NavHostController,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     var selectedCategory by rememberSaveable(stateSaver = SettingsCategorySaver) {
@@ -74,7 +73,7 @@ fun SettingsListDetail(
         selected = selectedCategory,
         onSelectedChange = { selectedCategory = it },
         modifier = modifier,
-        gutterPadding = PaddingValues(16.dp),
+        gutterPadding = TwoPaneDefaults.GutterPadding,
         placeholderPane = {
             DetailPanePlaceholder(
                 icon = Icons.Outlined.Settings,
