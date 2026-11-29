@@ -539,7 +539,7 @@ fun ForumScreen(
                                 ThreadCard(
                                     thread, uiState, selectedThreadId, viewModel,
                                     onThreadClick, onUserClick, onThreadCommentClick,
-                                    sharedItemModifier
+                                    onSearchCategory, onSearchMedia, sharedItemModifier
                                 )
                             }
                         }
@@ -553,6 +553,8 @@ fun ForumScreen(
                             onThreadClick = onThreadClick,
                             onUserClick = onUserClick,
                             onLastReplyClick = onThreadCommentClick,
+                            onCategoryTagClick = onSearchCategory,
+                            onMediaTagClick = onSearchMedia,
                             itemModifier = sharedItemModifier
                         )
                     } else {
@@ -569,7 +571,8 @@ fun ForumScreen(
                             }
                             ThreadCard(
                                 thread, uiState, selectedThreadId, viewModel,
-                                onThreadClick, onUserClick, onThreadCommentClick, sharedItemModifier
+                                onThreadClick, onUserClick, onThreadCommentClick,
+                                onSearchCategory, onSearchMedia, sharedItemModifier
                             )
                         }
 
