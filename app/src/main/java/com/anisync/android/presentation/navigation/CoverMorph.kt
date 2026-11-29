@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.settlingAt
 import kotlinx.coroutines.flow.first
 
@@ -191,9 +192,16 @@ fun Modifier.morphCard(key: String?, shape: Shape): Modifier {
     return this.then(with(shared) { coverMorphCard(key, visibility, shape) })
 }
 
-/** Whether a card here sits on a page of the navigation host, so the page it opens can grow out of it. */
+/**
+ * Whether a card here sits on a single-pane navigation page that can grow out of it.
+ * Multi-pane large screens use pane transitions and directional slides instead of stretching a card
+ * across the whole window.
+ */
 @Composable
-fun canMorphHere(): Boolean = LocalNavSharedScope.current != null && LocalNavAnimatedScope.current != null
+fun canMorphHere(): Boolean =
+    LocalNavSharedScope.current != null &&
+        LocalNavAnimatedScope.current != null &&
+        !LocalAdaptiveInfo.current.supportsTwoPane
 
 /** The page side of a morph, for a page root that reads the navigation scopes of its host. */
 @OptIn(ExperimentalSharedTransitionApi::class)

@@ -750,7 +750,13 @@ private fun MainWideNavigationRail(
     val shownSpec = remember(motionScheme) { motionScheme.slowSpatialSpec<Float>().settlingAt(RailShownThreshold) }
     LaunchedEffect(isRailVisible) { shown.animateTo(if (isRailVisible) 1f else 0f, shownSpec) }
 
-    val railState = rememberWideNavigationRailState()
+    val isExtraLarge = LocalAdaptiveInfo.current.isExtraLarge
+    val railState = rememberWideNavigationRailState(
+        initialValue = if (isExtraLarge) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed
+    )
+    LaunchedEffect(isExtraLarge) {
+        if (isExtraLarge) railState.expand() else railState.collapse()
+    }
     val scope = rememberCoroutineScope()
     val expanded = railState.targetValue == WideNavigationRailValue.Expanded
 
