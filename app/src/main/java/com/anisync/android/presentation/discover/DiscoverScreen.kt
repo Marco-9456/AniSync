@@ -1001,10 +1001,7 @@ private fun DiscoverSearchOverlay(
                     onSearch = { onAction(DiscoverAction.OnSearch(textFieldState.text.toString())) },
                     modifier = fieldCollapse.field.weight(1f)
                 )
-                if (category == ResultCategory.ANIME ||
-                    category == ResultCategory.MANGA ||
-                    category == ResultCategory.USERS
-                ) {
+                if (category != ResultCategory.ALL) {
                     IconButton(
                         onClick = {
                             val next = if (state.viewMode == com.anisync.android.data.DiscoverViewMode.GRID)
@@ -1113,9 +1110,7 @@ private fun SearchResultsContent(
     resultsModifier: Modifier = Modifier
 ) {
     val category = state.activeCategory
-    val isGrid = (category == ResultCategory.ANIME ||
-        category == ResultCategory.MANGA ||
-        category == ResultCategory.USERS) &&
+    val isGrid = category != ResultCategory.ALL &&
         state.viewMode == com.anisync.android.data.DiscoverViewMode.GRID
     Column(modifier = Modifier.fillMaxSize()) {
         SearchResultsRail(
