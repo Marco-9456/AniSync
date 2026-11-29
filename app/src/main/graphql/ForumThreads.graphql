@@ -49,8 +49,11 @@ query GetForumThreads(
         name
       }
       mediaCategories {
+        id
         title {
           romaji
+          english
+          native
         }
         coverImage {
           medium
