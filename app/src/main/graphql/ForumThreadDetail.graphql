@@ -36,8 +36,11 @@ query GetForumThread($id: Int!) {
             name
         }
         mediaCategories {
+            id
             title {
                 romaji
+                english
+                native
             }
             coverImage {
               medium
