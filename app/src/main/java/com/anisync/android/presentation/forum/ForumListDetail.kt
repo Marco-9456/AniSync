@@ -40,6 +40,9 @@ fun ForumListDetail(
             onCreateThreadForMedia = { mediaId, title, coverUrl ->
                 navController.navigate(CreateThread(mediaId, title, coverUrl.orEmpty()))
             },
+            onMediaClick = { mediaId ->
+                navController.navigate(com.anisync.android.presentation.navigation.MediaDetails(mediaId, "forum"))
+            },
             onUserClick = { navController.navigateSafely(UserProfile(it)) },
             onNavigateToSettings = onNavigateToSettings,
         )
