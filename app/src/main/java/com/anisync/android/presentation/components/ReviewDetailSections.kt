@@ -85,6 +85,8 @@ fun ReviewScorePill(
 fun ReviewAuthorBar(
     review: MediaReview,
     onUserClick: (String) -> Unit,
+    userRating: String? = null,
+    onRate: ((ReviewRating) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -139,7 +141,14 @@ fun ReviewAuthorBar(
 
         ReviewVoteCountPill(
             rating = review.rating,
-            ratingAmount = review.ratingAmount
+            ratingAmount = review.ratingAmount,
+            userRating = userRating,
+            onUpVote = onRate?.let { rate ->
+                { rate(if (userRating == "UP_VOTE") ReviewRating.NO_VOTE else ReviewRating.UP_VOTE) }
+            },
+            onDownVote = onRate?.let { rate ->
+                { rate(if (userRating == "DOWN_VOTE") ReviewRating.NO_VOTE else ReviewRating.DOWN_VOTE) }
+            }
         )
     }
 }
@@ -152,6 +161,9 @@ fun ReviewAuthorBar(
 fun ReviewVoteCountPill(
     rating: Int,
     ratingAmount: Int,
+    userRating: String? = null,
+    onUpVote: (() -> Unit)? = null,
+    onDownVote: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val upCount = rating.coerceAtLeast(0)
@@ -163,37 +175,53 @@ fun ReviewVoteCountPill(
             .height(36.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        VoteCount(icon = Icons.Filled.ThumbUp, count = upCount)
+        VoteCount(
+            icon = Icons.Filled.ThumbUp,
+            count = upCount,
+            selected = userRating == "UP_VOTE",
+            onClick = onUpVote
+        )
         Box(
             modifier = Modifier
                 .width(1.dp)
                 .height(18.dp)
                 .background(MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.2f))
         )
-        VoteCount(icon = Icons.Filled.ThumbDown, count = downCount)
+        VoteCount(
+            icon = Icons.Filled.ThumbDown,
+            count = downCount,
+            selected = userRating == "DOWN_VOTE",
+            onClick = onDownVote
+        )
     }
 }
 
 @Composable
 private fun VoteCount(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    count: Int
+    count: Int,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
+    val contentColor = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSecondaryContainer
     Row(
-        modifier = Modifier.padding(horizontal = 12.dp),
+        modifier = Modifier
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            tint = contentColor,
             modifier = Modifier.size(16.dp)
         )
         Text(
             text = formatCount(count),
             style = MaterialTheme.typography.labelMedium.emphasis(),
-            color = MaterialTheme.colorScheme.onSecondaryContainer
+            color = contentColor
         )
     }
 }

@@ -58,7 +58,6 @@ import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.MediaArtworkThemeOverride
 import com.anisync.android.presentation.components.ReviewAuthorBar
 import com.anisync.android.presentation.components.ReviewScorePill
-import com.anisync.android.presentation.components.ReviewVoteActions
 import com.anisync.android.presentation.components.RichTextHost
 import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
@@ -275,7 +274,12 @@ fun ReviewDetailScreen(
                                         Spacer(Modifier.height(16.dp))
                                     }
 
-                                    ReviewAuthorBar(review = review, onUserClick = onUserClick)
+                                    ReviewAuthorBar(
+                                        review = review,
+                                        onUserClick = onUserClick,
+                                        userRating = review.userRating,
+                                        onRate = { viewModel.rateReview(review.id, it) }
+                                    )
 
                                     Spacer(Modifier.height(24.dp))
 
@@ -296,18 +300,6 @@ fun ReviewDetailScreen(
                                     .padding(horizontal = 20.dp)
                             )
 
-                            item(key = "actions") {
-                                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                                    Spacer(Modifier.height(28.dp))
-
-                                    ReviewVoteActions(
-                                        userRating = review.userRating,
-                                        onRate = { viewModel.rateReview(review.id, it) }
-                                    )
-
-                                    Spacer(Modifier.height(24.dp))
-                                }
-                            }
                         }
                     }
                 }
