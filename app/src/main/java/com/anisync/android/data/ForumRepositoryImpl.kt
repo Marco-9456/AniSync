@@ -20,6 +20,7 @@ import com.anisync.android.data.local.dao.SavedForumThreadDao
 import com.anisync.android.data.local.entity.SavedForumThreadEntity
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.ForumCategory
+import com.anisync.android.domain.ForumMediaCategory
 import com.anisync.android.domain.ForumComment
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.ForumThread
@@ -718,7 +719,8 @@ class ForumRepositoryImpl @Inject constructor(
         categories: List<Pair<Int?, String?>>? = null,
         mediaTitle: String? = null,
         mediaCoverUrl: String? = null,
-        mediaCover: com.anisync.android.domain.CoverImage? = null
+        mediaCover: com.anisync.android.domain.CoverImage? = null,
+        mediaCategories: List<ForumMediaCategory> = emptyList()
     ) = ForumThread(
         id = id ?: 0,
         title = title ?: "(Untitled)",
@@ -747,7 +749,8 @@ class ForumRepositoryImpl @Inject constructor(
         siteUrl = siteUrl,
         mediaTitle = mediaTitle,
         mediaCoverUrl = mediaCoverUrl,
-        mediaCover = mediaCover)
+        mediaCover = mediaCover,
+        mediaCategories = mediaCategories)
 
     private fun GetForumOverviewQuery.Thread.toForumThread() = buildForumThread(
         id = id,
@@ -768,9 +771,26 @@ class ForumRepositoryImpl @Inject constructor(
         replyCommentId = replyCommentId,
         createdAt = createdAt,
         categories = categories?.filterNotNull()?.map { it.id to it.name },
-        mediaTitle = mediaCategories?.firstOrNull()?.title?.romaji,
+        mediaTitle = mediaCategories?.firstOrNull()?.title?.romaji
+            ?: mediaCategories?.firstOrNull()?.title?.english
+            ?: mediaCategories?.firstOrNull()?.title?.native,
         mediaCoverUrl = mediaCategories?.firstOrNull()?.coverImage?.medium,
-        mediaCover = com.anisync.android.domain.CoverImage.of(mediaCategories?.firstOrNull()?.coverImage?.medium, mediaCategories?.firstOrNull()?.coverImage?.large, mediaCategories?.firstOrNull()?.coverImage?.extraLarge)
+        mediaCover = com.anisync.android.domain.CoverImage.of(mediaCategories?.firstOrNull()?.coverImage?.medium, mediaCategories?.firstOrNull()?.coverImage?.large, mediaCategories?.firstOrNull()?.coverImage?.extraLarge),
+        mediaCategories = mediaCategories?.filterNotNull()?.mapNotNull { media ->
+            val mediaTitle = media.title?.romaji ?: media.title?.english ?: media.title?.native
+            mediaTitle?.takeIf { it.isNotBlank() }?.let {
+                ForumMediaCategory(
+                    mediaId = media.id,
+                    title = it,
+                    coverUrl = media.coverImage?.medium,
+                    coverImage = com.anisync.android.domain.CoverImage.of(
+                        media.coverImage?.medium,
+                        media.coverImage?.large,
+                        media.coverImage?.extraLarge
+                    )
+                )
+            }
+        } ?: emptyList()
     )
 
     private fun GetForumThreadsQuery.Thread.toForumThread() = buildForumThread(
@@ -844,7 +864,22 @@ class ForumRepositoryImpl @Inject constructor(
         userDonatorBadge = user?.donatorBadge,
         createdAt = createdAt,
         siteUrl = siteUrl,
-        categories = categories?.filterNotNull()?.map { it.id to it.name })
+        categories = categories?.filterNotNull()?.map { it.id to it.name },
+        mediaCategories = mediaCategories?.filterNotNull()?.mapNotNull { media ->
+            val mediaTitle = media.title?.romaji ?: media.title?.english ?: media.title?.native
+            mediaTitle?.takeIf { it.isNotBlank() }?.let {
+                ForumMediaCategory(
+                    mediaId = media.id,
+                    title = it,
+                    coverUrl = media.coverImage?.medium,
+                    coverImage = com.anisync.android.domain.CoverImage.of(
+                        media.coverImage?.medium,
+                        media.coverImage?.large,
+                        media.coverImage?.extraLarge
+                    )
+                )
+            }
+        } ?: emptyList())
 
     private fun CreateForumCommentMutation.SaveThreadComment.toForumComment() = ForumComment(
         id = id ?: 0,
