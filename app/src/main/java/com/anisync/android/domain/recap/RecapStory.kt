@@ -38,10 +38,10 @@ fun recapPages(recap: Recap): List<RecapPage> = if (recap.period is RecapPeriod.
         add(RecapPage.OPENER)
         add(RecapPage.TIME)
         if (recap.ranked.isNotEmpty()) add(RecapPage.MOST_WATCHED)
-        if (recap.ranked.size >= 2) add(RecapPage.TOP_FIVE)
-        if (recap.genres.isNotEmpty()) add(RecapPage.MOOD)
         if (recap.finishedTitles.isNotEmpty()) add(RecapPage.FINISHED)
+        if (recap.ranked.size >= 2) add(RecapPage.TOP_FIVE)
         add(RecapPage.RHYTHM)
+        if (recap.genres.isNotEmpty()) add(RecapPage.MOOD)
         add(RecapPage.MONTH_CARD)
     }
 }
