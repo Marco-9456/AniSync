@@ -813,9 +813,26 @@ class ForumRepositoryImpl @Inject constructor(
         replyCommentId = replyCommentId,
         createdAt = createdAt,
         categories = categories?.filterNotNull()?.map { it.id to it.name },
-        mediaTitle = mediaCategories?.firstOrNull()?.title?.romaji,
+        mediaTitle = mediaCategories?.firstOrNull()?.title?.romaji
+            ?: mediaCategories?.firstOrNull()?.title?.english
+            ?: mediaCategories?.firstOrNull()?.title?.native,
         mediaCoverUrl = mediaCategories?.firstOrNull()?.coverImage?.medium,
-        mediaCover = com.anisync.android.domain.CoverImage.of(mediaCategories?.firstOrNull()?.coverImage?.medium, mediaCategories?.firstOrNull()?.coverImage?.large, mediaCategories?.firstOrNull()?.coverImage?.extraLarge)
+        mediaCover = com.anisync.android.domain.CoverImage.of(mediaCategories?.firstOrNull()?.coverImage?.medium, mediaCategories?.firstOrNull()?.coverImage?.large, mediaCategories?.firstOrNull()?.coverImage?.extraLarge),
+        mediaCategories = mediaCategories?.filterNotNull()?.mapNotNull { media ->
+            val mediaTitle = media.title?.romaji ?: media.title?.english ?: media.title?.native
+            mediaTitle?.takeIf { it.isNotBlank() }?.let {
+                ForumMediaCategory(
+                    mediaId = media.id,
+                    title = it,
+                    coverUrl = media.coverImage?.medium,
+                    coverImage = com.anisync.android.domain.CoverImage.of(
+                        media.coverImage?.medium,
+                        media.coverImage?.large,
+                        media.coverImage?.extraLarge
+                    )
+                )
+            }
+        } ?: emptyList()
     )
 
     private fun GetForumThreadQuery.Thread.toForumThread() = buildForumThread(
