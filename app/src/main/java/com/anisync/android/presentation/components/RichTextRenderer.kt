@@ -459,6 +459,17 @@ private fun trimTrailingInlineWhitespace(inlines: List<RichTextInline>): List<Ri
 }
 
 /**
+ * AniList previews are sometimes wrapped in an InlineGroup by the parser (for example when the
+ * source URL follows a line break). Treat that wrapper as the preview itself when deciding whether
+ * the preceding text needs the normal block gap.
+ */
+private fun RichTextBlock.isAniListPreviewBlock(): Boolean = when (this) {
+    is RichTextBlock.AnilistLink -> true
+    is RichTextBlock.InlineGroup -> children.any { it.isAniListPreviewBlock() }
+    else -> false
+}
+
+/**
  * Removes parser-generated empty separators and trailing line breaks immediately before an
  * AniList media preview. The latter matters when the URL is on the next source line: the newline
  * belongs to the preceding text block, not to the gap between the text and its preview. This
@@ -485,7 +496,7 @@ private fun withoutInteriorWhitespaceSeparators(blocks: List<RichTextBlock>): Li
 
     return filtered.mapIndexed { index, block ->
         if (block is RichTextBlock.Text &&
-            filtered.getOrNull(index + 1) is RichTextBlock.AnilistLink
+            filtered.getOrNull(index + 1)?.isAniListPreviewBlock() == true
         ) {
             block.copy(inlines = trimTrailingInlineWhitespace(block.inlines))
         } else {
@@ -612,7 +623,7 @@ fun RichTextRenderer(
                         blocks.forEachIndexed { index, block ->
                             if (index > 0) {
                                 val previous = blocks[index - 1]
-                                val textBeforePreview = block is RichTextBlock.AnilistLink &&
+                                val textBeforePreview = block.isAniListPreviewBlock() &&
                                     previous is RichTextBlock.Text
                                 if (!textBeforePreview) {
                                     androidx.compose.foundation.layout.Spacer(
@@ -636,7 +647,7 @@ fun RichTextRenderer(
                     compactBlocks.forEachIndexed { index, block ->
                         if (index > 0) {
                             val previous = compactBlocks[index - 1]
-                            val textBeforePreview = block is RichTextBlock.AnilistLink &&
+                            val textBeforePreview = block.isAniListPreviewBlock() &&
                                 previous is RichTextBlock.Text
                             if (!textBeforePreview) {
                                 androidx.compose.foundation.layout.Spacer(
