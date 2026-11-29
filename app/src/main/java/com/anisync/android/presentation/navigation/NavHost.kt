@@ -9,7 +9,10 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -78,6 +81,7 @@ import com.anisync.android.presentation.settings.UpdatesScreen
 import com.anisync.android.presentation.share.studio.ShareStudioScreen
 import com.anisync.android.presentation.share.studio.ShareStudioSubject
 import com.anisync.android.presentation.util.AniLinkCallbacks
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalAniLinkCallbacks
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.TransitionKeys
@@ -120,6 +124,8 @@ fun AniSyncNavHost(
     val coverViewports = remember(navController) { CoverViewports(navController) }
     val coverMorph = remember { CoverMorph() }
 
+    val allowFullScreenMorph by rememberUpdatedState(!LocalAdaptiveInfo.current.supportsTwoPane)
+
     SharedTransitionLayout(modifier = modifier.coverViewportOrigin(coverViewports)) {
         val sharedScope = this
         // Decoded once per entry, for the transitions and for the page that grows out of a card.
@@ -128,12 +134,17 @@ fun AniSyncNavHost(
             AppTransitions(
                 scheme = motionScheme,
                 currentEntryId = { navController.currentBackStackEntry?.id },
-                morphKey = { morphKeys.of(it) },
+                morphKey = { if (allowFullScreenMorph) morphKeys.of(it) else null },
                 // A morph turned around mid move keeps the openness it has tracked.
                 onMorph = { entry, opening ->
-                    morphKeys.of(entry)?.let { coverMorph.start(it, opening, turning = sharedScope.isTransitionActive) }
+                    if (allowFullScreenMorph) {
+                        morphKeys.of(entry)?.let { coverMorph.start(it, opening, turning = sharedScope.isTransitionActive) }
+                    }
                 },
             )
+        }
+        SideEffect {
+            coverViewports.landingEntryId = { if (sharedScope.isTransitionActive) transitions.move?.to else null }
         }
         val pushBack = rememberPushBack(navController, transitions)
         val popBack: () -> Unit = remember(pushBack) { { pushBack.pop() } }
@@ -308,6 +319,7 @@ fun AniSyncNavHost(
                     onNavigateToNotifications = onNavigateToNotifications,
                     onShareCard = { navController.navigate(it) },
                     onOpenRecap = { navController.navigate(RecapStory(it)) },
+                    navController = navController,
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this
                 )
@@ -368,6 +380,7 @@ fun AniSyncNavHost(
                         isOwnProfile = false,
                         onBackClick = popBack,
                         onShareCard = { navController.navigate(it) },
+                        navController = navController,
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
                     )
@@ -590,6 +603,7 @@ fun AniSyncNavHost(
                         )
                     },
                     onUserClick = navigateToUserProfile,
+                    navController = navController,
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this
                 )
@@ -934,7 +948,8 @@ fun AniSyncNavHost(
                     onBackClick = popBack,
                     onMediaClick = { mediaId ->
                         navController.navigate(MediaDetails(mediaId, Morphs.NOTES))
-                    }
+                    },
+                    navController = navController,
                 )
             }
 

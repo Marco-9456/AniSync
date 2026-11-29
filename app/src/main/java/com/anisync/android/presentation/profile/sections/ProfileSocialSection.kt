@@ -58,7 +58,8 @@ fun LazyListScope.profileSocialTab(
     /** Set on the viewer's own profile, where each follower carries a remove button. */
     onRemoveFollower: ((SocialUser) -> Unit)? = null,
     onToggleFollow: (SocialUser) -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    selectedThreadId: Int? = null,
 ) {
     val selectedTab = uiState.selectedSocialTab
 
@@ -138,6 +139,7 @@ fun LazyListScope.profileSocialTab(
                         thread = thread,
                         onClick = { onThreadClick(thread.id, thread.title) },
                         modifier = Modifier.padding(horizontal = 16.dp),
+                        selected = thread.id == selectedThreadId,
                         onUserClick = onUserClick,
                         morphSource = "profile_threads",
                         onLastReplyClick = { threadId, commentId ->

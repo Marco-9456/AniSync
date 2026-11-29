@@ -46,11 +46,13 @@ import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileFavoritesFilter
+import com.anisync.android.presentation.profile.ProfileTarget
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.presentation.profile.components.ProfileTabRail
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberIntegerFormat
+import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.getTitle
@@ -68,8 +70,13 @@ fun LazyListScope.profileFavoritesTab(
     studioColumns: Int = 2,
     modifier: Modifier = Modifier,
     gridColumns: Int = 3,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI
+    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    selectedTarget: ProfileTarget? = null,
 ) {
+    val selectedMediaId = (selectedTarget as? ProfileTarget.Media)?.id
+    val selectedCharacterId = (selectedTarget as? ProfileTarget.Character)?.id
+    val selectedStaffId = (selectedTarget as? ProfileTarget.Staff)?.id
+    val selectedStudioId = (selectedTarget as? ProfileTarget.Studio)?.id
     when (selectedFilter) {
         ProfileFavoritesFilter.ANIME, ProfileFavoritesFilter.MANGA -> {
             val anime = selectedFilter == ProfileFavoritesFilter.ANIME
@@ -89,7 +96,10 @@ fun LazyListScope.profileFavoritesTab(
                     transitionPrefix = if (anime) Morphs.FAVOURITE_ANIME else Morphs.FAVOURITE_MANGA,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
-                    modifier = cellModifier
+                    modifier = cellModifier.selectedPaneItem(
+                        selected = entry.mediaId == selectedMediaId,
+                        shape = ExpressiveShapes.mediaCover,
+                    )
                 )
             }
         }
@@ -110,7 +120,10 @@ fun LazyListScope.profileFavoritesTab(
                     character.offerAsHandoff()
                     onCharacterClick(character.id)
                 },
-                modifier = cellModifier,
+                modifier = cellModifier.selectedPaneItem(
+                    selected = character.id == selectedCharacterId,
+                    shape = ExpressiveShapes.mediaCover,
+                ),
                 kind = Morphs.CHARACTER,
                 id = character.id
             )
@@ -132,7 +145,10 @@ fun LazyListScope.profileFavoritesTab(
                     member.offerAsHandoff()
                     onStaffClick(member.id)
                 },
-                modifier = cellModifier,
+                modifier = cellModifier.selectedPaneItem(
+                    selected = member.id == selectedStaffId,
+                    shape = ExpressiveShapes.mediaCover,
+                ),
                 kind = Morphs.STAFF,
                 id = member.id
             )
@@ -167,7 +183,12 @@ fun LazyListScope.profileFavoritesTab(
                                 StudioItem(
                                     studio = studio,
                                     onClick = { onStudioClick(studio.id) },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .selectedPaneItem(
+                                            selected = studio.id == selectedStudioId,
+                                            shape = RoundedCornerShape(12.dp),
+                                        )
                                 )
                             }
                         }

@@ -53,9 +53,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.rememberAsyncImagePainter
+import androidx.navigation.NavHostController
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
 import com.anisync.android.presentation.components.LocalScrolledAway
 import com.anisync.android.presentation.components.MediaTypeToggle
@@ -153,11 +155,15 @@ fun ProfileContent(
     onCommentClick: (threadId: Int, commentId: Int, threadTitle: String) -> Unit = { _, _, _ -> },
     onActivityClick: (Int) -> Unit = {},
     onLastReplyClick: (activityId: Int, replyId: Int) -> Unit = { _, _ -> },
+    onReviewClick: (MediaReview) -> Unit = { onAction(ProfileAction.SelectReview(it)) },
     accounts: ProfileAccounts? = null,
     onShareCard: (ShareStudio) -> Unit = {},
     onOpenRecap: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    onBackClick: (() -> Unit)? = null
+    onBackClick: (() -> Unit)? = null,
+    navController: NavHostController? = null,
+    selectedTarget: ProfileTarget? = null,
+    onSelectTarget: (ProfileTarget?) -> Unit = {},
 ) {
     val statsColumns = dashboardColumns()
 
@@ -209,13 +215,17 @@ fun ProfileContent(
             onCommentClick = onCommentClick,
             onActivityClick = onActivityClick,
             onLastReplyClick = onLastReplyClick,
+            onReviewClick = onReviewClick,
             accounts = accounts,
             onShareStats = shareStats,
             onShareFavourites = shareFavourites,
             statsColumns = statsColumns,
             onOpenRecap = onOpenRecap,
             modifier = modifier,
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
+            navController = navController,
+            selectedTarget = selectedTarget,
+            onSelectTarget = onSelectTarget,
         )
     } else {
     // Portrait grids (favorite characters/staff, social following/followers) keep their 3-up phone
@@ -254,7 +264,7 @@ fun ProfileContent(
     }
     val onListQueryChange: (String) -> Unit = { onAction(ProfileAction.SetListQuery(it)) }
     val overviewBlocks = rememberOverviewBlocks(
-        profile, uiState, onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick
+        profile, uiState, onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick, onReviewClick
     )
     val tabContent: LazyListScope.() -> Unit = {
         profileSelectedTabContent(
@@ -274,6 +284,7 @@ fun ProfileContent(
             onCommentClick = onCommentClick,
             onActivityClick = onActivityClick,
             onLastReplyClick = onLastReplyClick,
+            onReviewClick = onReviewClick,
             portraitColumns = portraitColumns,
             studioColumns = studioColumns,
             statsColumns = statsColumns,
@@ -562,6 +573,7 @@ internal fun LazyListScope.profileSelectedTabContent(
     onCommentClick: (threadId: Int, commentId: Int, threadTitle: String) -> Unit,
     onActivityClick: (Int) -> Unit,
     onLastReplyClick: (activityId: Int, replyId: Int) -> Unit,
+    onReviewClick: (MediaReview) -> Unit = { onAction(ProfileAction.SelectReview(it)) },
     portraitColumns: Int,
     studioColumns: Int,
     statsColumns: Int,
@@ -569,7 +581,8 @@ internal fun LazyListScope.profileSelectedTabContent(
     onStatsViewSelected: (StatsView) -> Unit = { onAction(ProfileAction.SelectStatsView(it)) },
     overviewBlocks: OverviewBlocks,
     /** A pane wide enough for T1's two Overview columns. */
-    overviewColumns: Boolean = false
+    overviewColumns: Boolean = false,
+    selectedTarget: ProfileTarget? = null,
 ) {
     // A list keeps its first visible item where it is, and an empty first block is skipped over, so
     // one that fills in later, the comparison once both lists are in, would open above the screen.
@@ -607,9 +620,10 @@ internal fun LazyListScope.profileSelectedTabContent(
             ProfileActivityFilter.REVIEWS -> profileReviewsTab(
                 uiState = uiState,
                 onUserClick = onUserClick,
-                onReviewClick = { onAction(ProfileAction.SelectReview(it)) },
+                onReviewClick = onReviewClick,
                 onLoadMore = { onAction(ProfileAction.LoadMoreReviews) },
-                onRetry = { onAction(ProfileAction.RetryReviews) }
+                onRetry = { onAction(ProfileAction.RetryReviews) },
+                selectedReviewId = (selectedTarget as? ProfileTarget.Review)?.id,
             )
             // Picking either filter also picks the matching forum list as the social tab.
             ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS -> profileSocialTab(
@@ -618,7 +632,8 @@ internal fun LazyListScope.profileSelectedTabContent(
                 onThreadClick = onThreadClick,
                 onCommentClick = onCommentClick,
                 onLoadMore = { onAction(ProfileAction.LoadMoreSocial) },
-                onRetry = { onAction(ProfileAction.RetrySocial) }
+                onRetry = { onAction(ProfileAction.RetrySocial) },
+                selectedThreadId = (selectedTarget as? ProfileTarget.Thread)?.id,
             )
             else -> profileActivityTab(
                 profile = profile,
@@ -641,7 +656,8 @@ internal fun LazyListScope.profileSelectedTabContent(
                     null
                 },
                 loadFailed = uiState.isActivityFailed,
-                onRetry = { onAction(ProfileAction.Refresh()) }
+                onRetry = { onAction(ProfileAction.Refresh()) },
+                selectedActivityId = (selectedTarget as? ProfileTarget.Activity)?.id,
             )
         }
 
@@ -659,7 +675,8 @@ internal fun LazyListScope.profileSelectedTabContent(
                 },
                 userColumns = portraitColumns,
                 onToggleFollow = { onAction(ProfileAction.TogglePersonFollow(it)) },
-                onRetry = { onAction(ProfileAction.RetrySocial) }
+                onRetry = { onAction(ProfileAction.RetrySocial) },
+                selectedThreadId = (selectedTarget as? ProfileTarget.Thread)?.id,
             )
         }
 
@@ -686,13 +703,14 @@ internal fun LazyListScope.profileSelectedTabContent(
                 onClearFilters = { onAction(ProfileAction.ClearListFilters) },
                 onRetry = { onAction(ProfileAction.RetryList) },
                 transitionPrefix = if (manga) "profile_manga" else "profile_anime",
-                // List rows are wide; 2-up is the most that stays legible (incl. the right pane).
+                // List rows are wide, so 2-up is the most that stays legible.
                 listColumns = statsColumns.coerceAtMost(2),
                 gridColumns = studioColumns.coerceAtLeast(2),
                 onAddToPlanning = if (isOwnProfile) null else { mediaId -> onAction(ProfileAction.AddToPlanning(mediaId)) },
                 ownerAvatar = profile.avatarUrl,
                 yourAvatar = uiState.viewerAvatarUrl,
-                onRemoveFilter = { onAction(ProfileAction.SetListFilters(it)) }
+                onRemoveFilter = { onAction(ProfileAction.SetListFilters(it)) },
+                selectedMediaId = (selectedTarget as? ProfileTarget.Media)?.id,
             )
         }
 
@@ -708,7 +726,8 @@ internal fun LazyListScope.profileSelectedTabContent(
                 onStudioClick = onStudioClick,
                 studioColumns = studioColumns,
                 gridColumns = portraitColumns,
-                titleLanguage = uiState.titleLanguage
+                titleLanguage = uiState.titleLanguage,
+                selectedTarget = selectedTarget,
             )
         }
 
@@ -759,13 +778,14 @@ internal fun rememberOverviewBlocks(
     onStaffClick: (Int) -> Unit,
     onUserClick: (String) -> Unit,
     onActivityClick: (Int) -> Unit,
-    onLastReplyClick: (activityId: Int, replyId: Int) -> Unit
+    onLastReplyClick: (activityId: Int, replyId: Int) -> Unit,
+    onReviewClick: (MediaReview) -> Unit = { onAction(ProfileAction.SelectReview(it)) },
 ): OverviewBlocks {
     val activityHistory = uiState.statsData?.activityHistory.orEmpty()
     val latestReview = uiState.reviews.firstOrNull()
     return remember(
         profile, activityHistory, uiState.watching, latestReview, uiState.titleLanguage, uiState.viewerId,
-        onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick
+        onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick, onReviewClick
     ) {
         OverviewBlocks(
             profile = profile,
@@ -797,7 +817,7 @@ internal fun rememberOverviewBlocks(
                 onAction(ProfileAction.SelectTab(ProfileTab.ACTIVITY))
                 onAction(ProfileAction.SelectActivityFilter(ProfileActivityFilter.REVIEWS))
             },
-            onReviewClick = { onAction(ProfileAction.SelectReview(it)) }
+            onReviewClick = onReviewClick
         )
     }
 }

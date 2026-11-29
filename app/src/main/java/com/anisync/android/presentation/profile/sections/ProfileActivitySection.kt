@@ -71,6 +71,7 @@ import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.presentation.profile.components.ProfileTabRail
 import com.anisync.android.presentation.profile.components.RailScroll
 import com.anisync.android.presentation.profile.components.updateRowShape
+import com.anisync.android.presentation.util.selectedPaneItem
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -96,7 +97,8 @@ fun LazyListScope.profileActivityTab(
     modifier: Modifier = Modifier,
     onCompose: (() -> Unit)? = null,
     loadFailed: Boolean = false,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    selectedActivityId: Int? = null,
 ) {
     if (onCompose != null && (selectedFilter == ProfileActivityFilter.ALL || selectedFilter == ProfileActivityFilter.STATUS)) {
         item(key = "activity_composer", contentType = "activity_composer") {
@@ -168,15 +170,18 @@ fun LazyListScope.profileActivityTab(
 
                 if (update) {
                     // A day's updates join into one card.
+                    val rowShape = updateRowShape(top = !joinsAbove, bottom = !joinsBelow)
                     ActivityUpdateRow(
                         activity = activity,
-                        shape = updateRowShape(top = !joinsAbove, bottom = !joinsBelow),
+                        shape = rowShape,
                         onClick = { onActivityClick(activity.id) },
                         onMediaClick = onMediaClick,
                         onLikeClick = cardLike,
                         extraTop = if (joinsAbove) 0.dp else 4.dp,
                         extraBottom = if (joinsBelow) 0.dp else 4.dp,
-                        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = if (joinsBelow) 0.dp else 8.dp)
+                        modifier = modifier
+                            .padding(start = 16.dp, end = 16.dp, bottom = if (joinsBelow) 0.dp else 8.dp)
+                            .selectedPaneItem(selected = activity.id == selectedActivityId, shape = rowShape)
                     )
                 } else {
                     ActivityCard(
@@ -190,6 +195,7 @@ fun LazyListScope.profileActivityTab(
                         onLikeClick = cardLike,
                         onDeleteClick = cardDelete,
                         onEditClick = cardEdit,
+                        selected = activity.id == selectedActivityId,
                         showAuthor = false,
                         pinnedLabel = true,
                         timeText = activityTime(activity),
