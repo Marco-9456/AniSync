@@ -31,7 +31,7 @@ data class RecapMedia(
     val season: String? = null,
     val seasonYear: Int? = null,
     /** Current user list score, null when the title is not on their list. */
-    val listScore: Int? = null,
+    val listScore: Double? = null,
     /** AniList list-entry completion date. */
     val completedAt: LocalDate? = null,
 ) {
