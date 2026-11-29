@@ -91,7 +91,7 @@ internal fun YouTubePlaybackSurface(
 
         Surface(
             modifier = Modifier
-                .align(Alignment.TopEnd)
+                .align(Alignment.TopStart)
                 .padding(8.dp)
                 .clickable { qualityMenuExpanded = true },
             color = Color.Black.copy(alpha = 0.78f),
