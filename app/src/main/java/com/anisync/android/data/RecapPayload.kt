@@ -85,7 +85,7 @@ internal fun RecapPayload.encode(): String = payloadJson.encodeToString(RecapPay
 /** The stored payload, or null when it is unreadable or from another version. */
 internal fun decodeRecapPayload(json: String): RecapPayload? =
     runCatching { payloadJson.decodeFromString(RecapPayload.serializer(), json) }.getOrNull()
-        ?.takeIf { it.version == RECAP_PAYLOAD_VERSION }
+        ?.takeIf { it.version in 1..RECAP_PAYLOAD_VERSION }
 
 /** Packs [records], the facts about their titles and, for a year, their airing times for storage. */
 internal fun recapPayload(
