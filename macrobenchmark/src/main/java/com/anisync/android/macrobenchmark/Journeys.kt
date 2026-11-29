@@ -53,6 +53,18 @@ fun UiDevice.clickTag(tag: String) {
     findObject(By.res(tag)).click()
 }
 
+fun UiDevice.waitForText(text: String, timeoutMs: Long = 20_000) {
+    if (wait(Until.hasObject(By.text(text)), timeoutMs)) return
+    val dir = InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first()
+    dumpWindowHierarchy(File(dir, "missing-text.xml"))
+    error("text '$text' never appeared")
+}
+
+fun UiDevice.clickText(text: String) {
+    waitForText(text)
+    findObject(By.text(text)).click()
+}
+
 /**
  * Taps the All chip of a profile's list rail. Builds from before the rail's chips were tagged, the
  * base of a comparison among them, are matched by the chip's label instead.

@@ -54,4 +54,30 @@ class ScrollBenchmark {
 
     @Test
     fun discover() = scroll("discover", "anisync://discover", "nav_discover")
+
+    @Test
+    fun feed() = scrollTab("feed", "nav_feed")
+
+    @Test
+    fun forum() = scrollTab("forum", "nav_forum")
+
+    private fun scrollTab(name: String, navTag: String) = rule.measureRepeated(
+        packageName = TARGET,
+        metrics = listOf(FrameTimingMetric()),
+        compilationMode = compilationMode(),
+        startupMode = StartupMode.WARM,
+        iterations = iterations(3),
+        setupBlock = {
+            restBetweenRuns()
+            startApp()
+            device.clickTag(navTag)
+            Thread.sleep(4_000)
+            device.flingUp(2)
+            Thread.sleep(1_500)
+        }
+    ) {
+        device.flingUp(8)
+        capture(name)
+        device.flingDown(6)
+    }
 }

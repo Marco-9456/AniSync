@@ -124,4 +124,62 @@ class NavigationBenchmark {
         }
         capture("profile-tabs")
     }
+
+    /** The Discover spotlight banner morph into the title page and back. */
+    @Test
+    fun discoverSpotlight() = frames(
+        iterations = 5,
+        setup = {
+            openLink("anisync://discover")
+            device.waitForText("#1")
+            Thread.sleep(1_500)
+        }
+    ) {
+        device.clickText("#1")
+        device.waitForTag("tab_OVERVIEW")
+        Thread.sleep(1_500)
+        capture("discover-spotlight")
+        device.pressBack()
+        device.waitForText("#1")
+        Thread.sleep(1_200)
+    }
+
+    /** The profile About overlay morph out of the BioPreview card and back. */
+    @Test
+    fun profileAbout() = frames(
+        iterations = 5,
+        setup = {
+            openLink("https://anilist.co/user/Hameru")
+            device.waitForTag("tab_LISTS")
+            device.waitForText("Read more")
+            Thread.sleep(1_500)
+        }
+    ) {
+        device.clickText("Read more")
+        device.waitForText("About Hameru")
+        Thread.sleep(1_500)
+        capture("profile-about")
+        device.pressBack()
+        device.waitForText("Read more")
+        Thread.sleep(1_200)
+    }
+
+    /** An inline AniList link card morph from a forum thread into a title page and back. */
+    @Test
+    fun inlineLinkCard() = frames(
+        iterations = 5,
+        setup = {
+            openLink("https://anilist.co/forum/thread/94281")
+            device.waitForText("Medalist Movie")
+            Thread.sleep(1_500)
+        }
+    ) {
+        device.clickText("Medalist Movie")
+        device.waitForTag("tab_OVERVIEW")
+        Thread.sleep(1_500)
+        capture("inline-link")
+        device.pressBack()
+        device.waitForText("Medalist Movie")
+        Thread.sleep(1_200)
+    }
 }
