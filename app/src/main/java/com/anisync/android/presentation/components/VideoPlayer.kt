@@ -1183,6 +1183,7 @@ internal fun VideoControlsOverlay(
     var quickSettingsExpanded by remember { mutableStateOf(false) }
     var playerSettingsExpanded by remember { mutableStateOf(false) }
     var selectedSpeed by remember { mutableFloatStateOf(PlayerPreferences.playbackSpeed(context)) }
+    var temporarySpeedActive by remember { mutableStateOf(false) }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
     var autoSkipOpeningEnabled by remember { mutableStateOf(PlayerPreferences.autoSkipOpening(context)) }
     var autoSkipEndingEnabled by remember { mutableStateOf(PlayerPreferences.autoSkipEnding(context)) }
@@ -1315,6 +1316,18 @@ internal fun VideoControlsOverlay(
                     // This prevents the first tap from briefly revealing controls when the user
                     // is actually performing a double-tap seek/play-pause gesture.
                     detectTapGestures(
+                        onPress = {
+                            tryAwaitRelease()
+                            if (temporarySpeedActive) {
+                                temporarySpeedActive = false
+                                onSetPlaybackSpeed(selectedSpeed)
+                            }
+                        },
+                        onLongPress = {
+                            temporarySpeedActive = true
+                            onSetPlaybackSpeed(2f)
+                            controlsVisible = false
+                        },
                         onTap = {
                             suppressPauseReveal = false
                             controlsVisible = !controlsVisible
@@ -1860,6 +1873,24 @@ internal fun VideoControlsOverlay(
                         )
                     }
                 }
+            }
+        }
+        AnimatedVisibility(
+            visible = temporarySpeedActive,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Surface(
+                color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.68f),
+                contentColor = androidx.compose.ui.graphics.Color.White,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = "2x",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+                )
             }
         }
         // Keep the skip action available even while the normal controls are hidden.
