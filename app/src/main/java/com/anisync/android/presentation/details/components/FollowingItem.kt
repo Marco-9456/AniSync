@@ -17,10 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,8 +34,9 @@ import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.presentation.components.MetaChip
-import com.anisync.android.presentation.components.NoteBottomSheet
+import com.anisync.android.presentation.components.RichTextRenderer
 import com.anisync.android.presentation.components.NotePreview
+import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.ScoreChip
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.util.toColor
@@ -77,9 +75,9 @@ private fun AnimatedAvatar(
 }
 
 /**
- * A followed user's entry for a media: avatar beside the user's name, status/score/progress chips
- * and a one-line note preview that opens the full note in a sheet when it overflows (#78). Used both
- * stacked in the detail page's Following strip and listed in the "show all" sheet.
+ * A followed user's entry for a media. In the full Following panel, the user's note is rendered
+ * immediately below the profile row at the full available width, using the same rich Markdown
+ * renderer as Local Notes. The compact detail-page rail keeps its one-line note preview.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -87,58 +85,70 @@ fun FollowingRow(
     entry: MediaFollowingEntry,
     mediaType: MediaType?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    expandedNote: Boolean = false
 ) {
-    var showNoteSheet by remember(entry.userId) { mutableStateOf(false) }
+    val parsedNote = if (expandedNote) rememberParsedRichText(entry.notes) else null
 
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(12.dp)
     ) {
-        AnimatedAvatar(url = entry.userAvatarUrl, size = 48.dp)
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = entry.userName,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            // Single line so every row is the same height (the strip stacks them at a fixed size).
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                maxLines = 1
-            ) {
-                MetaChip(label = entry.status.toLabel(mediaType), accent = entry.status.toColor())
-                ScoreChip(score = entry.score, format = entry.scoreFormat)
-                entry.progress?.takeIf { it > 0 }?.let {
-                    MetaChip(label = progressChipLabel(it, mediaType))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AnimatedAvatar(url = entry.userAvatarUrl, size = 48.dp)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entry.userName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    maxLines = 1
+                ) {
+                    MetaChip(label = entry.status.toLabel(mediaType), accent = entry.status.toColor())
+                    ScoreChip(score = entry.score, format = entry.scoreFormat)
+                    entry.progress?.takeIf { it > 0 }?.let {
+                        MetaChip(label = progressChipLabel(it, mediaType))
+                    }
                 }
             }
-            if (!entry.notes.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        if (!entry.notes.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            if (expandedNote) {
+                parsedNote?.let { parsed ->
+                    RichTextRenderer(
+                        parsedData = parsed,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        compactAdjacentMediaLinks = true
+                    )
+                }
+            } else {
                 NotePreview(
                     note = entry.notes,
-                    onOpen = { showNoteSheet = true }
+                    onOpen = { /* compact rail retains its existing preview interaction */ }
                 )
             }
         }
-    }
-
-    if (showNoteSheet && !entry.notes.isNullOrBlank()) {
-        NoteBottomSheet(
-            note = entry.notes,
-            heading = entry.userName,
-            onDismiss = { showNoteSheet = false }
-        )
     }
 }
 
