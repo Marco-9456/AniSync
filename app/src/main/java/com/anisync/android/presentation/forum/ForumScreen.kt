@@ -143,6 +143,7 @@ fun ForumScreen(
     onThreadCommentClick: (threadId: Int, commentId: Int) -> Unit,
     onCreateThreadClick: () -> Unit,
     onCreateThreadForMedia: (mediaId: Int, title: String, coverUrl: String?) -> Unit,
+    onMediaClick: (mediaId: Int) -> Unit,
     onUserClick: (String) -> Unit,
     onNavigateToSettings: () -> Unit = {},
     // The thread id open in the two-pane detail (or null); its card shows the selection ring.
@@ -635,6 +636,7 @@ fun ForumScreen(
                             media.coverUrl
                         )
                     },
+                    onMediaClick = { onMediaClick(media.mediaId) },
                     onClear = { viewModel.onAction(ForumAction.ClearMediaFilter) }
                 )
             }
