@@ -134,6 +134,7 @@ internal fun buildVideoExoPlayer(
     cache: Cache? = null,
     headers: Map<String, String> = emptyMap(),
     httpClient: OkHttpClient? = null,
+    mimeType: String? = null,
     useWsolaAudio: Boolean = false,
     audioRenderer: EpisodeAudioRenderer = if (useWsolaAudio) EpisodeAudioRenderer.RUBBER_BAND else EpisodeAudioRenderer.MEDIA3_SONIC,
 ): ExoPlayer {
@@ -172,7 +173,12 @@ internal fun buildVideoExoPlayer(
         .setLoadControl(loadControl)
         .setMediaSourceFactory(DefaultMediaSourceFactory(videoDataSourceFactory(diskCache, headers, httpClient)))
         .build().apply {
-            setMediaItem(MediaItem.fromUri(url))
+            setMediaItem(
+                MediaItem.Builder()
+                    .setUri(url)
+                    .setMimeType(mimeType)
+                    .build()
+            )
             repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             volume = if (muted) 0f else 1f
             playWhenReady = autoPlay
