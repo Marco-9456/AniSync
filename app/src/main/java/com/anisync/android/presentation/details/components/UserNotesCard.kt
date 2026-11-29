@@ -35,6 +35,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -121,8 +125,9 @@ fun UserNotesCard(
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
 
             SelectionContainer {
+                val noteText = remember(notes) { parseNoteMarkdown(notes) }
                 Text(
-                    text = notes,
+                    text = noteText,
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                     maxLines = if (expanded) Int.MAX_VALUE else collapsedMaxLines,
@@ -142,5 +147,56 @@ fun UserNotesCard(
                 )
             }
         }
+    }
+}
+
+/** Lightweight Markdown formatting for AniList's plain-text list notes. */
+private fun parseNoteMarkdown(source: String) = buildAnnotatedString {
+    val lines = source.replace("\r\n", "\n").split('\n')
+    val inlinePattern = Regex("(\\x60[^\\x60]+\\x60|\\*\\*.+?\\*\\*|~~.+?~~|(?<!\\*)\\*[^*]+\\*(?!\\*))")
+    lines.forEachIndexed { index, rawLine ->
+        val trimmed = rawLine.trimStart()
+        val headingMatch = Regex("^(#{1,3})\\s+(.+)$").matchEntire(trimmed)
+        val bulletMatch = Regex("^[-*+]\\s+(.+)$").matchEntire(trimmed)
+        val numberedMatch = Regex("^(\\d+)\\.\\s+(.+)$").matchEntire(trimmed)
+        val quoteMatch = Regex("^>\\s?(.*)$").matchEntire(trimmed)
+        val content = when {
+            headingMatch != null -> headingMatch.groupValues[2]
+            bulletMatch != null -> "•  " + bulletMatch.groupValues[1]
+            numberedMatch != null -> numberedMatch.groupValues[1] + ".  " + numberedMatch.groupValues[2]
+            quoteMatch != null -> "│  " + quoteMatch.groupValues[1]
+            else -> rawLine
+        }
+        val headingStyle = when (headingMatch?.groupValues?.get(1)?.length) {
+            1 -> SpanStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            2 -> SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            3 -> SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            else -> null
+        }
+        if (headingStyle != null) pushStyle(headingStyle)
+        var cursor = 0
+        inlinePattern.findAll(content).forEach { match ->
+            append(content.substring(cursor, match.range.first))
+            val token = match.value
+            when {
+                token.startsWith("`") -> withStyle(SpanStyle(
+                    background = androidx.compose.ui.graphics.Color(0x223F51B5),
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                )) { append(token.substring(1, token.length - 1)) }
+                token.startsWith("**") -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                    append(token.substring(2, token.length - 2))
+                }
+                token.startsWith("~~") -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
+                    append(token.substring(2, token.length - 2))
+                }
+                else -> withStyle(SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)) {
+                    append(token.substring(1, token.length - 1))
+                }
+            }
+            cursor = match.range.last + 1
+        }
+        append(content.substring(cursor))
+        if (headingStyle != null) pop()
+        if (index < lines.lastIndex) append("\n")
     }
 }
