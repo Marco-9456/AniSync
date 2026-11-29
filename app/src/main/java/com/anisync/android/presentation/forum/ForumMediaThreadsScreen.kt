@@ -39,6 +39,8 @@ import com.anisync.android.R
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
+import com.anisync.android.domain.ForumCategory
+import com.anisync.android.domain.ForumMediaCategory
 import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.forum.components.ForumThreadCardSkeleton
 
@@ -56,6 +58,8 @@ fun ForumMediaThreadsScreen(
     onThreadCommentClick: (threadId: Int, commentId: Int) -> Unit,
     onUserClick: (String) -> Unit,
     onCreateThread: () -> Unit,
+    onSearchCategory: (ForumCategory) -> Unit = {},
+    onSearchMedia: (ForumMediaCategory) -> Unit = {},
     viewModel: ForumMediaThreadsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -171,6 +175,8 @@ fun ForumMediaThreadsScreen(
                                 isSaved = thread.id in uiState.savedThreadIds,
                                 onSaveClick = { viewModel.toggleSave(thread) },
                                 onLastReplyClick = onThreadCommentClick,
+                                onCategoryTagClick = onSearchCategory,
+                                onMediaTagClick = onSearchMedia,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
