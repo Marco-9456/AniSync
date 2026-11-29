@@ -160,6 +160,7 @@ internal object FullscreenVideoBridge {
     val volumeGain = mutableFloatStateOf(1f)
     val aniSkipSegments = mutableStateOf<List<AniSkipSegment>>(emptyList())
     val episodeLabel = mutableStateOf<String?>(null)
+    val youtubeVideoId = mutableStateOf<String?>(null)
 }
 
 /**
@@ -574,6 +575,7 @@ private fun FullscreenVideoContent(
                 onDisplayModeChange = { displayMode = it; PlayerPreferences.setDisplayMode(context, it) },
                 onToggleFullscreen = closeFullscreenOnce,
                 onBack = closeFullscreenOnce,
+                openInYouTubeVideoId = FullscreenVideoBridge.youtubeVideoId.value,
                 controlsTransitionKey = mediaTransitionKey
             )
         }
