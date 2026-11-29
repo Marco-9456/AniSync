@@ -47,6 +47,8 @@ class RecapCardFactory @Inject constructor(
                 studio = media.mainStudio,
                 isFilm = media.isFilm,
                 isShort = media.isShort(),
+                listScore = media.listScore,
+                completedAt = media.completedAt,
             )
         }
     }
