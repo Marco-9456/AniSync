@@ -1632,7 +1632,11 @@ fun DetailsPageContent(
                         }
                         items(items = discussions, key = { "discussion_${it.id}" }) { thread ->
                             ForumThreadCard(
-                                thread = thread,
+                                thread = if (thread.mediaCategories.size == 1) {
+                                    thread.copy(mediaCategories = emptyList())
+                                } else {
+                                    thread
+                                },
                                 onClick = { onDiscussionClick(thread.id, thread.title) },
                                 modifier = Modifier
                                     .padding(horizontal = dimensionResource(R.dimen.spacing_large))
