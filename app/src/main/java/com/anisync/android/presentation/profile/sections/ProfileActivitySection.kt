@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.profile.sections
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -329,20 +331,31 @@ internal fun StatusComposerCard(avatarUrl: String?, onClick: () -> Unit, expande
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ComposerFormatIcons.forEach { icon ->
-                        Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(17.dp)
-                            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState())
+                    ) {
+                        ComposerFormatIcons.forEach { icon ->
+                            Box(modifier = Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
                     }
-                    Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Button(onClick = onClick, enabled = false) {
-                        Text(stringResource(R.string.post))
+                        Text(
+                            text = stringResource(R.string.post),
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -759,9 +760,10 @@ fun ProfileActionButtons(
             FilledTonalButton(onClick = onEditProfileClick, contentPadding = LabelledButtonPadding) {
                 ButtonContent(Icons.Default.Edit, stringResource(R.string.profile_edit))
             }
-            OutlinedIconButton(onClick = onNotificationsClick) {
-                NotificationsIcon(unreadNotificationCount)
-            }
+            NotificationsActionButton(
+                unreadNotificationCount = unreadNotificationCount,
+                onClick = onNotificationsClick
+            )
         } else {
             if (isFollowing) {
                 FilledTonalButton(
@@ -787,19 +789,43 @@ fun ProfileActionButtons(
     }
 }
 
-/** The bell with the unread count on it, which TalkBack reads out with the button. */
+/**
+ * The bell button with its unread badge placed outside the circular clip so multi-digit counts
+ * ("10", "999+") never get cropped by the button outline.
+ */
 @Composable
-private fun NotificationsIcon(unreadNotificationCount: Int) {
+private fun NotificationsActionButton(
+    unreadNotificationCount: Int,
+    onClick: () -> Unit
+) {
     if (unreadNotificationCount > 0) {
-        BadgedBox(badge = { Badge { Text(formatBadgeCount(unreadNotificationCount)) } }) {
-            Icon(
-                imageVector = Icons.Outlined.Notifications,
-                contentDescription = stringResource(R.string.notifications_open) + ", " +
-                    unreadCountAccessibilityLabel(unreadNotificationCount)
-            )
+        val label = stringResource(R.string.notifications_open) + ", " +
+            unreadCountAccessibilityLabel(unreadNotificationCount)
+        BadgedBox(
+            badge = {
+                Badge(
+                    modifier = Modifier
+                        .offset(x = (-6).dp, y = 6.dp)
+                        .semantics { contentDescription = "" }
+                ) {
+                    Text(formatBadgeCount(unreadNotificationCount))
+                }
+            }
+        ) {
+            OutlinedIconButton(onClick = onClick) {
+                Icon(
+                    imageVector = Icons.Outlined.Notifications,
+                    contentDescription = label
+                )
+            }
         }
     } else {
-        Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notifications_open))
+        OutlinedIconButton(onClick = onClick) {
+            Icon(
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = stringResource(R.string.notifications_open)
+            )
+        }
     }
 }
 
