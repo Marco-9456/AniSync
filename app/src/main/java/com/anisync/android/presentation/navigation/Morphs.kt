@@ -6,6 +6,7 @@ import androidx.navigation.toRoute
 import com.anisync.android.presentation.util.HandoffStore
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.lruMap
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Which pages open by growing out of the card that was tapped, and the key each card and page pair
@@ -53,7 +54,13 @@ object Morphs {
         COMPARE_ONLY,
     )
 
-    fun isTitleSource(source: String?): Boolean = source != null && source in titleSources
+    private val inlineSourceIds = AtomicLong(0L)
+
+    /** Unique morph source for an inline link card so duplicate links on one page do not collide. */
+    fun nextInlineSource(): String = "${INLINE_LINK}_${inlineSourceIds.incrementAndGet()}"
+
+    fun isTitleSource(source: String?): Boolean =
+        source != null && (source in titleSources || source.startsWith("${INLINE_LINK}_"))
 
     /** The key a title card and the title page it opens share, or null when that source slides. */
     fun titleKey(source: String?, mediaId: Int): String? =
@@ -147,6 +154,9 @@ object Morphs {
     const val COMPARE_ALSO = "compare_also"
     const val COMPARE_TENS = "compare_tens"
     const val COMPARE_ONLY = "compare_only"
+
+    /** Prefix for per-instance sources of inline AniList link preview cards. */
+    const val INLINE_LINK = "inline_link"
 }
 
 /**

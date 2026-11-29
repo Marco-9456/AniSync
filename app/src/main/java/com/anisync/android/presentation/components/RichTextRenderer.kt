@@ -121,6 +121,18 @@ private object RichTextParseCache {
     }
 }
 
+/**
+ * Synchronous in-memory cache for resolved AniList link previews so inline cards re-entering
+ * composition after a back navigation render their cover and height on the first frame for morphs.
+ */
+private object LinkPreviewMemoryCache {
+    private val cache = android.util.LruCache<LinkPreviewKey, LinkPreview>(300)
+    fun get(key: LinkPreviewKey): LinkPreview? = cache.get(key)
+    fun putAll(entries: Map<LinkPreviewKey, LinkPreview>) {
+        entries.forEach { (key, value) -> cache.put(key, value) }
+    }
+}
+
 @Composable
 fun AsyncRichTextRenderer(
     html: String,
@@ -218,12 +230,19 @@ fun RichTextHost(
     val linkRouter = rememberAniLinkRouter()
 
     val previewProvider = LocalLinkPreviewProvider.current
-    val previews = remember { mutableStateMapOf<LinkPreviewKey, LinkPreview>() }
+    val previews = remember(parsedData) {
+        mutableStateMapOf<LinkPreviewKey, LinkPreview>().apply {
+            collectAnilistLinks(parsedData.blocks).forEach { block ->
+                LinkPreviewMemoryCache.get(block.previewKey)?.let { put(block.previewKey, it) }
+            }
+        }
+    }
     LaunchedEffect(parsedData, previewProvider) {
         if (previewProvider == null) return@LaunchedEffect
         val anilistLinks = collectAnilistLinks(parsedData.blocks)
         if (anilistLinks.isEmpty()) return@LaunchedEffect
         val fetched = previewProvider.getPreviews(anilistLinks)
+        LinkPreviewMemoryCache.putAll(fetched)
         previews.putAll(fetched)
     }
 

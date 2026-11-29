@@ -170,14 +170,16 @@ fun AniSyncNavHost(
         val aniLinkCallbacks = remember(navController) {
             AniLinkCallbacks(
                 onMediaClick = { mediaId ->
-                    navController.navigateSafely(MediaDetails(mediaId, "link"))
+                    navController.navigateSafely(Morphs.claim(MediaDetails(mediaId, "link")))
                 },
                 onThreadClick = { threadId, commentId ->
                     navController.navigateSafely(
-                        ForumThreadDetail(
-                            threadId = threadId,
-                            threadTitle = "",
-                            commentId = commentId ?: 0
+                        Morphs.claim(
+                            ForumThreadDetail(
+                                threadId = threadId,
+                                threadTitle = "",
+                                commentId = commentId ?: 0
+                            )
                         )
                     )
                 },
@@ -188,13 +190,13 @@ fun AniSyncNavHost(
                     navController.navigateSafely(Morphs.claim(StaffDetails(staffId)))
                 },
                 onUserClick = { username ->
-                    navController.navigateSafely(UserProfile(username))
+                    navController.navigateSafely(Morphs.claim(UserProfile(username)))
                 },
                 onReviewClick = { reviewId ->
-                    navController.navigateSafely(ReviewDetail(reviewId))
+                    navController.navigateSafely(Morphs.claim(ReviewDetail(reviewId)))
                 },
                 onActivityClick = { activityId ->
-                    navController.navigateSafely(ActivityDetail(activityId))
+                    navController.navigateSafely(Morphs.claim(ActivityDetail(activityId)))
                 }
             )
         }

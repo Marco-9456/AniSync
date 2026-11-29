@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,14 +45,20 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import com.anisync.android.R
+import com.anisync.android.domain.LinkPreview
+import com.anisync.android.domain.parser.RichTextBlock
 import com.anisync.android.presentation.details.PersonHandoff
 import com.anisync.android.presentation.details.PersonHandoffs
 import com.anisync.android.presentation.details.offerTitleHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
-import com.anisync.android.domain.LinkPreview
-import com.anisync.android.domain.parser.RichTextBlock
 import com.anisync.android.ui.theme.emphasis
 
 // Bounded so the card never stretches edge-to-edge on wide screens; on a phone it is ~full width.
@@ -140,14 +147,22 @@ private fun MediaLinkCard(
     val outline = (coverColor ?: accent).copy(alpha = 0.45f)
     PrepareArtworkPalette(preview?.coverColor)
 
+    // Each card instance gets its own morph prefix so repeated links to the same title stay distinct.
+    val source = rememberSaveable(block.type, block.id) { Morphs.nextInlineSource() }
+    val morph = rememberMorphSource(Morphs.TITLE, block.id, source, enabled = block.id > 0)
+    val coverKey = remember(source, block.id) { TransitionKeys.cover(source, block.id) }
+    val coverCache = preview?.imageUrl?.let { coverCacheKey(source, block.id, it) }
+
     Row(
         modifier = modifier
             .widthIn(max = MediaCardMaxWidth)
             .fillMaxWidth()
+            .morphCard(morph?.key, CardShape)
             .clip(CardShape)
             .background(container)
             .border(1.dp, outline, CardShape)
             .clickable {
+                morph?.offer()
                 preview?.let {
                     offerTitleHandoff(
                         block.id, it.title, it.imageUrl, coverColor = it.coverColor, bannerUrl = it.bannerUrl,
@@ -164,8 +179,16 @@ private fun MediaLinkCard(
             url = preview?.imageUrl,
             type = block.type,
             accent = accent,
+            cacheKey = coverCache,
             modifier = Modifier
                 .size(MediaCoverWidth, MediaCoverHeight)
+                .then(
+                    if (morph != null && preview?.imageUrl != null) {
+                        Modifier.coverFlight(coverKey, PosterShape)
+                    } else {
+                        Modifier
+                    }
+                )
                 .clip(PosterShape)
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -206,14 +229,33 @@ private fun ProfileLinkCard(
     val accent = typeColor(block.type)
     val title = preview?.title ?: block.displayTitle
     val isUser = block.type.equals("user", ignoreCase = true)
+    val kind = when (block.type.lowercase()) {
+        "character" -> Morphs.CHARACTER
+        "staff" -> Morphs.STAFF
+        "user" -> Morphs.USER
+        else -> null
+    }
+    val targetId: Any? = if (isUser) {
+        block.slug?.takeIf { it.isNotBlank() }
+    } else {
+        block.id.takeIf { it > 0 }
+    }
+    val source = rememberSaveable(block.type, block.id, block.slug) { Morphs.nextInlineSource() }
+    val morph = if (kind != null && targetId != null) {
+        rememberMorphSource(kind, targetId, source)
+    } else {
+        null
+    }
 
     Column(
         modifier = modifier
             .width(ProfileCardWidth)
+            .morphCard(morph?.key, CardShape)
             .clip(CardShape)
             .background(accent.copy(alpha = 0.10f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest))
             .border(1.dp, accent.copy(alpha = 0.40f), CardShape)
             .clickable {
+                morph?.offer()
                 preview?.let { offerPersonHandoff(block, it) }
                 onLinkClick(block.url)
             }
@@ -273,12 +315,18 @@ private fun ActivityLinkChip(
     modifier: Modifier = Modifier
 ) {
     val accent = typeColor("activity")
+    val source = rememberSaveable(block.type, block.id) { Morphs.nextInlineSource() }
+    val morph = rememberMorphSource(Morphs.ACTIVITY, block.id, source, enabled = block.id > 0)
     Row(
         modifier = modifier
+            .morphCard(morph?.key, CardShape)
             .clip(CardShape)
             .background(accent.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest))
             .border(1.dp, accent.copy(alpha = 0.40f), CardShape)
-            .clickable { onLinkClick(block.url) }
+            .clickable {
+                morph?.offer()
+                onLinkClick(block.url)
+            }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -303,6 +351,7 @@ private fun CoverImage(
     url: String?,
     type: String,
     accent: Color,
+    cacheKey: String? = null,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -310,14 +359,18 @@ private fun CoverImage(
         contentAlignment = Alignment.Center
     ) {
         if (url != null) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
+            val context = LocalContext.current
+            val request = remember(url, cacheKey) {
+                ImageRequest.Builder(context)
                     .data(url)
                     .crossfade(true)
-                    .build(),
+                    .apply { if (cacheKey != null) memoryCacheKey(cacheKey) }
+                    .build()
+            }
+            SubcomposeAsyncImage(
+                model = request,
                 contentDescription = null,
-                // Fit (not Crop) so the cover is never trimmed and its aspect ratio is preserved.
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.Crop,
                 error = { LetterGlyph(type, accent) },
                 modifier = Modifier.fillMaxSize()
             )

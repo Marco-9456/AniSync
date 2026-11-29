@@ -84,7 +84,22 @@ class MorphsTest {
         assertNotNull(Morphs.titleKey(TransitionKeys.LIBRARY, 21))
         assertNotNull(Morphs.titleKey(TransitionKeys.DISCOVER_SPOTLIGHT, 21))
         assertNull(Morphs.titleKey("link", 21))
+        assertNull(Morphs.titleKey(Morphs.INLINE_LINK, 21))
         assertNull(Morphs.titleKey(null, 21))
+    }
+
+    @Test
+    fun `inline link card sources are unique and morph title routes when offered`() {
+        val first = Morphs.nextInlineSource()
+        val second = Morphs.nextInlineSource()
+
+        assertNotNull(Morphs.titleKey(first, 21))
+        assertNotNull(Morphs.titleKey(second, 21))
+        assert(first != second)
+
+        Morphs.offer(Morphs.TITLE, 21, first)
+        assertEquals(MediaDetails(21, first), Morphs.claim(MediaDetails(21, "link")))
+        assertEquals(MediaDetails(21, "link"), Morphs.claim(MediaDetails(21, "link")))
     }
 
     @Test

@@ -167,7 +167,7 @@ fun SharedTransitionScope.coverMorphCard(
             }
             if (morph != null && state.isMatchFound) {
                 morph.track(key)?.let { track ->
-                    track.cardSize = IntSize(rest[0], rest[1])
+                    if (rest[0] > 0 && rest[1] > 0) track.cardSize = IntSize(rest[0], rest[1])
                     track.cardShape = shape
                 }
             }

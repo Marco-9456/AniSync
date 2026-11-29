@@ -157,11 +157,10 @@ fun ActivityDetailScreen(
         }
     }
 
-    var flatComments by remember { mutableStateOf(emptyList<FlatComment>()) }
-    LaunchedEffect(uiState.replyNodes) {
-        withContext(Dispatchers.Default) {
-            flatComments = flattenComments(uiState.replyNodes)
-        }
+    // Flatten synchronously so returning from a pushed detail screen keeps the saved scroll position
+    // and inline cards mounted on frame 0 for shared-element return morphs.
+    val flatComments = remember(uiState.replyNodes) {
+        flattenComments(uiState.replyNodes)
     }
 
     val focusRootId = drillDownStack.lastOrNull()
@@ -177,7 +176,7 @@ fun ActivityDetailScreen(
         }
     }
 
-    val visibleComments by remember {
+    val visibleComments by remember(flatComments) {
         derivedStateOf {
             val collapsed = collapsedIds
             val focusId = drillDownStack.lastOrNull()
