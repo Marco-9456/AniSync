@@ -91,6 +91,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.presentation.library.components.SortIcon
 import com.anisync.android.domain.ForumCategory
+import com.anisync.android.domain.ForumMediaCategory
+import com.anisync.android.domain.LibraryEntry
+import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppPullToRefreshBox
@@ -144,10 +147,14 @@ fun ForumScreen(
     onCreateThreadClick: () -> Unit,
     onCreateThreadForMedia: (mediaId: Int, title: String, coverUrl: String?) -> Unit,
     onMediaClick: (mediaId: Int) -> Unit,
+    onSearchCategory: (ForumCategory) -> Unit = {},
+    onSearchMedia: (ForumMediaCategory) -> Unit = {},
     onUserClick: (String) -> Unit,
     onNavigateToSettings: () -> Unit = {},
     // The thread id open in the two-pane detail (or null); its card shows the selection ring.
     selectedThreadId: Int? = null,
+    initialSearchCategory: ForumCategory? = null,
+    initialSearchMedia: ForumMediaCategory? = null,
     viewModel: ForumViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -230,6 +237,32 @@ fun ForumScreen(
         }
 
     LaunchedEffect(Unit) { viewModel.onScreenVisible() }
+
+    LaunchedEffect(initialSearchCategory, initialSearchMedia) {
+        initialSearchCategory?.let { viewModel.onAction(ForumAction.OnCategoryFilterChange(it)) }
+        initialSearchMedia?.let { media ->
+            viewModel.onAction(
+                ForumAction.SelectMediaFilter(
+                    LibraryEntry(
+                        id = media.mediaId,
+                        mediaId = media.mediaId,
+                        titleRomaji = null,
+                        titleEnglish = null,
+                        titleNative = null,
+                        titleUserPreferred = media.title,
+                        coverUrl = media.coverUrl,
+                        progress = 0,
+                        totalEpisodes = null,
+                        totalChapters = null,
+                        totalVolumes = null,
+                        type = null,
+                        status = LibraryStatus.UNKNOWN
+                    )
+                )
+            )
+        }
+        if (initialSearchCategory != null || initialSearchMedia != null) searchBarState.animateToExpanded()
+    }
 
     LaunchedEffect(viewModel.actions) {
         viewModel.actions.collectLatest { action ->
@@ -730,6 +763,8 @@ fun ForumScreen(
                                 viewModel.onAction(ForumAction.OpenThreadActions(thread))
                             },
                             onLastReplyClick = onSearchCommentClick,
+                            onCategoryTagClick = onSearchCategory,
+                            onMediaTagClick = onSearchMedia,
                             modifier = sharedItemModifier
                         )
                     }
@@ -782,6 +817,8 @@ private fun LazyListScope.overviewSections(
     onThreadClick: (Int, String) -> Unit,
     onUserClick: (String) -> Unit,
     onLastReplyClick: (Int, Int) -> Unit,
+    onCategoryTagClick: (ForumCategory) -> Unit,
+    onMediaTagClick: (ForumMediaCategory) -> Unit,
     itemModifier: Modifier
 ) {
     uiState.visibleOverviewSections.forEach { section ->
@@ -816,7 +853,7 @@ private fun LazyListScope.overviewSections(
         ) { thread ->
             ThreadCard(
                 thread, uiState, selectedThreadId, viewModel,
-                onThreadClick, onUserClick, onLastReplyClick, itemModifier
+                onThreadClick, onUserClick, onLastReplyClick, onCategoryTagClick, onMediaTagClick, itemModifier
             )
         }
     }
@@ -831,6 +868,8 @@ private fun ThreadCard(
     onThreadClick: (Int, String) -> Unit,
     onUserClick: (String) -> Unit,
     onLastReplyClick: (Int, Int) -> Unit,
+    onCategoryTagClick: (ForumCategory) -> Unit,
+    onMediaTagClick: (ForumMediaCategory) -> Unit,
     modifier: Modifier = Modifier
 ) {
     ForumThreadCard(
@@ -842,6 +881,8 @@ private fun ThreadCard(
         onSaveClick = { viewModel.onAction(ForumAction.ToggleSaveThread(thread)) },
         onOverflowClick = { viewModel.onAction(ForumAction.OpenThreadActions(thread)) },
         onLastReplyClick = onLastReplyClick,
+        onCategoryTagClick = onCategoryTagClick,
+        onMediaTagClick = onMediaTagClick,
         modifier = modifier
     )
 }
