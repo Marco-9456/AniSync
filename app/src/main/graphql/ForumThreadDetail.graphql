@@ -46,7 +46,8 @@ query GetForumThread($id: Int!) {
               medium
               large
               extraLarge
-            }
+                    color
+}
         }
     }
 }

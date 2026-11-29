@@ -55,6 +55,8 @@ import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.forum.components.shared.formatCount
 import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.presentation.forum.components.ForumCategoryTag
+import com.anisync.android.presentation.forum.components.ForumMediaCategoryTag
 
 /**
  * A thread as four bands, each owning the full width of the card.
@@ -279,31 +281,10 @@ private fun CategoryTags(thread: ForumThread) {
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         thread.categories.forEach { category ->
-            Text(
-                text = category.name,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            )
+            ForumCategoryTag(category.name)
         }
         thread.mediaCategories.forEach { media ->
-            Text(
-                text = media.title,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            )
+            ForumMediaCategoryTag(title = media.title, imageColor = media.imageColor)
         }
     }
 }

@@ -783,6 +783,7 @@ class ForumRepositoryImpl @Inject constructor(
                     mediaId = media.id,
                     title = it,
                     coverUrl = media.coverImage?.medium,
+                    imageColor = media.coverImage?.color,
                     coverImage = com.anisync.android.domain.CoverImage.of(
                         media.coverImage?.medium,
                         media.coverImage?.large,
@@ -825,6 +826,7 @@ class ForumRepositoryImpl @Inject constructor(
                     mediaId = media.id,
                     title = it,
                     coverUrl = media.coverImage?.medium,
+                    imageColor = media.coverImage?.color,
                     coverImage = com.anisync.android.domain.CoverImage.of(
                         media.coverImage?.medium,
                         media.coverImage?.large,
@@ -871,6 +873,7 @@ class ForumRepositoryImpl @Inject constructor(
                     mediaId = media.id,
                     title = it,
                     coverUrl = media.coverImage?.medium,
+                    imageColor = media.coverImage?.color,
                     coverImage = com.anisync.android.domain.CoverImage.of(
                         media.coverImage?.medium,
                         media.coverImage?.large,
@@ -906,6 +909,7 @@ class ForumRepositoryImpl @Inject constructor(
                     mediaId = media.id,
                     title = it,
                     coverUrl = media.coverImage?.medium,
+                    imageColor = media.coverImage?.color,
                     coverImage = com.anisync.android.domain.CoverImage.of(
                         media.coverImage?.medium,
                         media.coverImage?.large,

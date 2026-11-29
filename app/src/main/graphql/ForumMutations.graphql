@@ -47,7 +47,8 @@ mutation CreateForumThread(
         medium
         large
         extraLarge
-      }
+              color
+}
     }
   }
 }

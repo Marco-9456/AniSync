@@ -5,6 +5,7 @@ data class ForumMediaCategory(
     val mediaId: Int,
     val title: String,
     val coverUrl: String? = null,
+    val imageColor: String? = null,
     val coverImage: CoverImage? = null
 )
 

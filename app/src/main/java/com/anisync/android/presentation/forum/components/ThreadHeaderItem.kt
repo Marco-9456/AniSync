@@ -49,6 +49,8 @@ import com.anisync.android.presentation.components.NameWithDonatorBadge
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.forum.components.shared.formatCount
 import com.anisync.android.presentation.forum.components.shared.toRelativeTime
+import com.anisync.android.presentation.forum.components.ForumCategoryTag
+import com.anisync.android.presentation.forum.components.ForumMediaCategoryTag
 
 /**
  * Renders the top portion of the thread including the title, author, tags, and locked banner.
@@ -103,33 +105,10 @@ fun ThreadHeaderTop(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     thread.categories.forEach { cat ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            contentColor = MaterialTheme.colorScheme.primary
-                        ) {
-                            Text(
-                                text = cat.name,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
+                        ForumCategoryTag(cat.name)
                     }
                     thread.mediaCategories.forEach { media ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
-                            contentColor = MaterialTheme.colorScheme.secondary
-                        ) {
-                            Text(
-                                text = media.title,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
+                        ForumMediaCategoryTag(title = media.title, imageColor = media.imageColor)
                     }
                 }
             }

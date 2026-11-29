@@ -42,7 +42,8 @@ query GetForumOverview($page: Int = 1, $perPage: Int = 15, $sort: [ThreadSort] =
           medium
           large
           extraLarge
-        }
+                color
+}
       }
     }
     pageInfo {

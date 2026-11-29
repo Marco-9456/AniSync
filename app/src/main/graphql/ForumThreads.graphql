@@ -59,7 +59,8 @@ query GetForumThreads(
           medium
           large
           extraLarge
-        }
+                color
+}
       }
     }
     pageInfo {
