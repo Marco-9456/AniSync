@@ -268,12 +268,12 @@ internal fun BioPreview(about: String, onOpen: () -> Unit, modifier: Modifier = 
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .clickable(onClick = onOpen)
-    ) { (card, text, fade), constraints ->
+    ) { (card, text, fade, overlayContent), constraints ->
         val width = constraints.maxWidth
         val inset = 16.dp.roundToPx()
         val body = text.first().measure(Constraints(maxWidth = (width - 2 * inset).coerceAtLeast(0)))
         if (body.height <= BioShortLimit.roundToPx()) {
-            val overlay = text[0].measure(Constraints.fixed(width, body.height))
+            val overlay = overlayContent.first().measure(Constraints.fixed(width, body.height))
             return@Layout layout(width, body.height) {
                 body.placeRelative(0, 0)
                 overlay.placeRelative(0, 0)
@@ -282,7 +282,7 @@ internal fun BioPreview(about: String, onOpen: () -> Unit, modifier: Modifier = 
         val height = BioPreviewHeight.roundToPx()
         val cardPlaceable = card.first().measure(Constraints.fixed(width, height))
         val fadePlaceable = fade.first().measure(Constraints.fixed(width, 72.dp.roundToPx()))
-        val overlay = text[0].measure(Constraints.fixed(width, height))
+        val overlay = overlayContent.first().measure(Constraints.fixed(width, height))
         layout(width, height) {
             cardPlaceable.placeRelative(0, 0)
             body.placeRelative(inset, 14.dp.roundToPx())
