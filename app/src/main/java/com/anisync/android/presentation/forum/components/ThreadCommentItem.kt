@@ -53,7 +53,8 @@ import androidx.compose.ui.util.lerp
 import com.anisync.android.R
 import com.anisync.android.domain.CommentNode
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
-import com.anisync.android.presentation.profile.components.ActivityPostBody
+import com.anisync.android.presentation.components.RichTextRenderer
+import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.forum.components.shared.AuthorRow
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberHapticFeedback
@@ -81,6 +82,7 @@ fun ThreadCommentItem(
     actionSlot: @Composable () -> Unit = {}
 ) {
     val haptic = rememberHapticFeedback()
+    val parsedCommentBody = rememberParsedRichText(comment.body)
     val scope = rememberCoroutineScope()
     val basePadding = 16.dp
 
@@ -357,7 +359,16 @@ fun ThreadCommentItem(
                     // Match the Feed activity body's horizontal bounds: the outer comment
                     // container already supplies the content inset, so adding the header's
                     // 4dp inset here made text and media previews narrower than Feed.
-                    ActivityPostBody(html = comment.body, compactAdjacentMediaLinks = true)
+                    parsedCommentBody?.let { body ->
+                        RichTextRenderer(
+                            parsedData = body,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
 
                     Spacer(Modifier.height(12.dp))
 
