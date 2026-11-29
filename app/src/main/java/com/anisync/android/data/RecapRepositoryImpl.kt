@@ -548,7 +548,14 @@ class RecapRepositoryImpl @Inject constructor(
     /** The countable [activities], typed through their titles. */
     private suspend fun typed(activities: List<FetchedActivity>, userId: Int, tally: Tally? = null, tracker: RecapBuildTracker? = null): Source {
         val countable = activities.filter { isCountable(it.status) }
-        val media = fetchMedia(countable.mapTo(LinkedHashSet()) { it.mediaId }, userId, tally, tracker)
+        val ids = countable.mapTo(LinkedHashSet()) { it.mediaId }
+        val listMetadata = if (ids.isEmpty()) emptyMap() else paced {
+            tally?.let { it.requests++ }
+            remote.listEntries(userId)
+        }
+        val media = fetchMedia(ids, tally, tracker).mapValues { (id, title) ->
+            listMetadata[id]?.let { title.copy(listScore = it.score, completedAt = it.completedAt) } ?: title
+        }
         val records = countable.mapNotNull { activity ->
             media[activity.mediaId]?.let {
                 ListActivityRecord(activity.id, activity.mediaId, it.type, activity.status, activity.progress, activity.createdAt)
@@ -566,14 +573,14 @@ class RecapRepositoryImpl @Inject constructor(
         return result
     }
 
-    private suspend fun fetchMedia(ids: Collection<Int>, userId: Int, tally: Tally?, tracker: RecapBuildTracker?): Map<Int, RecapMedia> {
+    private suspend fun fetchMedia(ids: Collection<Int>, tally: Tally?, tracker: RecapBuildTracker?): Map<Int, RecapMedia> {
         val media = HashMap<Int, RecapMedia>(ids.size)
         val batches = ids.chunked(MEDIA_BATCH_SIZE)
         tracker?.onTitles(0, batches.size)
         for ((index, batch) in batches.withIndex()) {
             val titles = paced {
                 tally?.let { it.requests++ }
-                remote.media(batch, userId)
+                remote.media(batch)
             }
             titles.forEach { media[it.id] = it }
             tracker?.onTitles(index + 1, batches.size)
