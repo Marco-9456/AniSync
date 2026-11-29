@@ -129,6 +129,8 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.presentation.components.toAniListCoverColor
+import com.anisync.android.presentation.components.ScoreStar
+import com.anisync.android.presentation.components.communityScoreTint
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.LibraryStatus
@@ -2054,7 +2056,7 @@ private fun HeaderBanner(
 }
 
 /** AniList's 100-point score the way the page writes it, 82 as 8.2. */
-private fun Int.asTenPointScore(): String = String.format("%.1f", this / 10f)
+private fun Int.asTenPointScore(): String = String.format(Locale.US, "%.1f", this / 10f)
 
 @Composable
 private fun BannerImage(
@@ -2397,6 +2399,8 @@ private fun MetadataTags(details: MediaDetails, onFilterClick: (com.anisync.andr
  */
 @Composable
 private fun ScoreLine(details: MediaDetails, formattedScore: String, onClick: () -> Unit) {
+    val scoreValue = details.score?.toDouble() ?: 0.0
+    val scoreTint = communityScoreTint(scoreValue)
     Row(
         modifier = Modifier.clickable(
             onClickLabel = stringResource(R.string.a11y_score_info),
@@ -2406,17 +2410,16 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String, onClick: ()
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(
-            imageVector = Icons.Filled.Star,
-            contentDescription = null,
-            tint = Color(0xFFFFC107),
+        ScoreStar(
+            score = scoreValue,
+            tint = scoreTint,
             modifier = Modifier.size(15.dp)
         )
         Text(
             text = formattedScore,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = scoreTint
         )
         details.popularity?.let { popularity ->
             Spacer(modifier = Modifier.width(6.dp))
