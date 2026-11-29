@@ -700,12 +700,13 @@ private object PlayerSurfaceRegistry {
     private val attachedViews = java.util.WeakHashMap<ExoPlayer, AttachedSurface>()
 
     @Synchronized
-    fun attach(player: ExoPlayer, view: TextureView, force: Boolean = false) {
+    fun attach(player: ExoPlayer, view: TextureView) {
+        if (!view.isAttachedToWindow || !view.isAvailable) return
         val currentSurface = view.surfaceTexture
         val attached = attachedViews[player]
-        // Some devices retain the TextureView wrapper while its underlying output is invalidated
-        // by a configuration change. Lifecycle and size changes can force Media3 to bind it again.
-        if (!force && attached?.view === view && attached.surfaceTexture === currentSurface) return
+        // Reuse the current output while the view and SurfaceTexture are unchanged. A new
+        // SurfaceTexture after rotation is rebound once; never clear/rebind it on media changes.
+        if (attached?.view === view && attached.surfaceTexture === currentSurface) return
         player.setVideoTextureView(view)
         attachedViews[player] = AttachedSurface(view, currentSurface)
     }
@@ -715,18 +716,6 @@ private object PlayerSurfaceRegistry {
         if (attachedViews[player]?.view !== view) return
         player.clearVideoTextureView(view)
         attachedViews.remove(player)
-    }
-
-    @Synchronized
-    fun rebind(player: ExoPlayer, view: TextureView) {
-        if (!view.isAttachedToWindow || !view.isAvailable) return
-        val attached = attachedViews[player]
-        if (attached?.view === view) {
-            player.clearVideoTextureView(view)
-            attachedViews.remove(player)
-        }
-        player.setVideoTextureView(view)
-        attachedViews[player] = AttachedSurface(view, view.surfaceTexture)
     }
 }
 
@@ -791,12 +780,10 @@ internal fun PlayerSurface(
         val view = textureView ?: return@LaunchedEffect
         if (active) {
             if (exoPlayer.playbackState == Player.STATE_IDLE) exoPlayer.prepare()
-            // SurfaceTexture can be recreated without a Compose layout-size change. Poll its
-            // identity while active; attach() is a no-op until the underlying surface changes.
-            while (true) {
-                if (view.isAvailable) PlayerSurfaceRegistry.attach(exoPlayer, view)
-                delay(100L)
-            }
+            // Wait only for the initial TextureView surface. Rotation and surface recreation are
+            // handled by the view's attach/layout callbacks below, not by perpetual polling.
+            while (!view.isAvailable) delay(16L)
+            PlayerSurfaceRegistry.attach(exoPlayer, view)
         } else {
             PlayerSurfaceRegistry.detach(exoPlayer, view)
         }
@@ -806,85 +793,16 @@ internal fun PlayerSurface(
             textureView?.let { PlayerSurfaceRegistry.detach(exoPlayer, it) }
         }
     }
-    DisposableEffect(exoPlayer, textureView, active) {
-        val view = textureView
-        if (view == null || !active) {
-            onDispose { }
-        } else {
-            val handler = android.os.Handler(android.os.Looper.getMainLooper())
-            var generation = 0
-            var attempts = 0
-            var pending: Runnable? = null
-            var firstFrameReceived = false
-
-            fun cancelPending() {
-                pending?.let(handler::removeCallbacks)
-                pending = null
-            }
-
-            fun scheduleSurfaceRecovery() {
-                generation += 1
-                val currentGeneration = generation
-                attempts = 0
-                cancelPending()
-
-                fun attempt() {
-                    if (currentGeneration != generation || firstFrameReceived) return
-                    val retry = Runnable {
-                        if (currentGeneration != generation || firstFrameReceived) return@Runnable
-                        if (!view.isAttachedToWindow || !view.isAvailable ||
-                            exoPlayer.playbackState == Player.STATE_IDLE
-                        ) {
-                            if (attempts++ < 4) attempt()
-                            return@Runnable
-                        }
-                        if (exoPlayer.playWhenReady) {
-                            PlayerSurfaceRegistry.rebind(exoPlayer, view)
-                        }
-                        if (attempts++ < 3) attempt()
-                    }
-                    pending = retry
-                    handler.postDelayed(retry, if (attempts == 0) 1_000L else 850L)
-                }
-                attempt()
-            }
-
-            val listener = object : Player.Listener {
-                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                    firstFrameReceived = false
-                    scheduleSurfaceRecovery()
-                }
-
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_READY && !firstFrameReceived) {
-                        scheduleSurfaceRecovery()
-                    }
-                }
-
-                override fun onRenderedFirstFrame() {
-                    firstFrameReceived = true
-                    generation += 1
-                    cancelPending()
-                }
-            }
-            exoPlayer.addListener(listener)
-            if (exoPlayer.playbackState == Player.STATE_READY) scheduleSurfaceRecovery()
-
-            onDispose {
-                generation += 1
-                cancelPending()
-                exoPlayer.removeListener(listener)
-                handler.removeCallbacksAndMessages(null)
-            }
-        }
-    }
+    // Do not forcibly clear/rebind the output after STATE_READY or a media transition.
+    // This can detach the decoder while the next episode's audio continues, producing
+    // the frozen-picture/audio-only state. Reattach only when the owning surface actually changes.
     DisposableEffect(exoPlayer, textureView, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 textureView?.let { view ->
                     view.post {
                         if (latestActive && view.isAttachedToWindow && view.isAvailable) {
-                            PlayerSurfaceRegistry.attach(exoPlayer, view, force = true)
+                            PlayerSurfaceRegistry.attach(exoPlayer, view)
                             updateTextureTransform(view)
                         }
                     }
@@ -984,7 +902,7 @@ internal fun PlayerSurface(
                             attachedView.post {
                                 val texture = attachedView as TextureView
                                 if (latestActive && texture.isAvailable) {
-                                    PlayerSurfaceRegistry.attach(exoPlayer, texture, force = true)
+                                    PlayerSurfaceRegistry.attach(exoPlayer, texture)
                                     updateTextureTransform(texture)
                                 }
                             }
@@ -999,7 +917,7 @@ internal fun PlayerSurface(
                         val sizeChanged = (right - left) != (oldRight - oldLeft) ||
                             (bottom - top) != (oldBottom - oldTop)
                         if (latestActive && texture.isAvailable && sizeChanged) {
-                            PlayerSurfaceRegistry.attach(exoPlayer, texture, force = true)
+                            PlayerSurfaceRegistry.attach(exoPlayer, texture)
                         }
                     }
                 }
