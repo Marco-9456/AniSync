@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -721,11 +723,17 @@ private fun RankedTitleRow(story: StoryModel, ranked: com.anisync.android.domain
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (yearStyle) 12.dp else 14.dp),
     ) {
+        val rankText = count(index + 1)
+        val rankWidth = when (rankText.length) {
+            1 -> if (yearStyle) 24.dp else 30.dp
+            2 -> if (yearStyle) 38.dp else 44.dp
+            else -> if (yearStyle) 50.dp else 58.dp
+        }
         FrameText(
-            text = count(index + 1),
+            text = rankText,
             style = heroWide.style(if (first && !yearStyle) 40.sp else if (yearStyle) 28.sp else 30.sp, 44.sp),
             color = if (first) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-            modifier = Modifier.width(if (yearStyle) 24.dp else 30.dp),
+            modifier = Modifier.width(rankWidth),
         )
         ShapedCover(
             title?.coverUrl,
@@ -758,10 +766,13 @@ private fun RankedTitleRow(story: StoryModel, ranked: com.anisync.android.domain
 private fun MonthTopFive(story: StoryModel) {
     var sort by remember { mutableStateOf(TopFiveSort.TIME) }
     val ranked = remember(story, sort) { sortedTopFive(story, sort) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(sort) { listState.scrollToItem(0) }
     Column(Modifier.fillMaxSize().padding(top = 146.dp)) {
         TopFiveSortHeader(stringResource(R.string.recap_top_five_eyebrow), sort) { sort = it }
         LazyColumn(
-            Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 22.dp),
+            state = listState,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp).height(572.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(ranked, key = { _, item -> item.mediaId }) { index, item ->
@@ -812,11 +823,14 @@ private fun rankNoteText(story: StoryModel): String {
 private fun YearTopFive(story: StoryModel) {
     var sort by remember { mutableStateOf(TopFiveSort.TIME) }
     val ranked = remember(story, sort) { sortedTopFive(story, sort) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(sort) { listState.scrollToItem(0) }
     val year = (story.period as RecapPeriod.Year).year
     Column(Modifier.fillMaxSize().padding(top = 146.dp)) {
         TopFiveSortHeader(stringResource(R.string.recap_top_five_year_eyebrow, year.toString()), sort) { sort = it }
         LazyColumn(
-            Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 22.dp),
+            state = listState,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp).height(512.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(ranked, key = { _, item -> item.mediaId }) { index, item ->
