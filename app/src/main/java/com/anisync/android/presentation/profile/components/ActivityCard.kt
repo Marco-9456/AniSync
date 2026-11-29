@@ -54,6 +54,8 @@ import com.anisync.android.domain.ActivityMediaType
 import com.anisync.android.domain.ActivityType
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.presentation.components.AsyncRichTextRenderer
+import com.anisync.android.presentation.components.LocalInlineYouTubePlaybackEnabled
+import androidx.compose.runtime.CompositionLocalProvider
 import com.anisync.android.presentation.components.NameWithDonatorBadge
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.UserAvatar
@@ -549,10 +551,12 @@ private fun ActivityCardHeader(
 fun ActivityPostBody(
     html: String,
     modifier: Modifier = Modifier,
-    compactAdjacentMediaLinks: Boolean = true
+    compactAdjacentMediaLinks: Boolean = true,
+    inlineYouTube: Boolean = false
 ) {
     if (html.isNotBlank()) {
         Spacer(Modifier.height(12.dp))
+        CompositionLocalProvider(LocalInlineYouTubePlaybackEnabled provides inlineYouTube) {
         AsyncRichTextRenderer(
             html = html,
             style = MaterialTheme.typography.bodyMedium.copy(
@@ -562,6 +566,7 @@ fun ActivityPostBody(
             compactAdjacentMediaLinks = compactAdjacentMediaLinks,
             modifier = modifier.fillMaxWidth()
         )
+        }
     }
 }
 
@@ -573,7 +578,8 @@ private fun ActivityCardBody(
 ) {
     ActivityPostBody(
         html = activity.text.orEmpty(),
-        compactAdjacentMediaLinks = compactAdjacentMediaLinks
+        compactAdjacentMediaLinks = compactAdjacentMediaLinks,
+        inlineYouTube = true
     )
 }
 
