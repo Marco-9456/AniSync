@@ -259,7 +259,10 @@ internal fun BioPreview(about: String, onOpen: () -> Unit, modifier: Modifier = 
         contents = listOf(
             { Box(modifier = Modifier.background(container)) },
             { AsyncRichTextRenderer(html = about, modifier = Modifier.fillMaxWidth()) },
-            { Box(modifier = Modifier.background(Brush.verticalGradient(listOf(container.copy(alpha = 0f), container)))) }
+            { Box(modifier = Modifier.background(Brush.verticalGradient(listOf(container.copy(alpha = 0f), container)))) },
+            // The compact bio is a single tap target. Media inside it is only a preview here:
+            // tapping a photo/video must open the complete About sheet, not its own viewer/player.
+            { Box(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) }
         ),
         modifier = modifier
             .fillMaxWidth()
@@ -270,15 +273,21 @@ internal fun BioPreview(about: String, onOpen: () -> Unit, modifier: Modifier = 
         val inset = 16.dp.roundToPx()
         val body = text.first().measure(Constraints(maxWidth = (width - 2 * inset).coerceAtLeast(0)))
         if (body.height <= BioShortLimit.roundToPx()) {
-            return@Layout layout(width, body.height) { body.placeRelative(0, 0) }
+            val overlay = text[0].measure(Constraints.fixed(width, body.height))
+            return@Layout layout(width, body.height) {
+                body.placeRelative(0, 0)
+                overlay.placeRelative(0, 0)
+            }
         }
         val height = BioPreviewHeight.roundToPx()
         val cardPlaceable = card.first().measure(Constraints.fixed(width, height))
         val fadePlaceable = fade.first().measure(Constraints.fixed(width, 72.dp.roundToPx()))
+        val overlay = text[0].measure(Constraints.fixed(width, height))
         layout(width, height) {
             cardPlaceable.placeRelative(0, 0)
             body.placeRelative(inset, 14.dp.roundToPx())
             fadePlaceable.placeRelative(0, height - fadePlaceable.height)
+            overlay.placeRelative(0, 0)
         }
     }
 }
