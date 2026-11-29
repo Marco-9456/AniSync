@@ -179,6 +179,7 @@ fun VideoPlayer(
     modifier: Modifier = Modifier,
     headers: Map<String, String> = emptyMap(),
     httpClient: OkHttpClient? = null,
+    mimeType: String? = null,
     playerCache: ExoPlayerCache? = LocalExoPlayerCache.current,
     startMuted: Boolean = true,
     loop: Boolean = true,
@@ -244,7 +245,7 @@ fun VideoPlayer(
     val exoPlayer = if (playerCache != null && !useWsolaAudio && httpClient == null) {
         remember(url, headers) { playerCache.getOrCreate(url, headers) }
     } else {
-        remember(url, headers, httpClient, useWsolaAudio, selectedAudioRenderer) {
+        remember(url, headers, httpClient, mimeType, useWsolaAudio, selectedAudioRenderer) {
             buildVideoExoPlayer(
                 context.applicationContext,
                 url,
@@ -253,6 +254,7 @@ fun VideoPlayer(
                 autoPlay,
                 headers = headers,
                 httpClient = httpClient,
+                mimeType = mimeType,
                 useWsolaAudio = useWsolaAudio,
                 audioRenderer = selectedAudioRenderer
             )
@@ -269,7 +271,7 @@ fun VideoPlayer(
 
     // Keep one player instance for the lifetime of this episode panel. Auto Next replaces its
     // media item in-place, so the fullscreen Activity keeps rendering the same player/surface.
-    LaunchedEffect(exoPlayer, url) {
+    LaunchedEffect(exoPlayer, url, mimeType) {
         val currentUri = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
         if (currentUri != url) {
             playbackEndHandled = false
@@ -278,7 +280,12 @@ fun VideoPlayer(
             bufferedPositionMs = 0L
             errorMessage = null
             playerState = PlayerState.Loading
-            exoPlayer.setMediaItem(MediaItem.fromUri(url))
+            exoPlayer.setMediaItem(
+                MediaItem.Builder()
+                    .setUri(url)
+                    .setMimeType(mimeType)
+                    .build()
+            )
             exoPlayer.prepare()
             exoPlayer.playWhenReady = true
         }
