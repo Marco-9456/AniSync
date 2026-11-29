@@ -30,6 +30,10 @@ data class RecapMedia(
     val color: String? = null,
     val season: String? = null,
     val seasonYear: Int? = null,
+    /** Current user list score, null when the title is not on their list. */
+    val listScore: Int? = null,
+    /** AniList list-entry completion date. */
+    val completedAt: LocalDate? = null,
 ) {
     val isFilm: Boolean get() = format == "MOVIE"
     val totalUnits: Int? get() = if (type == RecapMediaType.ANIME) episodes else chapters
