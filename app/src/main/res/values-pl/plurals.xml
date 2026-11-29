@@ -642,4 +642,46 @@
         <item quantity="many">Na bieżąco z %1$s seriami podczas emisji</item>
         <item quantity="other">Na bieżąco z %1$s seriami podczas emisji</item>
     </plurals>
+    <plurals name="stats_spread_balanced_body">
+        <item quantity="one">Większość twoich ocen ląduje w odległości %1$d punktu od średniej %2$s.</item>
+        <item quantity="few">Większość twoich ocen ląduje w odległości %1$d punktów od średniej %2$s.</item>
+        <item quantity="many">Większość twoich ocen ląduje w odległości %1$d punktów od średniej %2$s.</item>
+        <item quantity="other">Most of your scores land within %1$d points of your mean of %2$s.</item>
+    </plurals>
+    <plurals name="stats_spread_balanced_body_other">
+        <item quantity="one">Większość ocen ląduje w odległości %1$d punktu od średniej %2$s.</item>
+        <item quantity="few">Większość ocen ląduje w odległości %1$d punktów od średniej %2$s.</item>
+        <item quantity="many">Większość ocen ląduje w odległości %1$d punktów od średniej %2$s.</item>
+        <item quantity="other">Most of their scores land within %1$d points of their mean of %2$s.</item>
+    </plurals>
+    <plurals name="profile_compare_shared_anime_too">
+        <item quantity="one">z twojego %1$s anime jest również na liście %2$s</item>
+        <item quantity="few">z twoich %1$s anime są również na liście %2$s</item>
+        <item quantity="many">z twoich %1$s anime są również na liście %2$s</item>
+        <item quantity="other">of your %1$s anime are on %2$s\'s list too</item>
+    </plurals>
+    <plurals name="profile_compare_shared_manga_too">
+        <item quantity="one">z twoich %1$s mang jest również na liście %2$s</item>
+        <item quantity="few">z twoich %1$s mang są również na liście %2$s</item>
+        <item quantity="many">z twoich %1$s mang są również na liście %2$s</item>
+        <item quantity="other">of your %1$s manga are on %2$s\'s list too</item>
+    </plurals>
+    <plurals name="stats_spread_focused_body">
+        <item quantity="one">Twoje oceny trzymają się blisko, większość w granicy %1$d punktu od średniej %2$s.</item>
+        <item quantity="few">Twoje oceny trzymają się blisko, większość w granicy %1$d punktów od średniej %2$s.</item>
+        <item quantity="many">Twoje oceny trzymają się blisko, większość w granicy %1$d punktów od średniej %2$s.</item>
+        <item quantity="other">Your scores stay close together, most within %1$d points of %2$s.</item>
+    </plurals>
+    <plurals name="stats_spread_focused_body_other">
+        <item quantity="one">Oceny trzymają się blisko, większość w granicy %1$d punktu od średniej %2$s.</item>
+        <item quantity="few">Oceny trzymają się blisko, większość w granicy %1$d punktów od średniej %2$s.</item>
+        <item quantity="many">Oceny trzymają się blisko, większość w granicy %1$d punktów od średniej %2$s.</item>
+        <item quantity="other">Their scores stay close together, most within %1$d points of %2$s.</item>
+    </plurals>
+    <plurals name="stats_spread_count">
+        <item quantity="one">%1$s %2$s</item>
+        <item quantity="few">%1$s %2$s-tki</item>
+        <item quantity="many">%1$s %2$s-tek</item>
+        <item quantity="other">%1$s %2$ss</item>
+    </plurals>
 </resources>
