@@ -25,10 +25,10 @@ private val ANILIST_DAY_ZONE: ZoneId = ZoneId.of("Europe/London")
  * The seconds AniList counted into [day]'s bar, from its own bucket timestamp when there is one, as
  * `start` until the next London midnight.
  */
-internal fun aniListDayWindow(day: ActivityDay): Pair<Long, Long> {
-    val start = day.epochSeconds ?: day.date.atStartOfDay(ANILIST_DAY_ZONE).toEpochSecond()
-    val date = Instant.ofEpochSecond(start).atZone(ANILIST_DAY_ZONE).toLocalDate()
-    return start to date.plusDays(1).atStartOfDay(ANILIST_DAY_ZONE).toEpochSecond()
+internal fun aniListDayWindow(day: ActivityDay, zone: ZoneId = ANILIST_DAY_ZONE): Pair<Long, Long> {
+    val start = day.epochSeconds ?: day.date.atStartOfDay(zone).toEpochSecond()
+    val date = Instant.ofEpochSecond(start).atZone(zone).toLocalDate()
+    return start to date.plusDays(1).atStartOfDay(zone).toEpochSecond()
 }
 
 /**
@@ -51,15 +51,15 @@ class ActivityDayViewModel @Inject constructor(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    private var loaded: Pair<Int, LocalDate>? = null
+    private var loaded: Triple<Int, LocalDate, ZoneId>? = null
 
-    internal fun load(userId: Int, day: ActivityDay) {
-        if (loaded == userId to day.date) return
-        loaded = userId to day.date
+    internal fun load(userId: Int, day: ActivityDay, zone: ZoneId = ANILIST_DAY_ZONE) {
+        if (loaded == Triple(userId, day.date, zone)) return
+        loaded = Triple(userId, day.date, zone)
         _activities.value = emptyList()
         _errorMessage.value = null
 
-        val (from, to) = aniListDayWindow(day)
+        val (from, to) = aniListDayWindow(day, zone)
         viewModelScope.launch {
             _isLoading.value = true
             when (val result = profileRepository.getUserDayActivities(userId, from, to)) {
