@@ -1191,7 +1191,9 @@ fun AniSyncNavHost(
                             ForumThreadDetail(threadId, "", commentId)
                         )
                     },
-                    onUserClick = navigateToUserProfile
+                    onUserClick = navigateToUserProfile,
+                    onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
+                    onSearchMedia = { media -> navController.navigate(ForumSearch(mediaId = media.mediaId, mediaTitle = media.title, mediaCoverUrl = media.coverUrl.orEmpty(), mediaImageColor = media.imageColor.orEmpty())) }
                 )
             }
 
@@ -1449,6 +1451,8 @@ fun AniSyncNavHost(
                             )
                         },
                         onUserClick = navigateToUserProfile,
+                        onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
+                        onSearchMedia = { media -> navController.navigate(ForumSearch(mediaId = media.mediaId, mediaTitle = media.title, mediaCoverUrl = media.coverUrl.orEmpty(), mediaImageColor = media.imageColor.orEmpty())) },
                         onCreateThread = {
                             navController.navigate(
                                 CreateThread(
