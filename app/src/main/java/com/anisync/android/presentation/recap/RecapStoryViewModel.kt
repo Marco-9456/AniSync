@@ -154,7 +154,7 @@ class RecapStoryViewModel @Inject constructor(
 
     private fun preview(period: RecapPeriod): Loaded {
         val preview = previewStore.preview?.takeIf { it.recap.period == period }
-        return Loaded(preview?.recap, preview?.previous, preview?.userName.orEmpty(), preview?.avatarUrl)
+        return Loaded(preview?.recap, preview?.previous, preview?.userName.orEmpty(), preview?.avatarUrl, accountStore.activeAccount.value?.id)
     }
 
     /** The active account's recap. A rate limit keeps the story loading and tries again once it ends. */
@@ -165,7 +165,7 @@ class RecapStoryViewModel @Inject constructor(
                 is Result.Success -> {
                     val account = accountStore.activeAccount.value
                     val previous = (period as? RecapPeriod.Month)?.let { recapRepository.storedRecap(it.previous) }
-                    return Loaded(result.data, previous, account?.name.orEmpty(), account?.avatarUrl)
+                    return Loaded(result.data, previous, account?.name.orEmpty(), account?.avatarUrl, account?.id)
                 }
                 is Result.Error -> {
                     val countdown = result.countdownSeconds
@@ -183,7 +183,7 @@ class RecapStoryViewModel @Inject constructor(
 
     /** The story's model, with every page's scheme built here so no page waits on one. */
     private fun story(stored: StoredRecap, loaded: Loaded): StoryModel =
-        cardFactory.story(stored, loaded.previous, loaded.userName, loaded.avatarUrl, route.preview).also { story ->
+        cardFactory.story(stored, loaded.previous, loaded.userName, loaded.avatarUrl, route.preview).copy(userId = loaded.userId).also { story ->
             story.seeds.filterNotNull().distinct().forEach { prepareScheme(it) }
         }
 
