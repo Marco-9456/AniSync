@@ -24,7 +24,7 @@ class RecapPayloadTest {
         isAdult = false, startDate = LocalDate.of(2021, 3, 8), endDate = LocalDate.of(2021, 3, 8),
         relationIds = listOf(2, 3), titleRomaji = "Shin Evangelion Gekijouban:||", titleEnglish = "Evangelion: 3.0+1.0",
         titleNative = "シン・エヴァンゲリオン劇場版", coverUrl = "https://s4.anilist.co/cover.jpg", color = "#e4a15d",
-        season = "WINTER", seasonYear = 2021,
+        season = "WINTER", seasonYear = 2021, listScore = 8.5, completedAt = LocalDate.of(2021, 3, 8),
     )
     private val manga = RecapMedia(8, RecapMediaType.MANGA, "Gabriel Dropout", "MANGA", null, 140, null, listOf("Comedy"), null, false, null, null)
 
@@ -94,6 +94,7 @@ class RecapPayloadTest {
             coverImage = GetRecapMediaQuery.CoverImage("MediaCoverImage", "https://s4.anilist.co/cover.jpg", "#e4a15d"),
             studios = GetRecapMediaQuery.Studios("StudioConnection", listOf(null, GetRecapMediaQuery.Node("Studio", "Khara", 6145))),
             relations = GetRecapMediaQuery.Relations("MediaConnection", listOf(GetRecapMediaQuery.Node1("Media", 2), null, GetRecapMediaQuery.Node1("Media", 3))),
+            mediaListEntry = null,
         )
         assertEquals(film, item.toRecapMedia())
         assertNull(item.copy(type = null).toRecapMedia())
