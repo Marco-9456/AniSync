@@ -41,10 +41,10 @@ private val ForumCategoryColors = mapOf(
 private val TagShape = RoundedCornerShape(8.dp)
 
 @Composable
-fun ForumCategoryTag(name: String) {
+fun ForumCategoryTag(name: String, onClick: (() -> Unit)? = null) {
     val color = ForumCategoryColors[name.trim().lowercase()]
         ?: MaterialTheme.colorScheme.primary
-    Surface(shape = TagShape, color = color, contentColor = Color.White) {
+    Surface(shape = TagShape, color = color, contentColor = Color.White, modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier) {
         Text(
             text = name,
             style = MaterialTheme.typography.labelSmall,
@@ -65,10 +65,10 @@ private fun parseImageColor(imageColor: String?): Color? {
 }
 
 @Composable
-fun ForumMediaCategoryTag(title: String, imageColor: String?) {
+fun ForumMediaCategoryTag(title: String, imageColor: String?, onClick: (() -> Unit)? = null) {
     val color = parseImageColor(imageColor) ?: MaterialTheme.colorScheme.secondary
     val contentColor = if (color.luminance() > 0.55f) Color.Black else Color.White
-    Surface(shape = TagShape, color = color, contentColor = contentColor) {
+    Surface(shape = TagShape, color = color, contentColor = contentColor, modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelSmall,
