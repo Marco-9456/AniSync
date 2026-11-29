@@ -545,6 +545,14 @@ private fun <T> FilterChoiceChipGroup(
 // SORT
 // =============================================================================
 
+/** These AniList sort modes are always shown and requested newest/highest first. */
+private val DESCENDING_ONLY_SORTS = setOf(
+    SearchSortColumn.POPULARITY,
+    SearchSortColumn.RELEASE_DATE,
+    SearchSortColumn.TRENDING,
+    SearchSortColumn.SCORE
+)
+
 @Composable
 private fun SearchSortSheet(
     filters: SearchFilters,
@@ -558,10 +566,23 @@ private fun SearchSortSheet(
         columns = sortColumns(category, hasQuery),
         label = { it.label() },
         selected = sort.column.on(category),
-        isAscending = !sort.descending,
-        hasDirection = sort.column.hasDirection,
-        onColumnPick = { onFiltersChange(filters.copy(sort = SearchSort(it))) },
-        onDirectionChange = { ascending -> onFiltersChange(filters.copy(sort = sort.copy(descending = !ascending))) },
+        isAscending = sort.column !in DESCENDING_ONLY_SORTS && !sort.descending,
+        hasDirection = sort.column.hasDirection && sort.column !in DESCENDING_ONLY_SORTS,
+        onColumnPick = { column ->
+            onFiltersChange(
+                filters.copy(
+                    sort = SearchSort(
+                        column,
+                        descending = column in DESCENDING_ONLY_SORTS || column.naturallyDescending
+                    )
+                )
+            )
+        },
+        onDirectionChange = { ascending ->
+            if (sort.column !in DESCENDING_ONLY_SORTS) {
+                onFiltersChange(filters.copy(sort = sort.copy(descending = !ascending)))
+            }
+        },
         onReset = { onFiltersChange(filters.copy(sort = SearchSort())) },
         resetEnabled = sort != SearchSort(),
         onDismiss = onDismiss
