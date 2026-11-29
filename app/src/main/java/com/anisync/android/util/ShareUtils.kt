@@ -24,10 +24,15 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Opens the given URL in the system browser. Swallows ActivityNotFoundException
- * on devices without a browser to avoid crashing.
+ * Opens the given URL externally. AniList links route through [AppLinksUtil.openInBrowser] so they
+ * never loop back into AniSync when AniSync is set as the default handler for anilist.co.
  */
 fun Context.launchUrl(url: String) {
+    val host = url.toUri().host
+    if (host != null && (host.equals("anilist.co", ignoreCase = true) || host.endsWith(".anilist.co", ignoreCase = true))) {
+        AppLinksUtil.openInBrowser(this, url)
+        return
+    }
     try {
         startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     } catch (e: Exception) {
