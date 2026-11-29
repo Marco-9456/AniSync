@@ -180,6 +180,7 @@ fun VideoPlayer(
     headers: Map<String, String> = emptyMap(),
     httpClient: OkHttpClient? = null,
     mimeType: String? = null,
+    youtubeVideoId: String? = null,
     playerCache: ExoPlayerCache? = LocalExoPlayerCache.current,
     startMuted: Boolean = true,
     loop: Boolean = true,
