@@ -199,6 +199,16 @@ object Forum
  * @param categoryName Display name for the app bar
  */
 @Serializable
+data class ForumSearch(
+    val categoryId: Int = 0,
+    val categoryName: String = "",
+    val mediaId: Int = 0,
+    val mediaTitle: String = "",
+    val mediaCoverUrl: String = "",
+    val mediaImageColor: String = ""
+)
+
+@Serializable
 data class ForumCategoryBrowse(
     val categoryId: Int,
     val categoryName: String
