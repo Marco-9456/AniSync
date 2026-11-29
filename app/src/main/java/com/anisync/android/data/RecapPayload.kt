@@ -208,8 +208,6 @@ internal fun GetRecapMediaQuery.Medium.toRecapMedia(): RecapMedia? {
         color = coverImage?.color,
         season = season?.rawValue,
         seasonYear = seasonYear,
-        listScore = mediaListEntry?.score,
-        completedAt = mediaListEntry?.completedAt?.let { fuzzyEnd(it.year, it.month, it.day) },
     )
 }
 
