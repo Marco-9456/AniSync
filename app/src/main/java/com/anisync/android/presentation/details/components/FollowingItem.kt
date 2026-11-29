@@ -91,21 +91,69 @@ fun FollowingRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     expandedNote: Boolean = false
- ) {
+) {
     var showNoteSheet by remember(entry.userId) { mutableStateOf(false) }
     val parsedNote = if (expandedNote) rememberParsedRichText(entry.notes) else null
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(12.dp)
-    ) {
-        Row(
-            modifier = Modifier
+    if (expandedNote) {
+        // Full panel layout: the note is a separate full-width section below the profile,
+        // not squeezed into the profile's avatar/name column.
+        Column(
+            modifier = modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick),
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AnimatedAvatar(url = entry.userAvatarUrl, size = 48.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = entry.userName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), maxLines = 1) {
+                        MetaChip(label = entry.status.toLabel(mediaType), accent = entry.status.toColor())
+                        ScoreChip(score = entry.score, format = entry.scoreFormat)
+                        entry.progress?.takeIf { it > 0 }?.let {
+                            MetaChip(label = progressChipLabel(it, mediaType))
+                        }
+                    }
+                }
+            }
+            if (!entry.notes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                parsedNote?.let { parsed ->
+                    RichTextRenderer(
+                        parsedData = parsed,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        compactAdjacentMediaLinks = true
+                    )
+                }
+            }
+        }
+    } else {
+        // Compact detail-page rail keeps its fixed-height profile row and expandable note preview.
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AnimatedAvatar(url = entry.userAvatarUrl, size = 48.dp)
@@ -120,48 +168,26 @@ fun FollowingRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    maxLines = 1
-                ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), maxLines = 1) {
                     MetaChip(label = entry.status.toLabel(mediaType), accent = entry.status.toColor())
                     ScoreChip(score = entry.score, format = entry.scoreFormat)
                     entry.progress?.takeIf { it > 0 }?.let {
                         MetaChip(label = progressChipLabel(it, mediaType))
                     }
                 }
-            }
-        }
-
-        if (!entry.notes.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(10.dp))
-            if (expandedNote) {
-                parsedNote?.let { parsed ->
-                    RichTextRenderer(
-                        parsedData = parsed,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        compactAdjacentMediaLinks = true
-                    )
+                if (!entry.notes.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    NotePreview(note = entry.notes, onOpen = { showNoteSheet = true })
                 }
-            } else {
-                NotePreview(
-                    note = entry.notes,
-                    onOpen = { showNoteSheet = true }
-                )
             }
         }
-    }
-
-    if (!expandedNote && showNoteSheet && !entry.notes.isNullOrBlank()) {
-        NoteBottomSheet(
-            note = entry.notes,
-            heading = entry.userName,
-            onDismiss = { showNoteSheet = false }
-        )
+        if (showNoteSheet && !entry.notes.isNullOrBlank()) {
+            NoteBottomSheet(
+                note = entry.notes,
+                heading = entry.userName,
+                onDismiss = { showNoteSheet = false }
+            )
+        }
     }
 }
 
