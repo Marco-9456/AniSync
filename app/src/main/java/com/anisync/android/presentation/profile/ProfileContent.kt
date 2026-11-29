@@ -1,9 +1,12 @@
 package com.anisync.android.presentation.profile
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -77,6 +80,7 @@ import com.anisync.android.presentation.components.rememberActiveWhatsNew
 import com.anisync.android.presentation.details.components.ReviewDetailsSheet
 import com.anisync.android.presentation.profile.components.DirectMessageInputSheet
 import com.anisync.android.presentation.profile.components.ProfileAboutOverlay
+import com.anisync.android.presentation.profile.components.ProfileAboutSystemEffects
 import com.anisync.android.presentation.profile.components.ProfileBackdrop
 import com.anisync.android.presentation.profile.components.ProfileAccounts
 import com.anisync.android.presentation.profile.components.ProfileOwnDockedBar
@@ -113,7 +117,10 @@ import com.anisync.android.presentation.profile.lists.ProfileListFilterSheet
 import com.anisync.android.presentation.profile.lists.ProfileListSheet
 import com.anisync.android.presentation.profile.lists.ProfileListSortSheet
 import com.anisync.android.presentation.statistics.StatsRail
+import com.anisync.android.presentation.navigation.CoverMorph
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
 import com.anisync.android.presentation.navigation.ShareStudio
+import com.anisync.android.presentation.profile.components.profileAboutMorphKey
 import com.anisync.android.presentation.share.studio.ShareStudioSubject
 import com.anisync.android.type.MediaType
 import androidx.activity.compose.BackHandler
@@ -315,8 +322,46 @@ fun ProfileContent(
     } else {
     // One request feeds the banner in the header and the copy a pull holds still behind it.
     val bannerPainter = rememberAsyncImagePainter(profile.bannerUrl, contentScale = ContentScale.Crop)
-    SharedTransitionLayout(modifier = modifier.fillMaxSize()) {
-    val aboutSharedScope = this
+    val aboutMorph = remember { CoverMorph() }
+    val aboutSharedScope = LocalNavSharedScope.current ?: sharedTransitionScope
+    val aboutMorphKey = remember(profile.id) { profileAboutMorphKey(profile.id) }
+    val setAboutVisible: (Boolean) -> Unit = { show ->
+        aboutMorph.start(
+            key = aboutMorphKey,
+            opening = show,
+            turning = aboutSharedScope?.isTransitionActive == true,
+        )
+        onAction(ProfileAction.SetBiographySheetVisible(show))
+    }
+    ProfileAboutSystemEffects(
+        visible = uiState.isBiographySheetVisible,
+        onDismissRequest = { setAboutVisible(false) },
+    )
+    AnimatedContent(
+        targetState = uiState.isBiographySheetVisible,
+        transitionSpec = {
+            (EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished).apply {
+                targetContentZIndex = if (targetState) 1f else 0f
+            }
+        },
+        label = "ProfileAboutMorph",
+        modifier = modifier.fillMaxSize(),
+    ) { aboutVisible ->
+    if (aboutVisible) {
+        ProfileAboutOverlay(
+            morphKey = aboutMorphKey,
+            aboutMorph = aboutMorph,
+            aboutSharedTransitionScope = aboutSharedScope,
+            animatedVisibilityScope = this@AnimatedContent,
+            profile = profile,
+            isOwnProfile = isOwnProfile,
+            onEditAbout = {
+                setAboutVisible(false)
+                onAction(ProfileAction.SetEditProfileDialogVisible(true))
+            },
+            onDismissRequest = { setAboutVisible(false) },
+        )
+    } else {
     Box(modifier = Modifier.fillMaxSize()) {
     AppPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
@@ -354,7 +399,7 @@ fun ProfileContent(
                         onAction(ProfileAction.SetEditProfileDialogVisible(true))
                     },
                     onShowBiography = {
-                        onAction(ProfileAction.SetBiographySheetVisible(true))
+                        setAboutVisible(true)
                     },
                     isFollowing = uiState.isFollowingUser,
                     isFollowerOfViewer = uiState.isFollowerOfViewer,
@@ -376,7 +421,9 @@ fun ProfileContent(
                     },
                     bannerPainter = bannerPainter,
                     aboutSharedTransitionScope = aboutSharedScope,
-                    isBiographyVisible = uiState.isBiographySheetVisible,
+                    aboutAnimatedVisibilityScope = this@AnimatedContent,
+                    aboutMorph = aboutMorph,
+                    aboutMorphKey = aboutMorphKey,
                 )
                 if (uiState.isShowingSavedCopy) SavedCopyNotice(onRetry = { onAction(ProfileAction.Refresh()) })
             }
@@ -460,16 +507,7 @@ fun ProfileContent(
     // Kept out of the pull box, which carries everything inside it down with the finger.
     if (showShareFab) ProfileShareFab(uiState, onShareStats = shareStats, onShareFavourites = shareFavourites)
     }
-    aboutSharedScope.ProfileAboutOverlay(
-        visible = uiState.isBiographySheetVisible,
-        profile = profile,
-        isOwnProfile = isOwnProfile,
-        onEditAbout = {
-            onAction(ProfileAction.SetBiographySheetVisible(false))
-            onAction(ProfileAction.SetEditProfileDialogVisible(true))
-        },
-        onDismissRequest = { onAction(ProfileAction.SetBiographySheetVisible(false)) }
-    )
+    }
     }
     }
     }

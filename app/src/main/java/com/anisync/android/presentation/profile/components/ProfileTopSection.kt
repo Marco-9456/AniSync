@@ -1,12 +1,8 @@
 package com.anisync.android.presentation.profile.components
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,17 +24,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,6 +37,11 @@ import com.anisync.android.domain.UserProfile
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.hiddenWhilePulled
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.navigation.CoverMorph
+import com.anisync.android.presentation.navigation.LocalAppTransitions
+import com.anisync.android.presentation.navigation.LocalCoverMorph
+import com.anisync.android.presentation.navigation.LocalNavEntryId
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.profile.ProfileSocialTab
 import com.anisync.android.presentation.profile.ProfileTab
@@ -88,7 +83,9 @@ fun ProfileTopSection(
     onPeopleClick: ((ProfileSocialTab?) -> Unit)? = null,
     bannerPainter: Painter? = null,
     aboutSharedTransitionScope: SharedTransitionScope? = null,
-    isBiographyVisible: Boolean = false,
+    aboutAnimatedVisibilityScope: AnimatedVisibilityScope? = null,
+    aboutMorph: CoverMorph? = null,
+    aboutMorphKey: String? = null,
     modifier: Modifier = Modifier
 ) {
     val band = profile.bannerUrl == null
@@ -131,63 +128,28 @@ fun ProfileTopSection(
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            var bioHeightPx by remember { mutableIntStateOf(0) }
-            val density = LocalDensity.current
-            val motionScheme = MaterialTheme.motionScheme
-            val spatialBounds = remember(motionScheme) { motionScheme.slowSpatialSpec<Rect>() }
-            val fadeSpec = remember(motionScheme) { motionScheme.fastEffectsSpec<Float>() }
-            val aboutCorner by animateDpAsState(
-                targetValue = if (isBiographyVisible) 0.dp else 20.dp,
-                animationSpec = motionScheme.defaultEffectsSpec(),
-                label = "ProfileAboutCardCorner",
-            )
-            // Keep the measured height reserved while BioPreview morphs out so the header behind
-            // does not shift while the expanded About view grows and shrinks back.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (bioHeightPx > 0) {
-                            Modifier.defaultMinSize(minHeight = with(density) { bioHeightPx.toDp() })
-                        } else {
-                            Modifier
-                        }
-                    )
-            ) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = !isBiographyVisible,
-                    enter = EnterTransition.None,
-                    exit = ExitTransition.None,
+            var morphModifier: Modifier = Modifier
+            if (aboutSharedTransitionScope != null && aboutAnimatedVisibilityScope != null && aboutMorph != null && aboutMorphKey != null) {
+                CompositionLocalProvider(
+                    LocalCoverMorph provides aboutMorph,
+                    LocalAppTransitions provides null,
+                    LocalNavEntryId provides null,
                 ) {
-                    val morphModifier = if (aboutSharedTransitionScope != null) {
-                        with(aboutSharedTransitionScope) {
-                            Modifier
-                                .sharedBounds(
-                                    sharedContentState = rememberSharedContentState(key = PROFILE_ABOUT_MORPH_KEY),
-                                    animatedVisibilityScope = this@AnimatedVisibility,
-                                    boundsTransform = { _, _ -> spatialBounds },
-                                    enter = fadeIn(fadeSpec),
-                                    exit = fadeOut(fadeSpec),
-                                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                                    clipInOverlayDuringTransition = OverlayClip(
-                                        RoundedCornerShape(aboutCorner.coerceAtLeast(0.dp))
-                                    ),
-                                )
-                                .skipToLookaheadSize()
-                                .skipToLookaheadPosition()
-                        }
-                    } else {
-                        Modifier
+                    morphModifier = with(aboutSharedTransitionScope) {
+                        coverMorphCard(
+                            key = aboutMorphKey,
+                            animatedVisibilityScope = aboutAnimatedVisibilityScope,
+                            shape = RoundedCornerShape(20.dp),
+                        )
                     }
-                    BioPreview(
-                        about = profile.about,
-                        previousNamesCount = profile.previousNames.size,
-                        onOpen = onShowBiography,
-                        modifier = morphModifier.onSizeChanged {
-                            if (!isBiographyVisible && it.height > 0) bioHeightPx = it.height
-                        }
-                    )
                 }
+            }
+            Box(modifier = Modifier.fillMaxWidth().then(morphModifier)) {
+                BioPreview(
+                    about = profile.about,
+                    previousNamesCount = profile.previousNames.size,
+                    onOpen = onShowBiography,
+                )
             }
         }
 
