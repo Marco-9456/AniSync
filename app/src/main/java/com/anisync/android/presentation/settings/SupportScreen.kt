@@ -619,5 +619,5 @@ private const val COOKIE_TURN_MILLIS = 20_000
 /** A turn this slow moves under a degree a frame at 30 fps, so a 120 Hz screen can idle lower. */
 private const val COOKIE_FRAME_RATE = 30f
 
-private val MIN_CELL = 112.dp
-private val CELL_GAP = 13.dp
+private val MIN_CELL = 92.dp
+private val CELL_GAP = 10.dp
