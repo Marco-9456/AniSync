@@ -6,6 +6,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -325,6 +327,14 @@ fun ProfileContent(
     val aboutMorph = remember { CoverMorph() }
     val aboutSharedScope = LocalNavSharedScope.current ?: sharedTransitionScope
     val aboutMorphKey = remember(profile.id) { profileAboutMorphKey(profile.id) }
+    val aboutTransitionState = remember { SeekableTransitionState(uiState.isBiographySheetVisible) }
+    LaunchedEffect(uiState.isBiographySheetVisible) {
+        val target = uiState.isBiographySheetVisible
+        if (aboutTransitionState.currentState != target || aboutTransitionState.targetState != target) {
+            aboutTransitionState.animateTo(target)
+        }
+    }
+    val aboutTransition = rememberTransition(aboutTransitionState, label = "ProfileAboutMorph")
     val setAboutVisible: (Boolean) -> Unit = { show ->
         aboutMorph.start(
             key = aboutMorphKey,
@@ -335,16 +345,18 @@ fun ProfileContent(
     }
     ProfileAboutSystemEffects(
         visible = uiState.isBiographySheetVisible,
-        onDismissRequest = { setAboutVisible(false) },
+        transitionState = aboutTransitionState,
+        morphKey = aboutMorphKey,
+        aboutMorph = aboutMorph,
+        aboutSharedTransitionScope = aboutSharedScope,
+        onDismissRequest = { onAction(ProfileAction.SetBiographySheetVisible(false)) },
     )
-    AnimatedContent(
-        targetState = uiState.isBiographySheetVisible,
+    aboutTransition.AnimatedContent(
         transitionSpec = {
             (EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished).apply {
                 targetContentZIndex = if (targetState) 1f else 0f
             }
         },
-        label = "ProfileAboutMorph",
         modifier = modifier.fillMaxSize(),
     ) { aboutVisible ->
     if (aboutVisible) {
