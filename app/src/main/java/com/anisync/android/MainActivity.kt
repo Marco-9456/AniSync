@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
@@ -70,6 +71,7 @@ import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.presentation.MainScreen
 import com.anisync.android.presentation.components.AppAlertDialog
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
+import com.anisync.android.presentation.components.WebViewWarmer
 import com.anisync.android.presentation.components.menu.MenuHost
 import com.anisync.android.presentation.login.LoginScreen
 import com.anisync.android.presentation.onboarding.OnboardingScreen
@@ -465,6 +467,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
         Log.d("PerfMetrics", "MainActivity onCreate completed in ${onCreateTime}ms")
+
+        // Starting the WebView provider holds the main thread for about half a second on a Galaxy
+        // M31, so it waits until the first screen is complete and the thread has nothing to do.
+        fullyDrawnReporter.addOnReportDrawnListener {
+            Looper.myQueue().addIdleHandler {
+                WebViewWarmer.warmUp(applicationContext)
+                false
+            }
+        }
     }
 
     // Ctrl+F from a hardware keyboard opens the search of the screen on top, when it has one.
