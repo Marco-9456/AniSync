@@ -16,7 +16,14 @@ import com.anisync.android.type.MediaType
  */
 fun SearchSort.toMediaSort(type: MediaType, titleLanguage: TitleLanguage, hasQuery: Boolean): MediaSort {
     val manga = type == MediaType.MANGA
-    fun pick(up: MediaSort, down: MediaSort) = if (descending) down else up
+    fun pick(up: MediaSort, down: MediaSort) =
+        if (descending || column in setOf(
+                SearchSortColumn.POPULARITY,
+                SearchSortColumn.RELEASE_DATE,
+                SearchSortColumn.TRENDING,
+                SearchSortColumn.SCORE
+            )
+        ) down else up
     return when (column) {
         // AniList has no RANDOM MediaSort; the repository randomizes page selection across the full result set.
         SearchSortColumn.RANDOM -> MediaSort.POPULARITY_DESC
