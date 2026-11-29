@@ -123,6 +123,7 @@ fun YouTubePlayerDialog(
                             playerCache = null,
                             httpClient = YouTubeStreamResolver.playbackHttpClient,
                             mimeType = stream.mimeType,
+                            youtubeVideoId = safeVideoId,
                             startMuted = false,
                             loop = false,
                             autoPlay = true
