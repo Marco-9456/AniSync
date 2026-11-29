@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.anisync.android.ui.theme.mediaArtworkSeedColor
 
 private val ForumCategoryColors = mapOf(
     "general" to Color(0xFF4EA3E6),
@@ -58,8 +57,16 @@ fun ForumCategoryTag(name: String) {
 }
 
 @Composable
+private fun parseImageColor(imageColor: String?): Color? {
+    val hex = imageColor?.trim()?.removePrefix("#") ?: return null
+    if (hex.length != 6) return null
+    val rgb = hex.toLongOrNull(16)?.takeIf { it in 0..0xFFFFFF }?.toInt() ?: return null
+    return Color(0xFF000000.toInt() or rgb)
+}
+
+@Composable
 fun ForumMediaCategoryTag(title: String, imageColor: String?) {
-    val color = mediaArtworkSeedColor(imageColor) ?: MaterialTheme.colorScheme.secondary
+    val color = parseImageColor(imageColor) ?: MaterialTheme.colorScheme.secondary
     val contentColor = if (color.luminance() > 0.55f) Color.Black else Color.White
     Surface(shape = TagShape, color = color, contentColor = contentColor) {
         Text(
