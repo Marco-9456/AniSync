@@ -71,20 +71,30 @@ class ApolloRecapRemote @Inject constructor(private val apolloClient: ApolloClie
     }
 
     override suspend fun listEntries(userId: Int): Map<Int, RecapListMetadata> {
-        val data = apolloClient.query(GetRecapListEntriesQuery(userId = userId))
-            .fetchPolicy(FetchPolicy.NetworkOnly)
-            .doNotStore(true)
-            .execute()
-            .dataOrThrow()
-        return data.MediaListCollection?.lists.orEmpty()
-            .flatMap { it?.entries.orEmpty() }
-            .filterNotNull()
-            .associate { entry ->
-                entry.mediaId to RecapListMetadata(
-                    score = entry.score,
-                    completedAt = entry.completedAt?.let { fuzzyEnd(it.year, it.month, it.day) },
-                )
-            }
+        val entries = LinkedHashMap<Int, RecapListMetadata>()
+        var chunk = 1
+        do {
+            val data = apolloClient.query(
+                GetRecapListEntriesQuery(userId = userId, chunk = chunk, perChunk = 500)
+            )
+                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .doNotStore(true)
+                .execute()
+                .dataOrThrow()
+            val collection = data.MediaListCollection
+            collection?.lists.orEmpty()
+                .flatMap { it?.entries.orEmpty() }
+                .filterNotNull()
+                .forEach { entry ->
+                    entries[entry.mediaId] = RecapListMetadata(
+                        score = entry.score,
+                        completedAt = entry.completedAt?.let { fuzzyEnd(it.year, it.month, it.day) },
+                    )
+                }
+            if (collection?.hasNextChunk != true) break
+            chunk++
+        } while (chunk <= 20)
+        return entries
     }
 
     override suspend fun airingPage(ids: List<Int>, window: ActivityWindow, page: Int): AiringPage {
