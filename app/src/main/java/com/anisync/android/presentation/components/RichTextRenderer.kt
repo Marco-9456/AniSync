@@ -474,6 +474,31 @@ private fun RichTextBlock.isAniListPreviewBlock(): Boolean = when (this) {
     else -> false
 }
 
+/** True when a block (including a parser-generated wrapper) contains ordinary text. */
+private fun RichTextBlock.containsTextContent(): Boolean = when (this) {
+    is RichTextBlock.Text -> true
+    is RichTextBlock.InlineGroup -> children.any { it.containsTextContent() }
+    else -> false
+}
+
+/**
+ * Trim a line break or spaces at the end of text immediately before a media preview.
+ * Parser-generated InlineGroup wrappers must be traversed too; otherwise their trailing newline
+ * survives and creates a visible gap even though the top-level block is not a Text block.
+ */
+private fun RichTextBlock.trimTrailingPreviewWhitespace(): RichTextBlock = when (this) {
+    is RichTextBlock.Text -> copy(inlines = trimTrailingInlineWhitespace(inlines))
+    is RichTextBlock.InlineGroup -> {
+        val trimmedChildren = children.toMutableList()
+        val lastIndex = trimmedChildren.indexOfLast { it is RichTextBlock.Text || it is RichTextBlock.InlineGroup }
+        if (lastIndex >= 0) {
+            trimmedChildren[lastIndex] = trimmedChildren[lastIndex].trimTrailingPreviewWhitespace()
+        }
+        copy(children = trimmedChildren)
+    }
+    else -> this
+}
+
 /**
  * Removes parser-generated empty separators and trailing line breaks immediately before an
  * AniList media preview. The latter matters when the URL is on the next source line: the newline
@@ -500,10 +525,8 @@ private fun withoutInteriorWhitespaceSeparators(blocks: List<RichTextBlock>): Li
     }
 
     return filtered.mapIndexed { index, block ->
-        if (block is RichTextBlock.Text &&
-            filtered.getOrNull(index + 1)?.isAniListPreviewBlock() == true
-        ) {
-            block.copy(inlines = trimTrailingInlineWhitespace(block.inlines))
+        if (filtered.getOrNull(index + 1)?.isAniListPreviewBlock() == true) {
+            block.trimTrailingPreviewWhitespace()
         } else {
             block
         }
@@ -629,7 +652,7 @@ fun RichTextRenderer(
                             if (index > 0) {
                                 val previous = blocks[index - 1]
                                 val textBeforePreview = block.isAniListPreviewBlock() &&
-                                    previous is RichTextBlock.Text
+                                    previous.containsTextContent()
                                 if (!textBeforePreview) {
                                     androidx.compose.foundation.layout.Spacer(
                                         Modifier.height(8.dp)
@@ -653,7 +676,7 @@ fun RichTextRenderer(
                         if (index > 0) {
                             val previous = compactBlocks[index - 1]
                             val textBeforePreview = block.isAniListPreviewBlock() &&
-                                previous is RichTextBlock.Text
+                                previous.containsTextContent()
                             if (!textBeforePreview) {
                                 androidx.compose.foundation.layout.Spacer(
                                     Modifier.height(8.dp)

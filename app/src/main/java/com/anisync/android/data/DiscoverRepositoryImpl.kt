@@ -288,6 +288,7 @@ class DiscoverRepositoryImpl @Inject constructor(
                     coverUrl = media.coverImage?.extraLarge,
                     cover = com.anisync.android.domain.CoverImage.of(media.coverImage?.medium, media.coverImage?.large, media.coverImage?.extraLarge),
                     coverColor = media.coverImage?.color,
+                    bannerUrl = media.bannerImage,
                     progress = 0,
                     totalEpisodes = media.episodes,
                     totalChapters = media.chapters,

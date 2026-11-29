@@ -366,7 +366,8 @@ fun ThreadCommentItem(
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
                             ),
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            compactAdjacentMediaLinks = true
                         )
                     }
 

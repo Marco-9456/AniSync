@@ -95,6 +95,7 @@ query GetPaginatedMedia(
         extraLarge
         color
       }
+      bannerImage
       episodes
       chapters
       volumes
