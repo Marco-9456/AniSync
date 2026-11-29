@@ -60,6 +60,8 @@ import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.type.MediaType
 import com.anisync.android.presentation.components.communityScoreTint
 import com.anisync.android.presentation.components.personalScoreTint
+import com.anisync.android.presentation.components.personalScoreProgress
+import com.anisync.android.presentation.components.ScoreStar
 import com.anisync.android.util.getTitle
 
 private val RowHeight = 120.dp
@@ -128,6 +130,7 @@ fun LibraryResultRow(
                 score = score?.let { formatScore(it, scoreFormat) },
                 scoreStar = scoreFormat != ScoreFormat.POINT_5 && scoreFormat != ScoreFormat.POINT_3,
                 scoreTint = score?.let { personalScoreTint(it, scoreFormat) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                scoreProgress = score?.let { personalScoreProgress(it, scoreFormat) },
                 entry = entry
             )
         }
@@ -171,6 +174,7 @@ fun DiscoverResultRow(
             score = entry.communityScoreLabel(),
             scoreStar = true,
             scoreTint = entry.averageScore?.toDouble()?.let(::communityScoreTint) ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            scoreProgress = entry.averageScore?.toDouble(),
             entry = entry
         )
     }
@@ -372,6 +376,7 @@ private fun FactsBand(
     score: String?,
     scoreStar: Boolean,
     scoreTint: Color,
+    scoreProgress: Double?,
     entry: LibraryEntry
 ) {
     val countdown = entry.dynamicTimeUntilAiring
@@ -393,13 +398,8 @@ private fun FactsBand(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        if (scoreStar) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = scoreTint,
-                                modifier = Modifier.size(14.dp)
-                            )
+                        if (scoreStar && scoreProgress != null) {
+                            ScoreStar(score = scoreProgress, tint = scoreTint, modifier = Modifier.size(14.dp))
                         }
                         Text(
                             text = score,
