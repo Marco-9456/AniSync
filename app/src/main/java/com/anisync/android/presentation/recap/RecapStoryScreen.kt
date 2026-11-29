@@ -157,6 +157,7 @@ fun RecapStoryScreen(
     onClose: () -> Unit,
     onOpenStudio: (ShareStudio) -> Unit,
     onOpenStatistics: () -> Unit,
+    onMediaClick: (Int) -> Unit,
     viewModel: RecapStoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -174,7 +175,7 @@ fun RecapStoryScreen(
         StoryPlaceholder(state, onAction, close)
         return
     }
-    CompositionLocalProvider(LocalAppScheme provides MaterialTheme.colorScheme) {
+    CompositionLocalProvider(LocalAppScheme provides MaterialTheme.colorScheme, LocalRecapMediaClick provides onMediaClick) {
         StoryStage(state, story, onAction, close, onOpenStudio) {
             onAction(RecapStoryAction.Visible(false))
             onAction(RecapStoryAction.SeeStatistics)
