@@ -41,6 +41,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.anisync.android.domain.ForumThread
+import com.anisync.android.domain.ForumCategory
+import com.anisync.android.domain.ForumMediaCategory
 import com.anisync.android.domain.parser.ParsedRichText
 import com.anisync.android.presentation.components.RichTextRenderer
 import com.anisync.android.presentation.profile.components.ActivityPostBody
@@ -61,6 +63,8 @@ fun ThreadHeaderTop(
     thread: ForumThread,
     modifier: Modifier = Modifier,
     onUserClick: (String) -> Unit = {},
+    onCategoryTagClick: (ForumCategory) -> Unit = {},
+    onMediaTagClick: (ForumMediaCategory) -> Unit = {},
     /** The title's measured height, so the bar knows when the title has scrolled under it. */
     onTitleHeight: (Int) -> Unit = {}
 ) {
@@ -105,10 +109,10 @@ fun ThreadHeaderTop(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     thread.categories.forEach { cat ->
-                        ForumCategoryTag(cat.name)
+                        ForumCategoryTag(cat.name, onClick = { onCategoryTagClick(cat) })
                     }
                     thread.mediaCategories.forEach { media ->
-                        ForumMediaCategoryTag(title = media.title, imageColor = media.imageColor)
+                        ForumMediaCategoryTag(title = media.title, imageColor = media.imageColor, onClick = { onMediaTagClick(media) })
                     }
                 }
             }
