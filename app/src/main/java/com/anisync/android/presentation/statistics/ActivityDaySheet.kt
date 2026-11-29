@@ -83,6 +83,7 @@ internal fun ActivityDaySheet(
     day: ActivityDay,
     onDismiss: () -> Unit,
     onOpenActivity: (UserActivity) -> Unit,
+    dayZone: ZoneId = ZoneId.of("Europe/London"),
     viewModel: ActivityDayViewModel = hiltViewModel()
 ) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
@@ -90,7 +91,7 @@ internal fun ActivityDaySheet(
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
 
-    LaunchedEffect(userId, day.date) { viewModel.load(userId, day) }
+    LaunchedEffect(userId, day.date, dayZone) { viewModel.load(userId, day, dayZone) }
 
     AppModalBottomSheet(
         onDismissRequest = onDismiss,
