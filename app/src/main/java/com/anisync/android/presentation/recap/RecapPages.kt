@@ -43,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,6 +93,8 @@ import com.anisync.android.ui.theme.lineBox
 import java.time.DayOfWeek
 import java.time.Month
 import java.time.temporal.WeekFields
+
+internal val LocalRecapMediaClick = staticCompositionLocalOf<(Int) -> Unit> { {} }
 
 /** The frames' covers cast their shadow 14dp down with a 30dp blur at 45% black. */
 private val CoverShadow = Shadow(radius = 30.dp, color = Color.Black.copy(alpha = 0.45f), offset = DpOffset(0.dp, 14.dp))
@@ -238,8 +241,11 @@ private fun StoryShape.shape(): Shape = when (this) {
 }
 
 @Composable
-private fun ShapedCover(url: String?, shape: Shape, modifier: Modifier, shadow: Boolean = true) {
-    CardPicture(url = url, shape = shape, modifier = if (shadow) modifier.dropShadow(shape, CoverShadow) else modifier)
+private fun ShapedCover(url: String?, shape: Shape, modifier: Modifier, shadow: Boolean = true, mediaId: Int? = null) {
+    val onMediaClick = LocalRecapMediaClick.current
+    val imageModifier = if (shadow) modifier.dropShadow(shape, CoverShadow) else modifier
+    val clickableModifier = if (mediaId != null) imageModifier.clickable { onMediaClick(mediaId) } else imageModifier
+    CardPicture(url = url, shape = shape, modifier = clickableModifier)
 }
 
 @Composable
@@ -353,7 +359,7 @@ private fun Collage(story: StoryModel, spots: List<CollageSpot>) {
     spots.sortedByDescending { it.rank }.forEach { spot ->
         if (spot.rank >= covers.size) return@forEach
         val shape = spot.shape?.shape() ?: arch(spot.width, spot.corner ?: 24.dp)
-        ShapedCover(covers[spot.rank], shape, Modifier.offset(spot.x, spot.y).size(spot.width, spot.height))
+        ShapedCover(covers[spot.rank], shape, Modifier.offset(spot.x, spot.y).size(spot.width, spot.height), mediaId = story.recap.ranked.getOrNull(spot.rank)?.mediaId)
     }
 }
 
@@ -546,7 +552,7 @@ private fun MostWatched(story: StoryModel) {
     val title = story.title(top.mediaId)
     Column(Modifier.fillMaxSize().padding(top = 146.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Eyebrow(stringResource(R.string.recap_most_watched_eyebrow), align = TextAlign.Center)
-        ShapedCover(title?.coverUrl, arch(240.dp, 28.dp), Modifier.padding(top = 14.dp).size(240.dp, 340.dp))
+        ShapedCover(title?.coverUrl, arch(240.dp, 28.dp), Modifier.padding(top = 14.dp).size(240.dp, 340.dp), mediaId = top.mediaId)
         FrameText(
             text = title?.title.orEmpty(),
             style = titleWide.style(32.sp, 38.sp, (-0.5).sp),
@@ -639,9 +645,9 @@ private fun MonthTopFive(story: StoryModel) {
                         modifier = Modifier.width(30.dp),
                     )
                     if (first) {
-                        ShapedCover(title?.coverUrl, StoryShape.COOKIE9.shape(), Modifier.size(83.dp, 82.dp), shadow = false)
+                        ShapedCover(title?.coverUrl, StoryShape.COOKIE9.shape(), Modifier.size(83.dp, 82.dp), shadow = false, mediaId = ranked.mediaId)
                     } else {
-                        CardPicture(title?.coverUrl, RoundedCornerShape(14.dp), Modifier.size(60.dp, 84.dp))
+                        ShapedCover(title?.coverUrl, RoundedCornerShape(14.dp), Modifier.size(60.dp, 84.dp), shadow = false, mediaId = ranked.mediaId)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         FrameText(
@@ -712,7 +718,7 @@ private fun YearTopFive(story: StoryModel) {
         val top = ranked.first()
         val topTitle = story.title(top.mediaId)
         Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            ShapedCover(topTitle?.coverUrl, StoryShape.COOKIE9.shape(), Modifier.size(148.dp, 146.dp))
+            ShapedCover(topTitle?.coverUrl, StoryShape.COOKIE9.shape(), Modifier.size(148.dp, 146.dp), mediaId = top.mediaId)
             Column(Modifier.padding(start = 20.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FrameText(count(1), style = heroWide.style(48.sp, 48.sp), color = scheme.primary)
                 FrameText(
@@ -738,7 +744,7 @@ private fun YearTopFive(story: StoryModel) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     FrameText(count(index + 2), style = heroWide.style(28.sp, 34.sp), color = scheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
-                    CardPicture(title?.coverUrl, RoundedCornerShape(12.dp), Modifier.size(54.dp, 76.dp))
+                    ShapedCover(title?.coverUrl, RoundedCornerShape(12.dp), Modifier.size(54.dp, 76.dp), shadow = false, mediaId = item.mediaId)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         FrameText(title?.title.orEmpty(), style = cardText(15, 20, FontWeight.Bold), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         FrameText(rankMeta(item.minutes, item.episodes, title?.isFilm == true), style = cardText(13, 18, FontWeight.Normal), color = scheme.onSurfaceVariant)
@@ -845,7 +851,7 @@ private fun Finished(story: StoryModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { id ->
                             Box(Modifier.size(132.dp, 186.dp)) {
-                                CardPicture(story.title(id)?.coverUrl, RoundedCornerShape(20.dp), Modifier.fillMaxSize())
+                                ShapedCover(story.title(id)?.coverUrl, RoundedCornerShape(20.dp), Modifier.fillMaxSize(), shadow = false, mediaId = id)
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
@@ -1363,7 +1369,7 @@ private fun YearHabits(story: StoryModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (top != null) CardPicture(top.coverUrl, RoundedCornerShape(10.dp), Modifier.size(44.dp, 62.dp))
+                    if (top != null) ShapedCover(top.coverUrl, RoundedCornerShape(10.dp), Modifier.size(44.dp, 62.dp), shadow = false, mediaId = manga.topMediaId)
                     Column(Modifier.weight(1f)) {
                         FrameText(
                             pluralStringResourceOrDefault(R.plurals.recap_manga_chapter_count, manga.chapters, count(manga.chapters)),
