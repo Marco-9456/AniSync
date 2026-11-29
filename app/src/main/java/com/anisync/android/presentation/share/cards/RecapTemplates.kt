@@ -163,7 +163,6 @@ private fun RecapMonth(subject: ShareSubject.Recap, spec: CardSpec) {
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                CardMark()
             }
             Spacer(Modifier.height(if (spec.size == CardSize.CHAT) 20.dp else if (story) 24.dp else 16.dp))
         }
@@ -347,7 +346,6 @@ private fun RecapYear(subject: ShareSubject.Recap, spec: CardSpec) {
             if (size != CardSize.PORTRAIT) YearTiles(card, spec)
             Spacer(Modifier.height(if (story) 32.dp else 20.dp))
         }
-        CardMark(Modifier.align(Alignment.TopEnd).padding(top = if (story) 28.dp else if (size == CardSize.CHAT) 20.dp else 24.dp, end = 20.dp))
     }
 }
 
