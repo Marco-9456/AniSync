@@ -677,7 +677,13 @@ fun RichTextRenderer(
                             val previous = compactBlocks[index - 1]
                             val textBeforePreview = block.isAniListPreviewBlock() &&
                                 previous.containsTextContent()
-                            if (!textBeforePreview) {
+                            // A preview followed immediately by ordinary text is also an
+                            // adjacent pair. Do not insert a second block gap here: the preview
+                            // card already owns its visual bottom spacing. An explicit blank
+                            // paragraph remains a separate parser block and keeps its own gap.
+                            val textAfterPreview = previous.isAniListPreviewBlock() &&
+                                block.containsTextContent()
+                            if (!textBeforePreview && !textAfterPreview) {
                                 androidx.compose.foundation.layout.Spacer(
                                     Modifier.height(8.dp)
                                 )
