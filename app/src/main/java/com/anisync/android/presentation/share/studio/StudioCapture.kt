@@ -16,7 +16,7 @@ import com.anisync.android.presentation.share.cards.CardWidth
 import kotlin.math.roundToInt
 
 /** Every card leaves the studio this many pixels wide, however dense the screen it was made on. */
-private const val ExportWidthPx = 1080f
+private const val ExportWidthPx = 1440f
 
 /**
  * Lays [card] out exactly as it will be exported and shows it scaled down to fit. The card measures
