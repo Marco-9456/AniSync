@@ -92,8 +92,6 @@ import com.anisync.android.R
 import com.anisync.android.presentation.library.components.SortIcon
 import com.anisync.android.domain.ForumCategory
 import com.anisync.android.domain.ForumMediaCategory
-import com.anisync.android.domain.LibraryEntry
-import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppPullToRefreshBox
@@ -239,28 +237,7 @@ fun ForumScreen(
     LaunchedEffect(Unit) { viewModel.onScreenVisible() }
 
     LaunchedEffect(initialSearchCategory, initialSearchMedia) {
-        initialSearchCategory?.let { viewModel.onAction(ForumAction.OnCategoryFilterChange(it)) }
-        initialSearchMedia?.let { media ->
-            viewModel.onAction(
-                ForumAction.SelectMediaFilter(
-                    LibraryEntry(
-                        id = media.mediaId,
-                        mediaId = media.mediaId,
-                        titleRomaji = null,
-                        titleEnglish = null,
-                        titleNative = null,
-                        titleUserPreferred = media.title,
-                        coverUrl = media.coverUrl,
-                        progress = 0,
-                        totalEpisodes = null,
-                        totalChapters = null,
-                        totalVolumes = null,
-                        type = null,
-                        status = LibraryStatus.UNKNOWN
-                    )
-                )
-            )
-        }
+        viewModel.applyInitialSearchFilter(initialSearchCategory, initialSearchMedia)
         if (initialSearchCategory != null || initialSearchMedia != null) searchBarState.animateToExpanded()
     }
 
