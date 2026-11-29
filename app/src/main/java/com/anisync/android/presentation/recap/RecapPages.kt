@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,14 +38,19 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -617,60 +624,148 @@ private fun franchiseLine(story: StoryModel): String? {
 
 // --- WM4 and WY3 ---
 
+private enum class TopFiveSort(val label: String) {
+    TIME("By time watched"),
+    LAST_COMPLETED("Terakhir kali selesai"),
+    FIRST_COMPLETED("Pertama kali selesai"),
+    SCORE("Skor yang kamu berikan"),
+    EPISODES("Jumlah episode"),
+}
+
 @Composable
-private fun MonthTopFive(story: StoryModel) {
-    val scheme = MaterialTheme.colorScheme
-    val heroWide = LocalExpressiveTypography.current.heroWide
-    Column(Modifier.fillMaxSize().padding(top = 146.dp)) {
-        Eyebrow(stringResource(R.string.recap_top_five_eyebrow), Modifier.padding(start = 24.dp))
-        PageTitle(stringResource(R.string.recap_by_time), Modifier.padding(start = 24.dp, top = 4.dp), size = 30, line = 36)
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            story.recap.ranked.take(5).forEachIndexed { index, ranked ->
-                val title = story.title(ranked.mediaId)
-                val first = index == 0
-                val content = if (first) scheme.onPrimaryContainer else scheme.onSurface
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(if (first) scheme.primaryContainer else scheme.surfaceContainer)
-                        .padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    FrameText(
-                        text = count(index + 1),
-                        style = heroWide.style(if (first) 40.sp else 30.sp, 44.sp),
-                        color = if (first) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                        modifier = Modifier.width(30.dp),
-                    )
-                    if (first) {
-                        ShapedCover(title?.coverUrl, StoryShape.COOKIE9.shape(), Modifier.size(83.dp, 82.dp), shadow = false, mediaId = ranked.mediaId)
-                    } else {
-                        ShapedCover(title?.coverUrl, RoundedCornerShape(14.dp), Modifier.size(60.dp, 84.dp), shadow = false, mediaId = ranked.mediaId)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        FrameText(
-                            text = title?.title.orEmpty(),
-                            style = cardText(if (first) 17 else 15, 22, FontWeight.Bold),
-                            color = content,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        FrameText(
-                            text = rankMeta(ranked.minutes, ranked.episodes, title?.isFilm == true),
-                            style = cardText(13, 18, FontWeight.Normal),
-                            color = (if (first) content else scheme.onSurfaceVariant).copy(alpha = 0.85f),
-                        )
+private fun TopFiveSortHeader(eyebrow: String, sort: TopFiveSort, onSort: (TopFiveSort) -> Unit) {
+    var showPicker by remember { mutableStateOf(false) }
+    Column {
+        Eyebrow(eyebrow, Modifier.padding(start = 24.dp))
+        PageTitle(
+            sort.label,
+            Modifier.padding(start = 24.dp, top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable { showPicker = true },
+            size = 30,
+            line = 36,
+        )
+    }
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text("Urutkan anime") },
+            text = {
+                Column {
+                    TopFiveSort.entries.forEach { option ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                                onSort(option)
+                                showPicker = false
+                            }.padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = sort == option, onClick = {
+                                onSort(option)
+                                showPicker = false
+                            })
+                            Text(option.label, modifier = Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.onSurface)
+                        }
                     }
                 }
+            },
+            confirmButton = {},
+        )
+    }
+}
+
+private fun sortedTopFive(story: StoryModel, sort: TopFiveSort): List<com.anisync.android.domain.recap.RankedTitle> =
+    when (sort) {
+        TopFiveSort.TIME -> story.recap.ranked.sortedWith(compareByDescending<com.anisync.android.domain.recap.RankedTitle> { it.minutes }.thenByDescending { it.episodes })
+        TopFiveSort.LAST_COMPLETED -> story.recap.ranked.sortedWith(
+            compareByDescending<com.anisync.android.domain.recap.RankedTitle> { story.title(it.mediaId)?.completedAt != null }
+                .thenByDescending { story.title(it.mediaId)?.completedAt }
+                .thenByDescending { it.minutes }
+        )
+        TopFiveSort.FIRST_COMPLETED -> story.recap.ranked.sortedWith(
+            compareByDescending<com.anisync.android.domain.recap.RankedTitle> { story.title(it.mediaId)?.completedAt != null }
+                .thenBy { story.title(it.mediaId)?.completedAt }
+                .thenByDescending { it.minutes }
+        )
+        TopFiveSort.SCORE -> story.recap.ranked.sortedWith(
+            compareByDescending<com.anisync.android.domain.recap.RankedTitle> { (story.title(it.mediaId)?.listScore ?: 0) > 0 }
+                .thenByDescending { story.title(it.mediaId)?.listScore ?: 0 }
+                .thenByDescending { it.minutes }
+        )
+        TopFiveSort.EPISODES -> story.recap.ranked.sortedWith(
+            compareByDescending<com.anisync.android.domain.recap.RankedTitle> { it.episodes }
+                .thenByDescending { it.minutes }
+        )
+    }
+
+@Composable
+private fun RankedTitleRow(story: StoryModel, ranked: com.anisync.android.domain.recap.RankedTitle, index: Int, yearStyle: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    val heroWide = LocalExpressiveTypography.current.heroWide
+    val title = story.title(ranked.mediaId)
+    val first = index == 0
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(if (yearStyle) 22.dp else 24.dp))
+            .background(if (first) scheme.primaryContainer else scheme.surfaceContainer)
+            .padding(
+                start = if (yearStyle) 10.dp else 12.dp,
+                end = if (yearStyle) 14.dp else 16.dp,
+                top = if (yearStyle) 10.dp else 12.dp,
+                bottom = if (yearStyle) 10.dp else 12.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (yearStyle) 12.dp else 14.dp),
+    ) {
+        FrameText(
+            text = count(index + 1),
+            style = heroWide.style(if (first && !yearStyle) 40.sp else if (yearStyle) 28.sp else 30.sp, 44.sp),
+            color = if (first) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+            modifier = Modifier.width(if (yearStyle) 24.dp else 30.dp),
+        )
+        ShapedCover(
+            title?.coverUrl,
+            if (first && !yearStyle) StoryShape.COOKIE9.shape() else RoundedCornerShape(if (yearStyle) 12.dp else 14.dp),
+            Modifier.size(
+                if (first && !yearStyle) 83.dp else if (yearStyle) 54.dp else 60.dp,
+                if (first && !yearStyle) 82.dp else if (yearStyle) 76.dp else 84.dp,
+            ),
+            shadow = false,
+            mediaId = ranked.mediaId,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FrameText(
+                text = title?.title.orEmpty(),
+                style = cardText(if (first && !yearStyle) 17 else 15, 22, FontWeight.Bold),
+                color = if (first) scheme.onPrimaryContainer else scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            FrameText(
+                rankMeta(ranked.minutes, ranked.episodes, title?.isFilm == true),
+                style = cardText(13, 18, FontWeight.Normal),
+                color = (if (first) scheme.onPrimaryContainer else scheme.onSurfaceVariant).copy(alpha = 0.85f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MonthTopFive(story: StoryModel) {
+    var sort by remember { mutableStateOf(TopFiveSort.TIME) }
+    val ranked = remember(story, sort) { sortedTopFive(story, sort) }
+    Column(Modifier.fillMaxSize().padding(top = 146.dp)) {
+        TopFiveSortHeader(stringResource(R.string.recap_top_five_eyebrow), sort) { sort = it }
+        LazyColumn(
+            Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(ranked, key = { _, item -> item.mediaId }) { index, item ->
+                RankedTitleRow(story, item, index)
             }
         }
         FrameText(
-            text = rankNoteText(story),
+            text = if (sort == TopFiveSort.TIME) rankNoteText(story) else "Urutan: ${sort.label}",
             style = cardText(14, 20, FontWeight.Normal),
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 24.dp, top = 16.dp).width(400.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 18.dp).width(400.dp),
         )
     }
 }
@@ -708,55 +803,24 @@ private fun rankNoteText(story: StoryModel): String {
 
 @Composable
 private fun YearTopFive(story: StoryModel) {
-    val scheme = MaterialTheme.colorScheme
-    val heroWide = LocalExpressiveTypography.current.heroWide
-    val titleWide = LocalExpressiveTypography.current.titleWide
+    var sort by remember { mutableStateOf(TopFiveSort.TIME) }
+    val ranked = remember(story, sort) { sortedTopFive(story, sort) }
     val year = (story.period as RecapPeriod.Year).year
-    val ranked = story.recap.ranked
     Column(Modifier.fillMaxSize().padding(top = 146.dp)) {
-        Eyebrow(stringResource(R.string.recap_top_five_year_eyebrow, year.toString()), Modifier.padding(start = 24.dp))
-        val top = ranked.first()
-        val topTitle = story.title(top.mediaId)
-        Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            ShapedCover(topTitle?.coverUrl, StoryShape.COOKIE9.shape(), Modifier.size(148.dp, 146.dp), mediaId = top.mediaId)
-            Column(Modifier.padding(start = 20.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FrameText(count(1), style = heroWide.style(48.sp, 48.sp), color = scheme.primary)
-                FrameText(
-                    text = topTitle?.title.orEmpty(),
-                    style = titleWide.style(26.sp, 30.sp),
-                    color = scheme.onSurface,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FrameText(rankMeta(top.minutes, top.episodes, topTitle?.isFilm == true), style = cardText(14, 20, FontWeight.Normal), color = scheme.onSurfaceVariant)
-            }
-        }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ranked.drop(1).take(4).forEachIndexed { index, item ->
-                val title = story.title(item.mediaId)
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(scheme.surfaceContainer)
-                        .padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    FrameText(count(index + 2), style = heroWide.style(28.sp, 34.sp), color = scheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
-                    ShapedCover(title?.coverUrl, RoundedCornerShape(12.dp), Modifier.size(54.dp, 76.dp), shadow = false, mediaId = item.mediaId)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        FrameText(title?.title.orEmpty(), style = cardText(15, 20, FontWeight.Bold), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        FrameText(rankMeta(item.minutes, item.episodes, title?.isFilm == true), style = cardText(13, 18, FontWeight.Normal), color = scheme.onSurfaceVariant)
-                    }
-                }
+        TopFiveSortHeader(stringResource(R.string.recap_top_five_year_eyebrow, year.toString()), sort) { sort = it }
+        LazyColumn(
+            Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(ranked, key = { _, item -> item.mediaId }) { index, item ->
+                RankedTitleRow(story, item, index, yearStyle = true)
             }
         }
         FrameText(
-            text = rankNoteText(story),
+            text = if (sort == TopFiveSort.TIME) rankNoteText(story) else "Urutan: ${sort.label}",
             style = cardText(14, 20, FontWeight.Normal),
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 24.dp, top = 14.dp).width(400.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 18.dp).width(400.dp),
         )
     }
 }
