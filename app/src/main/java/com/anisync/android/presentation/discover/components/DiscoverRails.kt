@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -54,10 +55,13 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
+import com.anisync.android.presentation.components.ScoreStar
+import com.anisync.android.presentation.components.communityScoreTint
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
@@ -307,6 +311,32 @@ private fun MarkerCard(
                         .align(Alignment.BottomStart)
                         .padding(horizontal = 12.dp, vertical = 12.dp)
                 )
+            }
+
+            // Match the score badge used by Discover search posters.
+            item.communityScoreLabel()?.let { score ->
+                val scoreColor = communityScoreTint((item.averageScore ?: 0).toDouble())
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    ScoreStar(
+                        score = (item.averageScore ?: 0).toDouble(),
+                        tint = scoreColor,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = score,
+                        color = scoreColor,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
             }
 
             if (rank != null) {
