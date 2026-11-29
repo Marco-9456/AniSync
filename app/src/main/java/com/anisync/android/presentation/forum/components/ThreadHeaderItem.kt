@@ -96,7 +96,7 @@ fun ThreadHeaderTop(
                 onUserClick = onUserClick
             )
 
-            if (thread.categories.isNotEmpty()) {
+            if (thread.categories.isNotEmpty() || thread.mediaCategories.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -112,6 +112,21 @@ fun ThreadHeaderTop(
                                 text = cat.name,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    thread.mediaCategories.forEach { media ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+                            contentColor = MaterialTheme.colorScheme.secondary
+                        ) {
+                            Text(
+                                text = media.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
