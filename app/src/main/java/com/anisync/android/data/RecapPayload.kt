@@ -74,7 +74,7 @@ internal data class StoredMedia(
     @SerialName("cl") val color: String? = null,
     @SerialName("se") val season: String? = null,
     @SerialName("sy") val seasonYear: Int? = null,
-    @SerialName("ls") val listScore: Int? = null,
+    @SerialName("ls") val listScore: Double? = null,
     @SerialName("ca") val completedAt: String? = null,
 )
 
