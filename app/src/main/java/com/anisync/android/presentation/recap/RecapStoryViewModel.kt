@@ -150,6 +150,7 @@ class RecapStoryViewModel @Inject constructor(
         val previous: StoredRecap?,
         val userName: String,
         val avatarUrl: String?,
+        val userId: Int?,
     )
 
     private fun preview(period: RecapPeriod): Loaded {
