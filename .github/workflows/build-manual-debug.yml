@@ -1,8 +1,6 @@
 name: Build Manual Debug APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
