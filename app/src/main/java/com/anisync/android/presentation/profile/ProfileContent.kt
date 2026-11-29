@@ -2,6 +2,7 @@ package com.anisync.android.presentation.profile
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -75,7 +76,7 @@ import com.anisync.android.presentation.components.alert.rememberRateLimitedRefr
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
 import com.anisync.android.presentation.details.components.ReviewDetailsSheet
 import com.anisync.android.presentation.profile.components.DirectMessageInputSheet
-import com.anisync.android.presentation.profile.components.ProfileAboutSheet
+import com.anisync.android.presentation.profile.components.ProfileAboutOverlay
 import com.anisync.android.presentation.profile.components.ProfileBackdrop
 import com.anisync.android.presentation.profile.components.ProfileAccounts
 import com.anisync.android.presentation.profile.components.ProfileOwnDockedBar
@@ -314,7 +315,9 @@ fun ProfileContent(
     } else {
     // One request feeds the banner in the header and the copy a pull holds still behind it.
     val bannerPainter = rememberAsyncImagePainter(profile.bannerUrl, contentScale = ContentScale.Crop)
-    Box(modifier = modifier.fillMaxSize()) {
+    SharedTransitionLayout(modifier = modifier.fillMaxSize()) {
+    val aboutSharedScope = this
+    Box(modifier = Modifier.fillMaxSize()) {
     AppPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
         onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.Refresh()) },
@@ -371,7 +374,9 @@ fun ProfileContent(
                         if (socialTab != null) onAction(ProfileAction.SelectSocialTab(socialTab))
                         onAction(ProfileAction.SelectTab(ProfileTab.SOCIAL))
                     },
-                    bannerPainter = bannerPainter
+                    bannerPainter = bannerPainter,
+                    aboutSharedTransitionScope = aboutSharedScope,
+                    isBiographyVisible = uiState.isBiographySheetVisible,
                 )
                 if (uiState.isShowingSavedCopy) SavedCopyNotice(onRetry = { onAction(ProfileAction.Refresh()) })
             }
@@ -455,19 +460,18 @@ fun ProfileContent(
     // Kept out of the pull box, which carries everything inside it down with the finger.
     if (showShareFab) ProfileShareFab(uiState, onShareStats = shareStats, onShareFavourites = shareFavourites)
     }
+    aboutSharedScope.ProfileAboutOverlay(
+        visible = uiState.isBiographySheetVisible,
+        profile = profile,
+        isOwnProfile = isOwnProfile,
+        onEditAbout = {
+            onAction(ProfileAction.SetBiographySheetVisible(false))
+            onAction(ProfileAction.SetEditProfileDialogVisible(true))
+        },
+        onDismissRequest = { onAction(ProfileAction.SetBiographySheetVisible(false)) }
+    )
     }
     }
-
-    if (uiState.isBiographySheetVisible) {
-        ProfileAboutSheet(
-            profile = profile,
-            isOwnProfile = isOwnProfile,
-            onEditAbout = {
-                onAction(ProfileAction.SetBiographySheetVisible(false))
-                onAction(ProfileAction.SetEditProfileDialogVisible(true))
-            },
-            onDismissRequest = { onAction(ProfileAction.SetBiographySheetVisible(false)) }
-        )
     }
 
     when (uiState.listSheet) {
