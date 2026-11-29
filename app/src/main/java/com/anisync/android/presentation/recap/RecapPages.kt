@@ -686,8 +686,8 @@ private fun sortedTopFive(story: StoryModel, sort: TopFiveSort): List<com.anisyn
                 .thenByDescending { it.minutes }
         )
         TopFiveSort.SCORE -> story.recap.ranked.sortedWith(
-            compareByDescending<com.anisync.android.domain.recap.RankedTitle> { (story.title(it.mediaId)?.listScore ?: 0) > 0 }
-                .thenByDescending { story.title(it.mediaId)?.listScore ?: 0 }
+            compareByDescending<com.anisync.android.domain.recap.RankedTitle> { (story.title(it.mediaId)?.listScore ?: 0.0) > 0.0 }
+                .thenByDescending { story.title(it.mediaId)?.listScore ?: 0.0 }
                 .thenByDescending { it.minutes }
         )
         TopFiveSort.EPISODES -> story.recap.ranked.sortedWith(
