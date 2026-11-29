@@ -2,6 +2,7 @@ package com.anisync.android.data
 
 import com.anisync.android.GetRecapAiringQuery
 import com.anisync.android.GetRecapMediaQuery
+import com.anisync.android.GetRecapListEntriesQuery
 import com.anisync.android.GetRecapUserQuery
 import com.anisync.android.GetUserListActivitiesQuery
 import com.anisync.android.data.util.dataOrThrow
@@ -22,6 +23,8 @@ data class AiredEpisode(val mediaId: Int, val episode: Int, val airingAt: Long)
 /** Whose recap a Developer Tools preview is, for its story's header. */
 data class RecapUser(val name: String?, val avatarUrl: String?)
 
+data class RecapListMetadata(val score: Double?, val completedAt: java.time.LocalDate?)
+
 /**
  * The AniList reads a recap is built from, one request each. Pacing, retries and counting stay
  * with the repository, so a build can be tested without a server.
@@ -30,7 +33,9 @@ interface RecapRemote {
     suspend fun activityPage(userId: Int, window: ActivityWindow, page: Int): FetchedPage
 
     /** Up to 50 titles in one request. Titles AniList cannot type are left out. */
-    suspend fun media(ids: List<Int>, userId: Int): List<RecapMedia>
+    suspend fun media(ids: List<Int>): List<RecapMedia>
+
+    suspend fun listEntries(userId: Int): Map<Int, RecapListMetadata> = emptyMap()
 
     suspend fun airingPage(ids: List<Int>, window: ActivityWindow, page: Int): AiringPage
 
@@ -56,13 +61,30 @@ class ApolloRecapRemote @Inject constructor(private val apolloClient: ApolloClie
         return FetchedPage(activities, hasNextPage = data.Page?.pageInfo?.hasNextPage == true)
     }
 
-    override suspend fun media(ids: List<Int>, userId: Int): List<RecapMedia> {
-        val data = apolloClient.query(GetRecapMediaQuery(ids = ids, perPage = ids.size, userId = userId))
+    override suspend fun media(ids: List<Int>): List<RecapMedia> {
+        val data = apolloClient.query(GetRecapMediaQuery(ids = ids, perPage = ids.size))
             .fetchPolicy(FetchPolicy.NetworkOnly)
             .doNotStore(true)
             .execute()
             .dataOrThrow()
         return data.Page?.media.orEmpty().mapNotNull { it?.toRecapMedia() }
+    }
+
+    override suspend fun listEntries(userId: Int): Map<Int, RecapListMetadata> {
+        val data = apolloClient.query(GetRecapListEntriesQuery(userId = userId))
+            .fetchPolicy(FetchPolicy.NetworkOnly)
+            .doNotStore(true)
+            .execute()
+            .dataOrThrow()
+        return data.MediaListCollection?.lists.orEmpty()
+            .flatMap { it?.entries.orEmpty() }
+            .filterNotNull()
+            .associate { entry ->
+                entry.mediaId to RecapListMetadata(
+                    score = entry.score,
+                    completedAt = entry.completedAt?.let { fuzzyEnd(it.year, it.month, it.day) },
+                )
+            }
     }
 
     override suspend fun airingPage(ids: List<Int>, window: ActivityWindow, page: Int): AiringPage {
