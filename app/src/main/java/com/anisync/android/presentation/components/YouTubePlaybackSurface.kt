@@ -42,7 +42,6 @@ internal fun YouTubePlaybackSurface(
     }
     var error by remember(videoId, selectedQuality) { mutableStateOf<String?>(null) }
     var loading by remember(videoId, selectedQuality) { mutableStateOf(true) }
-    var qualityMenuExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(videoId, selectedQuality) {
         loading = true
@@ -78,6 +77,7 @@ internal fun YouTubePlaybackSurface(
                 mimeType = stream.mimeType,
                 youtubeVideoId = videoId,
                 preferredVideoHeight = selectedQuality,
+                onPreferredVideoHeightChange = { selectedQuality = it },
                 startMuted = false,
                 loop = false,
                 autoPlay = true
@@ -89,35 +89,6 @@ internal fun YouTubePlaybackSurface(
             )
         }
 
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(8.dp)
-                .clickable { qualityMenuExpanded = true },
-            color = Color.Black.copy(alpha = 0.78f),
-            shape = RoundedCornerShape(7.dp),
-            contentColor = Color.White
-        ) {
-            Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Text(
-                    text = "${selectedQuality}p",
-                    fontWeight = FontWeight.SemiBold
-                )
-                DropdownMenu(
-                    expanded = qualityMenuExpanded,
-                    onDismissRequest = { qualityMenuExpanded = false }
-                ) {
-                    listOf(1080, 720, 480, 360).forEach { height ->
-                        DropdownMenuItem(
-                            text = { Text("${if (selectedQuality == height) "✓ " else ""}${height}p") },
-                            onClick = {
-                                selectedQuality = height
-                                qualityMenuExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
-        }
+
     }
 }

@@ -199,7 +199,8 @@ fun VideoPlayer(
     aniskipMalId: Int? = null,
     aniskipEpisodeNumber: Int? = null,
     youtubeVideoId: String? = null,
-    preferredVideoHeight: Int? = null
+    preferredVideoHeight: Int? = null,
+    onPreferredVideoHeightChange: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -634,7 +635,9 @@ fun VideoPlayer(
                 },
                 onToggleFullscreen = onEnterFullscreen,
                 onBack = null,
-                openInYouTubeVideoId = youtubeVideoId
+                openInYouTubeVideoId = youtubeVideoId,
+                youtubeQuality = preferredVideoHeight.takeIf { !youtubeVideoId.isNullOrBlank() },
+                onYouTubeQualityChange = onPreferredVideoHeightChange
             )
         }
     }
@@ -1158,6 +1161,8 @@ internal fun VideoControlsOverlay(
     onToggleFullscreen: () -> Unit,
     onBack: (() -> Unit)?,
     openInYouTubeVideoId: String? = null,
+    youtubeQuality: Int? = null,
+    onYouTubeQualityChange: (Int) -> Unit = {},
     controlsTransitionKey: Int? = null,
     modifier: Modifier = Modifier
 ) {
@@ -1553,8 +1558,39 @@ internal fun VideoControlsOverlay(
                                 modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text("Mode tampilan")
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (!openInYouTubeVideoId.isNullOrBlank()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("Pencahayaan sinematik")
+                                        androidx.compose.material3.Switch(
+                                            checked = cinematicEnabled,
+                                            onCheckedChange = { enabled ->
+                                                cinematicEnabled = enabled
+                                                PlayerPreferences.setCinematicEnabled(context, enabled)
+                                                onCinematicLightingChange(if (enabled) cinematicIntensity else 0f)
+                                            }
+                                        )
+                                    }
+                                    Text("Intensitas cahaya · ${(cinematicIntensity * 100).toInt()}%")
+                                    Slider(
+                                        value = cinematicIntensity,
+                                        onValueChange = { cinematicIntensity = it; if (cinematicEnabled) onCinematicLightingChange(it) },
+                                        onValueChangeFinished = { PlayerPreferences.setCinematicIntensity(context, cinematicIntensity) },
+                                        valueRange = 0.05f..0.8f,
+                                        enabled = cinematicEnabled
+                                    )
+                                    TextButton(onClick = {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=$openInYouTubeVideoId"))
+                                        )
+                                        playerSettingsExpanded = false
+                                        poke()
+                                    }) { Text("Buka di YouTube") }
+                                } else {
+                                    ement = Arrangement.spacedBy(6.dp)) {
                                     listOf("Fit", "Isi layar", "Stretch").forEach { mode ->
                                         TextButton(onClick = { onDisplayModeChange(mode); poke() }) {
                                             Text(if (displayMode == mode) "✓ $mode" else mode)
@@ -1666,6 +1702,7 @@ internal fun VideoControlsOverlay(
                                             Text("Buka di YouTube")
                                         }
                                     }
+
                                 }
                             }
                         },
