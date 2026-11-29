@@ -519,21 +519,13 @@ private fun ProfileIdentityDetails(
                     )
                 }
                 if (isOnline) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF22C55E))
-                        )
-                        Text(
-                            text = "Online",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                    Text(
+                        text = "Online",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF22C55E),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 } else if (activeTime.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.profile_active, activeTime),
