@@ -6,6 +6,10 @@ import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.SearchSurface
 import com.anisync.android.domain.ForumRepository
+import com.anisync.android.domain.ForumCategory
+import com.anisync.android.domain.ForumMediaCategory
+import com.anisync.android.domain.LibraryEntry
+import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ForumSearchFilters
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.Result
@@ -110,6 +114,7 @@ class ForumViewModel @Inject constructor(
     val actions: Flow<ForumAction> = _actions.receiveAsFlow()
 
     private var hasLoadedInitially = false
+    private var hasAppliedInitialSearchFilter = false
 
     private var mediaPickerJob: Job? = null
     private var authorPickerJob: Job? = null
@@ -161,6 +166,42 @@ class ForumViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * Applies the navigation-provided forum filter only once for this destination's ViewModel.
+     * The ViewModel survives opening a thread, so returning to search won't overwrite a
+     * category/media filter the user changed while browsing results.
+     */
+    fun applyInitialSearchFilter(
+        category: ForumCategory?,
+        media: ForumMediaCategory?
+    ) {
+        if (hasAppliedInitialSearchFilter) return
+        hasAppliedInitialSearchFilter = true
+
+        category?.let { onAction(ForumAction.OnCategoryFilterChange(it)) }
+        media?.let {
+            onAction(
+                ForumAction.SelectMediaFilter(
+                    LibraryEntry(
+                        id = it.mediaId,
+                        mediaId = it.mediaId,
+                        titleRomaji = null,
+                        titleEnglish = null,
+                        titleNative = null,
+                        titleUserPreferred = it.title,
+                        coverUrl = it.coverUrl,
+                        progress = 0,
+                        totalEpisodes = null,
+                        totalChapters = null,
+                        totalVolumes = null,
+                        type = null,
+                        status = LibraryStatus.UNKNOWN
+                    )
+                )
+            )
         }
     }
 
