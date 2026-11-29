@@ -1804,6 +1804,7 @@ private fun RichTextTextKind.withHeadingLineHeight(base: TextStyle): TextStyle =
     RichTextTextKind.Heading5 -> base.copy(lineHeight = 22.sp)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun YouTubeInlineEmbed(videoId: String, modifier: Modifier = Modifier) {
     var resolved by remember(videoId) { mutableStateOf<YouTubeStreamResolver.Resolved?>(null) }
