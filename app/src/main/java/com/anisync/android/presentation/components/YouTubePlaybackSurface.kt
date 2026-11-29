@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
  * The caller decides the presentation: posts replace the thumbnail in-place; trailers keep
  * their existing dialog. Quality changes are applied to Media3's adaptive video track selector.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun YouTubePlaybackSurface(
     videoId: String,
