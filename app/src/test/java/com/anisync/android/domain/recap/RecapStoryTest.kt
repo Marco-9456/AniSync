@@ -19,8 +19,8 @@ class RecapStoryTest {
     fun `a full month tells all eight pages in the frames' order`() {
         assertEquals(
             listOf(
-                RecapPage.OPENER, RecapPage.TIME, RecapPage.MOST_WATCHED, RecapPage.TOP_FIVE,
-                RecapPage.MOOD, RecapPage.FINISHED, RecapPage.RHYTHM, RecapPage.MONTH_CARD,
+                RecapPage.OPENER, RecapPage.TIME, RecapPage.MOST_WATCHED, RecapPage.FINISHED,
+                RecapPage.TOP_FIVE, RecapPage.RHYTHM, RecapPage.MOOD, RecapPage.MONTH_CARD,
             ),
             recapPages(recap(september)),
         )
@@ -65,8 +65,8 @@ class RecapStoryTest {
         val month = recapPages(recap(september)).map { it.seed }
         assertEquals(
             listOf(
-                PageSeed.Title(0), PageSeed.Title(0), PageSeed.Title(0), PageSeed.TopGenre,
-                PageSeed.Title(2), PageSeed.Title(1), PageSeed.App, PageSeed.Title(0),
+                PageSeed.Title(0), PageSeed.Title(0), PageSeed.Title(0), PageSeed.Title(1),
+                PageSeed.TopGenre, PageSeed.App, PageSeed.Title(2), PageSeed.Title(0),
             ),
             month,
         )
