@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,10 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,16 +53,16 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.url
-import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.components.EmptyStateWithAction
 import com.anisync.android.presentation.components.SearchField
+import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.profile.util.formatProfileRelativeTime
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.util.getTitle
-import com.anisync.android.presentation.details.offerAsHandoff
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.morphCard
 
 /**
  * The Notes journal — a personal, searchable diary of every entry the viewer has annotated. Reached

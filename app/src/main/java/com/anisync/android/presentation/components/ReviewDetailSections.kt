@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,12 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
 import com.anisync.android.domain.MediaReview
+import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.type.ReviewRating
 import com.anisync.android.ui.theme.emphasis
-import androidx.compose.ui.res.stringResource
 import java.text.DateFormat
 import java.util.Date
-import com.anisync.android.presentation.profile.ProfileHandoffs
 
 /** Score → traffic-light colour, shared by every review surface. */
 fun reviewScoreColor(score: Int): Color = when {

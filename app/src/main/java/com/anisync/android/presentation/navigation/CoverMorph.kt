@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.anisync.android.presentation.util.settlingAt
-import kotlin.math.abs
 import kotlinx.coroutines.flow.first
+import kotlin.math.abs
 
 /**
  * A card growing into the page it opens and shrinking back into it.

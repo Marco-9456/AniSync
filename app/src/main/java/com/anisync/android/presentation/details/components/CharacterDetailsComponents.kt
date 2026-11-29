@@ -1,17 +1,6 @@
 package com.anisync.android.presentation.details.components
 
 import android.os.Build
-import coil3.request.transformations
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
-import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberJoinsMove
-import com.anisync.android.presentation.share.cards.ArtworkBlur
-import com.anisync.android.ui.theme.ExpressiveShapes
-import com.anisync.android.ui.theme.emphasis
-import com.anisync.android.domain.url
-
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -22,17 +11,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
@@ -74,16 +63,26 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.request.transformations
 import com.anisync.android.R
+import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.TranslateIconButton
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberCoverClip
+import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.rememberJoinsMove
+import com.anisync.android.presentation.share.cards.ArtworkBlur
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.rememberCopyToClipboard
+import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.ui.theme.emphasis
 import java.text.NumberFormat
 
 /**

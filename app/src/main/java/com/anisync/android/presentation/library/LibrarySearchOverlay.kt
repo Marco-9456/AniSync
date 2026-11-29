@@ -31,9 +31,9 @@ import com.anisync.android.presentation.components.PinnedRail
 import com.anisync.android.presentation.components.RecentSearches
 import com.anisync.android.presentation.components.ViewModeToggle
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
-import com.anisync.android.presentation.components.revealChip
 import com.anisync.android.presentation.components.result.LibraryResultRow
 import com.anisync.android.presentation.components.result.ResultGroupHeader
+import com.anisync.android.presentation.components.revealChip
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.discover.components.DiscoverNoResultsState
 import com.anisync.android.presentation.library.components.LibraryFilterChipBar

@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.profile.sections
 
-import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,8 +37,10 @@ import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.MediaTypeToggle
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.library.LibraryTab
 import com.anisync.android.presentation.library.components.LibraryRailChip
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.components.LoadFailedState
 import com.anisync.android.presentation.profile.components.ProfileListGridCell
 import com.anisync.android.presentation.profile.components.ProfileListRow
@@ -54,7 +55,6 @@ import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
-import com.anisync.android.presentation.details.offerAsHandoff
 
 private enum class ListChip(val status: LibraryStatus?) {
     ALL(null),

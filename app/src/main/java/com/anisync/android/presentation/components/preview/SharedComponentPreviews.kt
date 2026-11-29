@@ -25,11 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
+import com.anisync.android.R
 import com.anisync.android.data.DisplaySize
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.ConnectedToggleDefaults
@@ -41,7 +42,6 @@ import com.anisync.android.presentation.components.RecentSearches
 import com.anisync.android.ui.theme.PresetPalettes
 import com.anisync.android.ui.theme.PreviewTheme
 import com.anisync.android.ui.theme.ProvideDisplaySize
-import com.anisync.android.R
 
 /*
  * The shared components swept over what they have to hold up in, so a change to one can be

@@ -13,13 +13,13 @@ import com.anisync.android.ui.theme.AppThemeSpec
 import com.anisync.android.ui.theme.LocalAppThemeSpec
 import com.anisync.android.ui.theme.aniListProfileSeedColor
 import com.anisync.android.ui.theme.artworkSchemeKey
+import com.anisync.android.ui.theme.mediaArtworkSeedColor
+import com.anisync.android.ui.theme.rememberSeededColorScheme
+import com.anisync.android.ui.theme.resolveDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import com.anisync.android.ui.theme.mediaArtworkSeedColor
-import com.anisync.android.ui.theme.rememberSeededColorScheme
-import com.anisync.android.ui.theme.resolveDarkTheme
 
 /**
  * Wraps a page that belongs to a title in a palette seeded from its cover art, when the "Colors from

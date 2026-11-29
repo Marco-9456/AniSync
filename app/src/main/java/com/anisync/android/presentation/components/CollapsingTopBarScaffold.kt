@@ -1,10 +1,11 @@
 package com.anisync.android.presentation.components
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -29,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,34 +39,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.offset
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.navigation.coverViewport
 import com.anisync.android.presentation.util.AppMotion
-import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
@@ -409,15 +408,15 @@ private fun BoxScope.CollapsingTitle(
 ) {
     val fraction = collapseFraction()
     val actionsWidthDp = with(LocalDensity.current) { actionsWidthPx.toDp() }
-    val titleStartPadding = androidx.compose.ui.unit.lerp(expandedStartPadding, collapsedStartPadding, fraction)
+    val titleStartPadding = lerp(expandedStartPadding, collapsedStartPadding, fraction)
     // Once collapsed, leave exactly enough room on the end for the measured actions.
-    val titleEndPadding = androidx.compose.ui.unit.lerp(16.dp, actionsWidthDp + 12.dp, fraction)
-    val titleFontSize = androidx.compose.ui.unit.lerp(32.sp, 20.sp, fraction)
+    val titleEndPadding = lerp(16.dp, actionsWidthDp + 12.dp, fraction)
+    val titleFontSize = lerp(32.sp, 20.sp, fraction)
     // Expanded: hero title sits near the bottom edge. Collapsed: the title's vertical
     // centre lines up with the back button and action icons, whose centre is at
     // statusBar + 28dp. A ~24dp tall collapsed title in a 64dp+statusBar bar needs a 24dp
     // bottom inset for that.
-    val titleBottomPadding = androidx.compose.ui.unit.lerp(16.dp, 24.dp, fraction)
+    val titleBottomPadding = lerp(16.dp, 24.dp, fraction)
 
     // A screen that owns its own title hands it over mid-scroll, so the swap fades
     // rather than popping. Screens whose title is always set never leave 1f.

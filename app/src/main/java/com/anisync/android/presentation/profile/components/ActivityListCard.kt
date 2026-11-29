@@ -48,9 +48,9 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
-import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.util.selectedPaneItem
 
 /**
  * A list update as a row rather than a post.

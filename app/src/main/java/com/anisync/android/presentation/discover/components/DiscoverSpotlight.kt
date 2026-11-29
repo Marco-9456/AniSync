@@ -51,6 +51,7 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
@@ -58,10 +59,9 @@ import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.communityScoreLabel
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
-import com.anisync.android.presentation.details.offerAsHandoff
-import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle

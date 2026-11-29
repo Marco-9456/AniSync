@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.anisync.android.cache.Cache
+import com.anisync.android.worker.CacheMaintenanceWorker.Companion.MAX_CACHE_BYTES
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.api.SchemaCoordinatesMaxAgeProvider
 import com.apollographql.cache.normalized.apolloStore

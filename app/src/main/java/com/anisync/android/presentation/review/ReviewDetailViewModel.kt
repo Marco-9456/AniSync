@@ -11,12 +11,12 @@ import com.anisync.android.data.util.AppLocale
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.Result
+import com.anisync.android.type.ReviewRating
+import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
-import com.anisync.android.type.ReviewRating
-import com.anisync.android.ui.theme.MediaArtworkSchemes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -50,6 +50,7 @@ import com.anisync.android.presentation.components.MediaPosterCardDefaults
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.components.ProfileListRow
 import com.anisync.android.presentation.profile.lists.ListComparison
 import com.anisync.android.presentation.profile.lists.ScoreVerdict
@@ -57,11 +58,10 @@ import com.anisync.android.presentation.profile.lists.SharedTitle
 import com.anisync.android.presentation.profile.lists.compareLists
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.rememberIntegerFormat
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.LocalExpressiveTypography
 import java.util.Locale
-import com.anisync.android.presentation.util.rememberIntegerFormat
-import com.anisync.android.presentation.navigation.Morphs
 
 @Composable
 internal fun OverviewCompareCard(

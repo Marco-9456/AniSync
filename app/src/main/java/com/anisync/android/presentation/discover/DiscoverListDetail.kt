@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.discover
 
-import com.anisync.android.presentation.navigation.Morphs
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -30,8 +29,8 @@ import com.anisync.android.presentation.navigation.Calendar
 import com.anisync.android.presentation.navigation.CharacterDetails
 import com.anisync.android.presentation.navigation.LIST_DETAIL_PANE_SOURCE
 import com.anisync.android.presentation.navigation.MediaDetails
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.PaneDetailHost
-import com.anisync.android.presentation.navigation.paneComposable
 import com.anisync.android.presentation.navigation.RecentReviews
 import com.anisync.android.presentation.navigation.ReviewDetail
 import com.anisync.android.presentation.navigation.SectionGrid
@@ -41,6 +40,7 @@ import com.anisync.android.presentation.navigation.StudioDetails
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
 import com.anisync.android.presentation.navigation.UserProfile
 import com.anisync.android.presentation.navigation.navigateSafely
+import com.anisync.android.presentation.navigation.paneComposable
 import com.anisync.android.presentation.review.ReviewDetailScreen
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.SearchShortcutTarget

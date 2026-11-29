@@ -20,8 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.AiringEpisode
@@ -40,13 +39,14 @@ import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.components.ScoreBadge
 import com.anisync.android.presentation.components.StatusBadge
 import com.anisync.android.presentation.details.offerAsHandoff
-import com.anisync.android.presentation.util.bouncyClickable
-import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.util.formatTimeUntilAiring
+import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.coverCacheKey
+import com.anisync.android.presentation.util.formatTimeUntilAiring
+import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.TitleUtils
 import java.util.Date
 
