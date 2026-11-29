@@ -68,6 +68,16 @@ class RecapPayloadTest {
     }
 
     @Test
+    fun `older payload versions remain readable without new sort metadata`() {
+        val old = recapPayload(zone, records.take(1), mapOf(1 to film.copy(listScore = null, completedAt = null)))
+            .copy(version = 1)
+            .encode()
+        val decoded = decodeRecapPayload(old)!!
+        assertNull(decoded.mediaById().getValue(1).listScore)
+        assertNull(decoded.mediaById().getValue(1).completedAt)
+    }
+
+    @Test
     fun `another payload version or broken text reads as nothing`() {
         val other = recapPayload(zone, records, mapOf(1 to film)).copy(version = RECAP_PAYLOAD_VERSION + 1).encode()
         assertNull(decodeRecapPayload(other))
