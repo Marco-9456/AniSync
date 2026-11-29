@@ -9,8 +9,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.translate
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
@@ -112,9 +116,10 @@ private class CoverClip(
     private val shape: Shape,
     private val viewports: CoverViewports?,
 ) : SharedTransitionScope.OverlayClip {
-    private val cover = Path()
-    private val area = Path()
-    private val clip = Path()
+    // Made on first use: most cards carry a clip that never flies.
+    private val cover by lazy(LazyThreadSafetyMode.NONE) { Path() }
+    private val area by lazy(LazyThreadSafetyMode.NONE) { Path() }
+    private val clip by lazy(LazyThreadSafetyMode.NONE) { Path() }
 
     override fun getClipPath(
         sharedContentState: SharedTransitionScope.SharedContentState,
@@ -122,14 +127,64 @@ private class CoverClip(
         layoutDirection: LayoutDirection,
         density: Density,
     ): Path {
+        val outline = shape.createOutline(bounds.size, layoutDirection, density)
+        val visible = viewports?.landingArea()
+        // The GPU clips a rounded rectangle as it is, but the path an intersection makes is drawn
+        // into a mask on the CPU and uploaded again on every frame of the flight.
+        visible?.let { outline.cutTo(it, bounds.topLeft) }?.let { cut ->
+            clip.reset()
+            clip.addRoundRect(cut)
+            return clip
+        }
         cover.reset()
-        cover.addOutline(shape.createOutline(bounds.size, layoutDirection, density))
+        cover.addOutline(outline)
         cover.translate(bounds.topLeft)
-        val visible = viewports?.landingArea() ?: return cover
+        if (visible == null) return cover
         area.reset()
         area.addRect(visible)
         clip.reset()
         clip.op(cover, area, PathOperation.Intersect)
         return clip
     }
+}
+
+/**
+ * This outline at [offset], cut to [area], as a rounded rectangle. Null when a cut runs through the
+ * curve of a corner, where only a path follows the shape.
+ */
+internal fun Outline.cutTo(area: Rect, offset: Offset): RoundRect? {
+    val shape = when (this) {
+        is Outline.Rectangle -> RoundRect(rect)
+        is Outline.Rounded -> roundRect
+        is Outline.Generic -> return null
+    }.translate(offset)
+    val left = maxOf(shape.left, area.left)
+    val top = maxOf(shape.top, area.top)
+    val right = minOf(shape.right, area.right)
+    val bottom = minOf(shape.bottom, area.bottom)
+    if (left >= right || top >= bottom) return RoundRect(Rect.Zero)
+    val cutLeft = left > shape.left
+    val cutTop = top > shape.top
+    val cutRight = right < shape.right
+    val cutBottom = bottom < shape.bottom
+    // Where every side is straight: a cut inside this core leaves the corners it misses whole.
+    val coreLeft = shape.left + maxOf(shape.topLeftCornerRadius.x, shape.bottomLeftCornerRadius.x)
+    val coreRight = shape.right - maxOf(shape.topRightCornerRadius.x, shape.bottomRightCornerRadius.x)
+    val coreTop = shape.top + maxOf(shape.topLeftCornerRadius.y, shape.topRightCornerRadius.y)
+    val coreBottom = shape.bottom - maxOf(shape.bottomLeftCornerRadius.y, shape.bottomRightCornerRadius.y)
+    if ((cutLeft && left !in coreLeft..coreRight) || (cutRight && right !in coreLeft..coreRight) ||
+        (cutTop && top !in coreTop..coreBottom) || (cutBottom && bottom !in coreTop..coreBottom)
+    ) {
+        return null
+    }
+    return RoundRect(
+        left = left,
+        top = top,
+        right = right,
+        bottom = bottom,
+        topLeftCornerRadius = if (cutLeft || cutTop) CornerRadius.Zero else shape.topLeftCornerRadius,
+        topRightCornerRadius = if (cutRight || cutTop) CornerRadius.Zero else shape.topRightCornerRadius,
+        bottomRightCornerRadius = if (cutRight || cutBottom) CornerRadius.Zero else shape.bottomRightCornerRadius,
+        bottomLeftCornerRadius = if (cutLeft || cutBottom) CornerRadius.Zero else shape.bottomLeftCornerRadius,
+    )
 }
