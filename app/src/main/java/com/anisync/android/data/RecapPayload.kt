@@ -14,7 +14,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 /** Bumped whenever the stored shape changes, so older rows are fetched again rather than misread. */
-internal const val RECAP_PAYLOAD_VERSION = 1
+internal const val RECAP_PAYLOAD_VERSION = 2
 
 /**
  * What a stored recap keeps: the activities that count in its period, the last earlier one for each
@@ -74,6 +74,8 @@ internal data class StoredMedia(
     @SerialName("cl") val color: String? = null,
     @SerialName("se") val season: String? = null,
     @SerialName("sy") val seasonYear: Int? = null,
+    @SerialName("ls") val listScore: Int? = null,
+    @SerialName("ca") val completedAt: String? = null,
 )
 
 private val payloadJson = Json { ignoreUnknownKeys = true }
@@ -143,6 +145,8 @@ private fun RecapMedia.toStored() = StoredMedia(
     color = color,
     season = season,
     seasonYear = seasonYear,
+    listScore = listScore,
+    completedAt = completedAt?.toString(),
 )
 
 private fun StoredMedia.toDomain() = RecapMedia(
@@ -166,6 +170,8 @@ private fun StoredMedia.toDomain() = RecapMedia(
     color = color,
     season = season,
     seasonYear = seasonYear,
+    listScore = listScore,
+    completedAt = completedAt?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
 )
 
 internal fun GetUserListActivitiesQuery.OnListActivity.toFetched(): FetchedActivity? {
@@ -202,6 +208,8 @@ internal fun GetRecapMediaQuery.Medium.toRecapMedia(): RecapMedia? {
         color = coverImage?.color,
         season = season?.rawValue,
         seasonYear = seasonYear,
+        listScore = mediaListEntry?.score,
+        completedAt = mediaListEntry?.completedAt?.let { fuzzyEnd(it.year, it.month, it.day) },
     )
 }
 
