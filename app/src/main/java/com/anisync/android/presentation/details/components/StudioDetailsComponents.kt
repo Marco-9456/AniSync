@@ -35,7 +35,11 @@ import com.anisync.android.ui.theme.emphasis
  * than one busy picture. Anything short of four falls back to a single cover.
  */
 @Composable
-fun StudioCoverMark(covers: List<String>, modifier: Modifier = Modifier) {
+fun StudioCoverMark(
+    covers: List<Pair<String, Int>>,
+    onCoverClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val seam = MaterialTheme.colorScheme.background
     Box(
         modifier = modifier
@@ -51,7 +55,8 @@ fun StudioCoverMark(covers: List<String>, modifier: Modifier = Modifier) {
                             .weight(1f)
                     ) {
                         MarkCover(
-                            url = covers[row * 2],
+                            url = covers[row * 2].first,
+                            onClick = { onCoverClick(covers[row * 2].second) },
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .weight(1f)
@@ -63,7 +68,8 @@ fun StudioCoverMark(covers: List<String>, modifier: Modifier = Modifier) {
                                 .background(seam)
                         )
                         MarkCover(
-                            url = covers[row * 2 + 1],
+                            url = covers[row * 2 + 1].first,
+                            onClick = { onCoverClick(covers[row * 2 + 1].second) },
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .weight(1f)
@@ -81,7 +87,8 @@ fun StudioCoverMark(covers: List<String>, modifier: Modifier = Modifier) {
             }
 
             covers.isNotEmpty() -> MarkCover(
-                url = covers.first(),
+                url = covers.first().first,
+                onClick = { onCoverClick(covers.first().second) },
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -101,12 +108,12 @@ fun StudioCoverMark(covers: List<String>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MarkCover(url: String, modifier: Modifier = Modifier) {
+private fun MarkCover(url: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     AsyncImage(
         model = url,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier
+        modifier = modifier.clickable(onClick = onClick)
     )
 }
 
