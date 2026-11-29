@@ -62,5 +62,12 @@ data class UserProfileEntity(
     // Raw markdown form of the bio (about asHtml:false), cached alongside the rendered HTML so the
     // bio editor loads clean source instead of falling back to the asHtml-wrapped HTML.
     @ColumnInfo(defaultValue = "")
-    val aboutMarkdown: String? = null
+    val aboutMarkdown: String? = null,
+
+    /** Statistics used by the profile level badge; persisted for the active account cache. */
+    @ColumnInfo(defaultValue = "0")
+    val episodesWatched: Int = 0,
+
+    @ColumnInfo(defaultValue = "0")
+    val minutesWatched: Int = 0
 )
