@@ -969,6 +969,7 @@ private fun Rhythm(story: StoryModel) {
     val locale = recapLocale()
     val onHold = LocalRecapHold.current
     val onActivityClick = LocalRecapActivityClick.current
+    val onMediaClick = LocalRecapMediaClick.current
     var selectedDay by remember { mutableStateOf<ActivityDay?>(null) }
     val firstDay = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     Column(Modifier.fillMaxSize().padding(top = 146.dp)) {
@@ -1067,7 +1068,7 @@ private fun Rhythm(story: StoryModel) {
                 onOpenActivity = { activity ->
                     selectedDay = null
                     onHold(false)
-                    activity.mediaId?.let(LocalRecapMediaClick.current) ?: onActivityClick(activity.id)
+                    activity.mediaId?.let { onMediaClick(it) } ?: onActivityClick(activity.id)
                 },
             )
         }
