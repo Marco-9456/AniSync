@@ -25,8 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -192,12 +190,7 @@ fun PosterCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            androidx.compose.material3.Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = communityScoreTint(score.toDouble()),
-                                modifier = Modifier.size(14.dp)
-                            )
+                            ScoreStar(score = score.toDouble(), tint = communityScoreTint(score.toDouble()), modifier = Modifier.size(14.dp))
                             Text(
                                 text = String.format(Locale.US, "%.1f", score / 10.0),
                                 style = MaterialTheme.typography.labelSmall,
