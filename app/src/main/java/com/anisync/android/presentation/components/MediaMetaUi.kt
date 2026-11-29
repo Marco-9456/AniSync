@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -104,7 +103,7 @@ fun ScoreChip(score: Double?, format: ScoreFormat?, modifier: Modifier = Modifie
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         if (showStar) {
-            Icon(Icons.Default.Star, contentDescription = null, tint = scoreColor, modifier = Modifier.size(11.dp))
+            ScoreStar(score = personalScoreProgress(score, resolved), tint = scoreColor, modifier = Modifier.size(11.dp))
         }
         Text(
             text = formatScore(score, resolved),
