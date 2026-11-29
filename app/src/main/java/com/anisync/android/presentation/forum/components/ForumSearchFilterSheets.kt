@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.forum.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -223,6 +224,7 @@ fun ForumSearchFilterSheetHost(
 fun ForumMediaFilterHeader(
     media: LibraryEntry,
     onCreateThread: () -> Unit,
+    onMediaClick: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -234,7 +236,12 @@ fun ForumMediaFilterHeader(
             .padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onMediaClick),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 AsyncImage(
                     model = media.cover.url() ?: media.coverUrl,
                     contentDescription = null,
