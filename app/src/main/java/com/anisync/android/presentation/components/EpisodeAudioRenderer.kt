@@ -11,7 +11,7 @@ internal enum class EpisodeAudioRenderer(val title: String) {
 
     companion object {
         fun fromId(value: String?): EpisodeAudioRenderer =
-            entries.firstOrNull { it.name == value } ?: RUBBER_BAND
+            entries.firstOrNull { it.name == value } ?: WSOLA
     }
 }
 
@@ -21,7 +21,7 @@ internal object EpisodeAudioRendererPreferences {
 
     fun get(context: Context): EpisodeAudioRenderer =
         EpisodeAudioRenderer.fromId(
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, EpisodeAudioRenderer.WSOLA.name)
         )
 
     fun set(context: Context, renderer: EpisodeAudioRenderer) {
