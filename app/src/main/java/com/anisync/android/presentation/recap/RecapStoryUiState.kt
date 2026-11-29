@@ -40,8 +40,8 @@ data class StoryTitle(
     val studio: String?,
     val isFilm: Boolean,
     val isShort: Boolean,
-    val listScore: Double?,
-    val completedAt: java.time.LocalDate?,
+    val listScore: Double? = null,
+    val completedAt: java.time.LocalDate? = null,
 )
 
 /** Everything the pages print, worked out once when the story opens. */
