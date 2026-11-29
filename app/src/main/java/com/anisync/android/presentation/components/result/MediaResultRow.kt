@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -60,6 +59,8 @@ import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.type.MediaType
 import com.anisync.android.presentation.components.communityScoreTint
 import com.anisync.android.presentation.components.personalScoreTint
+import com.anisync.android.presentation.components.personalScoreProgress
+import com.anisync.android.presentation.components.ScoreStar
 import com.anisync.android.util.getTitle
 
 private val RowHeight = 120.dp
@@ -128,6 +129,7 @@ fun LibraryResultRow(
                 score = score?.let { formatScore(it, scoreFormat) },
                 scoreStar = scoreFormat != ScoreFormat.POINT_5 && scoreFormat != ScoreFormat.POINT_3,
                 scoreTint = score?.let { personalScoreTint(it, scoreFormat) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                scoreProgress = score?.let { personalScoreProgress(it, scoreFormat) },
                 entry = entry
             )
         }
@@ -171,6 +173,7 @@ fun DiscoverResultRow(
             score = entry.communityScoreLabel(),
             scoreStar = true,
             scoreTint = entry.averageScore?.toDouble()?.let(::communityScoreTint) ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            scoreProgress = entry.averageScore?.toDouble(),
             entry = entry
         )
     }
@@ -372,6 +375,7 @@ private fun FactsBand(
     score: String?,
     scoreStar: Boolean,
     scoreTint: Color,
+    scoreProgress: Double?,
     entry: LibraryEntry
 ) {
     val countdown = entry.dynamicTimeUntilAiring
@@ -389,12 +393,21 @@ private fun FactsBand(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (score != null) {
-                    IconValue(
-                        icon = Icons.Default.Star.takeIf { scoreStar },
-                        tint = scoreTint,
-                        value = score,
-                        valueColor = scoreTint
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        if (scoreStar && scoreProgress != null) {
+                            ScoreStar(score = scoreProgress, tint = scoreTint, modifier = Modifier.size(14.dp))
+                        }
+                        Text(
+                            text = score,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = scoreTint,
+                            maxLines = 1
+                        )
+                    }
                 }
                 if (score != null && state != null) Separator()
                 if (state != null) {
