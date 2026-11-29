@@ -115,6 +115,7 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import com.anisync.android.presentation.util.rememberIntegerFormat
+import com.anisync.android.presentation.profile.util.isProfileOnline
 
 private fun formatLastSeenWhatsApp(timestampMillis: Long): String {
     val now = Calendar.getInstance()
@@ -500,17 +501,42 @@ private fun ProfileIdentityDetails(
 
         if (!isOwnProfile) {
             Spacer(modifier = Modifier.height(8.dp))
+            val isOnline = isProfileOnline(profile.activeAt)
             val activeTime = remember(profile.activeAt) {
                 profile.activeAt?.takeIf { it > 0L }?.let(::formatLastSeenWhatsApp).orEmpty()
             }
-            val meta = listOfNotNull(
-                joinedDate?.let { stringResource(R.string.profile_joined, it) },
-                activeTime.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.profile_active, it) }
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                meta.forEachIndexed { index, part ->
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                joinedDate?.let {
                     Text(
-                        text = if (index < meta.lastIndex) "$part  ·" else part,
+                        text = stringResource(R.string.profile_joined, it) + if (isOnline || activeTime.isNotEmpty()) "  ·" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                if (isOnline) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF22C55E))
+                        )
+                        Text(
+                            text = "Online",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                } else if (activeTime.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.profile_active, activeTime),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
