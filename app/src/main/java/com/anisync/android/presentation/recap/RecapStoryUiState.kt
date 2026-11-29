@@ -40,7 +40,7 @@ data class StoryTitle(
     val studio: String?,
     val isFilm: Boolean,
     val isShort: Boolean,
-    val listScore: Int?,
+    val listScore: Double?,
     val completedAt: java.time.LocalDate?,
 )
 
