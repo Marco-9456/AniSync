@@ -251,7 +251,9 @@ fun UserProfileEntity.toDomain(): UserProfile = UserProfile(
     donatorTier = donatorTier,
     donatorBadge = donatorBadge,
     moderatorRoles = moderatorRoles,
-    createdAt = createdAt
+    createdAt = createdAt,
+    episodesWatched = episodesWatched,
+    minutesWatched = minutesWatched
 )
 
 fun UserProfile.toEntity(): UserProfileEntity = UserProfileEntity(
@@ -278,5 +280,7 @@ fun UserProfile.toEntity(): UserProfileEntity = UserProfileEntity(
     donatorTier = donatorTier,
     donatorBadge = donatorBadge,
     moderatorRoles = moderatorRoles,
-    createdAt = createdAt
+    createdAt = createdAt,
+    episodesWatched = episodesWatched,
+    minutesWatched = minutesWatched
 )
