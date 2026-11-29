@@ -17,6 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +39,7 @@ import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.presentation.components.MetaChip
 import com.anisync.android.presentation.components.RichTextRenderer
+import com.anisync.android.presentation.components.NoteBottomSheet
 import com.anisync.android.presentation.components.NotePreview
 import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.ScoreChip
@@ -87,7 +92,8 @@ fun FollowingRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     expandedNote: Boolean = false
-) {
+ ) {
+    var showNoteSheet by remember(entry.userId) { mutableStateOf(false) }
     val parsedNote = if (expandedNote) rememberParsedRichText(entry.notes) else null
 
     Column(
@@ -145,10 +151,18 @@ fun FollowingRow(
             } else {
                 NotePreview(
                     note = entry.notes,
-                    onOpen = { /* compact rail retains its existing preview interaction */ }
+                    onOpen = { showNoteSheet = true }
                 )
             }
         }
+    }
+
+    if (!expandedNote && showNoteSheet && !entry.notes.isNullOrBlank()) {
+        NoteBottomSheet(
+            note = entry.notes,
+            heading = entry.userName,
+            onDismiss = { showNoteSheet = false }
+        )
     }
 }
 
