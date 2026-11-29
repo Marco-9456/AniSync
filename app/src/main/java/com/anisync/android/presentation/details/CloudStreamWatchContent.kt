@@ -97,6 +97,9 @@ internal fun CloudStreamWatchContent(
     var episodeResolveRequestId by remember { mutableIntStateOf(0) }
     var resolving by remember { mutableStateOf(false) }
     var sourceLoadRequestId by remember { mutableIntStateOf(0) }
+    var titleResolveRequestId by remember { mutableIntStateOf(0) }
+    var manualSearchRequestId by remember { mutableIntStateOf(0) }
+    var manualSearching by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Menyiapkan Auto Resolve…") }
     var error by remember { mutableStateOf<String?>(null) }
     var correction by remember { mutableStateOf(false) }
@@ -181,6 +184,7 @@ internal fun CloudStreamWatchContent(
 
     fun resolveTitle() {
         if (resolving) return
+        val requestId = ++titleResolveRequestId
         resolving = true
         status = "Mencocokkan judul ke ${providers.size} provider…"
         error = null
@@ -208,6 +212,7 @@ internal fun CloudStreamWatchContent(
                         } }.awaitAll().filterNotNull()
                     }
                 }
+                if (requestId != titleResolveRequestId) return@launch
                 val rawOrder = providerPriorityPrefs.getString("order", "").orEmpty()
                 val savedOrder = when {
                     rawOrder.contains('\u001F') -> rawOrder.split('\u001F')
@@ -218,14 +223,17 @@ internal fun CloudStreamWatchContent(
                 val providerRanks = savedOrder.withIndex().associate { it.value to it.index }
                 val ranked = found.distinctBy { it.provider + "|" + it.item["url"] }
                     .sortedWith(compareBy<ResolveHit> { providerRanks[it.provider] ?: Int.MAX_VALUE }.thenByDescending { it.score })
+                if (requestId != titleResolveRequestId) return@launch
                 hits = ranked
                 if (ranked.isEmpty()) error = "Anime tidak ditemukan di provider yang terpasang."
                 else {
                     loadHit(ranked.first())
                 }
             } catch (t: Throwable) {
-                error = t.message ?: "Auto Resolve gagal."
-                resolving = false
+                if (requestId == titleResolveRequestId) {
+                    error = t.message ?: "Auto Resolve gagal."
+                    resolving = false
+                }
             }
         }
     }
@@ -430,8 +438,11 @@ internal fun CloudStreamWatchContent(
 
     fun searchManually(providerName: String? = null) {
         val query = manualQuery.trim()
-        if (query.isBlank() || resolving) return
-        resolving = true
+        if (query.isBlank()) return
+        val requestId = ++manualSearchRequestId
+        // Manual title correction takes priority over an unfinished automatic title match.
+        titleResolveRequestId++
+        manualSearching = true
         error = null
         status = if (providerName == null) "Mencari \"$query\" di semua provider…" else "Mencari \"$query\" di $providerName…"
         scope.launch {
@@ -453,11 +464,15 @@ internal fun CloudStreamWatchContent(
                         } }.awaitAll().flatten()
                     }
                 }
+                if (requestId != manualSearchRequestId) return@launch
                 hits = found.distinctBy { it.provider + "|" + it.item["url"] }.sortedByDescending { it.score }
                 if (hits.isEmpty()) error = "Tidak ada hasil untuk \"$query\"" + (providerName?.let { " di $it" } ?: "") + ". Coba judul lain."
                 else status = "${hits.size} hasil ditemukan. Pilih salah satu secara manual."
-            } catch (t: Throwable) { error = t.message ?: "Pencarian manual gagal." }
-            finally { resolving = false }
+            } catch (t: Throwable) {
+                if (requestId == manualSearchRequestId) error = t.message ?: "Pencarian manual gagal."
+            } finally {
+                if (requestId == manualSearchRequestId) manualSearching = false
+            }
         }
     }
     Column(modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -579,17 +594,17 @@ internal fun CloudStreamWatchContent(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = manualQuery, onValueChange = { manualQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Cari judul anime") }, placeholder = { Text("Masukkan judul yang ingin dicari") })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { searchManually() }, enabled = manualQuery.isNotBlank() && !resolving, modifier = Modifier.weight(1f)) { Text("Cari semua provider") }
-                    OutlinedButton(onClick = { correction = false; resolveTitle() }, enabled = !resolving) { Text("Auto Resolve") }
+                    Button(onClick = { searchManually() }, enabled = manualQuery.isNotBlank() && !manualSearching, modifier = Modifier.weight(1f)) { Text("Cari semua provider") }
+                    OutlinedButton(onClick = { correction = false; resolveTitle() }, enabled = !resolving && !manualSearching) { Text("Auto Resolve") }
                 }
                 Text("Atau cari hanya di provider tertentu:", style = MaterialTheme.typography.labelMedium)
                 LazyColumn(Modifier.heightIn(max = 150.dp)) {
                     items(providers, key = { it["name"]?.toString().orEmpty() }) { provider ->
                         val name = provider["name"]?.toString().orEmpty()
-                        TextButton(onClick = { searchManually(name) }, enabled = manualQuery.isNotBlank() && !resolving, modifier = Modifier.fillMaxWidth()) { Text("Cari di $name", modifier = Modifier.fillMaxWidth()) }
+                        TextButton(onClick = { searchManually(name) }, enabled = manualQuery.isNotBlank() && !manualSearching, modifier = Modifier.fillMaxWidth()) { Text("Cari di $name", modifier = Modifier.fillMaxWidth()) }
                     }
                 }
-                if (resolving) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Text(status, style = MaterialTheme.typography.bodySmall) }
+                if (manualSearching) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Text(status, style = MaterialTheme.typography.bodySmall) }
                 if (hits.isNotEmpty()) {
                     Text("Hasil pencarian — pilih judul yang benar", style = MaterialTheme.typography.titleSmall)
                     LazyColumn(Modifier.heightIn(max = 280.dp)) {
