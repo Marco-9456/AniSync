@@ -129,6 +129,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.presentation.components.toAniListCoverColor
+import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.components.ScoreStar
 import com.anisync.android.presentation.components.communityScoreTint
 import com.anisync.android.data.TitleLanguage
@@ -787,97 +788,6 @@ fun ErrorStateContent(message: String, onBackClick: () -> Unit) {
             Spacer(modifier = Modifier.height(24.dp))
             OutlinedButton(onClick = onBackClick) { Text(stringResource(R.string.action_go_back)) }
         }
-    }
-}
-
-/**
- * Compact, read-only preview row for a discussion thread in the media-detail
- * Discussions section. Full thread actions live on the dedicated media-threads
- * screen (reached via "View all").
- */
-@Composable
-private fun DiscussionPreviewRow(
-    thread: ForumThread,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = thread.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f, fill = false)
-                ) {
-                    UserAvatar(
-                        url = thread.authorAvatarUrl,
-                        contentDescription = thread.authorName,
-                        size = 28.dp
-                    )
-                    Text(
-                        text = thread.authorName,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    DiscussionStat(
-                        icon = Icons.Outlined.ChatBubbleOutline,
-                        value = thread.replyCount
-                    )
-                    DiscussionStat(icon = Icons.Outlined.FavoriteBorder, value = thread.likeCount)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DiscussionStat(icon: ImageVector, value: Int) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp)
-        )
-        Text(
-            text = value.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
@@ -1721,7 +1631,7 @@ fun DetailsPageContent(
                             }
                         }
                         items(items = discussions, key = { "discussion_${it.id}" }) { thread ->
-                            DiscussionPreviewRow(
+                            ForumThreadCard(
                                 thread = thread,
                                 onClick = { onDiscussionClick(thread.id, thread.title) },
                                 modifier = Modifier
