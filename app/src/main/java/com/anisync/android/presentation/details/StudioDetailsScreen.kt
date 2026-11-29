@@ -515,7 +515,7 @@ private fun StudioDetailsContent(
             portraitUrl = null,
             portraitTransitionKey = TransitionKeys.cover(TransitionKeys.STUDIO, studio.id),
             onPortraitClick = null,
-            portraitContent = { StudioCoverMark(covers = markCovers) },
+            portraitContent = { StudioCoverMark(covers = markCovers, onCoverClick = onMediaClick) },
             name = studio.name,
             nativeName = null,
             nameClipLabel = stringResource(R.string.clip_label_studio_name),
