@@ -66,6 +66,8 @@ import com.anisync.android.presentation.forum.ForumCategoryScreen
 import com.anisync.android.presentation.forum.ForumMediaThreadsScreen
 import com.anisync.android.presentation.forum.ForumListDetail
 import com.anisync.android.presentation.forum.ForumScreen
+import com.anisync.android.domain.ForumCategory
+import com.anisync.android.domain.ForumMediaCategory
 import com.anisync.android.presentation.forum.ForumThreadInputScreen
 import com.anisync.android.presentation.forum.EditThreadBodyScreen
 import com.anisync.android.presentation.forum.ThreadDetailScreen
@@ -1144,6 +1146,30 @@ fun AniSyncNavHost(
             }
 
             // =================================================================
+            // FORUM SEARCH WITH A PRESELECTED CATEGORY OR MEDIA
+            // =================================================================
+            composable<ForumSearch>(
+                enterTransition = { sharedAxisZEnter() },
+                exitTransition = { sharedAxisZExit() },
+                popEnterTransition = { sharedAxisZPopEnter() },
+                popExitTransition = { sharedAxisZPopExit() }
+            ) { backStackEntry ->
+                val route: ForumSearch = backStackEntry.toRoute()
+                ForumScreen(
+                    onThreadClick = { id, title -> navController.navigate(ForumThreadDetail(id, title)) },
+                    onThreadCommentClick = { id, commentId -> navController.navigate(ForumThreadDetail(id, "", commentId)) },
+                    onCreateThreadClick = { navController.navigate(CreateThread()) },
+                    onCreateThreadForMedia = { id, title, cover -> navController.navigate(CreateThread(id, title, cover.orEmpty())) },
+                    onMediaClick = { id -> navController.navigate(MediaDetails(id, "forum")) },
+                    onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
+                    onSearchMedia = { media -> navController.navigate(ForumSearch(mediaId = media.mediaId, mediaTitle = media.title, mediaCoverUrl = media.coverUrl.orEmpty(), mediaImageColor = media.imageColor.orEmpty())) },
+                    onUserClick = navigateToUserProfile,
+                    initialSearchCategory = if (route.categoryId != 0) ForumCategory(route.categoryId, route.categoryName) else null,
+                    initialSearchMedia = if (route.mediaId != 0) ForumMediaCategory(route.mediaId, route.mediaTitle, route.mediaCoverUrl, route.mediaImageColor) else null
+                )
+            }
+
+            // =================================================================
             // FORUM CATEGORY BROWSE - Shared Axis Z (Depth)
             // =================================================================
             composable<ForumCategoryBrowse>(
@@ -1202,6 +1228,8 @@ fun AniSyncNavHost(
                                 navController.navigate(ForumThreadDetail(threadId, threadTitle))
                             },
                             onUserClick = navigateToUserProfile,
+                            onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
+                            onSearchMedia = { media -> navController.navigate(ForumSearch(mediaId = media.mediaId, mediaTitle = media.title, mediaCoverUrl = media.coverUrl.orEmpty(), mediaImageColor = media.imageColor.orEmpty())) },
                             onEditThread = {
                                 navController.navigate(
                                     EditThreadBody(it, route.coverColor, route.profileColor)
