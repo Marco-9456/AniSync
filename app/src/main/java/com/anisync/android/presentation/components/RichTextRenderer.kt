@@ -50,6 +50,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -119,6 +121,8 @@ import com.anisync.android.presentation.util.shimmerEffect
  * lets a revisited body render at full height on the first frame, so nothing animates, and skips the
  * repeat parse. Bounded to 200 entries; android.util.LruCache is internally synchronized.
  */
+internal val LocalInlineYouTubePlaybackEnabled = staticCompositionLocalOf { false }
+
 private object RichTextParseCache {
     private val cache = android.util.LruCache<String, ParsedRichText>(200)
     fun get(html: String): ParsedRichText? = cache.get(html)
@@ -1351,6 +1355,15 @@ private fun RichImage(
     onLinkClick: (String) -> Unit,
     fillWidth: Boolean = false
 ) {
+    val inlineYouTubeEnabled = LocalInlineYouTubePlaybackEnabled.current
+    val linkedYouTubeId = remember(img.linkUrl) { img.linkUrl?.let(::youtubeVideoIdFromUrl) }
+    var inlineYouTubePlaying by remember(img.url) { mutableStateOf(false) }
+
+    if (inlineYouTubeEnabled && linkedYouTubeId != null && inlineYouTubePlaying) {
+        YouTubeInlineEmbed(videoId = linkedYouTubeId, modifier = Modifier.fillMaxWidth())
+        return
+    }
+
     // Pixel size of the decoded source, learned once it loads. AniList sizes a width-less image
     // from the source itself, so the app cannot do the same until it has one to measure.
     var source by remember(img.url) { mutableStateOf<RichImageSource?>(null) }
@@ -1445,7 +1458,13 @@ private fun RichImage(
                 modifier = rasterModifier(img, fillWidth, source)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable {
-                        if (img.linkUrl != null) onLinkClick(img.linkUrl) else onClick(img.url)
+                        if (inlineYouTubeEnabled && linkedYouTubeId != null) {
+                            inlineYouTubePlaying = true
+                        } else if (img.linkUrl != null) {
+                            onLinkClick(img.linkUrl)
+                        } else {
+                            onClick(img.url)
+                        }
                     }
             )
         }
@@ -1782,6 +1801,54 @@ private fun RichTextTextKind.withHeadingLineHeight(base: TextStyle): TextStyle =
     RichTextTextKind.Heading3 -> base.copy(lineHeight = 26.sp)
     RichTextTextKind.Heading4 -> base.copy(lineHeight = 24.sp)
     RichTextTextKind.Heading5 -> base.copy(lineHeight = 22.sp)
+}
+
+@Composable
+private fun YouTubeInlineEmbed(videoId: String, modifier: Modifier = Modifier) {
+    var resolved by remember(videoId) { mutableStateOf<YouTubeStreamResolver.Resolved?>(null) }
+    var error by remember(videoId) { mutableStateOf<String?>(null) }
+    var loading by remember(videoId) { mutableStateOf(true) }
+
+    LaunchedEffect(videoId) {
+        loading = true
+        error = null
+        resolved = null
+        try {
+            resolved = YouTubeStreamResolver.resolve("https://www.youtube.com/watch?v=$videoId")
+        } catch (failure: Throwable) {
+            error = failure.message ?: "Video YouTube gagal dimuat."
+        } finally {
+            loading = false
+        }
+    }
+
+    Box(
+        modifier = modifier.fillMaxWidth().aspectRatio(16f / 9f)
+            .clip(RoundedCornerShape(8.dp)).background(Color(0xFF101010)),
+        contentAlignment = Alignment.Center
+    ) {
+        val stream = resolved
+        when {
+            stream != null -> VideoPlayer(
+                url = stream.url,
+                headers = stream.headers,
+                modifier = Modifier.fillMaxSize(),
+                playerCache = null,
+                httpClient = YouTubeStreamResolver.playbackHttpClient,
+                mimeType = stream.mimeType,
+                startMuted = false,
+                loop = false,
+                autoPlay = true
+            )
+            loading -> CircularProgressIndicator(color = Color.White)
+            else -> Text(
+                text = error ?: "Video YouTube tidak tersedia.",
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
 }
 
 private fun youtubeVideoIdFromUrl(value: String): String? {
