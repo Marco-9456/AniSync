@@ -72,6 +72,7 @@ android {
             }
         }
         targetSdk = 37
+        // Bump versionCode by 1 and the patch component of versionName for every app update.
         versionCode = 24
         versionName = "3.4.1"
 
