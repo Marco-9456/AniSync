@@ -831,6 +831,7 @@ fun AniSyncNavHost(
                     onClose = { navController.popBackStack() },
                     onOpenStudio = { navController.navigate(it) },
                     onMediaClick = { mediaId -> navController.navigate(MediaDetails(mediaId, "recap")) },
+                    onActivityClick = navigateToActivity,
                     onOpenStatistics = {
                         // Popped without saving, or the tab switch keeps the story and its player
                         // in the saved stack, and from the profile's shelf restores it on top again.
