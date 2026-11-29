@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -242,12 +241,7 @@ private fun ScorePill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(
-            imageVector = Icons.Filled.Star,
-            contentDescription = null,
-            tint = scoreColor,
-            modifier = Modifier.size(12.dp)
-        )
+        ScoreStar(score = score.toDouble(), tint = scoreColor, modifier = Modifier.size(12.dp))
         Text(
             text = score.toString(),
             style = MaterialTheme.typography.labelSmall,
