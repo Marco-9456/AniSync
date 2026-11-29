@@ -78,8 +78,8 @@ private const val DAY_MS = 24L * HOUR_MS
 private const val LIST_ENTRY_RECHECK_MS = 60L * 1000L
 
 private val MONTH_ABBR = arrayOf(
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
 )
 
 private fun formatFuzzyDateLong(month: Int?, day: Int?, year: Int?): String? {
