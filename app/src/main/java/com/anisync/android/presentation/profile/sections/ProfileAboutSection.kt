@@ -54,6 +54,7 @@ import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.presentation.util.formatMonthYear
 import com.anisync.android.presentation.util.openUrl
 import com.anisync.android.presentation.util.rememberCopyToClipboard
+import com.anisync.android.presentation.profile.util.isProfileOnline
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.AniListUrls
 import java.text.DateFormat
@@ -189,9 +190,11 @@ private fun AboutDetails(profile: UserProfile, horizontalPadding: Dp) {
                     DetailRow(Icons.Default.CalendarMonth, stringResource(R.string.profile_joined, dates.format(Date(it))))
                 }
                 profile.activeAt?.let {
+                    val isOnline = isProfileOnline(it)
                     DetailRow(
-                        Icons.Default.Schedule,
-                        stringResource(R.string.profile_active, formatRelativeTimeSeconds(LocalResources.current, it / 1000L))
+                        icon = if (isOnline) null else Icons.Default.Schedule,
+                        text = if (isOnline) "Online" else stringResource(R.string.profile_active, formatRelativeTimeSeconds(LocalResources.current, it / 1000L)),
+                        onlineIndicator = isOnline
                     )
                 }
                 DetailRow(
@@ -219,9 +222,10 @@ private fun AboutDetails(profile: UserProfile, horizontalPadding: Dp) {
 
 @Composable
 private fun DetailRow(
-    icon: ImageVector,
+    icon: ImageVector?,
     text: String,
     modifier: Modifier = Modifier,
+    onlineIndicator: Boolean = false,
     detail: String? = null,
     actionIcon: ImageVector? = null,
     actionLabel: String? = null,
@@ -233,8 +237,18 @@ private fun DetailRow(
             .fillMaxWidth()
             .padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
-        Spacer(modifier = Modifier.width(20.dp))
+        if (onlineIndicator) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 4.dp, end = 4.dp)
+                    .size(8.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(Color(0xFF22C55E))
+            )
+        } else if (icon != null) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        }
+        Spacer(modifier = Modifier.width(if (onlineIndicator) 28.dp else 20.dp))
         Column(modifier = Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(text = text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detail != null) {
