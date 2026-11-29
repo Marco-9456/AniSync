@@ -48,26 +48,6 @@ fun YouTubePlayerDialog(
 
     BackHandler(onBack = onDismiss)
 
-    var resolved by remember(safeVideoId) {
-        mutableStateOf<YouTubeStreamResolver.Resolved?>(null)
-    }
-    var error by remember(safeVideoId) { mutableStateOf<String?>(null) }
-    var loading by remember(safeVideoId) { mutableStateOf(true) }
-
-    LaunchedEffect(safeVideoId) {
-        loading = true
-        error = null
-        resolved = null
-        try {
-            resolved = YouTubeStreamResolver.resolve(
-                "https://www.youtube.com/watch?v=$safeVideoId"
-            )
-        } catch (failure: Throwable) {
-            error = failure.message ?: "Video YouTube gagal dimuat."
-        } finally {
-            loading = false
-        }
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -114,21 +94,11 @@ fun YouTubePlayerDialog(
                         .aspectRatio(16f / 9f),
                     contentAlignment = Alignment.Center
                 ) {
-                    val stream = resolved
-                    when {
-                        stream != null -> YouTubePlaybackSurface(
-                            videoId = safeVideoId,
-                            title = title,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        loading -> CircularProgressIndicator(color = Color.White)
-                        else -> Text(
-                            text = error ?: "Video YouTube tidak tersedia.",
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    YouTubePlaybackSurface(
+                        videoId = safeVideoId,
+                        title = title,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
         }
