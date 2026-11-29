@@ -94,9 +94,8 @@ class RecapPayloadTest {
             coverImage = GetRecapMediaQuery.CoverImage("MediaCoverImage", "https://s4.anilist.co/cover.jpg", "#e4a15d"),
             studios = GetRecapMediaQuery.Studios("StudioConnection", listOf(null, GetRecapMediaQuery.Node("Studio", "Khara", 6145))),
             relations = GetRecapMediaQuery.Relations("MediaConnection", listOf(GetRecapMediaQuery.Node1("Media", 2), null, GetRecapMediaQuery.Node1("Media", 3))),
-            mediaListEntry = null,
         )
-        assertEquals(film, item.toRecapMedia())
+        assertEquals(film.copy(listScore = null, completedAt = null), item.toRecapMedia())
         assertNull(item.copy(type = null).toRecapMedia())
     }
 }
