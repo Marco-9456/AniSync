@@ -244,8 +244,36 @@ internal fun CloudStreamWatchContent(
                 (p["types"] as? List<*>)?.any { it?.toString() in setOf("Anime", "AnimeMovie", "OVA") } == true
             }
         }
-        if (providers.isEmpty()) error = "Belum ada provider anime. Tambahkan repository di Pengaturan → Provider."
-        else if (CloudStreamWatchCache.anime[mediaId] != null) { val cached = CloudStreamWatchCache.anime[mediaId]!!; selected = cached.first; anime = cached.second; episodes = cached.third } else resolveTitle()
+        if (providers.isEmpty()) {
+            error = "Belum ada provider anime. Tambahkan repository di Pengaturan → Provider."
+        } else {
+            // Reuse the exact provider + anime URL chosen previously. This preference survives
+            // leaving the detail screen and process/app restarts, so reopening does not auto-search.
+            val savedMatch = prefs.getString("match_$mediaId", null)
+            val savedProvider = savedMatch?.substringBefore("|")?.takeIf(String::isNotBlank)
+            val savedUrl = savedMatch?.substringAfter("|", "")?.takeIf(String::isNotBlank)
+            val savedProviderInstalled = providers.any { it["name"]?.toString() == savedProvider }
+            if (savedProviderInstalled && savedUrl != null) {
+                val cached = CloudStreamWatchCache.anime[mediaId]
+                val savedHit = ResolveHit(savedProvider!!, mapOf("url" to savedUrl, "name" to mediaTitle), 100)
+                if (cached != null &&
+                    cached.first.provider == savedProvider &&
+                    cached.first.item["url"] == savedUrl
+                ) {
+                    selected = cached.first
+                    anime = cached.second
+                    episodes = cached.third
+                    hits = listOf(cached.first)
+                } else {
+                    hits = listOf(savedHit)
+                    loadHit(savedHit, allowFallback = false)
+                }
+            } else {
+                // The previously selected provider is no longer available (or no saved match):
+                // only then fall back to the normal automatic title resolution.
+                resolveTitle()
+            }
+        }
     }
     LaunchedEffect(malId) {
         if (malId != null && malId > 0) metadata = withContext(Dispatchers.IO) { loadAniZip(malId) }
