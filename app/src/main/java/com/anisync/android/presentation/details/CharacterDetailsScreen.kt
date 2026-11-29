@@ -441,17 +441,6 @@ private fun CharacterDetailsContent(
                             .then(gutter)
                             .horizontalScroll(rememberScrollState())
                     ) {
-                        PersonToggleChip(
-                            label = stringResource(R.string.person_filter_main_roles),
-                            selected = mainRolesOnly,
-                            onToggle = { mainRolesOnly = !mainRolesOnly }
-                        )
-                        PersonDropdownChip(
-                            label = mediaTypeOptions[mediaTypeIndex],
-                            options = mediaTypeOptions,
-                            selectedIndex = mediaTypeIndex,
-                            onSelect = { mediaTypeIndex = it }
-                        )
                         PersonDropdownChip(
                             label = sortOptions[sortIndex],
                             options = sortOptions,
@@ -459,6 +448,17 @@ private fun CharacterDetailsContent(
                             onSelect = { sortIndex = it },
                             leadingIcon = Icons.Default.SwapVert,
                             appliedWhenNotDefault = false
+                        )
+                        PersonDropdownChip(
+                            label = mediaTypeOptions[mediaTypeIndex],
+                            options = mediaTypeOptions,
+                            selectedIndex = mediaTypeIndex,
+                            onSelect = { mediaTypeIndex = it }
+                        )
+                        PersonToggleChip(
+                            label = stringResource(R.string.person_filter_main_roles),
+                            selected = mainRolesOnly,
+                            onToggle = { mainRolesOnly = !mainRolesOnly }
                         )
                     }
                     Spacer(Modifier.height(12.dp))
@@ -514,18 +514,18 @@ private fun CharacterDetailsContent(
                             .horizontalScroll(rememberScrollState())
                     ) {
                         PersonDropdownChip(
-                            label = languages[languageIndex],
-                            options = languages,
-                            selectedIndex = languageIndex,
-                            onSelect = { languageIndex = it }
-                        )
-                        PersonDropdownChip(
                             label = actorSortOptions[actorSortIndex],
                             options = actorSortOptions,
                             selectedIndex = actorSortIndex,
                             onSelect = { actorSortIndex = it },
                             leadingIcon = Icons.Default.SwapVert,
                             appliedWhenNotDefault = false
+                        )
+                        PersonDropdownChip(
+                            label = languages[languageIndex],
+                            options = languages,
+                            selectedIndex = languageIndex,
+                            onSelect = { languageIndex = it }
                         )
                     }
                     Spacer(Modifier.height(12.dp))
