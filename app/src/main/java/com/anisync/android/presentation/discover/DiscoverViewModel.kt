@@ -95,7 +95,6 @@ class DiscoverViewModel @Inject constructor(
         observeSearchQuery()
         observeAdultContent()
         observeViewMode()
-        observeSearchLaunchRequests()
         observeTabReselect()
         observeRecentSearches()
     }
@@ -118,21 +117,13 @@ class DiscoverViewModel @Inject constructor(
         )
     }
 
-    /**
-     * External "open search with these filters" requests (ranking cards, genre/tag
-     * chips on media details). Applies the preset over a blank query, fires the search,
-     * and bumps [DiscoverUiState.searchOverlayRequest] so the screen expands the search
-     * overlay. Waits for the first Success state so a request made before Discover ever
-     * composed isn't dropped.
-     */
-    private fun observeSearchLaunchRequests() {
-        viewModelScope.launch {
-            searchLauncher.pending.collect { request ->
-                if (request == null) return@collect
-                searchLauncher.consume()
-                openPresetSearch(request.filters, request.category, request.query)
-            }
-        }
+    /** Pending preset requests are consumed only by the RESUMED Discover destination. */
+    val pendingSearchLaunches = searchLauncher.pending
+
+    /** Apply a preset after this Discover destination becomes active, then consume it. */
+    fun applySearchLaunchRequest(request: com.anisync.android.domain.DiscoverSearchRequest) {
+        openPresetSearch(request.filters, request.category, request.query)
+        searchLauncher.consume()
     }
 
     private fun openPresetSearch(filters: SearchFilters, category: ResultCategory, query: String = "") {
