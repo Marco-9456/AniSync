@@ -117,7 +117,7 @@ fun ForumThreadCard(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    if (thread.categories.isNotEmpty()) {
+                    if (thread.categories.isNotEmpty() || thread.mediaCategories.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         CategoryTags(thread)
                     }
@@ -288,6 +288,20 @@ private fun CategoryTags(thread: ForumThread) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
+        thread.mediaCategories.forEach { media ->
+            Text(
+                text = media.title,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             )
         }
