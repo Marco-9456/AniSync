@@ -43,16 +43,20 @@ class AppIconManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) : DefaultLifecycleObserver {
     private val packageManager = context.packageManager
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs by lazy { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
 
-    private val _current = MutableStateFlow(
-        prefs.getString(KEY_ICON, null)
-            ?.let { name -> AppIcon.entries.firstOrNull { it.name == name } }
-            ?: enabledIcon()
-    )
+    // Looked up on first use: asking the package manager is a binder call, this class is created
+    // during every cold start, and only Settings and the move to the background read the icon.
+    private val _current by lazy {
+        MutableStateFlow(
+            prefs.getString(KEY_ICON, null)
+                ?.let { name -> AppIcon.entries.firstOrNull { it.name == name } }
+                ?: enabledIcon()
+        )
+    }
 
     /** The icon the user chose, which the launcher shows once the app has been backgrounded. */
-    val current: StateFlow<AppIcon> = _current.asStateFlow()
+    val current: StateFlow<AppIcon> by lazy { _current.asStateFlow() }
 
     fun bindTo(processLifecycle: Lifecycle) {
         processLifecycle.addObserver(this)
