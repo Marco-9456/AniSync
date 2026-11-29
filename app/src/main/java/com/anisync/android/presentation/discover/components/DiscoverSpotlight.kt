@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +48,8 @@ import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.toAniListCoverColor
+import com.anisync.android.presentation.components.ScoreStar
+import com.anisync.android.presentation.components.communityScoreTint
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.util.AppMotion
@@ -60,7 +60,6 @@ import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
 import com.anisync.android.ui.theme.ExpressiveShapes
-import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
 
 /**
@@ -217,17 +216,17 @@ fun DiscoverSpotlight(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (formattedScore != null) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        tint = StarGold,
+                    val scoreColor = communityScoreTint((item.averageScore ?: 0).toDouble())
+                    ScoreStar(
+                        score = (item.averageScore ?: 0).toDouble(),
+                        tint = scoreColor,
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = formattedScore,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = scoreColor
                     )
                 }
                 val meta = listOfNotNull(item.format?.toLabel(), lengthLabel, item.seasonYear?.toString())
