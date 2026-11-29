@@ -34,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -348,6 +350,17 @@ fun AnimatedVisibilityScope.DepthScrim(
                 if (transitions.underneath == entry.id) {
                     val amount = depth.value.coerceIn(0f, 1f)
                     if (amount > 0f) drawRect(ScrimColor, alpha = ScrimAlpha * amount)
+                }
+            }
+            // The page a card grows out of holds still under the morph, so it is drawn once for
+            // the whole move instead of on every frame of it. The scrim stays outside the layer:
+            // inside, its fade would change the whole layer on every frame.
+            .graphicsLayer {
+                val move = transitions.move
+                compositingStrategy = if (move != null && move.cardPage == entry.id && transition.isRunning) {
+                    CompositingStrategy.Offscreen
+                } else {
+                    CompositingStrategy.Auto
                 }
             }
     ) {
