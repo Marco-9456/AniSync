@@ -285,14 +285,22 @@ class MigrationTest {
 
 
     /**
-     * v32 to v33 persists anime episode/minute statistics in the own-profile cache.
-     * Existing profile rows remain intact; the new counters default to zero until refreshed.
+     * v30 to v33 applies the manual AniZip/library/profile migrations in sequence.
+     * Starting at the last committed schema also guards against a missing v32 export:
+     * profile counters must be added without discarding existing database tables.
      */
     @Test
-    fun migrate32To33_addsProfileWatchStatistics() {
-        helper.createDatabase(TEST_DB, 32).apply { close() }
+    fun migrate30To33_addsProfileWatchStatistics() {
+        helper.createDatabase(TEST_DB, 30).apply { close() }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 33, true)
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            33,
+            true,
+            Migrations.MIGRATION_30_31,
+            Migrations.MIGRATION_31_32,
+            Migrations.MIGRATION_32_33,
+        )
         db.query("SELECT episodesWatched, minutesWatched FROM user_profile LIMIT 0").use { cursor ->
             assertEquals(2, cursor.columnCount)
         }

@@ -141,10 +141,19 @@ object Migrations {
         }
     }
 
+    /** v32 to v33: persist profile watch statistics without requiring a missing exported schema. */
+    val MIGRATION_32_33 = object : Migration(32, 33) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `episodesWatched` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `user_profile` ADD COLUMN `minutesWatched` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         MIGRATION_22_23,
         MIGRATION_30_31,
         MIGRATION_31_32,
+        MIGRATION_32_33,
     )
 
     // ─────────────────────────────────────────────────────────────────────────────
