@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.anisync.android.R
 import com.anisync.android.domain.ForumThread
+import com.anisync.android.domain.ForumCategory
+import com.anisync.android.domain.ForumMediaCategory
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
@@ -84,7 +86,9 @@ fun ForumThreadCard(
     onSaveClick: (() -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null,
     onUserClick: (String) -> Unit = {},
-    onLastReplyClick: (threadId: Int, commentId: Int) -> Unit = { _, _ -> }
+    onLastReplyClick: (threadId: Int, commentId: Int) -> Unit = { _, _ -> },
+    onCategoryTagClick: (ForumCategory) -> Unit = {},
+    onMediaTagClick: (ForumMediaCategory) -> Unit = {}
 ) {
     Card(
         onClick = onClick,
@@ -121,7 +125,7 @@ fun ForumThreadCard(
 
                     if (thread.categories.isNotEmpty() || thread.mediaCategories.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
-                        CategoryTags(thread)
+                        CategoryTags(thread, onCategoryTagClick, onMediaTagClick)
                     }
                 }
 
@@ -275,16 +279,16 @@ private fun CardIconButton(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CategoryTags(thread: ForumThread) {
+private fun CategoryTags(thread: ForumThread, onCategoryTagClick: (ForumCategory) -> Unit, onMediaTagClick: (ForumMediaCategory) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         thread.categories.forEach { category ->
-            ForumCategoryTag(category.name)
+            ForumCategoryTag(category.name, onClick = { onCategoryTagClick(category) })
         }
         thread.mediaCategories.forEach { media ->
-            ForumMediaCategoryTag(title = media.title, imageColor = media.imageColor)
+            ForumMediaCategoryTag(title = media.title, imageColor = media.imageColor, onClick = { onMediaTagClick(media) })
         }
     }
 }
