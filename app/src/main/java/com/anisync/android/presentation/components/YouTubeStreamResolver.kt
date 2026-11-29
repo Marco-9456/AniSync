@@ -23,7 +23,8 @@ internal object YouTubeStreamResolver {
     data class Resolved(
         val title: String,
         val url: String,
-        val headers: Map<String, String>
+        val headers: Map<String, String>,
+        val mimeType: String? = null
     )
 
     private const val USER_AGENT =
@@ -118,21 +119,32 @@ internal object YouTubeStreamResolver {
                 compareBy<org.schabi.newpipe.extractor.stream.VideoStream> { it.bitrate }
                     .thenBy { it.height }
             )
+
+        // Prefer a progressive stream when YouTube still provides one. NewPipe also exposes
+        // adaptive DASH/HLS manifests where audio and video are separate tracks; Media3 must
+        // receive the manifest MIME type so it can select and synchronize both tracks.
+        val directUrl = stream?.content?.takeIf { it.isNotBlank() }
+        val manifestUrl = info.dashMpdUrl.takeIf { it.isNotBlank() }
+            ?: info.hlsUrl.takeIf { it.isNotBlank() }
+        val selectedUrl = directUrl ?: manifestUrl
             ?: throw IOException(
-                "YouTube tidak memberikan URL stream gabungan audio+video yang didukung. " +
+                "YouTube tidak memberikan stream atau manifest pemutaran yang didukung. " +
                     "Coba video lain atau perbarui ekstraktor."
             )
-
-        val directUrl = stream.content
-        if (directUrl.isBlank()) throw IOException("URL video YouTube kosong.")
+        val selectedMimeType = when {
+            directUrl != null -> null
+            !info.dashMpdUrl.isNullOrBlank() -> "application/dash+xml"
+            else -> "application/x-mpegURL"
+        }
 
         Resolved(
             title = info.name,
-            url = directUrl,
+            url = selectedUrl,
             headers = mapOf(
                 "User-Agent" to USER_AGENT,
                 "Referer" to "https://www.youtube.com/"
-            )
+            ),
+            mimeType = selectedMimeType
         )
     }
 }
