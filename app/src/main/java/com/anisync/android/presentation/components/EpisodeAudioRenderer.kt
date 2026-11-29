@@ -19,10 +19,7 @@ internal object EpisodeAudioRendererPreferences {
     private const val PREFS = "episode_audio_renderer"
     private const val KEY = "selected"
 
-    fun get(context: Context): EpisodeAudioRenderer =
-        EpisodeAudioRenderer.fromId(
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, EpisodeAudioRenderer.WSOLA.name)
-        )
+    fun get(context: Context): EpisodeAudioRenderer = EpisodeAudioRenderer.WSOLA
 
     fun set(context: Context, renderer: EpisodeAudioRenderer) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
