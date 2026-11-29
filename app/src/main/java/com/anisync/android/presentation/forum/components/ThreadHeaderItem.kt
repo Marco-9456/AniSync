@@ -252,7 +252,8 @@ fun ThreadBodyItem(
             parsedData = body,
             modifier = Modifier.padding(horizontal = 20.dp),
             style = style,
-            color = color
+            color = color,
+            compactAdjacentMediaLinks = true
         )
     }
 }
