@@ -17,6 +17,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.anisync.android.R
@@ -91,6 +94,18 @@ fun DiscoverListDetail(
     animatedVisibilityScope: AnimatedVisibilityScope,
     viewModel: DiscoverViewModel = hiltViewModel(),
 ) {
+    // A media detail can leave an older Discover destination alive underneath it.
+    // Only the RESUMED destination may consume a preset, otherwise that hidden instance
+    // steals the request before the newly opened search page can apply its filters.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.pendingSearchLaunches.collect { request ->
+                if (request != null) viewModel.applySearchLaunchRequest(request)
+            }
+        }
+    }
+
     // Held here rather than in the feed: on expanded widths the search covers both panes.
     val searchBarState = rememberSearchBarState()
     val searchAnchor = remember { SearchBarAnchor() }
