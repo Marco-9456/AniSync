@@ -63,6 +63,7 @@ data class StoryModel(
     /** The top title's AniList colour, for the studio's chrome. */
     val coverColor: String?,
     val isPreview: Boolean,
+    val userId: Int? = null,
 ) {
     val isYear: Boolean get() = period is RecapPeriod.Year
 
