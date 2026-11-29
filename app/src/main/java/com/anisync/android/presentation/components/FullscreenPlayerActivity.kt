@@ -190,7 +190,7 @@ class FullscreenPlayerActivity : ComponentActivity() {
         // Do not lock orientation to the video's aspect ratio. The user must be able to rotate
         // freely between portrait and landscape; this Activity handles configuration changes
         // without being recreated (see AndroidManifest.xml), keeping the same player instance.
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
 
         // Edge-to-edge + hide the system bars for a true immersive view (swipe brings them back).
         WindowCompat.setDecorFitsSystemWindows(window, false)
