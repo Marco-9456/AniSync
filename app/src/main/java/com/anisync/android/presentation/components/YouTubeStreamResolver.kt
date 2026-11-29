@@ -114,10 +114,18 @@ internal object YouTubeStreamResolver {
             .filter { it.isUrl && !it.isVideoOnly && it.content.isNotBlank() }
             .toList()
 
+        // Keep YouTube playback data-friendly by default: choose the highest available
+        // stream at or below 480p. If the video has no stream in that range, use its
+        // lowest available stream rather than unexpectedly starting at the highest quality.
         val stream = candidates
+            .filter { it.height <= 480 }
             .maxWithOrNull(
-                compareBy<org.schabi.newpipe.extractor.stream.VideoStream> { it.bitrate }
-                    .thenBy { it.height }
+                compareBy<org.schabi.newpipe.extractor.stream.VideoStream> { it.height }
+                    .thenBy { it.bitrate }
+            )
+            ?: candidates.minWithOrNull(
+                compareBy<org.schabi.newpipe.extractor.stream.VideoStream> { it.height }
+                    .thenBy { it.bitrate }
             )
 
         // Prefer a progressive stream when YouTube still provides one. NewPipe also exposes
