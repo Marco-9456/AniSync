@@ -116,17 +116,10 @@ fun YouTubePlayerDialog(
                 ) {
                     val stream = resolved
                     when {
-                        stream != null -> VideoPlayer(
-                            url = stream.url,
-                            headers = stream.headers,
-                            modifier = Modifier.fillMaxSize(),
-                            playerCache = null,
-                            httpClient = YouTubeStreamResolver.playbackHttpClient,
-                            mimeType = stream.mimeType,
-                            youtubeVideoId = safeVideoId,
-                            startMuted = false,
-                            loop = false,
-                            autoPlay = true
+                        stream != null -> YouTubePlaybackSurface(
+                            videoId = safeVideoId,
+                            title = title,
+                            modifier = Modifier.fillMaxSize()
                         )
                         loading -> CircularProgressIndicator(color = Color.White)
                         else -> Text(

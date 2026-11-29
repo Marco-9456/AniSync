@@ -102,7 +102,7 @@ internal object YouTubeStreamResolver {
         }
     }
 
-    suspend fun resolve(pageUrl: String): Resolved = withContext(Dispatchers.IO) {
+    suspend fun resolve(pageUrl: String, preferredHeight: Int = 480): Resolved = withContext(Dispatchers.IO) {
         initialize()
         val info = StreamInfo.getInfo(pageUrl)
         // AnimeW's manifest.muxed is a stream containing both audio and video.
@@ -117,8 +117,9 @@ internal object YouTubeStreamResolver {
         // Keep YouTube playback data-friendly by default: choose the highest available
         // stream at or below 480p. If the video has no stream in that range, use its
         // lowest available stream rather than unexpectedly starting at the highest quality.
+        val targetHeight = preferredHeight.coerceIn(144, 2160)
         val stream = candidates
-            .filter { it.height <= 480 }
+            .filter { it.height <= targetHeight }
             .maxWithOrNull(
                 compareBy<org.schabi.newpipe.extractor.stream.VideoStream> { it.height }
                     .thenBy { it.bitrate }
@@ -134,15 +135,18 @@ internal object YouTubeStreamResolver {
         val directUrl = stream?.content?.takeIf { it.isNotBlank() }
         val manifestUrl = info.dashMpdUrl?.takeIf { it.isNotBlank() }
             ?: info.hlsUrl?.takeIf { it.isNotBlank() }
-        val selectedUrl = directUrl ?: manifestUrl
+        // Prefer the adaptive manifest so Media3 can switch between 360p/480p/720p/1080p
+        // renditions when the user changes quality. Fall back to the selected muxed stream
+        // only when YouTube does not expose a usable manifest.
+        val selectedUrl = manifestUrl ?: directUrl
             ?: throw IOException(
                 "YouTube tidak memberikan stream atau manifest pemutaran yang didukung. " +
                     "Coba video lain atau perbarui ekstraktor."
             )
         val selectedMimeType = when {
-            directUrl != null -> null
             !info.dashMpdUrl.isNullOrBlank() -> "application/dash+xml"
-            else -> "application/x-mpegURL"
+            !info.hlsUrl.isNullOrBlank() -> "application/x-mpegURL"
+            else -> null
         }
 
         Resolved(

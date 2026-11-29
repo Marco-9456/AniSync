@@ -122,7 +122,7 @@ import com.anisync.android.presentation.util.shimmerEffect
  * lets a revisited body render at full height on the first frame, so nothing animates, and skips the
  * repeat parse. Bounded to 200 entries; android.util.LruCache is internally synchronized.
  */
-internal val LocalInlineYouTubePlaybackEnabled = staticCompositionLocalOf { false }
+internal val LocalInlineYouTubePlaybackEnabled = staticCompositionLocalOf { true }
 
 private object RichTextParseCache {
     private val cache = android.util.LruCache<String, ParsedRichText>(200)
@@ -1833,53 +1833,9 @@ private fun RichTextTextKind.withHeadingLineHeight(base: TextStyle): TextStyle =
     RichTextTextKind.Heading5 -> base.copy(lineHeight = 22.sp)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun YouTubeInlineEmbed(videoId: String, modifier: Modifier = Modifier) {
-    var resolved by remember(videoId) { mutableStateOf<YouTubeStreamResolver.Resolved?>(null) }
-    var error by remember(videoId) { mutableStateOf<String?>(null) }
-    var loading by remember(videoId) { mutableStateOf(true) }
-
-    LaunchedEffect(videoId) {
-        loading = true
-        error = null
-        resolved = null
-        try {
-            resolved = YouTubeStreamResolver.resolve("https://www.youtube.com/watch?v=$videoId")
-        } catch (failure: Throwable) {
-            error = failure.message ?: "Video YouTube gagal dimuat."
-        } finally {
-            loading = false
-        }
-    }
-
-    Box(
-        modifier = modifier.fillMaxWidth().aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(8.dp)).background(Color(0xFF101010)),
-        contentAlignment = Alignment.Center
-    ) {
-        val stream = resolved
-        when {
-            stream != null -> VideoPlayer(
-                url = stream.url,
-                headers = stream.headers,
-                modifier = Modifier.fillMaxSize(),
-                playerCache = null,
-                httpClient = YouTubeStreamResolver.playbackHttpClient,
-                mimeType = stream.mimeType,
-                startMuted = false,
-                loop = false,
-                autoPlay = true
-            )
-            loading -> CircularProgressIndicator(color = Color.White)
-            else -> Text(
-                text = error ?: "Video YouTube tidak tersedia.",
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-    }
+    YouTubePlaybackSurface(videoId = videoId, modifier = modifier)
 }
 
 private fun youtubeVideoIdFromUrl(value: String): String? {

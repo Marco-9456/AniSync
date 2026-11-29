@@ -198,7 +198,8 @@ fun VideoPlayer(
     onBufferComplete: () -> Unit = {},
     aniskipMalId: Int? = null,
     aniskipEpisodeNumber: Int? = null,
-    youtubeVideoId: String? = null
+    youtubeVideoId: String? = null,
+    preferredVideoHeight: Int? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -271,6 +272,17 @@ fun VideoPlayer(
             exoPlayer.seekTo(resumeAt)
             pendingRendererResumeMs = 0L
         }
+    }
+
+    // YouTube adaptive manifests expose separate video renditions. Cap the selected
+    // track height so the quality menu changes the actual Media3 track without restarting
+    // playback or losing the current position.
+    LaunchedEffect(exoPlayer, preferredVideoHeight) {
+        val maxHeight = preferredVideoHeight ?: Int.MAX_VALUE
+        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters
+            .buildUpon()
+            .setMaxVideoSize(Int.MAX_VALUE, maxHeight)
+            .build()
     }
 
     // Keep one player instance for the lifetime of this episode panel. Auto Next replaces its
