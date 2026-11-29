@@ -72,12 +72,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.transformations
 import com.anisync.android.R
 import com.anisync.android.domain.ThemeType
+import com.anisync.android.presentation.statistics.ActivityDay
+import com.anisync.android.presentation.statistics.DayDataState
+import com.anisync.android.presentation.statistics.ActivityDaySheet
 import com.anisync.android.domain.recap.PeriodChange
 import com.anisync.android.domain.recap.RankNote
 import com.anisync.android.domain.recap.RecapPage
@@ -102,6 +106,8 @@ import java.time.Month
 import java.time.temporal.WeekFields
 
 internal val LocalRecapMediaClick = staticCompositionLocalOf<(Int) -> Unit> { {} }
+internal val LocalRecapActivityClick = staticCompositionLocalOf<(Int) -> Unit> { {} }
+internal val LocalRecapHold = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 
 /** The frames' covers cast their shadow 14dp down with a 30dp blur at 45% black. */
 private val CoverShadow = Shadow(radius = 30.dp, color = Color.Black.copy(alpha = 0.45f), offset = DpOffset(0.dp, 14.dp))
@@ -961,6 +967,9 @@ private fun Rhythm(story: StoryModel) {
     val recap = story.recap
     val month = (story.period as RecapPeriod.Month).month
     val locale = recapLocale()
+    val onHold = LocalRecapHold.current
+    val onActivityClick = LocalRecapActivityClick.current
+    var selectedDay by remember { mutableStateOf<ActivityDay?>(null) }
     val firstDay = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     Column(Modifier.fillMaxSize().padding(top = 146.dp)) {
         Eyebrow(stringResource(R.string.recap_rhythm_eyebrow), Modifier.padding(start = 24.dp))
@@ -1005,7 +1014,22 @@ private fun Rhythm(story: StoryModel) {
                                     watched -> scheme.primaryContainer to scheme.onPrimaryContainer
                                     else -> scheme.surfaceContainer to scheme.onSurfaceVariant
                                 }
-                                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(fill), contentAlignment = Alignment.Center) {
+                                Box(
+                                    Modifier.size(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(fill)
+                                        .clickable(role = Role.Button) {
+                                            selectedDay = ActivityDay(
+                                                date = date,
+                                                amount = recap.episodesByDay[date] ?: 0,
+                                                state = DayDataState.Counted,
+                                                isToday = date == LocalDate.now(),
+                                                epochSeconds = null,
+                                            )
+                                            onHold(true)
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
                                     FrameText(
                                         text = count(date.dayOfMonth),
                                         style = cardText(if (biggest) 16 else 14, 20, if (biggest) FontWeight.ExtraBold else FontWeight.SemiBold),
@@ -1028,6 +1052,24 @@ private fun Rhythm(story: StoryModel) {
             }
             WeekdayRow(story)
             BiggestDayRow(story, year = false)
+        }
+    }
+    selectedDay?.let { day ->
+        val userId = story.userId
+        if (userId != null) {
+            ActivityDaySheet(
+                userId = userId,
+                day = day,
+                onDismiss = {
+                    selectedDay = null
+                    onHold(false)
+                },
+                onOpenActivity = { activity ->
+                    selectedDay = null
+                    onHold(false)
+                    activity.mediaId?.let(LocalRecapMediaClick.current) ?: onActivityClick(activity.id)
+                },
+            )
         }
     }
 }
