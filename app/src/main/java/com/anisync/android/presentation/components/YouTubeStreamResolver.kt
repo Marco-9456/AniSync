@@ -124,8 +124,8 @@ internal object YouTubeStreamResolver {
         // adaptive DASH/HLS manifests where audio and video are separate tracks; Media3 must
         // receive the manifest MIME type so it can select and synchronize both tracks.
         val directUrl = stream?.content?.takeIf { it.isNotBlank() }
-        val manifestUrl = info.dashMpdUrl.takeIf { it.isNotBlank() }
-            ?: info.hlsUrl.takeIf { it.isNotBlank() }
+        val manifestUrl = info.dashMpdUrl?.takeIf { it.isNotBlank() }
+            ?: info.hlsUrl?.takeIf { it.isNotBlank() }
         val selectedUrl = directUrl ?: manifestUrl
             ?: throw IOException(
                 "YouTube tidak memberikan stream atau manifest pemutaran yang didukung. " +
