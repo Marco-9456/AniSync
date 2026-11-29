@@ -417,7 +417,7 @@ class RecapRepositoryImpl @Inject constructor(
         val from = periods.minOf { it.firstDay }.atStartOfDay(zone).toEpochSecond()
         val window = ActivityWindow(from, RecapPeriod.Month(YearMonth.from(today)).window(zone).to)
         val tracker = onProgress?.let { RecapBuildTracker(window, env.nowMillis() / 1000, zone, it) }
-        val source = storedBefore(owner, from) + typed(readHistory(owner, window, tracker), tracker = tracker)
+        val source = storedBefore(owner, from) + typed(readHistory(owner, window, tracker), userId = owner, tracker = tracker)
         val airing = periods.filterIsInstance<RecapPeriod.Year>().firstOrNull()?.let { airingFor(it, source, tracker = tracker) }
         store(owner, periods, source, today, airing = airing)
         retain(owner, today)
@@ -543,12 +543,12 @@ class RecapRepositoryImpl @Inject constructor(
 
     /** Every countable activity in [window], typed through its title. */
     private suspend fun fetch(userId: Int, window: ActivityWindow, tally: Tally? = null): Source =
-        typed(readActivityWindow(window) { part, page -> fetchActivityPage(userId, part, page, tally) }, tally)
+        typed(readActivityWindow(window) { part, page -> fetchActivityPage(userId, part, page, tally) }, userId = userId, tally = tally)
 
     /** The countable [activities], typed through their titles. */
-    private suspend fun typed(activities: List<FetchedActivity>, tally: Tally? = null, tracker: RecapBuildTracker? = null): Source {
+    private suspend fun typed(activities: List<FetchedActivity>, userId: Int, tally: Tally? = null, tracker: RecapBuildTracker? = null): Source {
         val countable = activities.filter { isCountable(it.status) }
-        val media = fetchMedia(countable.mapTo(LinkedHashSet()) { it.mediaId }, tally, tracker)
+        val media = fetchMedia(countable.mapTo(LinkedHashSet()) { it.mediaId }, userId, tally, tracker)
         val records = countable.mapNotNull { activity ->
             media[activity.mediaId]?.let {
                 ListActivityRecord(activity.id, activity.mediaId, it.type, activity.status, activity.progress, activity.createdAt)
@@ -566,14 +566,14 @@ class RecapRepositoryImpl @Inject constructor(
         return result
     }
 
-    private suspend fun fetchMedia(ids: Collection<Int>, tally: Tally?, tracker: RecapBuildTracker?): Map<Int, RecapMedia> {
+    private suspend fun fetchMedia(ids: Collection<Int>, userId: Int, tally: Tally?, tracker: RecapBuildTracker?): Map<Int, RecapMedia> {
         val media = HashMap<Int, RecapMedia>(ids.size)
         val batches = ids.chunked(MEDIA_BATCH_SIZE)
         tracker?.onTitles(0, batches.size)
         for ((index, batch) in batches.withIndex()) {
             val titles = paced {
                 tally?.let { it.requests++ }
-                remote.media(batch)
+                remote.media(batch, userId)
             }
             titles.forEach { media[it.id] = it }
             tracker?.onTitles(index + 1, batches.size)
