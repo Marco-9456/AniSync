@@ -63,7 +63,7 @@ android {
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
-        applicationId = "com.anisync.android"
+        applicationId = "id.anisinc"
         minSdk = 26
         externalNativeBuild {
             cmake {
@@ -72,15 +72,15 @@ android {
             }
         }
         targetSdk = 37
-        versionCode = 23
-        versionName = "3.4.0"
+        versionCode = 24
+        versionName = "3.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
 
-        resValue("string", "app_name", "AniSync")
+        resValue("string", "app_name", "anisinc")
     }
 
     // Strip AGP-injected dependency-metadata signing block so F-Droid's
@@ -132,7 +132,7 @@ android {
                 variant.name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
 
             val renameApksTask = tasks.register<RenameApksTask>("rename${variantNameTitle}Apks") {
-                appName.set("AniSync")
+                appName.set("anisinc")
                 flavorSuffix.set(flavorSuffixValue)
                 buildTypeName.set(variant.buildType)
                 fallbackVersionName.set(versionNameFallback)
@@ -172,7 +172,7 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             isDebuggable = true
-            resValue("string", "app_name", "AniSync Debug")
+            resValue("string", "app_name", "anisinc Debug")
             buildConfigField("Boolean", "IS_DEBUG_BUILD", "true")
         }
     }
@@ -191,7 +191,7 @@ android {
             applicationIdSuffix = ".preview"
             versionNameSuffix = "-preview"
             // This renames the app on the phone's home screen so you can tell them apart!
-            resValue("string", "app_name", "AniSync Preview")
+            resValue("string", "app_name", "anisinc Preview")
         }
     }
 
