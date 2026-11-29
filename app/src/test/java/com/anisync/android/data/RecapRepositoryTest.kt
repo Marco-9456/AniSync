@@ -359,7 +359,7 @@ internal class FakeRecapRemote : RecapRemote {
         return FetchedPage(slice, hasNextPage = inside.size > page * 50)
     }
 
-    override suspend fun media(ids: List<Int>): List<RecapMedia> {
+    override suspend fun media(ids: List<Int>, userId: Int): List<RecapMedia> {
         requests++
         return media.filter { it.id in ids }
     }
