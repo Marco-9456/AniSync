@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,6 +90,7 @@ import com.anisync.android.presentation.forum.components.ThreadCommentItem
 import com.anisync.android.presentation.forum.components.shared.AuthorRow
 import com.anisync.android.presentation.forum.flattenComments
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.ui.theme.LocalAvatarShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -355,10 +358,17 @@ fun ActivityDetailScreen(
                 }
                 uiState.activity != null -> {
                     val activity = uiState.activity!!
+                    val adaptive = LocalAdaptiveInfo.current
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val sideInset = if (!adaptive.isPaneScoped && adaptive.contentMaxWidth != Dp.Unspecified) {
+                            ((maxWidth - adaptive.contentMaxWidth) / 2).coerceAtLeast(0.dp)
+                        } else {
+                            0.dp
+                        }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = topContentPadding),
+                        contentPadding = PaddingValues(start = sideInset, end = sideInset, top = topContentPadding),
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         item(key = "activity_header_top") {
@@ -526,6 +536,7 @@ fun ActivityDetailScreen(
                         item(key = "bottom_spacer") {
                             Spacer(modifier = Modifier.height(96.dp))
                         }
+                    }
                     }
                 }
             }

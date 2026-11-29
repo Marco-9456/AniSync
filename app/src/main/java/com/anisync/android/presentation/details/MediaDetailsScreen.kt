@@ -19,6 +19,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -103,6 +104,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -115,7 +117,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -1183,16 +1187,26 @@ fun DetailsPageContent(
         }
     }
 
-    Box(
+    val adaptive = LocalAdaptiveInfo.current
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { contentTopWindow = it.boundsInWindow().top }
     ) {
+        val sideInset = if (!adaptive.isPaneScoped && adaptive.contentMaxWidth != Dp.Unspecified) {
+            ((maxWidth - adaptive.contentMaxWidth) / 2).coerceAtLeast(0.dp)
+        } else {
+            0.dp
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             // No floating action button to clear any more: the tracker took its job.
-            contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
+            contentPadding = PaddingValues(
+                start = sideInset,
+                end = sideInset,
+                bottom = dimensionResource(R.dimen.spacing_extra_large)
+            )
         ) {
             // Header (Cover, Banner, Title) — always visible above the tabs
             item(key = "header") {
@@ -1217,7 +1231,8 @@ fun DetailsPageContent(
                         viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
                         showImageViewer = true
                     },
-                    onScoreClick = { showScoreInfo = true }
+                    onScoreClick = { showScoreInfo = true },
+                    bannerBleed = sideInset,
                 )
             }
 
@@ -1729,7 +1744,8 @@ fun DetailsPageContent(
                 DetailsTabsButtonGroup(
                     tabs = availableTabs,
                     selectedTab = effectiveTab,
-                    onTabSelected = onTabSelected
+                    onTabSelected = onTabSelected,
+                    modifier = Modifier.padding(horizontal = sideInset)
                 )
             }
         }
@@ -1861,6 +1877,13 @@ private val BannerHeight = 220.dp
 private fun statusBarInset(): Dp =
     WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
+private fun Modifier.bleedHorizontally(amount: Dp): Modifier = layout { measurable, constraints ->
+    val bleed = amount.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = 2 * bleed))
+    val width = (placeable.width - 2 * bleed).coerceIn(constraints.minWidth, constraints.maxWidth)
+    layout(width, placeable.height) { placeable.place(-bleed, 0) }
+}
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun PageHeaderSection(
@@ -1879,6 +1902,7 @@ fun PageHeaderSection(
     onCoverClick: () -> Unit = {},
     onBannerClick: () -> Unit = {},
     onScoreClick: () -> Unit = {},
+    bannerBleed: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1908,7 +1932,9 @@ fun PageHeaderSection(
             details = details,
             painter = bannerPainter,
             bannerKnown = bannerKnown,
-            modifier = Modifier.hiddenWhilePulled(),
+            modifier = Modifier
+                .hiddenWhilePulled()
+                .then(if (bannerBleed > 0.dp) Modifier.bleedHorizontally(bannerBleed) else Modifier),
             bannerModifier = if (joinsMove && bannerFlies) {
                 Modifier.coverFlight(
                     key = bannerState.key,

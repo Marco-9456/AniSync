@@ -2,6 +2,7 @@ package com.anisync.android.presentation.forum
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +20,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
@@ -103,12 +106,19 @@ fun ForumCategoryScreen(
                 }
 
                 else -> {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                        contentPadding = PaddingValues(top = topContentPadding, bottom = 24.dp)
-                    ) {
+                    val adaptive = LocalAdaptiveInfo.current
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val sideInset = if (!adaptive.isPaneScoped && adaptive.contentMaxWidth != Dp.Unspecified) {
+                            ((maxWidth - adaptive.contentMaxWidth) / 2).coerceAtLeast(0.dp)
+                        } else {
+                            0.dp
+                        }
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                            contentPadding = PaddingValues(start = sideInset, end = sideInset, top = topContentPadding, bottom = 24.dp)
+                        ) {
                         // Search bar
                         item(key = "search") {
                             SearchField(
@@ -176,6 +186,7 @@ fun ForumCategoryScreen(
                                     AppCircularProgressIndicator()
                                 }
                             }
+                        }
                         }
                     }
                 }
