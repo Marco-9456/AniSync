@@ -27,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -523,12 +522,7 @@ private fun ScorePosterBadge(score: Double?, format: ScoreFormat, modifier: Modi
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         if (showStar) {
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = null,
-                tint = scoreColor,
-                modifier = Modifier.size(11.dp)
-            )
+            ScoreStar(score = score?.let { personalScoreProgress(it, format) } ?: 0.0, tint = scoreColor, modifier = Modifier.size(11.dp))
         }
         Text(
             text = formatScore(score, format),
