@@ -199,7 +199,10 @@ class DiscoverViewModel @Inject constructor(
             is DiscoverAction.UpdateFilters -> updateFilters(action.filters)
             is DiscoverAction.ClearFilters -> clearFilters()
             is DiscoverAction.LoadTaxonomy -> loadTaxonomyIfNeeded()
-            is DiscoverAction.OnViewModeChange -> appSettings.setDiscoverSearchViewMode(action.mode)
+            is DiscoverAction.OnViewModeChange -> {
+                _uiState.update { it.copy(viewMode = action.mode) }
+                appSettings.setDiscoverSearchViewMode(action.mode)
+            }
             is DiscoverAction.OnCategoryChange -> onCategoryChange(action.category)
             is DiscoverAction.SaveRecentSearch ->
                 appSettings.addRecentSearch(SearchSurface.DISCOVER, action.query)
@@ -217,14 +220,8 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun onCategoryChange(category: ResultCategory) {
-        val currentState = _uiState.value
-        _uiState.update {
-            currentState.copy(
-                activeCategory = category,
-                viewMode = if (category == ResultCategory.ANIME || category == ResultCategory.MANGA)
-                    com.anisync.android.data.DiscoverViewMode.GRID
-                else currentState.viewMode
-            )
+        _uiState.update { current ->
+            current.copy(activeCategory = category)
         }
     }
 
