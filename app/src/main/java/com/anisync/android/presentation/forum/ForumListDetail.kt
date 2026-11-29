@@ -14,6 +14,7 @@ import com.anisync.android.presentation.navigation.EditThreadBody
 import com.anisync.android.presentation.navigation.ForumThreadDetail
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
 import com.anisync.android.presentation.navigation.UserProfile
+import com.anisync.android.presentation.navigation.ForumSearch
 import com.anisync.android.presentation.navigation.navigateSafely
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
@@ -43,6 +44,8 @@ fun ForumListDetail(
             onMediaClick = { mediaId ->
                 navController.navigate(com.anisync.android.presentation.navigation.MediaDetails(mediaId, "forum"))
             },
+            onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
+            onSearchMedia = { media -> navController.navigate(ForumSearch(mediaId = media.mediaId, mediaTitle = media.title, mediaCoverUrl = media.coverUrl.orEmpty(), mediaImageColor = media.imageColor.orEmpty())) },
             onUserClick = { navController.navigateSafely(UserProfile(it)) },
             onNavigateToSettings = onNavigateToSettings,
         )
@@ -76,6 +79,8 @@ fun ForumListDetail(
                     onBackClick = onClose,
                     onUserClick = { navController.navigateSafely(UserProfile(it)) },
                     onEditThread = { navController.navigate(EditThreadBody(it)) },
+                    onSearchCategory = { category -> navController.navigate(ForumSearch(categoryId = category.id, categoryName = category.name)) },
+                    onSearchMedia = { media -> navController.navigate(ForumSearch(mediaId = media.mediaId, mediaTitle = media.title, mediaCoverUrl = media.coverUrl.orEmpty(), mediaImageColor = media.imageColor.orEmpty())) },
                     // Fill the resizable pane instead of the centered reading column, so collapsing the
                     // list gives the thread the gained width (§6.4 follow-up).
                     capContentWidth = false,
