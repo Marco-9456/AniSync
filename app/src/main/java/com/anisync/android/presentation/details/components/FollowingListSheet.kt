@@ -84,14 +84,15 @@ fun FollowingListSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(entries, key = { it.userId }) { entry ->
                     FollowingRow(
                         entry = entry,
                         mediaType = mediaType,
-                        onClick = { onUserClick(entry.userName) }
+                        onClick = { onUserClick(entry.userName) },
+                        expandedNote = true
                     )
                 }
 
