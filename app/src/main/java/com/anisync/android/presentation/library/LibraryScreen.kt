@@ -341,9 +341,10 @@ fun LibraryScreen(
     val isGridView = uiState.isGridView
     val compactBar = LocalAdaptiveInfo.current.isCompact
 
-    val inputField = @Composable {
+    val inputField: @Composable (Boolean) -> Unit = { isExpanded ->
         val whatsNew = rememberActiveWhatsNew()
         LibrarySearchBarInputField(
+            isExpanded = isExpanded,
             searchBarState = searchBarState,
             textFieldState = textFieldState,
             isSearchQueryEmpty = isSearchQueryEmpty,
@@ -430,7 +431,7 @@ fun LibraryScreen(
                                     Box(
                                         modifier = Modifier.searchBarAnchor(searchAnchor),
                                         propagateMinConstraints = true
-                                    ) { inputField() }
+                                    ) { inputField(false) }
                                 },
                                 colors = SearchBarDefaults.appBarWithSearchColors(
                                     appBarContainerColor = Color.Transparent,
@@ -635,7 +636,7 @@ fun LibraryScreen(
         state = searchBarState,
         anchor = searchAnchor,
         fieldModifier = fieldCollapse.field,
-        inputField = inputField
+        inputField = { inputField(true) }
     ) {
         HideKeyboardOnCollapse(fieldCollapse)
         LibrarySearchOverlay(
@@ -1061,6 +1062,7 @@ private fun LibraryPriority.titleRes(): Int = when (this) {
  */
 @Composable
 private fun LibrarySearchBarInputField(
+    isExpanded: Boolean,
     searchBarState: SearchBarState,
     textFieldState: TextFieldState,
     isSearchQueryEmpty: Boolean,
@@ -1081,12 +1083,8 @@ private fun LibrarySearchBarInputField(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     SearchBarDefaults.InputField(
-        // Matches Discover: a collapsed bar sized by its content differs screen to screen.
-        modifier = if (searchBarState.currentValue == SearchBarValue.Expanded) {
-            Modifier
-        } else {
-            Modifier.fillMaxWidth()
-        },
+        // Matches Discover: keep full width on the collapsed anchor so it never shrinks mid-expand.
+        modifier = if (isExpanded) Modifier else Modifier.fillMaxWidth(),
         enabled = !showListManagement,
         searchBarState = searchBarState,
         textFieldState = textFieldState,
@@ -1105,12 +1103,12 @@ private fun LibrarySearchBarInputField(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (showWhatsNewDot && searchBarState.currentValue == SearchBarValue.Collapsed) {
+                if (showWhatsNewDot && !isExpanded) {
                     WhatsNewDot()
                 }
             }
         },
-        leadingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+        leadingIcon = if (isExpanded) {
             {
                 IconButton(onClick = onBackClick) {
                     Icon(
@@ -1123,14 +1121,14 @@ private fun LibrarySearchBarInputField(
             { Icon(Icons.Default.Search, contentDescription = null) }
         },
         trailingIcon = {
-            if (searchBarState.currentValue == SearchBarValue.Expanded && !isSearchQueryEmpty) {
+            if (isExpanded && !isSearchQueryEmpty) {
                 val clearLabel = stringResource(R.string.clear)
                 IconTooltip(clearLabel) {
                     IconButton(onClick = onClearClick) {
                         Icon(Icons.Default.Close, contentDescription = clearLabel)
                     }
                 }
-            } else if (searchBarState.currentValue == SearchBarValue.Collapsed) {
+            } else if (!isExpanded) {
                 Row {
                     if (showViewToggle) {
                         val viewLabel = stringResource(R.string.toggle_view)

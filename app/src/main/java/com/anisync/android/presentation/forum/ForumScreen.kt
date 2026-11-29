@@ -238,14 +238,12 @@ fun ForumScreen(
     val sharedItemModifier = remember { Modifier.fillMaxWidth() }
 
     val inputField = remember {
-        @Composable {
-            val expanded = searchBarState.currentValue == SearchBarValue.Expanded
+        @Composable { expanded: Boolean ->
             val isSearchEmpty = textFieldState.text.isEmpty()
             val keyboardController = LocalSoftwareKeyboardController.current
 
             SearchBarDefaults.InputField(
-                // Without this the collapsed bar is sized by whatever it happens to contain, so
-                // the Forum bar sat narrower than Discover's. Both fill the width instead.
+                // Keep full width on the collapsed anchor so it never shrinks mid-expand.
                 modifier = if (expanded) Modifier else Modifier.fillMaxWidth(),
                 searchBarState = searchBarState,
                 textFieldState = textFieldState,
@@ -373,7 +371,7 @@ fun ForumScreen(
                         Box(
                             modifier = Modifier.searchBarAnchor(searchAnchor),
                             propagateMinConstraints = true
-                        ) { inputField() }
+                        ) { inputField(false) }
                     },
                     colors = SearchBarDefaults.appBarWithSearchColors(
                         appBarContainerColor = Color.Transparent,
@@ -563,7 +561,7 @@ fun ForumScreen(
         state = searchBarState,
         anchor = searchAnchor,
         fieldModifier = fieldCollapse.field,
-        inputField = inputField
+        inputField = { inputField(true) }
     ) {
         HideKeyboardOnCollapse(fieldCollapse)
         Column(

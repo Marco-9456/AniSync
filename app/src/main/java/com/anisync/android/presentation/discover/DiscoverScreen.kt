@@ -389,6 +389,7 @@ private fun DiscoverTopBar(
                     propagateMinConstraints = true
                 ) {
                     SearchInputField(
+                        isExpanded = false,
                         searchBarState = searchBarState,
                         textFieldState = textFieldState,
                         mediaType = mediaType,
@@ -435,6 +436,7 @@ private fun DiscoverTopBar(
 
 @Composable
 private fun SearchInputField(
+    isExpanded: Boolean,
     searchBarState: SearchBarState,
     textFieldState: TextFieldState,
     mediaType: MediaType,
@@ -444,7 +446,6 @@ private fun SearchInputField(
     onBack: (() -> Unit)? = null,
     collapsedTrailing: (@Composable () -> Unit)? = null
 ) {
-    val isExpanded = searchBarState.currentValue == SearchBarValue.Expanded
     val hasText by remember { derivedStateOf { textFieldState.text.isNotEmpty() } }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -877,6 +878,7 @@ private fun DiscoverSearchOverlay(
         fieldModifier = fieldCollapse.field,
         inputField = {
             SearchInputField(
+                isExpanded = true,
                 searchBarState = searchBarState,
                 textFieldState = textFieldState,
                 mediaType = mediaType,
