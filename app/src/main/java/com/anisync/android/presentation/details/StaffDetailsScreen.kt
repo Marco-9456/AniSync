@@ -462,16 +462,16 @@ private fun StaffDetailsContent(
                             leadingIcon = Icons.Default.SwapVert,
                             appliedWhenNotDefault = false
                         )
+                        PersonToggleChip(
+                            label = stringResource(R.string.filter_on_my_list),
+                            selected = charactersOnListOnly,
+                            onToggle = { charactersOnListOnly = !charactersOnListOnly }
+                        )
                         PersonDropdownChip(
                             label = roleOptions[roleIndex],
                             options = roleOptions,
                             selectedIndex = roleIndex,
                             onSelect = { roleIndex = it }
-                        )
-                        PersonToggleChip(
-                            label = stringResource(R.string.filter_on_my_list),
-                            selected = charactersOnListOnly,
-                            onToggle = { charactersOnListOnly = !charactersOnListOnly }
                         )
                     }
                     Spacer(Modifier.height(12.dp))
