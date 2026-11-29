@@ -36,6 +36,19 @@ mutation CreateForumThread(
       id
       name
     }
+    mediaCategories {
+      id
+      title {
+        romaji
+        english
+        native
+      }
+      coverImage {
+        medium
+        large
+        extraLarge
+      }
+    }
   }
 }
 
