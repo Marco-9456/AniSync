@@ -442,6 +442,8 @@ internal fun CloudStreamWatchContent(
         val requestId = ++manualSearchRequestId
         // Manual title correction takes priority over an unfinished automatic title match.
         titleResolveRequestId++
+        sourceLoadRequestId++
+        resolving = false
         manualSearching = true
         error = null
         status = if (providerName == null) "Mencari \"$query\" di semua provider…" else "Mencari \"$query\" di $providerName…"
@@ -594,14 +596,14 @@ internal fun CloudStreamWatchContent(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = manualQuery, onValueChange = { manualQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Cari judul anime") }, placeholder = { Text("Masukkan judul yang ingin dicari") })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { searchManually() }, enabled = manualQuery.isNotBlank() && !manualSearching, modifier = Modifier.weight(1f)) { Text("Cari semua provider") }
+                    Button(onClick = { searchManually() }, enabled = manualQuery.isNotBlank(), modifier = Modifier.weight(1f)) { Text("Cari semua provider") }
                     OutlinedButton(onClick = { correction = false; resolveTitle() }, enabled = !resolving && !manualSearching) { Text("Auto Resolve") }
                 }
                 Text("Atau cari hanya di provider tertentu:", style = MaterialTheme.typography.labelMedium)
                 LazyColumn(Modifier.heightIn(max = 150.dp)) {
                     items(providers, key = { it["name"]?.toString().orEmpty() }) { provider ->
                         val name = provider["name"]?.toString().orEmpty()
-                        TextButton(onClick = { searchManually(name) }, enabled = manualQuery.isNotBlank() && !manualSearching, modifier = Modifier.fillMaxWidth()) { Text("Cari di $name", modifier = Modifier.fillMaxWidth()) }
+                        TextButton(onClick = { searchManually(name) }, enabled = manualQuery.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Cari di $name", modifier = Modifier.fillMaxWidth()) }
                     }
                 }
                 if (manualSearching) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Text(status, style = MaterialTheme.typography.bodySmall) }
