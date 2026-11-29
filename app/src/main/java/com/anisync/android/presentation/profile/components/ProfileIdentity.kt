@@ -507,7 +507,7 @@ private fun ProfileIdentityDetails(
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.Center
             ) {
                 joinedDate?.let {
                     Text(
