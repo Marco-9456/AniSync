@@ -202,6 +202,9 @@ fun VideoPlayer(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(youtubeVideoId) {
+        FullscreenVideoBridge.youtubeVideoId.value = youtubeVideoId
+    }
 
     var isMuted by remember { mutableStateOf(startMuted) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -618,7 +621,8 @@ fun VideoPlayer(
                     PlayerPreferences.setDisplayMode(context, mode)
                 },
                 onToggleFullscreen = onEnterFullscreen,
-                onBack = null
+                onBack = null,
+                openInYouTubeVideoId = youtubeVideoId
             )
         }
     }
@@ -1141,6 +1145,7 @@ internal fun VideoControlsOverlay(
     onDisplayModeChange: (String) -> Unit = {},
     onToggleFullscreen: () -> Unit,
     onBack: (() -> Unit)?,
+    openInYouTubeVideoId: String? = null,
     controlsTransitionKey: Int? = null,
     modifier: Modifier = Modifier
 ) {
@@ -1617,6 +1622,26 @@ internal fun VideoControlsOverlay(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                if (!openInYouTubeVideoId.isNullOrBlank()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("Buka video di aplikasi YouTube")
+                                        TextButton(onClick = {
+                                            val intent = Intent(
+                                                Intent.ACTION_VIEW,
+                                                android.net.Uri.parse("https://www.youtube.com/watch?v=$openInYouTubeVideoId")
+                                            )
+                                            context.startActivity(intent)
+                                            playerSettingsExpanded = false
+                                            poke()
+                                        }) {
+                                            Text("Buka di YouTube")
+                                        }
+                                    }
+                                }
                             }
                         },
                         confirmButton = {
