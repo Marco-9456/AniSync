@@ -119,8 +119,9 @@ query GetRecapUser($userId: Int!) {
 """
 The selected user's personal anime scores and completion dates, fetched once per recap build.
 """
-query GetRecapListEntries($userId: Int!) {
-  MediaListCollection(userId: $userId, type: ANIME) {
+query GetRecapListEntries($userId: Int!, $chunk: Int!, $perChunk: Int!) {
+  MediaListCollection(userId: $userId, type: ANIME, chunk: $chunk, perChunk: $perChunk) {
+    hasNextChunk
     lists {
       entries {
         mediaId
