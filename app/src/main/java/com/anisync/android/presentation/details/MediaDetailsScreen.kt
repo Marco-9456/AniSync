@@ -1375,13 +1375,13 @@ fun DetailsPageContent(
                         }
                     }
 
-                    // Recommendations
-                    item(key = "recommendations") {
-                        val canRecommend = details.isRecommendationBlocked != true
-                        val hasMoreRecommendations = remember(details.recommendations) {
-                            details.recommendations.distinctBy { it.id }.size > 10
-                        }
-                        if (displayRecommendations.isNotEmpty() || canRecommend) {
+                    // Recommendations — omit the entire section when AniList has no entries.
+                    if (displayRecommendations.isNotEmpty()) {
+                        item(key = "recommendations") {
+                            val canRecommend = details.isRecommendationBlocked != true
+                            val hasMoreRecommendations = remember(details.recommendations) {
+                                details.recommendations.distinctBy { it.id }.size > 10
+                            }
                             Column {
                                 Spacer(modifier = Modifier.height(3.dp))
                                 SectionHeader(
@@ -1400,36 +1400,34 @@ fun DetailsPageContent(
                                         }
                                     } else null
                                 )
-                                if (displayRecommendations.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = dimensionResource(R.dimen.spacing_large)),
-                                        horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_normal)),
-                                        modifier = Modifier.height(240.dp)
-                                    ) {
-                                        items(
-                                            items = displayRecommendations,
-                                            key = { "rec_${it.id}" }
-                                        ) { recommendation ->
-                                            RecommendationItem(
-                                                recommendation = recommendation,
-                                                onClick = { onRelationClick(recommendation.id) },
-                                                onRate = { isUpvote ->
-                                                    val rating = when {
-                                                        isUpvote && recommendation.userRating == "RATE_UP" ->
-                                                            com.anisync.android.type.RecommendationRating.NO_RATING
-                                                        isUpvote ->
-                                                            com.anisync.android.type.RecommendationRating.RATE_UP
-                                                        !isUpvote && recommendation.userRating == "RATE_DOWN" ->
-                                                            com.anisync.android.type.RecommendationRating.NO_RATING
-                                                        else ->
-                                                            com.anisync.android.type.RecommendationRating.RATE_DOWN
-                                                    }
-                                                    onRateRecommendation(recommendation.id, rating)
-                                                },
-                                                modifier = Modifier.animateItem()
-                                            )
-                                        }
+                                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = dimensionResource(R.dimen.spacing_large)),
+                                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_normal)),
+                                    modifier = Modifier.height(240.dp)
+                                ) {
+                                    items(
+                                        items = displayRecommendations,
+                                        key = { "rec_${it.id}" }
+                                    ) { recommendation ->
+                                        RecommendationItem(
+                                            recommendation = recommendation,
+                                            onClick = { onRelationClick(recommendation.id) },
+                                            onRate = { isUpvote ->
+                                                val rating = when {
+                                                    isUpvote && recommendation.userRating == "RATE_UP" ->
+                                                        com.anisync.android.type.RecommendationRating.NO_RATING
+                                                    isUpvote ->
+                                                        com.anisync.android.type.RecommendationRating.RATE_UP
+                                                    !isUpvote && recommendation.userRating == "RATE_DOWN" ->
+                                                        com.anisync.android.type.RecommendationRating.NO_RATING
+                                                    else ->
+                                                        com.anisync.android.type.RecommendationRating.RATE_DOWN
+                                                }
+                                                onRateRecommendation(recommendation.id, rating)
+                                            },
+                                            modifier = Modifier.animateItem()
+                                        )
                                     }
                                 }
                             }
