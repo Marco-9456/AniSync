@@ -85,6 +85,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.domain.CommentNode
 import com.anisync.android.domain.ForumComment
+import com.anisync.android.domain.ForumCategory
+import com.anisync.android.domain.ForumMediaCategory
 import com.anisync.android.domain.toCommentNode
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.navigation.TrailKind
@@ -149,6 +151,8 @@ fun ThreadDetailScreen(
     commentDetailMode: Boolean = false,
     navigationIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowBack,
     onEditThread: (threadId: Int) -> Unit = {},
+    onSearchCategory: (ForumCategory) -> Unit = {},
+    onSearchMedia: (ForumMediaCategory) -> Unit = {},
     onTrailLabel: (TrailLabel) -> Unit = {},
     // Full-screen caps long-form thread text to a readable centered column. In a resizable two-pane
     // detail the pane width is already the constraint, so the caller passes false to let the thread
@@ -506,12 +510,16 @@ fun ThreadDetailScreen(
                                         thread = thread,
                                         onClick = { onOpenThread(thread.id, thread.title) },
                                         onUserClick = onUserClick,
+                                        onCategoryTagClick = onSearchCategory,
+                                        onMediaTagClick = onSearchMedia,
                                         modifier = Modifier.padding(horizontal = 16.dp)
                                     )
                                 } else {
                                     ThreadHeaderTop(
                                         thread = thread,
                                         onUserClick = onUserClick,
+                                        onCategoryTagClick = onSearchCategory,
+                                        onMediaTagClick = onSearchMedia,
                                         onTitleHeight = { titleHeightPx = it },
                                         modifier = Modifier.fillMaxWidth()
                                     )
