@@ -52,9 +52,7 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
-import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -121,17 +119,7 @@ fun DiscoverSpotlight(
     val genreLabel = remember(item.genres) { item.genres.take(3).joinToString(" · ") }
 
     val rootModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSlowSpatialSpec()
-        with(sharedTransitionScope) {
-            modifier.sharedBounds(
-                sharedContentState = rememberCoverState(
-                    key = TransitionKeys.banner(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = rememberCoverClip(shape)
-            )
-        }
+        modifier.coverFlight(TransitionKeys.banner(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId), sharedTransitionScope, animatedVisibilityScope, shape)
     } else {
         modifier
     }

@@ -6,6 +6,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -181,25 +182,34 @@ fun Modifier.morphPage(key: String?, shape: Shape = RectangleShape): Modifier {
 }
 
 /**
- * A cover that flies to the page it opens, for a card that does not hold the navigation scopes
- * itself. The page's cover carries the same [key].
+ * A cover that flies to the page it opens. The page's cover carries the same [key] and passes
+ * [header].
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.coverFlight(
+    key: Any,
+    sharedTransitionScope: SharedTransitionScope,
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    shape: Shape,
+    header: Boolean = false,
+    spec: FiniteAnimationSpec<Rect> = AppMotion.rememberSlowSpatialSpec(),
+): Modifier = with(sharedTransitionScope) {
+    this@coverFlight.sharedBounds(
+        sharedContentState = rememberCoverState(key, header = header),
+        animatedVisibilityScope = animatedVisibilityScope,
+        boundsTransform = { _, _ -> spec },
+        clipInOverlayDuringTransition = rememberCoverClip(shape),
+    )
+}
+
+/** [coverFlight] for a card that does not hold the navigation scopes itself. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.coverFlight(key: String, shape: Shape): Modifier {
     val shared = LocalNavSharedScope.current ?: return this
     val visibility = LocalNavAnimatedScope.current ?: return this
-    val spec = AppMotion.rememberSlowSpatialSpec()
-    return this.then(
-        with(shared) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(key),
-                animatedVisibilityScope = visibility,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = rememberCoverClip(shape),
-            )
-        }
-    )
+    return coverFlight(key, shared, visibility, shape)
 }
 
 /**

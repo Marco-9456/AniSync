@@ -41,8 +41,8 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicatorCorner
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -124,12 +124,7 @@ fun PosterCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(aspectRatio)
-                        .sharedBounds(
-                            sharedContentState = rememberCoverState(key = coverKey),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            boundsTransform = { _, _ -> spatialSpec },
-                            clipInOverlayDuringTransition = rememberCoverClip(shape)
-                        )
+                        .coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, shape, spec = spatialSpec)
                 )
 
                 // Gradient overlay at bottom for text readability

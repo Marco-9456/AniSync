@@ -87,8 +87,7 @@ import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.SteadyAsyncImage
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.details.components.PendingLine
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalMainNavBarInset
@@ -336,15 +335,7 @@ fun PersonWideLayout(
         val portraitModifier = if (
             sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove
         ) {
-            val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-            with(sharedTransitionScope) {
-                Modifier.sharedBounds(
-                    sharedContentState = rememberCoverState(key = portraitTransitionKey, header = true),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = rememberCoverClip(portraitShape)
-                )
-            }
+            Modifier.coverFlight(portraitTransitionKey, sharedTransitionScope, animatedVisibilityScope, portraitShape, header = true)
         } else {
             Modifier
         }

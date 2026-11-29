@@ -39,12 +39,10 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.review.ReviewHandoffs
-import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 
 /**
@@ -127,17 +125,7 @@ fun ReviewCard(
                 val bannerShape = RoundedCornerShape(16.dp)
                 val bannerModifier =
                     if (sharedTransitionScope != null && animatedVisibilityScope != null && transitionPrefix != null) {
-                        val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-                        with(sharedTransitionScope) {
-                            Modifier.sharedBounds(
-                                sharedContentState = rememberCoverState(
-                                    key = TransitionKeys.reviewBanner(transitionPrefix, review.id)
-                                ),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ -> spatialSpec },
-                                clipInOverlayDuringTransition = rememberCoverClip(bannerShape)
-                            )
-                        }
+                        Modifier.coverFlight(TransitionKeys.reviewBanner(transitionPrefix, review.id), sharedTransitionScope, animatedVisibilityScope, bannerShape)
                     } else {
                         Modifier
                     }

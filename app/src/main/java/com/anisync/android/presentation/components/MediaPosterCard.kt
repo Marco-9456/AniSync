@@ -44,8 +44,8 @@ import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import com.anisync.android.presentation.navigation.LocalNavSharedScope
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -140,16 +140,7 @@ fun MediaPosterCard(
     val coverModifier = if (
         sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
     ) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(
-                    key = TransitionKeys.cover(transitionPrefix, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = rememberCoverClip(CoverShape)
-            )
-        }
+        Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, item.mediaId), sharedTransitionScope, animatedVisibilityScope, CoverShape, spec = spatialSpec)
     } else {
         Modifier
     }

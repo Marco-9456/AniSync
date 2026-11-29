@@ -192,9 +192,9 @@ import com.anisync.android.presentation.navigation.PresetSearch
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
 import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphPage
 import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
 import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.profile.ProfileHandoffs
@@ -2281,12 +2281,7 @@ private fun ContentRow(
                     // cover mis-size mid-flight.
                     .then(
                         if (joinsMove) {
-                            Modifier.sharedBounds(
-                                sharedContentState = rememberCoverState(key = coverKey, header = true),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ -> spatialSpec },
-                                clipInOverlayDuringTransition = rememberCoverClip(coverShape)
-                            )
+                            Modifier.coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, coverShape, header = true, spec = spatialSpec)
                         } else {
                             Modifier
                         }

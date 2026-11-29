@@ -92,12 +92,10 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.SteadyAsyncImage
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
-import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.copyOnLongPress
@@ -180,15 +178,7 @@ fun PersonHero(
 
     val joinsMove = animatedVisibilityScope?.rememberJoinsMove() == true
     val portraitModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove) {
-        val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(key = transitionKey, header = true),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = rememberCoverClip(portraitShape)
-            )
-        }
+        Modifier.coverFlight(transitionKey, sharedTransitionScope, animatedVisibilityScope, portraitShape, header = true)
     } else {
         Modifier
     }
@@ -938,17 +928,7 @@ fun AppearanceRow(
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(
-                    key = TransitionKeys.cover(transitionPrefix, mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = rememberCoverClip(ThumbShape)
-            )
-        }
+        Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, mediaId), sharedTransitionScope, animatedVisibilityScope, ThumbShape)
     } else {
         Modifier
     }

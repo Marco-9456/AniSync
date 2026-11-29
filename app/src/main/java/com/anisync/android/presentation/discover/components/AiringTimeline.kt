@@ -54,9 +54,8 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
@@ -232,17 +231,7 @@ private fun AiringCard(
     val cacheKey = coverCacheKey(TransitionKeys.DISCOVER_AIRING, episode.mediaId, episode.coverImageUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSlowSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(
-                    key = TransitionKeys.cover(TransitionKeys.DISCOVER_AIRING, episode.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = rememberCoverClip(shape)
-            )
-        }
+        Modifier.coverFlight(TransitionKeys.cover(TransitionKeys.DISCOVER_AIRING, episode.mediaId), sharedTransitionScope, animatedVisibilityScope, shape)
     } else {
         Modifier
     }

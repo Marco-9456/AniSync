@@ -65,11 +65,9 @@ import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
 import com.anisync.android.presentation.details.offerTitleHandoff
 import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphPage
-import com.anisync.android.presentation.navigation.rememberCoverClip
-import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberJoinsMove
-import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.adaptiveReadingWidth
 import com.anisync.android.ui.theme.emphasis
@@ -190,18 +188,7 @@ fun ReviewDetailScreen(
                                 val joinsMove = animatedVisibilityScope?.rememberJoinsMove() == true
                                 val bannerSharedModifier =
                                     if (sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove) {
-                                        val spatialSpec = AppMotion.rememberSlowSpatialSpec()
-                                        with(sharedTransitionScope) {
-                                            Modifier.sharedBounds(
-                                                sharedContentState = rememberCoverState(
-                                                    key = TransitionKeys.reviewBanner(sourceScreen, reviewId),
-                                                    header = true
-                                                ),
-                                                animatedVisibilityScope = animatedVisibilityScope,
-                                                boundsTransform = { _, _ -> spatialSpec },
-                                                clipInOverlayDuringTransition = rememberCoverClip(bannerShape)
-                                            )
-                                        }
+                                        Modifier.coverFlight(TransitionKeys.reviewBanner(sourceScreen, reviewId), sharedTransitionScope, animatedVisibilityScope, bannerShape, header = true)
                                     } else {
                                         Modifier
                                     }
