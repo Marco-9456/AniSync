@@ -2011,17 +2011,17 @@ internal fun VideoControlsOverlay(
             visible = temporarySpeedActive,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.Center)
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp)
         ) {
             Surface(
-                color = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.68f),
-                contentColor = androidx.compose.ui.graphics.Color.White,
-                shape = RoundedCornerShape(12.dp)
+                color = Color.Black.copy(alpha = 0.78f),
+                contentColor = Color.White,
+                shape = RoundedCornerShape(10.dp)
             ) {
                 Text(
                     text = "2x",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
                 )
             }
         }
