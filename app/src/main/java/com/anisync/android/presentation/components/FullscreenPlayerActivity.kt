@@ -140,8 +140,7 @@ internal object PlayerPreferences {
 
 @OptIn(UnstableApi::class)
 internal object FullscreenVideoBridge {
-    // Compose-observable handoff: Auto Next can replace the player when a provider changes
-    // request headers. The fullscreen Activity must switch to that exact new instance.
+    // Compose-observable reference to the active player, shared by the inline surface and overlay.
     private val activePlayer = mutableStateOf<ExoPlayer?>(null)
     var player: ExoPlayer?
         get() = activePlayer.value
@@ -164,91 +163,13 @@ internal object FullscreenVideoBridge {
 }
 
 /**
- * Dedicated immersive, rotatable fullscreen video player.
- *
- * Lives in its own activity (rather than a Compose `Dialog` inside the feed) on purpose: forcing an
- * orientation change relayouts the host `LazyColumn`, which disposes the inline item — and a dialog
- * parented to that item would die with it. A separate activity has its own window, lifecycle and
- * orientation, so it survives rotation cleanly. It renders the *same* [ExoPlayer] handed over via
- * [FullscreenVideoBridge], so closing returns to the inline player exactly where it left off.
- */
-@OptIn(UnstableApi::class)
-class FullscreenPlayerActivity : ComponentActivity() {
-
-    private var attachedPlayer: ExoPlayer? = null
-
-    companion object {
-        /** Float extra: the clip's width/height, used to pick the launch orientation. */
-        const val EXTRA_ASPECT = "com.anisync.android.extra.ASPECT"
-
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        val aspect = intent.getFloatExtra(EXTRA_ASPECT, DEFAULT_VIDEO_ASPECT)
-        // Do not lock orientation to the video's aspect ratio. The user must be able to rotate
-        // freely between portrait and landscape; this Activity handles configuration changes
-        // without being recreated (see AndroidManifest.xml), keeping the same player instance.
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-
-        // Edge-to-edge + hide the system bars for a true immersive view (swipe brings them back).
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.attributes = window.attributes.apply {
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
-
-        if (FullscreenVideoBridge.player == null) {
-            // Nothing to show (e.g. process death restored this activity) — bail back to the app.
-            finish()
-            return
-        }
-
-        FullscreenVideoBridge.isFullscreen = true
-        setContent {
-            // Read the observable bridge inside composition. When Auto Next changes provider
-            // headers and creates a replacement ExoPlayer, this Activity follows the new player
-            // instead of continuing to render a released/stale instance.
-            val activePlayer = FullscreenVideoBridge.player
-            if (activePlayer != null) {
-                attachedPlayer = activePlayer
-                AppTheme(darkTheme = true) {
-                    FullscreenVideoContent(
-                        player = activePlayer,
-                        aspectRatio = aspect,
-                        onClose = { finish() }
-                    )
-                }
-            }
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        // A configuration recreation must not invalidate the process-wide handoff slot:
-        // the replacement Activity still needs the same live ExoPlayer instance.
-        if (!isChangingConfigurations) {
-            FullscreenVideoBridge.isFullscreen = false
-            if (FullscreenVideoBridge.player === attachedPlayer) {
-                FullscreenVideoBridge.player = null
-            }
-            FullscreenVideoBridge.closeFullscreen = null
-        }
-    }
-}
-
-/**
- * Fullscreen content: the shared [player] rendered into a fitted surface with the same auto-hiding
- * [VideoControlsOverlay] used inline. Tracks playback off its own listener so the controls stay live.
+ * Fullscreen overlay content: the same [player] rendered above the existing screen, without
+ * launching or recreating an Activity. Tracks playback so controls stay live.
  */
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FullscreenVideoContent(
+internal fun FullscreenVideoContent(
     player: ExoPlayer,
     aspectRatio: Float,
     onClose: () -> Unit
