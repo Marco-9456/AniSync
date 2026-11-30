@@ -238,7 +238,7 @@ fun VideoPlayer(
             FullscreenVideoBridge.aniSkipSegments.value = segments
         }
     }
-    var playbackEndHandled by remember { mutableStateOf(false) }
+    var playbackEndHandled by remember(url) { mutableStateOf(false) }
     var selectedAudioRenderer by remember(useWsolaAudio) {
         mutableStateOf(
             if (useWsolaAudio) EpisodeAudioRendererPreferences.get(context)
@@ -419,8 +419,8 @@ fun VideoPlayer(
     // Some audio processors can delay Media3's STATE_ENDED callback after the video reaches
     // its final timestamp. Stop at the real media duration and dispatch auto-next exactly once.
     LaunchedEffect(exoPlayer, isPlaying, isHandedOff, durationMs) {
-        if (!isPlaying || isHandedOff || durationMs <= 0L || playbackEndHandled) return@LaunchedEffect
-        while (isPlaying && !isHandedOff && !playbackEndHandled) {
+        if (!exoPlayer.playWhenReady || isHandedOff || durationMs <= 0L || playbackEndHandled) return@LaunchedEffect
+        while (exoPlayer.playWhenReady && !isHandedOff && !playbackEndHandled) {
             if (exoPlayer.playbackState == Player.STATE_READY &&
                 exoPlayer.currentPosition >= durationMs - 400L
             ) {
