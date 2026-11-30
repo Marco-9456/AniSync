@@ -1,10 +1,10 @@
 package com.anisync.android.presentation.activity
 
 import com.anisync.android.domain.ActivityDetail
-import com.anisync.android.domain.ActivityMediaType
 import com.anisync.android.domain.ActivityType
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.listActivityBody
+import com.anisync.android.presentation.details.toMediaType
 import com.anisync.android.presentation.util.HandoffStore
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.AniListUrls
@@ -32,9 +32,7 @@ internal fun UserActivity.toDetail(): ActivityDetail = ActivityDetail(
             status = status,
             progress = progress,
             mediaTitle = mediaTitle,
-            mediaUrl = mediaId?.let { id ->
-                AniListUrls.mediaUrl(id, if (mediaType == ActivityMediaType.MANGA) MediaType.MANGA else MediaType.ANIME)
-            },
+            mediaUrl = mediaId?.let { id -> AniListUrls.mediaUrl(id, mediaType?.toMediaType() ?: MediaType.ANIME) },
         )
         else -> text.orEmpty()
     },

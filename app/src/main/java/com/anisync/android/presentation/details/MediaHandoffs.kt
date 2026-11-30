@@ -221,12 +221,12 @@ fun offerTitleHandoff(
 
 fun UserActivity.offerAsHandoff() {
     val id = mediaId ?: return
-    val type = when (mediaType) {
-        ActivityMediaType.ANIME -> MediaType.ANIME
-        ActivityMediaType.MANGA -> MediaType.MANGA
-        null -> null
-    }
-    offerTitleHandoff(id, mediaTitle, mediaCoverUrl, mediaCover, mediaCoverColor, type = type)
+    offerTitleHandoff(id, mediaTitle, mediaCoverUrl, mediaCover, mediaCoverColor, type = mediaType?.toMediaType())
+}
+
+internal fun ActivityMediaType.toMediaType(): MediaType = when (this) {
+    ActivityMediaType.ANIME -> MediaType.ANIME
+    ActivityMediaType.MANGA -> MediaType.MANGA
 }
 
 /** Takes the viewer's entry from [from], when it has one, over this copy's. */
