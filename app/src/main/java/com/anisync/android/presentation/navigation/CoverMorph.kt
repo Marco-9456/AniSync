@@ -329,15 +329,17 @@ fun SharedTransitionScope.coverMorphPage(
             val leaving = animatedVisibilityScope.transition.targetState != EnterExitState.Visible
             // A morphed page that opens another one stays put under it.
             val morphing = entryId != null && transitions?.move?.morphingPage == entryId
-            // The page stays at full size while the container reveals it, so drawing offscreen
-            // keeps child layers from bleeding through during the alpha handover.
+            val pageAlpha = track.handoverAlpha.floatValue
+            // The page content sits inside its own child Offscreen layer, so ModulateAlpha applies
+            // the handover alpha directly to that single cached texture without allocating a second
+            // layer or letting child layers bleed through each other.
             compositingStrategy = if (state.isMatchFound && animatedVisibilityScope.transition.isRunning) {
-                CompositingStrategy.Offscreen
+                CompositingStrategy.ModulateAlpha
             } else {
                 CompositingStrategy.Auto
             }
             when {
-                state.isMatchFound -> alpha = track.handoverAlpha.floatValue
+                state.isMatchFound -> alpha = pageAlpha
                 !morphing -> Unit
                 // Out of the morph on the way back: its exit was the morph, so it leaves at once.
                 transitions.landed && leaving -> alpha = 0f

@@ -65,6 +65,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+private val ProfileListRowShape = RoundedCornerShape(16.dp)
+
 /**
  * A title on someone's list: what it is, then their line (status, progress, score, when), then the
  * viewer's own entry when they have it. The status is left out when the chip already names it.
@@ -90,7 +92,7 @@ fun ProfileListRow(
     transitionPrefix: String? = null
 ) {
     val title = entry.getTitle(titleLanguage)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = ProfileListRowShape
     val coverUrl = entry.cover.url() ?: entry.coverUrl
     val cacheKey = transitionPrefix?.let { coverCacheKey(it, entry.mediaId, coverUrl) }
     val morph = rememberMorphSource(Morphs.TITLE, entry.mediaId, transitionPrefix)

@@ -397,30 +397,51 @@ fun AnimatedVisibilityScope.DepthScrim(
                     if (amount > 0f) drawRect(ScrimColor, alpha = ScrimAlpha * amount)
                 }
             }
-            // The page a card grows out of holds still under the morph, so it is drawn once for
-            // the whole move instead of on every frame of it. The scrim stays outside the layer:
-            // inside, its fade would change the whole layer on every frame.
-            .graphicsLayer {
-                val move = transitions.move
-                compositingStrategy = if (move != null && move.cardPage == entry.id && transition.isRunning) {
-                    CompositingStrategy.Offscreen
-                } else {
-                    CompositingStrategy.Auto
-                }
-            }
     ) {
-        CompositionLocalProvider(
-            LocalNavEntryId provides entry.id,
-            LocalAppTransitions provides transitions,
-            LocalNavAnimatedScope provides this@DepthScrim,
+        // Kept on a child node so the animating depth scrim above stays outside this layer
+        // instead of invalidating the cached page buffer on every frame.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val move = transitions.move
+                    compositingStrategy = if (move != null && move.cardPage == entry.id && transition.isRunning) {
+                        CompositingStrategy.Offscreen
+                    } else {
+                        CompositingStrategy.Auto
+                    }
+                }
         ) {
-            // A page that grows out of a card does so whole, app bar and status bar scrim included.
-            // An entry's key never changes, so a page keeps one shape for its whole life.
-            val morphKey = transitions.morphKeyOf(entry)
-            if (morphKey == null) {
-                content()
-            } else {
-                Box(Modifier.fillMaxSize().morphPage(morphKey)) { content() }
+            CompositionLocalProvider(
+                LocalNavEntryId provides entry.id,
+                LocalAppTransitions provides transitions,
+                LocalNavAnimatedScope provides this@DepthScrim,
+            ) {
+                // A page that grows out of a card does so whole, app bar and status bar scrim included.
+                // An entry's key never changes, so a page keeps one shape for its whole life.
+                val morphKey = transitions.morphKeyOf(entry)
+                if (morphKey == null) {
+                    content()
+                } else {
+                    Box(Modifier.fillMaxSize().morphPage(morphKey)) {
+                        // Separate LayoutNode inside skipToLookaheadSize so per-frame RemeasureToBounds
+                        // constraints on the outer Box do not invalidate this offscreen layer.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    val move = transitions.move
+                                    compositingStrategy = if (move != null && move.morphingPage == entry.id && transition.isRunning) {
+                                        CompositingStrategy.Offscreen
+                                    } else {
+                                        CompositingStrategy.Auto
+                                    }
+                                }
+                        ) {
+                            content()
+                        }
+                    }
+                }
             }
         }
     }

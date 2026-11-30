@@ -24,7 +24,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -159,39 +161,53 @@ fun ProfileAboutOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(pageMorph)
-            .background(MaterialTheme.colorScheme.background),
+            .then(pageMorph),
     ) {
-        CollapsingTopBarScaffold(
-            title = title,
-            onBackClick = onDismissRequest,
-            scrollableState = listState,
-            actions = {
-                if (isOwnProfile) {
-                    val editLabel = stringResource(R.string.profile_edit)
-                    IconTooltip(editLabel) {
-                        IconButton(onClick = onEditAbout) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = editLabel,
-                            )
-                        }
+        // Separate LayoutNode inside skipToLookaheadSize so per-frame RemeasureToBounds
+        // constraints on the outer Box do not invalidate this offscreen layer.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    compositingStrategy = if (aboutSharedTransitionScope != null && animatedVisibilityScope.transition.isRunning) {
+                        CompositingStrategy.Offscreen
+                    } else {
+                        CompositingStrategy.Auto
                     }
                 }
-            },
-            modifier = Modifier.fillMaxSize(),
-        ) { topPadding ->
-            LazyColumn(
-                state = listState,
+                .background(MaterialTheme.colorScheme.background),
+        ) {
+            CollapsingTopBarScaffold(
+                title = title,
+                onBackClick = onDismissRequest,
+                scrollableState = listState,
+                actions = {
+                    if (isOwnProfile) {
+                        val editLabel = stringResource(R.string.profile_edit)
+                        IconTooltip(editLabel) {
+                            IconButton(onClick = onEditAbout) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = editLabel,
+                                )
+                            }
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = topPadding + 8.dp, bottom = bottomPadding),
-            ) {
-                item(key = "about_content") {
-                    ProfileAboutContent(
-                        profile = profile,
-                        isOwnProfile = isOwnProfile,
-                        onEditAbout = onEditAbout,
-                    )
+            ) { topPadding ->
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = topPadding + 8.dp, bottom = bottomPadding),
+                ) {
+                    item(key = "about_content") {
+                        ProfileAboutContent(
+                            profile = profile,
+                            isOwnProfile = isOwnProfile,
+                            onEditAbout = onEditAbout,
+                        )
+                    }
                 }
             }
         }
