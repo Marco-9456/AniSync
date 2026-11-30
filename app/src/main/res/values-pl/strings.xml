@@ -111,7 +111,7 @@
     <string name="retry">Ponów</string>
     <string name="cancel">Anuluj</string>
     <string name="settings">Ustawienia</string>
-    <string name="error_oops">Oops!</string>
+    <string name="error_oops">Ups!</string>
     <string name="not_available">N/A</string>
     <string name="media_type_anime">Anime</string>
     <string name="media_type_manga">Manga</string>
@@ -524,7 +524,7 @@
     <string name="notification_permission_revoked">Uprawniania do wyświetlania powiadomień zostały cofnięte. Kliknij aby otworzyć ustawienia.</string>
     <string name="navigate_back">Cofnij</string>
     <string name="settings_look_and_feel">Wygląd i odczucia</string>
-    <string name="settings_look_and_feel_desc">Motyw, rozmiar elementów, kolory, pasek dolny, awatary, ikona aplikacji</string>
+    <string name="settings_look_and_feel_desc">Motyw, rozmiar elementów, ruch, kolory, pasek dolny, awatary, ikona aplikacji</string>
     <string name="settings_app_lock">Blokada aplikacji</string>
     <string name="settings_app_lock_desc">Wymaga twojego odcisku palca, twarzy lub pinu aby otworzyć AniSync</string>
     <string name="app_lock_title">Odblokuj AniSync</string>
@@ -2546,7 +2546,7 @@
     <string name="dev_recap_kept_up">Na bieżąco z emisją</string>
     <string name="library_bulk_per_entry_explainer">AniList przetwarza jeden wpis na zapytanie oraz działa z ograniczeniem 25 zapytań na minutę. Po wyjściu będzie działać w tle.</string>
     <string name="recap_opener_year_busy">%1$s, %2$s i jeden bardzo aktywny %3$s.</string>
-    <string name="recap_title_shorts">%1$s szorty</string>
+    <string name="recap_title_shorts">%1$s shorty</string>
     <string name="recap_watching_label">oglądania</string>
     <string name="recap_episodes_by_month">Odcinki w miesiącu</string>
     <string name="recap_busiest_ran_away">%1$s przegonił resztę.</string>
@@ -2597,4 +2597,15 @@
     <string name="profile_compare_nothing_body">Tytuły które dodasz do swojej listy pojawią się tutaj, obok tych %1$s.</string>
     <string name="share_recap_owner">%1$s</string>
     <string name="share_recap_year_owner">%1$s, rok w anime</string>
+    <string name="cd_sort_library">Sortuj bibliotekę</string>
+    <string name="keyboard_shortcut_search">Szukaj</string>
+    <string name="library_menu_grid">Siatka</string>
+    <string name="library_menu_list">Lista</string>
+    <string name="richtext_undo">Cofnij</string>
+    <string name="richtext_redo">Przywróć</string>
+    <string name="forum_share_thread_chooser">Udostępnij wątek</string>
+    <string name="settings_section_motion">Ruch</string>
+    <string name="motion_style_standard">Standardowy</string>
+    <string name="motion_style_expressive">Ekspresywny</string>
+    <string name="setting_motion_desc">Ekspresywny sprawia że ruch się odbija, a Standardowy zatrzymuje się od razu. Aby wyłączyć animacje, włącz Usuń animacje w Ułatwienia dostępu w ustawieniach twojego telefonu.</string>
 </resources>
