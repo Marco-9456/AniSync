@@ -2202,26 +2202,37 @@ private fun ContentRow(
                 )
             }
 
-            // Show a different available title below the selected display title.
-            // Prefer English when Romaji is selected, and otherwise use the closest alternative.
-            val secondaryTitle = remember(details.titleRomaji, details.titleEnglish, details.titleNative, displayTitle, titleLanguage) {
-                val alternatives = when (titleLanguage) {
-                    TitleLanguage.ROMAJI -> listOf(details.titleEnglish, details.titleNative)
-                    TitleLanguage.ENGLISH -> listOf(details.titleRomaji, details.titleNative)
-                    TitleLanguage.NATIVE -> listOf(details.titleEnglish, details.titleRomaji)
-                }
-                alternatives.firstOrNull { !it.isNullOrBlank() && it != displayTitle }
+            // Replace the secondary English/native title with the main studios.
+            // The studio names come from the media details already loaded from AniList;
+            // tapping any name opens that studio's detail page.
+            val displayStudios = remember(details.studios, details.studio) {
+                (details.studios.ifEmpty { listOfNotNull(details.studio) })
+                    .distinctBy { it.id }
             }
-            if (secondaryTitle != null) {
+            if (displayStudios.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = secondaryTitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable { onTitleClick() }
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    displayStudios.forEachIndexed { index, studio ->
+                        if (index > 0) {
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = studio.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable { onStudioClick(studio.id) }
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
