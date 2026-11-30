@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -78,7 +77,6 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,7 +120,7 @@ import com.anisync.android.presentation.forum.components.ForumSortFilterSheet
 import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.forum.components.ForumThreadCardSkeleton
 import com.anisync.android.presentation.forum.components.ThreadActionsSheet
-import com.anisync.android.presentation.library.components.SortIcon
+import com.anisync.android.presentation.library.components.SortActionButton
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.LocalRailFabState
 import com.anisync.android.presentation.util.SearchShortcutTarget
@@ -296,44 +294,12 @@ fun ForumScreen(
                             // tertiary disc shows the ordering is no longer the feed's own.
                             val sort = hubSort.value
                             val isNonDefaultSort = sort != feedDefaultSort.value
-                            val sortDescription = stringResource(R.string.cd_sort_threads)
-                            IconTooltip(sortDescription) {
-                                IconButton(
-                                    onClick = {
-                                        viewModel.onAction(
-                                            ForumAction.OpenSheet(ForumSheet.SORT_AND_FILTER)
-                                        )
-                                    },
-                                    modifier = Modifier.semantics {
-                                        contentDescription = sortDescription
-                                    }
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .then(
-                                                if (isNonDefaultSort) {
-                                                    Modifier.background(
-                                                        MaterialTheme.colorScheme.tertiaryContainer,
-                                                        CircleShape
-                                                    )
-                                                } else {
-                                                    Modifier
-                                                }
-                                            )
-                                    ) {
-                                        SortIcon(
-                                            isAscending = sort.isAscending,
-                                            activeColor = if (isNonDefaultSort) {
-                                                MaterialTheme.colorScheme.onTertiaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            }
-                                        )
-                                    }
-                                }
-                            }
+                            SortActionButton(
+                                label = stringResource(R.string.cd_sort_threads),
+                                isAscending = sort.isAscending,
+                                highlighted = isNonDefaultSort,
+                                onClick = { viewModel.onAction(ForumAction.OpenSheet(ForumSheet.SORT_AND_FILTER)) }
+                            )
                             Box {
                             val moreLabel = stringResource(R.string.more)
                             IconTooltip(moreLabel) {
