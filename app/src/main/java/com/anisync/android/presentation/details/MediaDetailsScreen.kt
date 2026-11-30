@@ -1137,7 +1137,8 @@ fun DetailsPageContent(
                         showTitlesSheet = true
                     },
                     onMetadataFilterClick = onHeaderMetadataFilterClick,
-                    onEnglishTitleClick = onEnglishTitleClick
+                    onEnglishTitleClick = onEnglishTitleClick,
+                    onStudioClick = onStudioClick
                 )
             }
 
@@ -1836,6 +1837,7 @@ fun PageHeaderSection(
     onTitleClick: () -> Unit = {},
     onMetadataFilterClick: (com.anisync.android.domain.SearchFilters) -> Unit = {},
     onEnglishTitleClick: (String) -> Unit = {},
+    onStudioClick: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1888,6 +1890,7 @@ fun PageHeaderSection(
             onTitleClick = onTitleClick,
             onMetadataFilterClick = onMetadataFilterClick,
             onEnglishTitleClick = onEnglishTitleClick,
+            onStudioClick = onStudioClick,
             titleLanguage = titleLanguage
         )
     }
@@ -2113,6 +2116,7 @@ private fun ContentRow(
     onTitleClick: () -> Unit = {},
     onMetadataFilterClick: (com.anisync.android.domain.SearchFilters) -> Unit = {},
     onEnglishTitleClick: (String) -> Unit = {},
+    onStudioClick: (Int) -> Unit = {},
     titleLanguage: TitleLanguage
 ) {
     val context = LocalContext.current
