@@ -6,7 +6,7 @@ query GetStudioDetails($id: Int, $page: Int) {
     siteUrl
     favourites
     isFavourite
-    media(sort: [START_DATE_DESC], page: $page, perPage: 25) {
+    media(sort: [POPULARITY_DESC], page: $page, perPage: 25) {
       pageInfo {
         total
         hasNextPage
