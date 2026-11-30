@@ -26,12 +26,12 @@ import com.anisync.android.domain.withCompletionScore
 import com.anisync.android.presentation.components.alert.ToastType
 import com.anisync.android.presentation.library.progressChangedElsewhere
 import com.anisync.android.presentation.util.RecentPages
+import com.anisync.android.presentation.util.retryRateLimited
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.anisync.android.util.ShareUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -261,20 +261,10 @@ class MediaDetailsViewModel @Inject constructor(
         }
     }
 
+    // Any other failure is left alone, and anything already cached is on screen regardless. The
+    // skeleton is the honest state while AniList refuses requests, but not once the wait is over.
     private suspend fun refreshMediaIfStale() {
-        var attempts = 0
-        while (true) {
-            val result = detailsRepository.refreshMediaDetailsIfStale(mediaId)
-            // Only a rate limit says when it will be worth asking again. Anything else is left
-            // alone, and anything already cached is on screen regardless.
-            val waitSeconds = (result as? Result.Error)?.countdownSeconds
-            if (waitSeconds == null || waitSeconds <= 0) return
-            if (++attempts > MAX_RATE_LIMIT_RETRIES) return
-            // The skeleton is the honest state while AniList is refusing requests. What it must
-            // not do is stay there once the wait is over, which is what happened when this
-            // dropped the failure and nobody ever asked again.
-            delay(waitSeconds * 1_000 + RETRY_GRACE_MS)
-        }
+        retryRateLimited { detailsRepository.refreshMediaDetailsIfStale(mediaId) }
     }
 
     /**
@@ -601,12 +591,6 @@ class MediaDetailsViewModel @Inject constructor(
 
         // AniList caps nested character/staff connections at 25 per page.
         private const val PEOPLE_PAGE_SIZE = 25
-
-        /** Enough to sit out a couple of windows. Past that something else is wrong. */
-        private const val MAX_RATE_LIMIT_RETRIES = 3
-
-        /** Asking on the exact instant the window turns over tends to land just before it. */
-        private const val RETRY_GRACE_MS = 1_000L
 
         private const val EDITOR_CHECK_TIMEOUT_MS = 2_000L
     }
