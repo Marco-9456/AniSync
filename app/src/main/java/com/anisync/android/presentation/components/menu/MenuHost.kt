@@ -1,8 +1,6 @@
 package com.anisync.android.presentation.components.menu
 
-import android.content.Context
 import android.view.View
-import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -60,6 +58,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.window.PopupPositionProvider
+import com.anisync.android.presentation.util.isTouchExploring
 
 /**
  * Draws menus inside the app's own window instead of a popup window of their own.
@@ -194,9 +193,6 @@ private fun MenuLayerContent(host: MenuHost, layer: MenuLayer) {
         }
     }
 }
-
-private fun Context.isTouchExploring(): Boolean =
-    (getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
 
 /** Hands a menu to [host] and keeps its anchor's bounds current while it is shown. */
 @Composable
