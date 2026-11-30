@@ -19,9 +19,6 @@ object ActivityHandoffs {
     fun offer(activity: UserActivity) = offers.offer(activity.id, activity.toDetail())
 
     fun take(activityId: Int): ActivityDetail? = offers.take(activityId)
-
-    /** A card carries the viewer's like and subscription, which must not reach another account. */
-    fun clear() = offers.clear()
 }
 
 /** The card's post as the page draws it, without the replies the card never had. */

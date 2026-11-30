@@ -72,4 +72,21 @@ class HandoffStoreTest {
         assertNull(store.take(1))
         assertEquals("d", store.take(4))
     }
+
+    @Test
+    fun `a peek reads an offer and leaves it`() {
+        store.offer(1, "card")
+
+        assertEquals("card", store.peek(1))
+        assertEquals("card", store.take(1))
+    }
+
+    @Test
+    fun `an offer that never expires is still read much later`() {
+        val lasting = HandoffStore<Int, String>(lifetimeMillis = HandoffStore.NoExpiry, now = { clock })
+        lasting.offer(1, "header")
+        clock += 86_400_000L
+
+        assertEquals("header", lasting.peek(1))
+    }
 }

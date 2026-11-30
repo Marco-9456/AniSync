@@ -14,9 +14,6 @@ object ReviewHandoffs {
     fun offer(review: MediaReview) = offers.offer(review.id, review)
 
     fun take(reviewId: Int): MediaReview? = offers.take(reviewId)
-
-    /** A card carries the viewer's own vote, which must not reach another account. */
-    fun clear() = offers.clear()
 }
 
 /** A title page's review with the title it belongs to, which the page draws in its header. */

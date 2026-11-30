@@ -29,8 +29,6 @@ object PersonHandoffs {
     fun offer(kind: Kind, id: Int, handoff: PersonHandoff) = offers.offer(kind to id, handoff)
 
     fun take(kind: Kind, id: Int): PersonHandoff? = offers.take(kind to id)
-
-    fun clear() = offers.clear()
 }
 
 fun CharacterInfo.offerAsHandoff() = PersonHandoffs.offer(
