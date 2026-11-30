@@ -14,6 +14,7 @@ import com.anisync.android.data.AppSettings.Companion.MIN_GRID_COLUMNS
 import com.anisync.android.domain.FeedFilter
 import com.anisync.android.domain.FeedMediaType
 import com.anisync.android.domain.FeedScope
+import com.anisync.android.domain.ResultCategory
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.media.MediaHost
 import com.anisync.android.domain.recap.DEFAULT_KEPT_MONTHS
@@ -1294,6 +1295,22 @@ class AppSettings @Inject constructor(
     fun setDiscoverSearchViewMode(mode: DiscoverViewMode) {
         _discoverSearchViewMode.value = mode
         prefs.edit().putInt(KEY_DISCOVER_SEARCH_VIEW_MODE, mode.ordinal).apply()
+    }
+
+    /** Each search category remembers its own grid/list preference across app restarts. */
+    fun getDiscoverSearchViewMode(category: ResultCategory): DiscoverViewMode {
+        val key = "${KEY_DISCOVER_SEARCH_VIEW_MODE}_${category.name.lowercase()}"
+        return DiscoverViewMode.entries.getOrElse(
+            prefs.getInt(key, DiscoverViewMode.LIST.ordinal)
+        ) { DiscoverViewMode.LIST }
+    }
+
+    fun setDiscoverSearchViewMode(category: ResultCategory, mode: DiscoverViewMode) {
+        prefs.edit()
+            .putInt("${KEY_DISCOVER_SEARCH_VIEW_MODE}_${category.name.lowercase()}", mode.ordinal)
+            .apply()
+        // Keep the legacy value in sync for older code paths and upgrades.
+        setDiscoverSearchViewMode(mode)
     }
 
     /**
