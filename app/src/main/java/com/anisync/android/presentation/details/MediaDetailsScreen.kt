@@ -19,6 +19,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -408,7 +409,7 @@ fun MediaDetailsScreen(
                     )
         }
     }
-    val chromeOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "DetailsChromeOverlayAlpha") { state ->
+    val chromeOverlayAlphaState = animatedVisibilityScope.transition.animateFloat(label = "DetailsChromeOverlayAlpha") { state ->
         if (state == EnterExitState.Visible) 1f else 0f
     }
 
@@ -460,7 +461,7 @@ fun MediaDetailsScreen(
                                     )
                                     .graphicsLayer {
                                         alpha =
-                                            if (shouldRenderChromeInOverlay) chromeOverlayAlpha else 1f
+                                            if (shouldRenderChromeInOverlay) chromeOverlayAlphaState.value else 1f
                                     },
                                 title = {
                                     AnimatedVisibility(
@@ -1188,16 +1189,13 @@ fun DetailsPageContent(
     }
 
     val adaptive = LocalAdaptiveInfo.current
-    BoxWithConstraints(
+    val centeredMaxWidth = if (!adaptive.isPaneScoped) adaptive.contentMaxWidth else Dp.Unspecified
+    OptionalCenteredBox(
+        centeredMaxWidth = centeredMaxWidth,
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { contentTopWindow = it.boundsInWindow().top }
-    ) {
-        val sideInset = if (!adaptive.isPaneScoped && adaptive.contentMaxWidth != Dp.Unspecified) {
-            ((maxWidth - adaptive.contentMaxWidth) / 2).coerceAtLeast(0.dp)
-        } else {
-            0.dp
-        }
+    ) { sideInset ->
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -2494,6 +2492,22 @@ private fun MetadataSeparator() {
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     )
+}
+
+@Composable
+private fun OptionalCenteredBox(
+    centeredMaxWidth: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(sideInset: Dp) -> Unit
+) {
+    if (centeredMaxWidth == Dp.Unspecified) {
+        Box(modifier = modifier) { content(0.dp) }
+    } else {
+        BoxWithConstraints(modifier = modifier) {
+            val sideInset = ((maxWidth - centeredMaxWidth) / 2).coerceAtLeast(0.dp)
+            content(sideInset)
+        }
+    }
 }
 
 // --- Search presets ---

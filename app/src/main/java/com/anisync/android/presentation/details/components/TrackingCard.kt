@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -493,8 +494,11 @@ fun NextEpisodeStrip(
     modifier: Modifier = Modifier
 ) {
     val airing = details.nextAiringEpisode ?: return
-    val remaining = rememberLiveCountdownSeconds(airing.airingAt, airing.timeUntilAiring)
-    if (remaining <= 0) return
+    val initiallyRemaining = remember(airing.airingAt, airing.timeUntilAiring) {
+        val initial = (airing.airingAt - System.currentTimeMillis() / 1000).toInt()
+        if (initial > 0) initial else airing.timeUntilAiring.coerceAtLeast(0)
+    }
+    if (initiallyRemaining <= 0) return
 
     Surface(
         shape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large)),
@@ -519,19 +523,34 @@ fun NextEpisodeStrip(
                 )
             }
             Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_normal)))
-            Text(
-                text = stringResource(
-                    R.string.details_next_episode_in,
-                    airing.episode,
-                    formatCountdownAdaptive(remaining)
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Default,
-                color = MaterialTheme.colorScheme.onSurface
+            NextEpisodeCountdownText(
+                episode = airing.episode,
+                airingAt = airing.airingAt,
+                fallbackSeconds = airing.timeUntilAiring
             )
         }
     }
+}
+
+@Composable
+private fun NextEpisodeCountdownText(
+    episode: Int,
+    airingAt: Long,
+    fallbackSeconds: Int
+) {
+    val remaining = rememberLiveCountdownSeconds(airingAt, fallbackSeconds)
+    Text(
+        text = stringResource(
+            R.string.details_next_episode_in,
+            episode,
+            formatCountdownAdaptive(remaining)
+        ),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        fontFamily = FontFamily.Default,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.graphicsLayer {}
+    )
 }
 
 /**
