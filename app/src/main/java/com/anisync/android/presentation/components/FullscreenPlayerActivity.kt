@@ -64,14 +64,12 @@ import com.anisync.android.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 
 /**
- * Process-wide handoff slot for the [ExoPlayer] the inline [VideoPlayer] is sharing with the
- * fullscreen activity. A single reference (not a parcelled URL) so the exact same instance — with
- * its buffered data and current position — is what plays in fullscreen: no re-fetch, no double audio.
+ * Shared player state used by the inline player and its in-place fullscreen overlay.
  */
 @OptIn(UnstableApi::class)
 /**
  * Device-wide player preferences. Shared by inline and fullscreen playback, and retained across
- * activities, episodes and app launches.
+ * episodes and app launches.
  */
 internal object PlayerPreferences {
     private const val PREFS = "anisync_player_settings"
