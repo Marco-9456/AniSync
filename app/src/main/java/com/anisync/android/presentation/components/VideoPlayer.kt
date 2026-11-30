@@ -565,7 +565,7 @@ fun VideoPlayer(
             if (fullscreenOverlayVisible && window != null) {
                 WindowInsetsControllerCompat(window, window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
-                hostActivity.requestedOrientation = originalRequestedOrientation
+                hostActivity?.requestedOrientation = originalRequestedOrientation
             }
         }
     }
