@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +17,8 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.anisync.android.presentation.components.AppModalBottomSheet
@@ -53,12 +57,14 @@ fun <T> SettingsPickerSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() },
         modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 32.dp)
-        ) {
+        val scrollState = rememberScrollState()
+        val chosenRow = remember { BringIntoViewRequester() }
+        // The sheet's window gets its navigation bar inset a few frames in, which shrinks the viewport.
+        val viewport = scrollState.viewportSize
+        LaunchedEffect(viewport) {
+            if (viewport > 0) chosenRow.bringIntoView()
+        }
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
@@ -70,15 +76,18 @@ fun <T> SettingsPickerSheet(
 
             SettingsGroup(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp)
+                    .verticalScroll(scrollState)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 32.dp)
                     .selectableGroup()
             ) {
                 items.forEach { item ->
+                    val chosen = item == selected
                     RadioSettingsItem(
                         title = itemLabel(item),
                         subtitle = itemSubtitle(item),
-                        selected = item == selected,
+                        selected = chosen,
                         onClick = { onSelect(item) },
+                        modifier = if (chosen) Modifier.bringIntoViewRequester(chosenRow) else Modifier,
                     )
                 }
             }
