@@ -44,9 +44,9 @@ import com.anisync.android.presentation.components.NoteBottomSheet
 import com.anisync.android.presentation.components.NotePreview
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.lists.ProfileListSort
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
@@ -93,7 +93,7 @@ fun ProfileListRow(
     val shape = RoundedCornerShape(16.dp)
     val coverUrl = entry.cover.url() ?: entry.coverUrl
     val cacheKey = transitionPrefix?.let { coverCacheKey(it, entry.mediaId, coverUrl) }
-    val canMorph = canMorphHere()
+    val morph = rememberMorphSource(Morphs.TITLE, entry.mediaId, transitionPrefix)
     var noteOpen by remember(entry.id) { mutableStateOf(false) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -103,7 +103,7 @@ fun ProfileListRow(
             .clip(shape)
             .bouncyCombinedClickable(
                 onClick = {
-                    if (canMorph) transitionPrefix?.let { Morphs.offer(Morphs.TITLE, entry.mediaId, it) }
+                    morph?.offer()
                     onClick()
                 },
                 role = Role.Button,
@@ -112,7 +112,7 @@ fun ProfileListRow(
                 onLongClickLabel = onLongClick?.let { stringResource(R.string.a11y_action_more_actions) },
                 pressedScale = 0.98f
             )
-            .morphCard(Morphs.titleKey(transitionPrefix, entry.mediaId), shape)
+            .morphCard(morph?.key, shape)
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),

@@ -38,9 +38,9 @@ import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.components.ActivityUpdateRow
 import com.anisync.android.presentation.profile.components.progressText
 import com.anisync.android.presentation.util.TransitionKeys
@@ -141,21 +141,20 @@ private fun OverviewTile(
     /** The person page a portrait opens, which it grows into: its kind and id. */
     personPage: Pair<String, Int>? = null
 ) {
-    val canMorph = canMorphHere()
-    val pageKey = personPage?.let { (kind, id) -> Morphs.pageKey(Morphs.PROFILE_FAVOURITES, kind, id) }
+    val morph = titleSource?.let { (source, mediaId) -> rememberMorphSource(Morphs.TITLE, mediaId, source) }
+        ?: personPage?.let { (kind, id) -> rememberMorphSource(kind, id, Morphs.PROFILE_FAVOURITES) }
     val cacheKey = titleSource?.let { (source, mediaId) -> coverCacheKey(source, mediaId, imageUrl) }
     Column(
         modifier = Modifier
             .width(width)
             .bouncyClickable(
                 onClick = {
-                    if (canMorph) titleSource?.let { (source, mediaId) -> Morphs.offer(Morphs.TITLE, mediaId, source) }
-                    if (canMorph) personPage?.let { (kind, id) -> Morphs.offer(kind, id, Morphs.PROFILE_FAVOURITES) }
+                    morph?.offer()
                     onClick()
                 },
                 onClickLabel = name
             )
-            .morphCard(titleSource?.let { (source, mediaId) -> Morphs.titleKey(source, mediaId) } ?: pageKey, CoverShape)
+            .morphCard(morph?.key, CoverShape)
     ) {
         val context = LocalContext.current
         AsyncImage(

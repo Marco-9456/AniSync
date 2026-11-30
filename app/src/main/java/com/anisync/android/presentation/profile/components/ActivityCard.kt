@@ -58,8 +58,8 @@ import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.selectedPaneItem
 
@@ -100,11 +100,11 @@ fun ActivityCard(
     /** Where the card sits, so the activity page grows out of it, see [Morphs]. Null slides it in. */
     morphSource: String? = null
 ) {
-    val morphKey = Morphs.pageKey(morphSource, Morphs.ACTIVITY, activity.id)
-    val morphs = morphKey != null && canMorphHere()
+    val morph = rememberMorphSource(Morphs.ACTIVITY, activity.id, morphSource)
+    val morphKey = morph?.key
     val open = {
         ActivityHandoffs.offer(activity)
-        if (morphs) Morphs.offer(Morphs.ACTIVITY, activity.id, morphSource!!)
+        morph?.offer()
         onClick()
     }
     if (activity.type == ActivityType.MEDIA_LIST) {

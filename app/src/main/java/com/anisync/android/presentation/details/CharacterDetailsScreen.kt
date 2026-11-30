@@ -102,7 +102,7 @@ import com.anisync.android.presentation.details.components.personGridItems
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
-import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import com.anisync.android.presentation.util.TransitionKeys
@@ -307,7 +307,6 @@ private fun CharacterDetailsContent(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    val canMorph = canMorphHere()
     var showImageViewer by rememberSaveable { mutableStateOf(false) }
     var showNamesSheet by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -573,6 +572,7 @@ private fun CharacterDetailsContent(
                         key = { "actor_${it.first.id}" },
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { (actor, count) ->
+                        val morph = rememberMorphSource(Morphs.STAFF, actor.id, CharacterVoiceActorsSource)
                         VoiceActorRow(
                             name = actor.getName(titleLanguage),
                             nativeName = actor.nameNative,
@@ -581,10 +581,10 @@ private fun CharacterDetailsContent(
                             imageUrl = actor.imageUrl,
                             onClick = {
                                 actor.offerAsHandoff()
-                                if (canMorph) Morphs.offer(Morphs.STAFF, actor.id, CharacterVoiceActorsSource)
+                                morph?.offer()
                                 onStaffClick(actor.id)
                             },
-                            morphKey = Morphs.pageKey(CharacterVoiceActorsSource, Morphs.STAFF, actor.id),
+                            morphKey = morph?.key,
                             modifier = Modifier.weight(1f)
                         )
                     }

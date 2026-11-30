@@ -43,8 +43,8 @@ import com.anisync.android.presentation.components.MediaPosterCard
 import com.anisync.android.presentation.components.RailChip
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileFavoritesFilter
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.presentation.profile.components.ProfileTabRail
@@ -274,17 +274,17 @@ private fun FavoritePortrait(
     id: Int
 ) {
     val shape = ExpressiveShapes.mediaCover
-    val canMorph = canMorphHere()
+    val morph = rememberMorphSource(kind, id, FavouritesSource)
     Column(
         modifier = modifier
             .bouncyClickable(
                 onClick = {
-                    if (canMorph) Morphs.offer(kind, id, FavouritesSource)
+                    morph?.offer()
                     onClick()
                 },
                 onClickLabel = name
             )
-            .morphCard(Morphs.pageKey(FavouritesSource, kind, id), shape)
+            .morphCard(morph?.key, shape)
     ) {
         AsyncImage(
             model = imageUrl,
@@ -333,15 +333,15 @@ private fun StudioItem(
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val canMorph = canMorphHere()
+    val morph = rememberMorphSource(Morphs.STUDIO, studio.id, FavouritesSource)
     Box(
         modifier = modifier
-            .morphCard(Morphs.pageKey(FavouritesSource, Morphs.STUDIO, studio.id), RoundedCornerShape(12.dp))
+            .morphCard(morph?.key, RoundedCornerShape(12.dp))
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .bouncyClickable(
                 onClick = {
-                    if (canMorph) Morphs.offer(Morphs.STUDIO, studio.id, FavouritesSource)
+                    morph?.offer()
                     onClick()
                 }
             )

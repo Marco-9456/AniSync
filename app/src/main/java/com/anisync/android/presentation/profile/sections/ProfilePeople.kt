@@ -44,8 +44,8 @@ import com.anisync.android.presentation.components.SegmentedTabGroup
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.navigation.Morphs
-import com.anisync.android.presentation.navigation.canMorphHere
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.PeopleOrder
 import com.anisync.android.presentation.profile.ProfileSocialTab
 import com.anisync.android.presentation.profile.ProfileUiState
@@ -159,17 +159,17 @@ internal fun PersonRow(
     val unfollowLabel = stringResource(R.string.profile_unfollow_confirm)
     var menuOpen by remember { mutableStateOf(false) }
     var confirmUnfollow by remember { mutableStateOf(false) }
-    val canMorph = canMorphHere()
+    val morph = rememberMorphSource(Morphs.USER, user.name, PeopleSource)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier
             .fillMaxWidth()
-            .morphCard(Morphs.pageKey(PeopleSource, Morphs.USER, user.name), RoundedCornerShape(16.dp))
+            .morphCard(morph?.key, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClickLabel = user.name) {
-                if (canMorph) Morphs.offer(Morphs.USER, user.name, PeopleSource)
+                morph?.offer()
                 onClick()
             }
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
