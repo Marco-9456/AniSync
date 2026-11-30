@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -402,7 +403,14 @@ fun ProfileContent(
             // images are told outright that they are out of sight.
             val scrolledAway by remember(header) { derivedStateOf { header.docked } }
             CompositionLocalProvider(LocalScrolledAway provides scrolledAway) {
-            Column {
+            Column(
+                modifier = Modifier.drawWithContent {
+                    // When docked the header sits 100% behind the opaque top bar and tab strip.
+                    // Skipping draw prevents hidden bio cards and avatars from rasterizing masks
+                    // on every scroll frame while keeping layout height intact for instant undocking.
+                    if (!header.docked) drawContent()
+                }
+            ) {
                 ProfileTopSection(
                     profile = profile,
                     isOwnProfile = isOwnProfile,
