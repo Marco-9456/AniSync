@@ -196,9 +196,7 @@ internal fun AniListOptionsContent(
             OptionPickerSheet(
                 title = "Merge consecutive activity",
                 options = ACTIVITY_MERGE_PRESETS,
-                selected = ACTIVITY_MERGE_PRESETS.minByOrNull {
-                    kotlin.math.abs(it - (options?.activityMergeTime ?: 0))
-                },
+                selected = activityMergePreset(options?.activityMergeTime),
                 label = { activityMergeLabel(it) },
                 onSelect = {
                     onAction(AniListOptionsAction.SetActivityMergeTime(it))
@@ -447,3 +445,10 @@ internal fun activityMergeLabel(minutes: Int?): String = when {
 }
 
 private fun unitCount(count: Int, unit: String): String = if (count == 1) "1 $unit" else "$count ${unit}s"
+
+internal fun activityMergePreset(minutes: Int?): Int? = when {
+    minutes == null -> null
+    minutes <= 0 -> 0
+    minutes > MERGE_TWO_WEEKS -> MERGE_ALWAYS
+    else -> minutes.takeIf { it in ACTIVITY_MERGE_PRESETS }
+}
