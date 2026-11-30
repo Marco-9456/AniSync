@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.forum
 
 import com.anisync.android.domain.ForumThread
+import com.anisync.android.presentation.util.lruMap
 
 /**
  * The thread a tapped card showed, so its page draws the real header while the body loads. Keyed
@@ -10,9 +11,7 @@ import com.anisync.android.domain.ForumThread
 object ThreadHandoffs {
     private const val MAX_ENTRIES = 8
 
-    private val threads = object : LinkedHashMap<Int, ForumThread>(MAX_ENTRIES, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ForumThread>) = size > MAX_ENTRIES
-    }
+    private val threads = lruMap<Int, ForumThread>(MAX_ENTRIES)
 
     fun offer(thread: ForumThread) {
         synchronized(threads) { threads[thread.id] = thread }

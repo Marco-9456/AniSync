@@ -4,6 +4,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
 import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.lruMap
 
 /**
  * Which pages open by growing out of the card that was tapped, and the key each card and page pair
@@ -135,9 +136,7 @@ object Morphs {
  * several times while it picks its transitions.
  */
 internal class EntryMorphKeys(private val capacity: Int = 16) {
-    private val keys = object : LinkedHashMap<String, String?>(capacity, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String?>) = size > capacity
-    }
+    private val keys = lruMap<String, String?>(capacity)
 
     fun of(entry: NavBackStackEntry): String? = keyFor(entry.id) { entry.morphKey() }
 

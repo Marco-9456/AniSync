@@ -20,9 +20,7 @@ class PageMemory<K : Any, T : Any>(private val capacity: Int) {
 
     private class Entry<T>(val ownerId: Int, val page: T)
 
-    private val entries = object : LinkedHashMap<K, Entry<T>>(capacity, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, Entry<T>>) = size > capacity
-    }
+    private val entries = lruMap<K, Entry<T>>(capacity)
 
     fun put(ownerId: Int, key: K, page: T) {
         synchronized(entries) { entries[key] = Entry(ownerId, page) }
