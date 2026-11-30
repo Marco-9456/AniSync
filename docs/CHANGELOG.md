@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pace Limit On Person Pages** - A character, staff or studio page that ran into AniList's pace limit showed an error page. It now keeps what it shows, waits out the limit and loads by itself.
 - **Activity Merge Always** - Choosing Always for Merge consecutive activity in AniList Settings saved two weeks on AniList, while the app went on showing Always. It now saves AniList's own Always. The list offers every time the website does, 3 hours, 2 days, 3 days, 1 week and 2 weeks included, and marks the one your account holds, also when it was set on the website. If you picked Always in the app before, it now reads 2 weeks, so pick Always once more. (#192)
 - **Long Pickers** - A picker with more choices than fit on the screen, such as Merge consecutive activity on a phone in landscape, now scrolls below its title and opens on the current choice.
+- **Menu Values** - In the Feed menu, the current Merge window was squeezed beside its description and drawn one letter per line. A value next to a long description now keeps its width, and the description wraps before it.
 
 ## [3.4.0] - 2026-11-11
 
