@@ -234,52 +234,8 @@ class MainActivity : AppCompatActivity() {
 
             accountManager.restoreSignedInAccount()
 
-            // Resolve a migrated legacy login + claim its pre-ownerId library rows for the account.
-            lifecycleScope.launch(Dispatchers.IO) {
-                accountManager.reconcileActiveAccount()
-            }
-
-            lifecycleScope.launch(Dispatchers.IO) {
-                combine(
-                    appSettings.notificationsEnabled,
-                    authRepository.isLoggedIn
-                ) { enabled, loggedIn ->
-                    enabled && loggedIn
-                }
-                    .distinctUntilChanged()
-                    .collect { shouldSchedule ->
-                        if (shouldSchedule) {
-                            val scheduleTime = measureTimeMillis {
-                                notificationScheduler.get().schedule()
-                            }
-                            Log.d(
-                                "PerfMetrics",
-                                "Notification scheduled in ${scheduleTime}ms via IO Thread"
-                            )
-                        } else {
-                            // Disabled or logged out, stop the periodic poll instead of letting
-                            // it wake up every 15 minutes to find no usable accounts.
-                            notificationScheduler.get().cancel()
-                        }
-                    }
-            }
-
-            // Silent auto-update check on launch
-            if (appSettings.autoUpdateEnabled.value) {
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val allowPrerelease = appSettings.allowPrerelease.value
-                    val updateCheckTime = measureTimeMillis {
-                        updateManager.get().checkForUpdate(allowPrerelease)
-                    }
-                    Log.d(
-                        "PerfMetrics",
-                        "Update check completed in ${updateCheckTime}ms via IO Thread"
-                    )
-                }
-            }
-
             // App lock: on Android 13+ keep AniSync's content out of the recents/app-switcher preview
-            // while the lock is on, without FLAG_SECURE — so in-app screenshots still work. Older
+            // while the lock is on, without FLAG_SECURE, so in-app screenshots still work. Older
             // versions can't do both, so they keep screenshots and don't hide the recents preview.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lifecycleScope.launch {
@@ -482,9 +438,52 @@ class MainActivity : AppCompatActivity() {
         }
         Log.d("PerfMetrics", "MainActivity onCreate completed in ${onCreateTime}ms")
 
-        // Starting the WebView provider holds the main thread for about half a second on a Galaxy
-        // M31, so it waits until the first screen is complete and the thread has nothing to do.
+        // Defer background startup work and WebView warm-up until the first screen is complete so
+        // frame 1 and initial covers get full CPU bandwidth without contention.
         fullyDrawnReporter.addOnReportDrawnListener {
+            (application as? AniSyncApplication)?.runDeferredInit()
+
+            // Resolve a migrated legacy login and claim pre-ownerId rows off the startup path.
+            lifecycleScope.launch(Dispatchers.IO) {
+                accountManager.reconcileActiveAccount()
+            }
+
+            lifecycleScope.launch(Dispatchers.IO) {
+                combine(
+                    appSettings.notificationsEnabled,
+                    authRepository.isLoggedIn
+                ) { enabled, loggedIn ->
+                    enabled && loggedIn
+                }
+                    .distinctUntilChanged()
+                    .collect { shouldSchedule ->
+                        if (shouldSchedule) {
+                            val scheduleTime = measureTimeMillis {
+                                notificationScheduler.get().schedule()
+                            }
+                            Log.d(
+                                "PerfMetrics",
+                                "Notification scheduled in ${scheduleTime}ms via IO Thread"
+                            )
+                        } else {
+                            notificationScheduler.get().cancel()
+                        }
+                    }
+            }
+
+            if (appSettings.autoUpdateEnabled.value) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val allowPrerelease = appSettings.allowPrerelease.value
+                    val updateCheckTime = measureTimeMillis {
+                        updateManager.get().checkForUpdate(allowPrerelease)
+                    }
+                    Log.d(
+                        "PerfMetrics",
+                        "Update check completed in ${updateCheckTime}ms via IO Thread"
+                    )
+                }
+            }
+
             Looper.myQueue().addIdleHandler {
                 WebViewWarmer.warmUp(applicationContext)
                 false

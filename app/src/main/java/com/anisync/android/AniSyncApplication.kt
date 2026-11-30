@@ -26,8 +26,10 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.system.exitProcess
 import kotlin.system.measureTimeMillis
@@ -67,6 +69,8 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
     @Volatile
     private var imageLoaderCreated = false
+
+    private val deferredInitStarted = AtomicBoolean(false)
 
     private val applicationScope = CoroutineScope(
         SupervisorJob() + CoroutineExceptionHandler { _, throwable ->
@@ -130,6 +134,18 @@ class AniSyncApplication : Application(), Configuration.Provider,
         }
         Log.d("PerfMetrics", "Main thread AppInit took $mainThreadTime ms")
 
+        // Defer WorkManager scheduling, download cleanup, and options sync until MainActivity
+        // reports fully drawn so they do not contend with frame 1 on big CPU cores. A short
+        // fallback ensures non-UI cold wakes (widgets, notifications, workers) still run them.
+        applicationScope.launch {
+            delay(DEFERRED_INIT_FALLBACK_MS)
+            runDeferredInit()
+        }
+    }
+
+    /** Triggers non-critical startup work once the first screen is drawn (idempotent). */
+    fun runDeferredInit() {
+        if (!deferredInitStarted.compareAndSet(false, true)) return
         applicationScope.launch {
             val backgroundInitTime = measureTimeMillis {
                 scheduleWorkersBackground()
@@ -144,6 +160,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
             // with the web so the app respects them. Built off the cold-start critical path.
             userOptionsSyncManager.get().start(applicationScope)
         }
+    }
+
+    private companion object {
+        private const val DEFERRED_INIT_FALLBACK_MS = 2_000L
     }
 
     private fun currentProcessName(): String = try {
