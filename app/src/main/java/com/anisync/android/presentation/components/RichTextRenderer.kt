@@ -97,7 +97,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
-import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import coil3.request.ImageRequest
 import com.anisync.android.domain.LinkPreview
@@ -1221,8 +1220,7 @@ private fun RenderSingleBlock(
                                 SubcomposeAsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)
                                         .data("https://img.youtube.com/vi/$videoId/hqdefault.jpg")
-                                        .crossfade(true)
-                                        .build(),
+                                                                                .build(),
                                     contentDescription = stringResource(R.string.cd_youtube_thumbnail),
                                     contentScale = ContentScale.Crop,
                                     loading = {
@@ -1475,8 +1473,7 @@ private fun RichImage(
             SubcomposeAsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(img.url)
-                    .crossfade(true)
-                    // Kept as an offline-safe fallback: if the SVG probe failed (e.g. no network)
+                                        // Kept as an offline-safe fallback: if the SVG probe failed (e.g. no network)
                     // a simple SVG still decodes here. No-op for raster sources.
                     .decoderFactory(SvgDecoder.Factory())
                     .build(),
