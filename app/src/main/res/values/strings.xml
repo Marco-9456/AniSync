@@ -1130,8 +1130,6 @@
     <string name="notification_channel_activity_like_desc">When someone likes your activity or reply</string>
     <string name="notification_channel_activity_message">Direct Messages</string>
     <string name="notification_channel_activity_message_desc">When someone sends you a direct message</string>
-    <string name="notification_activity_replies">Activity replies</string>
-    <string name="notification_activity_messages">Direct messages</string>
     <!-- Activity Detail -->
     <string name="activity_detail_title">Activity</string>
     <string name="activity_detail_reply">Reply</string>

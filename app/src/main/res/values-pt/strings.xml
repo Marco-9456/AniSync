@@ -444,8 +444,6 @@
     <string name="notification_channel_activity_like_desc">Quando alguém curte a sua atividade ou resposta</string>
     <string name="notification_channel_activity_message">Mensagens diretas</string>
     <string name="notification_channel_activity_message_desc">Quando alguém lhe envia uma mensagem direta</string>
-    <string name="notification_activity_replies">Respostas às atividades</string>
-    <string name="notification_activity_messages">Mensagens diretas</string>
     <string name="activity_detail_title">Atividade</string>
     <string name="activity_detail_reply">Resposta</string>
     <string name="activity_detail_replies">Respostas (%d)</string>

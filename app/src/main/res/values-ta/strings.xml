@@ -510,8 +510,6 @@
     <string name="notification_channel_activity_like_desc">உங்கள் செயல்பாடு அல்லது பதிலை யாராவது விரும்பும்போது</string>
     <string name="notification_channel_activity_message">நேரடி செய்திகள்</string>
     <string name="notification_channel_activity_message_desc">யாராவது உங்களுக்கு நேரடி செய்தியை அனுப்பினால்</string>
-    <string name="notification_activity_replies">செயல்பாடு பதில்கள்</string>
-    <string name="notification_activity_messages">நேரடி செய்திகள்</string>
     <string name="activity_detail_title">செய்கைப்பாடு</string>
     <string name="activity_detail_reply">பதில்</string>
     <string name="activity_detail_replies">பதில்கள் (%d)</string>
