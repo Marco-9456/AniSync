@@ -88,7 +88,6 @@ import com.anisync.android.presentation.components.SteadyAsyncImage
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.details.components.PendingLine
 import com.anisync.android.presentation.navigation.coverFlight
-import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.PaneDragHandle
@@ -331,10 +330,7 @@ fun PersonWideLayout(
         }
 
         val portraitShape = RoundedCornerShape(16.dp)
-        val joinsMove = animatedVisibilityScope?.rememberJoinsMove() == true
-        val portraitModifier = if (
-            sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove
-        ) {
+        val portraitModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
             Modifier.coverFlight(portraitTransitionKey, sharedTransitionScope, animatedVisibilityScope, portraitShape, header = true)
         } else {
             Modifier

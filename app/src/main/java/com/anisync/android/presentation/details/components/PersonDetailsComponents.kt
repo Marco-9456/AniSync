@@ -95,7 +95,6 @@ import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.morphCard
-import com.anisync.android.presentation.navigation.rememberJoinsMove
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.copyOnLongPress
@@ -175,8 +174,7 @@ fun PersonHero(
     val portraitShape = RoundedCornerShape(12.dp)
     val portraitHeight = portraitWidth * 7 / 5
 
-    val joinsMove = animatedVisibilityScope?.rememberJoinsMove() == true
-    val portraitModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && joinsMove) {
+    val portraitModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         Modifier.coverFlight(transitionKey, sharedTransitionScope, animatedVisibilityScope, portraitShape, header = true)
     } else {
         Modifier
