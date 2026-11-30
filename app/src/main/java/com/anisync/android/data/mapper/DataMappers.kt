@@ -108,8 +108,7 @@ fun todayUtcMillis(): Long =
 fun LibraryEntry.withHeader(header: MediaHeaderFields): LibraryEntry = copy(
     coverColor = header.coverImage?.color,
     bannerUrl = header.bannerImage,
-    trailer = header.trailer?.takeIf { it.id != null && it.site != null }
-        ?.let { Trailer(id = it.id, site = it.site, thumbnail = it.thumbnail) },
+    trailer = header.trailer?.let { Trailer.of(it.id, it.site, it.thumbnail) },
     season = header.season,
     duration = header.duration,
     mediaStartDate = mediaStartDate ?: header.startDate?.let { mapFuzzyDateToLong(it.year, it.month, it.day) },
@@ -134,8 +133,7 @@ fun MediaHeaderFields.toCardHeader(
     averageScore = averageScore,
     coverColor = coverImage?.color,
     bannerUrl = bannerImage,
-    trailer = trailer?.takeIf { it.id != null && it.site != null }
-        ?.let { Trailer(id = it.id, site = it.site, thumbnail = it.thumbnail) },
+    trailer = trailer?.let { Trailer.of(it.id, it.site, it.thumbnail) },
     season = season?.name,
     startYear = startDate?.year,
     duration = duration,

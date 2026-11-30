@@ -233,15 +233,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 )
             } ?: emptyList()
 
-            val trailer = media.trailer?.let { trailer ->
-                if (trailer.id != null && trailer.site != null) {
-                    Trailer(
-                        id = trailer.id,
-                        site = trailer.site,
-                        thumbnail = trailer.thumbnail
-                    )
-                } else null
-            }
+            val trailer = media.trailer?.let { Trailer.of(it.id, it.site, it.thumbnail) }
 
             val recommendations =
                 media.recommendations?.nodes?.filterNotNull()?.mapNotNull { node ->
@@ -442,8 +434,7 @@ class DetailsRepositoryImpl @Inject constructor(
         averageScore = averageScore,
         coverColor = coverImage?.color,
         bannerUrl = bannerImage,
-        trailer = trailer?.takeIf { it.id != null && it.site != null }
-            ?.let { Trailer(id = it.id, site = it.site, thumbnail = it.thumbnail) },
+        trailer = trailer?.let { Trailer.of(it.id, it.site, it.thumbnail) },
         season = season,
         duration = duration,
         headerFetched = true

@@ -54,9 +54,7 @@ fun LibraryEntryEntity.toDomain(): LibraryEntry = LibraryEntry(
     averageScore = averageScore,
     coverColor = coverColor,
     bannerUrl = bannerUrl,
-    trailer = if (trailerId != null && trailerSite != null) {
-        Trailer(id = trailerId, site = trailerSite, thumbnail = trailerThumbnail)
-    } else null,
+    trailer = Trailer.of(trailerId, trailerSite, trailerThumbnail),
     season = season,
     duration = duration,
     headerFetched = headerFetched

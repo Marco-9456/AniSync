@@ -49,7 +49,13 @@ data class Trailer(
     val id: String?,
     val site: String?,
     val thumbnail: String?
-)
+) {
+    companion object {
+        /** A trailer only counts with both an id and a site, the two a player needs. */
+        fun of(id: String?, site: String?, thumbnail: String?): Trailer? =
+            if (id != null && site != null) Trailer(id, site, thumbnail) else null
+    }
+}
 
 data class MediaDetails(
     val id: Int,
