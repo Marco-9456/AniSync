@@ -421,7 +421,8 @@ private fun PeopleFilterBarRow(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(rememberScrollState())
+                .padding(end = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             chips()
