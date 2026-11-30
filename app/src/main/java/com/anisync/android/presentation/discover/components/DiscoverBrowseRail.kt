@@ -66,14 +66,12 @@ fun browseChipsFor(type: MediaType): List<BrowseChip> = if (type == MediaType.AN
     listOf(
         BrowseChip.SEASONAL,
         BrowseChip.RECOMMENDATIONS,
-        BrowseChip.GENRES,
         BrowseChip.TOP_100,
         BrowseChip.SCHEDULE,
         BrowseChip.STUDIOS
     )
 } else {
     listOf(
-        BrowseChip.GENRES,
         BrowseChip.MANHWA,
         BrowseChip.MANHUA,
         BrowseChip.LIGHT_NOVELS,
