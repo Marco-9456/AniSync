@@ -53,7 +53,11 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
@@ -444,10 +448,18 @@ private fun MenuItemRow(entry: MenuEntry.Item, index: Int, count: Int) {
             selectedTrailingContentColor = entry.selectedContentColor
         )
     }
+    val labelStyle = MaterialTheme.typography.labelMedium
+    val textModifier = if (entry.trailing == null && entry.trailingLabel != null) {
+        Modifier.leaveRoom(trailingLabelRoom(entry.trailingLabel, labelStyle))
+    } else {
+        Modifier
+    }
     SelectableDropdownMenuItem(
         selected = entry.selected,
         onClick = entry.onClick,
-        text = { Text(entry.text, maxLines = entry.maxLines, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Text(entry.text, modifier = textModifier, maxLines = entry.maxLines, overflow = TextOverflow.Ellipsis)
+        },
         shapes = MenuDefaults.itemShape(index, count),
         leadingIcon = entry.leading ?: entry.leadingIcon?.let { icon ->
             { Icon(imageVector = icon, contentDescription = null) }
@@ -456,17 +468,39 @@ private fun MenuItemRow(entry: MenuEntry.Item, index: Int, count: Int) {
             {
                 Text(
                     text = trailing,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = labelStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    softWrap = false
                 )
             }
         },
         enabled = entry.enabled,
         colors = colors,
         supportingText = entry.supportingText?.let { supporting ->
-            { Text(supporting, maxLines = entry.maxLines, overflow = TextOverflow.Ellipsis) }
+            {
+                Text(supporting, modifier = textModifier, maxLines = entry.maxLines, overflow = TextOverflow.Ellipsis)
+            }
         }
     )
+}
+
+// Material's item measures its text before the trailing slot and lets the text fill the row, so a long
+// supporting line left a trailing label one letter wide. The text gives up the label and the gap before it.
+@Composable
+private fun trailingLabelRoom(label: String, style: TextStyle): Int {
+    val labelWidth = rememberTextMeasurer().measure(label, style).size.width
+    val gap = MenuDefaults.DropdownMenuItemHorizontalArrangement.spacing
+    return labelWidth + with(LocalDensity.current) { gap.roundToPx() }
+}
+
+private fun Modifier.leaveRoom(room: Int): Modifier = layout { measurable, constraints ->
+    val maxWidth = if (constraints.hasBoundedWidth) {
+        (constraints.maxWidth - room).coerceAtLeast(constraints.minWidth)
+    } else {
+        constraints.maxWidth
+    }
+    val placeable = measurable.measure(constraints.copy(maxWidth = maxWidth))
+    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
 }
 
 interface MenuScope {
