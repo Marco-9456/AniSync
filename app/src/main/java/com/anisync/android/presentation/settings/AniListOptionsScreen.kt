@@ -431,7 +431,7 @@ private const val MERGE_TWO_WEEKS = 20160
 // AniList reads anything above two weeks as Always, and its website saves 29160 for it.
 private const val MERGE_ALWAYS = 29160
 
-private val ACTIVITY_MERGE_PRESETS =
+internal val ACTIVITY_MERGE_PRESETS =
     listOf(0, 30, 60, 120, 180, 360, 720, 1440, 2880, 4320, 10080, MERGE_TWO_WEEKS, MERGE_ALWAYS)
 
 internal fun activityMergeLabel(minutes: Int?): String = when {
