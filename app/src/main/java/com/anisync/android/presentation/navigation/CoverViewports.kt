@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.translate
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -26,6 +27,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.util.lerp
 import androidx.navigation.NavController
 
 /**
@@ -39,10 +42,13 @@ import androidx.navigation.NavController
 class CoverViewports(private val navController: NavController) {
     private val areas = HashMap<String, () -> Rect>()
     private var origin = Offset.Zero
+    private var overlaySize = Size.Zero
     internal var landingEntryId: (() -> String?)? = null
+    internal var landingClipWeight: (() -> Float)? = null
 
-    fun setOrigin(position: Offset) {
+    fun setOrigin(position: Offset, size: Size = Size.Zero) {
         origin = position
+        overlaySize = size
     }
 
     fun register(entryId: String, area: () -> Rect) {
@@ -53,12 +59,23 @@ class CoverViewports(private val navController: NavController) {
         areas.remove(entryId)
     }
 
-    /** The landing page's visible area in the overlay's coordinates, or null when it has none. */
+    /** The landing page's visible area in the overlay's coordinates, or null when unclipped. */
     fun landingArea(): Rect? {
+        val weight = (landingClipWeight?.invoke() ?: 1f).coerceIn(0f, 1f)
+        if (weight <= 0f) return null
         val id = landingEntryId?.invoke() ?: navController.currentBackStackEntry?.id ?: return null
-        return areas[id]?.invoke()?.translate(-origin)
+        val area = areas[id]?.invoke()?.translate(-origin) ?: return null
+        if (weight >= 1f || overlaySize == Size.Zero) return area
+        return blendViewport(area, overlaySize, weight)
     }
 }
+
+internal fun blendViewport(area: Rect, overlaySize: Size, weight: Float): Rect = Rect(
+    left = lerp(0f, area.left, weight),
+    top = lerp(0f, area.top, weight),
+    right = lerp(overlaySize.width, area.right, weight),
+    bottom = lerp(overlaySize.height, area.bottom, weight),
+)
 
 val LocalCoverViewports = staticCompositionLocalOf<CoverViewports?> { null }
 
@@ -67,7 +84,7 @@ val LocalNavEntryId = staticCompositionLocalOf<String?> { null }
 
 /** The shared transition layout reports where it sits, since overlay coordinates start there. */
 fun Modifier.coverViewportOrigin(viewports: CoverViewports): Modifier =
-    onGloballyPositioned { viewports.setOrigin(it.positionInWindow()) }
+    onGloballyPositioned { viewports.setOrigin(it.positionInWindow(), it.size.toSize()) }
 
 /**
  * Registers the visible area of this page's content. [topInset] is how much of the top is covered

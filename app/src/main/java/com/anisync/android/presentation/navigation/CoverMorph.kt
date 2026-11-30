@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.first
 @Stable
 class CoverMorph {
     private val tracks = mutableStateMapOf<String, MorphTrack>()
+    private var activeKey: String? = null
 
     /**
      * Called as the morph for [key] starts. Openness is only tracked on frames the morph draws, so a
@@ -71,9 +72,13 @@ class CoverMorph {
     fun start(key: String, opening: Boolean, turning: Boolean = false) {
         // A page that never laid itself out never releases its track, so a new move drops it.
         tracks.keys.filter { it != key && tracks[it]?.pageSize == IntSize.Zero }.forEach(tracks::remove)
+        activeKey = key
         val track = tracks.getOrPut(key) { MorphTrack() }
         if (!turning) track.openness = if (opening) 0f else 1f
     }
+
+    /** Current handover alpha of the active morph, or null when no morph track is active. */
+    internal fun activeHandoverAlpha(): Float? = activeKey?.let { tracks[it]?.handoverAlpha?.floatValue }
 
     internal fun track(key: String): MorphTrack? = tracks[key]
 
@@ -81,6 +86,7 @@ class CoverMorph {
 
     internal fun release(key: String) {
         tracks.remove(key)
+        if (activeKey == key) activeKey = null
     }
 }
 

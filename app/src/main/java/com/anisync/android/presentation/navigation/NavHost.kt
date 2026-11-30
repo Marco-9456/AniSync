@@ -161,6 +161,15 @@ fun AniSyncNavHost(
         }
         SideEffect {
             coverViewports.landingEntryId = { if (sharedScope.isTransitionActive) transitions.move?.to else null }
+            coverViewports.landingClipWeight = {
+                val move = if (sharedScope.isTransitionActive) transitions.move else null
+                if (move != null && move.morph) {
+                    val alpha = coverMorph.activeHandoverAlpha()
+                    if (alpha == null) 1f else if (move.deeper) alpha else 1f - alpha
+                } else {
+                    1f
+                }
+            }
         }
         val pushBack = rememberPushBack(navController, transitions)
         val popBack: () -> Unit = remember(pushBack) { { pushBack.pop() } }

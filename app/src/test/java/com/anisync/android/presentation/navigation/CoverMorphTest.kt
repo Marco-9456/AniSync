@@ -71,4 +71,18 @@ class CoverMorphTest {
         assertEquals(1f, track.openness, 0.001f)
         assertEquals(1f, track.handoverAlpha.floatValue, 0.001f)
     }
+
+    @Test
+    fun `activeHandoverAlpha tracks the latest started morph and clears on release`() {
+        assertNull(morph.activeHandoverAlpha())
+
+        morph.start("a", opening = true)
+        assertEquals(0f, morph.activeHandoverAlpha()!!, 0.001f)
+
+        morph.start("a", opening = false)
+        assertEquals(1f, morph.activeHandoverAlpha()!!, 0.001f)
+
+        morph.release("a")
+        assertNull(morph.activeHandoverAlpha())
+    }
 }

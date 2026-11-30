@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -80,5 +81,15 @@ class CoverClipTest {
         val cut = Outline.Rectangle(Rect(0f, 0f, 100f, 150f)).cutTo(Rect(0f, 25f, 60f, 500f), offset)
 
         assertEquals(RoundRect(Rect(10f, 25f, 60f, 170f)), cut)
+    }
+
+    @Test
+    fun `viewport blend interpolates between full overlay and top-bar viewport`() {
+        val overlay = Size(1080f, 2400f)
+        val area = Rect(0f, 600f, 1080f, 2400f)
+
+        assertEquals(Rect(0f, 0f, 1080f, 2400f), blendViewport(area, overlay, 0f))
+        assertEquals(Rect(0f, 300f, 1080f, 2400f), blendViewport(area, overlay, 0.5f))
+        assertEquals(area, blendViewport(area, overlay, 1f))
     }
 }
