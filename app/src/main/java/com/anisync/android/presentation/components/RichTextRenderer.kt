@@ -578,10 +578,10 @@ fun LazyListScope.richTextItems(
             // Keep the explicit line break inside the text block, but still group
             // the following preview in the same lazy item. A line break must not add
             // the LazyColumn's separate 8dp inter-item gap on top of the newline.
-            if (current is RichTextBlock.Text && next is RichTextBlock.AnilistLink) {
+            if (current is RichTextBlock.Text && next?.isAniListPreviewBlock() == true) {
                 add(listOf(current, next))
                 index += 2
-            } else if (current is RichTextBlock.AnilistLink && next is RichTextBlock.Text) {
+            } else if (current.isAniListPreviewBlock() && next is RichTextBlock.Text) {
                 // Also keep prose immediately AFTER an AniList preview in the same lazy item.
                 // Otherwise LazyColumn's 8dp item spacing creates an oversized gap when
                 // the source text is URL-first (preview then "this is my recommendation").
@@ -872,7 +872,13 @@ private fun RenderSingleBlock(
                             TextAlign.Right -> Arrangement.spacedBy(8.dp, Alignment.End)
                             else -> Arrangement.spacedBy(8.dp, Alignment.Start)
                         },
-                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                        // Parser-generated InlineGroups can wrap text and an AniList preview
+                        // when the URL follows a newline. Keep those rows tight, matching the
+                        // adjacent-block renderer used by forum comments and thread bodies.
+                        verticalArrangement = Arrangement.spacedBy(
+                            if (block.children.any { it.isAniListPreviewBlock() }) 0.dp else 8.dp,
+                            Alignment.CenterVertically
+                        )
                     ) {
                         block.children.forEach { child ->
                             when (child) {
