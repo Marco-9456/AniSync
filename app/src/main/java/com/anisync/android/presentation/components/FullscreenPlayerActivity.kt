@@ -9,8 +9,6 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -412,10 +410,8 @@ internal fun FullscreenVideoContent(
 
         AnimatedVisibility(
             visible = episodePopupVisible && !episodeLabel.isNullOrBlank(),
-            enter = fadeIn(animationSpec = tween(220)) +
-                slideInVertically(animationSpec = tween(220), initialOffsetY = { -it / 2 }),
-            exit = fadeOut(animationSpec = tween(180)) +
-                slideOutVertically(animationSpec = tween(180), targetOffsetY = { -it / 2 }),
+            enter = fadeIn(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(180)),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp)
         ) {
             androidx.compose.material3.Surface(
