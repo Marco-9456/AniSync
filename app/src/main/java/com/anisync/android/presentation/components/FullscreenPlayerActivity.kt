@@ -355,8 +355,8 @@ private fun FullscreenVideoContent(
 
     // Fallback for a processor that delays STATE_ENDED after the final video frame.
     LaunchedEffect(player, isPlaying, durationMs) {
-        if (!isPlaying || durationMs <= 0L || playbackEndHandled) return@LaunchedEffect
-        while (isPlaying && !playbackEndHandled) {
+        if (!player.playWhenReady || durationMs <= 0L || playbackEndHandled) return@LaunchedEffect
+        while (player.playWhenReady && !playbackEndHandled) {
             if (player.playbackState == Player.STATE_READY &&
                 player.currentPosition >= durationMs - 400L
             ) {
