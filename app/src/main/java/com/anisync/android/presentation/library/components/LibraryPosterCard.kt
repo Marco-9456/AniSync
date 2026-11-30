@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -249,6 +250,17 @@ private fun PosterArt(
         Modifier
     }
 
+    val context = LocalContext.current
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(true)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -257,12 +269,7 @@ private fun PosterArt(
             .clip(shape)
     ) {
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(entry.cover.url() ?: entry.coverUrl)
-                .crossfade(true)
-                .placeholderMemoryCacheKey(cacheKey)
-                .memoryCacheKey(cacheKey)
-                .build(),
+            model = imageRequest,
             contentDescription = stringResource(R.string.a11y_media_poster, title),
             onState = rememberCoverDrawnReport(cacheKey),
             contentScale = ContentScale.Crop,

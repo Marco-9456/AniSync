@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,6 +88,8 @@ import com.anisync.android.util.getTitle
 internal val RowHeight = 112.dp
 private val CoverWidth = 70.dp
 private val ActionSize = 56.dp
+private val QueueCardShape = RoundedCornerShape(16.dp)
+private val QueueCoverShape = RoundedCornerShape(12.dp)
 
 /**
  * Above this many episodes a tick per episode is thinner than the gaps between them, so the bar
@@ -133,7 +136,7 @@ fun LibraryQueueRow(
         label = "QueueProgress"
     )
 
-    val shape = RoundedCornerShape(16.dp)
+    val shape = QueueCardShape
     val coverKey = coverCacheKey(TransitionKeys.LIBRARY, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
     val open = {
         MediaHandoffs.offerCoverKey(entry.mediaId, coverKey)
@@ -273,8 +276,18 @@ internal fun QueueCover(
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
-    val shape = RoundedCornerShape(12.dp)
-    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
+    val shape = QueueCoverShape
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, coverData)
+    val context = LocalContext.current
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(true)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, entry.mediaId), sharedTransitionScope, animatedVisibilityScope, shape, spec = spatialSpec)
@@ -290,12 +303,7 @@ internal fun QueueCover(
             .clip(shape)
     ) {
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(entry.cover.url() ?: entry.coverUrl)
-                .crossfade(true)
-                .placeholderMemoryCacheKey(cacheKey)
-                .memoryCacheKey(cacheKey)
-                .build(),
+            model = imageRequest,
             contentDescription = stringResource(R.string.a11y_media_poster, title),
             onState = rememberCoverDrawnReport(cacheKey),
             contentScale = ContentScale.Crop,

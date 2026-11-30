@@ -153,6 +153,17 @@ fun DiscoverSpotlight(
         Modifier
     }
 
+    val context = LocalContext.current
+    val imageRequest = remember(context, artData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(artData)
+            .crossfade(200)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
+
     val isCompact = LocalAdaptiveInfo.current.isCompact
     Box(
         modifier = rootModifier
@@ -177,13 +188,7 @@ fun DiscoverSpotlight(
             }
     ) {
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(artData)
-                .crossfade(200)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .placeholderMemoryCacheKey(cacheKey)
-                .memoryCacheKey(cacheKey)
-                .build(),
+            model = imageRequest,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
