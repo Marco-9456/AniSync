@@ -2020,7 +2020,7 @@
     <string name="session_expired_switched">Sesja użytkownika %1$s wygasłam, więc AniSync przełączył się na %2$s. Aby znowu korzystać z %1$s, zaloguj się prze przełącznik kont w twoim profilu.</string>
     <string name="notification_kind_status">zmiana statusu</string>
     <string name="notification_kind_status_indefinite">zmianie statusu</string>
-    <string name="notification_episode_one_available">Odcinek 1 jest teraz dostępny</string>
+    <string name="notification_episode_one_available">Odcinek 1 jest już dostępny</string>
     <string name="notifications_item_submission_fallback">Twoje zgłoszenie</string>
     <string name="api_error_session_changed">Konto uległo zmianie przed ukończeniem.</string>
     <string name="settings_back_trail">Przytrzymaj powrót, aby skoczyć</string>
