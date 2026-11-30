@@ -249,14 +249,17 @@ private fun MarkerCard(
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
+            val context = LocalContext.current
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(coverData)
-                    .crossfade(200)
-                    .memoryCachePolicy(CachePolicy.ENABLED)
-                    .placeholderMemoryCacheKey(cacheKey)
-                    .memoryCacheKey(cacheKey)
-                    .build(),
+                model = remember(context, coverData, cacheKey) {
+                    ImageRequest.Builder(context)
+                        .data(coverData)
+                        .crossfade(200)
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .placeholderMemoryCacheKey(cacheKey)
+                        .memoryCacheKey(cacheKey)
+                        .build()
+                },
                 contentDescription = stringResource(R.string.a11y_media_poster, title),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

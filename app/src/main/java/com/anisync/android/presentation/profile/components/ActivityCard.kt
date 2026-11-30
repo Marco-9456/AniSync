@@ -63,6 +63,8 @@ import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.selectedPaneItem
 
+private val ActivityCardShape = RoundedCornerShape(24.dp)
+
 /**
  * Single card for every activity type — status ([ActivityType.TEXT]), message
  * ([ActivityType.MESSAGE]) and list ([ActivityType.MEDIA_LIST]). They share the
@@ -131,9 +133,9 @@ fun ActivityCard(
         onClick = open,
         modifier = modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, RoundedCornerShape(24.dp))
-            .morphCard(morphKey, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
+            .selectedPaneItem(selected, ActivityCardShape)
+            .morphCard(morphKey, ActivityCardShape),
+        shape = ActivityCardShape,
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
         ),

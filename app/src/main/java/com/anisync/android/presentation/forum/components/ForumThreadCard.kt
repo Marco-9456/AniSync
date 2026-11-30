@@ -61,6 +61,9 @@ import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.selectedPaneItem
 
+private val ThreadCardShape = RoundedCornerShape(16.dp)
+private val ThreadCoverShape = RoundedCornerShape(8.dp)
+
 /**
  * A thread as four bands, each owning the full width of the card.
  *
@@ -100,9 +103,9 @@ fun ForumThreadCard(
         },
         modifier = modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, RoundedCornerShape(16.dp))
-            .morphCard(morph?.key, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
+            .selectedPaneItem(selected, ThreadCardShape)
+            .morphCard(morph?.key, ThreadCardShape),
+        shape = ThreadCardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
@@ -145,12 +148,12 @@ fun ForumThreadCard(
                         modifier = Modifier
                             .width(40.dp)
                             .aspectRatio(3f / 4f)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(ThreadCoverShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .border(
                                 width = 1.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = ThreadCoverShape
                             ),
                         contentScale = ContentScale.Crop
                     )
