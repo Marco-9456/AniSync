@@ -156,6 +156,10 @@ fun SharedTransitionScope.coverMorphCard(
         morph?.let {
             CornerBlend { size, direction, density ->
                 it.track(key)?.let { track ->
+                    if (rest[0] > 0 && rest[1] > 0) {
+                        track.cardSize = IntSize(rest[0], rest[1])
+                        track.cardShape = shape
+                    }
                     track.follow(size)
                     track.roundRect(size, direction, density)
                 }
@@ -172,8 +176,9 @@ fun SharedTransitionScope.coverMorphCard(
             resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
             clipInOverlayDuringTransition = rememberCoverClip(shape, blend),
         )
-        .skipToLookaheadSize { state.isMatchFound && isTransitionActive }
-        .skipToLookaheadPosition { state.isMatchFound && isTransitionActive }
+        // Placed above skipToLookaheadSize so RemeasureToBounds constraints invoke this layout pass
+        // on every frame before graphicsLayer runs during placement, keeping cardSize and
+        // handoverAlpha in sync with the current frame's bounds.
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             // The lookahead pass lays the card out where it rests, even while it is in a morph.
@@ -184,10 +189,13 @@ fun SharedTransitionScope.coverMorphCard(
                 morph.track(key)?.let { track ->
                     if (rest[0] > 0 && rest[1] > 0) track.cardSize = IntSize(rest[0], rest[1])
                     track.cardShape = shape
+                    track.follow(Size(placeable.width.toFloat(), placeable.height.toFloat()))
                 }
             }
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
+        .skipToLookaheadSize { state.isMatchFound && isTransitionActive }
+        .skipToLookaheadPosition { state.isMatchFound && isTransitionActive }
         .graphicsLayer {
             val track = if (morph != null && state.isMatchFound) morph.track(key) else null
             alpha = if (track != null) 1f - track.handoverAlpha.floatValue else 1f
@@ -318,13 +326,19 @@ fun SharedTransitionScope.coverMorphPage(
             resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
             clipInOverlayDuringTransition = remember(shape, track) { TrackingClip(shape, track) },
         )
-        .skipToLookaheadSize { state.isMatchFound && isTransitionActive }
-        .skipToLookaheadPosition { state.isMatchFound && isTransitionActive }
+        // Placed above skipToLookaheadSize so RemeasureToBounds updates openness and handoverAlpha
+        // during measure before graphicsLayer reads handoverAlpha during placement.
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
-            if (isLookingAhead) track.pageSize = IntSize(placeable.width, placeable.height)
+            if (isLookingAhead) {
+                track.pageSize = IntSize(placeable.width, placeable.height)
+            } else if (state.isMatchFound) {
+                track.follow(Size(placeable.width.toFloat(), placeable.height.toFloat()))
+            }
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
+        .skipToLookaheadSize { state.isMatchFound && isTransitionActive }
+        .skipToLookaheadPosition { state.isMatchFound && isTransitionActive }
         .graphicsLayer {
             val leaving = animatedVisibilityScope.transition.targetState != EnterExitState.Visible
             // A morphed page that opens another one stays put under it.
