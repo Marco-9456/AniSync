@@ -29,7 +29,6 @@ import com.anisync.android.type.MediaSource
 import com.anisync.android.type.MediaStatus
 import org.json.JSONArray
 import org.json.JSONObject
-import com.anisync.android.domain.ResultCategory
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.media.MediaHost
 import com.anisync.android.domain.recap.DEFAULT_KEPT_MONTHS
