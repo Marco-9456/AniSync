@@ -4,12 +4,10 @@ import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -319,41 +317,6 @@ fun MediaDetailsScreen(
     // it to OVERVIEW.
     var selectedTab by rememberSaveable { mutableStateOf(DetailsTab.OVERVIEW) }
 
-    var shouldKeepChromeOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedDetailsReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToRelationDetails: (Int) -> Unit = remember(onRelationClick) {
-        { relationMediaId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onRelationClick(relationMediaId)
-        }
-    }
-
-    val navigateToRecommendation: (Int) -> Unit = remember(onRecommendationClick) {
-        { recommendedMediaId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onRecommendationClick(recommendedMediaId)
-        }
-    }
-
-    val navigateToCharacterDetails: (Int) -> Unit = remember(onCharacterClick) {
-        { characterId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onCharacterClick(characterId)
-        }
-    }
-
-    val navigateToStaffDetails: (Int) -> Unit = remember(onStaffClick) {
-        { staffId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onStaffClick(staffId)
-        }
-    }
-
     // How far the content has scrolled under the (pinned) app bar (0 = at rest, 1 = fully
     // under), ramping over the bar height. Drives the status-bar scrim fade, the app bar
     // container color and the title cross-fade. Measured from the list's own geometry —
@@ -380,63 +343,6 @@ fun MediaDetailsScreen(
     // No per-screen bar-appearance override: the icons follow the app theme, and recent platform
     // builds pick them from the content behind the bar anyway. Legibility is the scrim's job.
 
-    val isDetailsEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDetailsTargetingVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDetailsFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    val shouldRenderChromeInOverlay by remember {
-        derivedStateOf {
-            shouldKeepChromeOverlayForReturn &&
-                isDetailsTargetingVisible &&
-                (
-                    isDetailsEnteringFromBackStack ||
-                        (hasObservedDetailsReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val chromeOverlayAlphaState = animatedVisibilityScope.transition.animateFloat(label = "DetailsChromeOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepChromeOverlayForReturn, isDetailsEnteringFromBackStack) {
-        if (shouldKeepChromeOverlayForReturn && isDetailsEnteringFromBackStack) {
-            hasObservedDetailsReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepChromeOverlayForReturn,
-        hasObservedDetailsReEnter,
-        isDetailsFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepChromeOverlayForReturn &&
-            hasObservedDetailsReEnter &&
-            isDetailsFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepChromeOverlayForReturn = false
-            hasObservedDetailsReEnter = false
-        }
-    }
-
     // Everything the page draws sits inside the override: chrome, banner blend, tabs and sheets.
     MediaArtworkThemeOverride(coverColor = shownDetails?.coverColor) {
         with(sharedTransitionScope) {
@@ -453,18 +359,8 @@ fun MediaDetailsScreen(
                         val chromeTint = bannerChromeTint(overBanner)
                         val chromeColors = bannerChromeColors(overBanner)
 
-                        with(sharedTransitionScope) {
-                            TopAppBar(
-                                modifier = Modifier
-                                    .renderInSharedTransitionScopeOverlay(
-                                        zIndexInOverlay = 1f,
-                                        renderInOverlay = { shouldRenderChromeInOverlay }
-                                    )
-                                    .graphicsLayer {
-                                        alpha =
-                                            if (shouldRenderChromeInOverlay) chromeOverlayAlphaState.value else 1f
-                                    },
-                                title = {
+                        TopAppBar(
+                            title = {
                                     AnimatedVisibility(
                                         visible = isScrolled,
                                         enter = fadeIn(),
@@ -548,7 +444,6 @@ fun MediaDetailsScreen(
                                     actionIconContentColor = MaterialTheme.colorScheme.onSurface
                                 )
                             )
-                        }
                     }
                 ) { paddingValues ->
                     // One request feeds the banner in the list and the copy a pull holds still behind it.
@@ -636,15 +531,13 @@ fun MediaDetailsScreen(
                                     onTagClick = { tag ->
                                         onOpenSearch(PresetSearch(searchMediaType(details.type), tag = tag.name))
                                     },
-                                    onRelationClick = navigateToRelationDetails,
-                                    onRecommendationClick = navigateToRecommendation,
-                                    onCharacterClick = navigateToCharacterDetails,
-                                    onStaffClick = navigateToStaffDetails,
-                                    onVoiceActorClick = navigateToStaffDetails,
+                                    onRelationClick = onRelationClick,
+                                    onRecommendationClick = onRecommendationClick,
+                                    onCharacterClick = onCharacterClick,
+                                    onStaffClick = onStaffClick,
+                                    onVoiceActorClick = onStaffClick,
                                     onStudioClick = onStudioClick,
                                     onRelatedSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onRelatedSeeAllClick(
                                             details.id,
                                             details.getTitle(titleLanguage),
@@ -652,8 +545,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onRecommendationsSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onRecommendationsSeeAllClick(
                                             details.id,
                                             details.getTitle(titleLanguage),
@@ -661,8 +552,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onThemesSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onThemesSeeAllClick(
                                             details.id,
                                             details.getTitle(titleLanguage),
@@ -681,20 +570,14 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onReviewClick = { reviewId ->
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onReviewClick(reviewId, details.coverColor)
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
                                     onDiscussionClick = { threadId, threadTitle ->
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onDiscussionClick(threadId, threadTitle, details.coverColor)
                                     },
                                     onViewAllDiscussions = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onViewAllDiscussions(
                                             details.id,
                                             details.getTitle(titleLanguage),
@@ -710,8 +593,6 @@ fun MediaDetailsScreen(
                                         )
                                     },
                                     onScoreExplanationClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         // A site announcement, not this title's thread, so it keeps
                                         // the app's own colours.
                                         onDiscussionClick(

@@ -763,7 +763,7 @@ fun AniSyncNavHost(
                         sectionTitle = sectionGrid.sectionTitle,
                         onBackClick = popBack,
                         onMediaClick = { mediaId ->
-                            navController.navigate(MediaDetails(mediaId, "sectiongrid"))
+                            navController.navigate(MediaDetails(mediaId, TransitionKeys.SECTION_GRID))
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -774,7 +774,7 @@ fun AniSyncNavHost(
                         sectionType = sectionGrid.sectionType,
                         onBackClick = popBack,
                         onMediaClick = { mediaId ->
-                            navController.navigate(MediaDetails(mediaId, "sectiongrid"))
+                            navController.navigate(MediaDetails(mediaId, TransitionKeys.SECTION_GRID))
                         },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
