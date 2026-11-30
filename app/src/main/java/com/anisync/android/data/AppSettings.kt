@@ -14,6 +14,21 @@ import com.anisync.android.data.AppSettings.Companion.MIN_GRID_COLUMNS
 import com.anisync.android.domain.FeedFilter
 import com.anisync.android.domain.FeedMediaType
 import com.anisync.android.domain.FeedScope
+import com.anisync.android.domain.SearchFilters
+import com.anisync.android.domain.SearchSort
+import com.anisync.android.domain.SearchSortColumn
+import com.anisync.android.domain.IntRangeFilter
+import com.anisync.android.domain.IntComparatorFilter
+import com.anisync.android.domain.ComparatorMode
+import com.anisync.android.domain.OriginCountry
+import com.anisync.android.domain.AdultMode
+import com.anisync.android.domain.ResultCategory
+import com.anisync.android.type.MediaFormat
+import com.anisync.android.type.MediaSeason
+import com.anisync.android.type.MediaSource
+import com.anisync.android.type.MediaStatus
+import org.json.JSONArray
+import org.json.JSONObject
 import com.anisync.android.domain.ResultCategory
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.media.MediaHost
@@ -1313,6 +1328,93 @@ class AppSettings @Inject constructor(
         setDiscoverSearchViewMode(mode)
     }
 
+    /** Restore the last advanced-search filters from device-local preferences. */
+    fun getDiscoverSearchFilters(): SearchFilters = runCatching {
+        val json = prefs.getString(KEY_DISCOVER_SEARCH_FILTERS, null)
+            ?.let(::JSONObject) ?: return@runCatching SearchFilters()
+        fun strings(key: String) = json.optJSONArray(key)?.let { array ->
+            (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.toSet()
+        }.orEmpty()
+        fun <T : Enum<T>> enumSet(key: String, values: Array<T>): Set<T> {
+            val names = strings(key)
+            return values.filter { it.name in names }.toSet()
+        }
+        fun comparator(key: String): IntComparatorFilter {
+            val value = json.optJSONObject(key) ?: return IntComparatorFilter()
+            return IntComparatorFilter(
+                mode = runCatching { ComparatorMode.valueOf(value.optString("mode")) }.getOrDefault(ComparatorMode.ANY),
+                value = value.optInt("value").takeIf { value.has("value") && !value.isNull("value") },
+                maxValue = value.optInt("max").takeIf { value.has("max") && !value.isNull("max") }
+            )
+        }
+        val range = json.optJSONObject("year")
+        SearchFilters(
+            sort = SearchSort(
+                column = runCatching { SearchSortColumn.valueOf(json.optJSONObject("sort")?.optString("column").orEmpty()) }
+                    .getOrDefault(SearchSortColumn.POPULARITY),
+                descending = json.optJSONObject("sort")?.optBoolean("descending", true) ?: true
+            ),
+            genresIncluded = strings("genresIn"),
+            genresExcluded = strings("genresOut"),
+            tagsIncluded = strings("tagsIn"),
+            tagsExcluded = strings("tagsOut"),
+            minimumTagRank = json.optInt("tagRank", 18),
+            yearRange = IntRangeFilter(
+                min = range?.optInt("min")?.takeIf { range.has("min") && !range.isNull("min") },
+                max = range?.optInt("max")?.takeIf { range.has("max") && !range.isNull("max") }
+            ),
+            season = json.optString("season").takeIf { it.isNotBlank() && it != "null" }
+                ?.let { runCatching { MediaSeason.valueOf(it) }.getOrNull() },
+            formats = enumSet("formats", MediaFormat.entries.toTypedArray()),
+            statuses = enumSet("statuses", MediaStatus.entries.toTypedArray()),
+            sources = enumSet("sources", MediaSource.entries.toTypedArray()),
+            score = comparator("score"),
+            episodes = comparator("episodes"),
+            chapters = comparator("chapters"),
+            country = json.optString("country").takeIf { it.isNotBlank() && it != "null" }
+                ?.let { runCatching { OriginCountry.valueOf(it) }.getOrNull() },
+            adultMode = runCatching { AdultMode.valueOf(json.optString("adultMode", "ANY")) }
+                .getOrDefault(AdultMode.ANY),
+            hideMyAnime = json.optBoolean("hideMyAnime", false)
+        )
+    }.getOrDefault(SearchFilters())
+
+    /** Save all search filters, including sorting, so they survive process death and app restarts. */
+    fun setDiscoverSearchFilters(filters: SearchFilters) {
+        fun array(values: Collection<String>) = JSONArray().apply { values.forEach(::put) }
+        fun comparator(value: IntComparatorFilter) = JSONObject().apply {
+            put("mode", value.mode.name)
+            put("value", value.value)
+            put("max", value.maxValue)
+        }
+        val json = JSONObject().apply {
+            put("sort", JSONObject().apply {
+                put("column", filters.sort.column.name)
+                put("descending", filters.sort.descending)
+            })
+            put("genresIn", array(filters.genresIncluded))
+            put("genresOut", array(filters.genresExcluded))
+            put("tagsIn", array(filters.tagsIncluded))
+            put("tagsOut", array(filters.tagsExcluded))
+            put("tagRank", filters.minimumTagRank)
+            put("year", JSONObject().apply {
+                put("min", filters.yearRange.min)
+                put("max", filters.yearRange.max)
+            })
+            put("season", filters.season?.name)
+            put("formats", array(filters.formats.map { it.name }))
+            put("statuses", array(filters.statuses.map { it.name }))
+            put("sources", array(filters.sources.map { it.name }))
+            put("score", comparator(filters.score))
+            put("episodes", comparator(filters.episodes))
+            put("chapters", comparator(filters.chapters))
+            put("country", filters.country?.name)
+            put("adultMode", filters.adultMode.name)
+            put("hideMyAnime", filters.hideMyAnime)
+        }
+        prefs.edit().putString(KEY_DISCOVER_SEARCH_FILTERS, json.toString()).apply()
+    }
+
     /**
      * Persist the last selected library tab for anime.
      */
@@ -1668,6 +1770,7 @@ companion object {
         private const val KEY_OTHERS_ADULT_ACTIVITY = "others_adult_activity"
         private const val KEY_STAFF_NAME_LANGUAGE = "staff_name_language"
         private const val KEY_DISCOVER_SEARCH_VIEW_MODE = "discover_search_view_mode"
+        private const val KEY_DISCOVER_SEARCH_FILTERS = "discover_search_filters"
         private const val KEY_LAST_SELECTED_ANIME_TAB = "last_selected_anime_tab"
         private const val KEY_LAST_SELECTED_MANGA_TAB = "last_selected_manga_tab"
         private const val KEY_FEED_SCOPE = "feed_scope"
