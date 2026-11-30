@@ -102,13 +102,13 @@ class CornerBlendTest {
         }
         val size = Size(500f, 950f)
 
-        track.openness.floatValue = 0f
+        track.openness = 0f
         assertEquals(RoundRect(Rect(0f, 0f, 500f, 950f), CornerRadius(36f)), track.roundRect(size, ltr, density))
 
-        track.openness.floatValue = 0.5f
+        track.openness = 0.5f
         assertEquals(RoundRect(Rect(0f, 0f, 500f, 950f), CornerRadius(18f)), track.roundRect(size, ltr, density))
 
-        track.openness.floatValue = 1f
+        track.openness = 1f
         assertEquals(RoundRect(Rect(0f, 0f, 500f, 950f), CornerRadius.Zero), track.roundRect(size, ltr, density))
     }
 
@@ -131,7 +131,7 @@ class CornerBlendTest {
 
         track.follow(Rect(0f, 0f, 500f, 950f))
 
-        assertEquals(0.5f, track.openness.floatValue)
+        assertEquals(0.5f, track.openness)
     }
 
     private fun CornerRadii.toList() = listOf(topLeft, topRight, bottomRight, bottomLeft)

@@ -71,7 +71,7 @@ class CoverMorph {
         // A page that never laid itself out never releases its track, so a new move drops it.
         tracks.keys.filter { it != key && tracks[it]?.pageSize == IntSize.Zero }.forEach(tracks::remove)
         val track = tracks.getOrPut(key) { MorphTrack() }
-        if (!turning) track.openness.floatValue = if (opening) 0f else 1f
+        if (!turning) track.openness = if (opening) 0f else 1f
     }
 
     internal fun track(key: String): MorphTrack? = tracks[key]
@@ -85,7 +85,21 @@ class CoverMorph {
 
 /** How far one card and page pair is between the two, and the sizes that measures it. */
 internal class MorphTrack : CornerBlend {
-    val openness = mutableFloatStateOf(0f)
+    // Plain float read during draw by CornerBlend so per-frame bounds updates do not invalidate
+    // graphicsLayer scopes outside the short handover band.
+    var openness: Float = 0f
+        set(value) {
+            field = value
+            val nextAlpha = pageAlpha(value)
+            if (handoverAlpha.floatValue != nextAlpha) {
+                handoverAlpha.floatValue = nextAlpha
+            }
+        }
+
+    // Snapshot state written only when pageAlpha(openness) changes (around 4 to 6 frames of a
+    // morph), leaving both page and card graphics layers clean for the remaining ~85% of frames.
+    val handoverAlpha = mutableFloatStateOf(0f)
+
     var cardSize = IntSize.Zero
     var pageSize = IntSize.Zero
     var cardShape: Shape? = null
@@ -97,7 +111,7 @@ internal class MorphTrack : CornerBlend {
         if (cardSize == IntSize.Zero || pageSize == IntSize.Zero) return null
         val from = card.cornerRadii(cardSize.toSize(), layoutDirection, density) ?: return null
         val to = pageShape.cornerRadii(pageSize.toSize(), layoutDirection, density) ?: return null
-        return blendCorners(size, from, to, openness.floatValue)
+        return blendCorners(size, from, to, openness)
     }
 
     /**
@@ -107,7 +121,8 @@ internal class MorphTrack : CornerBlend {
     fun follow(bounds: Rect) = follow(bounds.size)
 
     fun follow(size: Size) {
-        openness.floatValue = sizeFraction(size, cardSize.toSize(), pageSize.toSize()) ?: return
+        val next = sizeFraction(size, cardSize.toSize(), pageSize.toSize()) ?: return
+        openness = next
     }
 }
 
@@ -175,7 +190,7 @@ fun SharedTransitionScope.coverMorphCard(
         }
         .graphicsLayer {
             val track = if (morph != null && state.isMatchFound) morph.track(key) else null
-            alpha = if (track != null) 1f - pageAlpha(track.openness.floatValue) else 1f
+            alpha = if (track != null) 1f - track.handoverAlpha.floatValue else 1f
         }
 }
 
@@ -322,7 +337,7 @@ fun SharedTransitionScope.coverMorphPage(
                 CompositingStrategy.Auto
             }
             when {
-                state.isMatchFound -> alpha = pageAlpha(track.openness.floatValue)
+                state.isMatchFound -> alpha = track.handoverAlpha.floatValue
                 !morphing -> Unit
                 // Out of the morph on the way back: its exit was the morph, so it leaves at once.
                 transitions.landed && leaving -> alpha = 0f

@@ -14,20 +14,22 @@ class CoverMorphTest {
     @Test
     fun `a push starts closed and a pop starts open`() {
         morph.start("a", opening = true)
-        assertEquals(0f, morph.track("a")!!.openness.floatValue)
+        assertEquals(0f, morph.track("a")!!.openness)
+        assertEquals(0f, morph.track("a")!!.handoverAlpha.floatValue)
 
         morph.start("a", opening = false)
-        assertEquals(1f, morph.track("a")!!.openness.floatValue)
+        assertEquals(1f, morph.track("a")!!.openness)
+        assertEquals(1f, morph.track("a")!!.handoverAlpha.floatValue)
     }
 
     @Test
     fun `a turn keeps the openness it tracked`() {
         morph.start("a", opening = true)
-        morph.track("a")!!.openness.floatValue = 0.4f
+        morph.track("a")!!.openness = 0.4f
 
         morph.start("a", opening = false, turning = true)
 
-        assertEquals(0.4f, morph.track("a")!!.openness.floatValue)
+        assertEquals(0.4f, morph.track("a")!!.openness)
     }
 
     @Test
@@ -58,12 +60,15 @@ class CoverMorphTest {
         track.pageSize = IntSize(1100, 2400)
 
         track.follow(Size(300f, 400f))
-        assertEquals(0f, track.openness.floatValue, 0.001f)
+        assertEquals(0f, track.openness, 0.001f)
+        assertEquals(0f, track.handoverAlpha.floatValue, 0.001f)
 
         track.follow(Size(700f, 1400f))
-        assertEquals(0.5f, track.openness.floatValue, 0.001f)
+        assertEquals(0.5f, track.openness, 0.001f)
+        assertEquals(1f, track.handoverAlpha.floatValue, 0.001f)
 
         track.follow(Size(1100f, 2400f))
-        assertEquals(1f, track.openness.floatValue, 0.001f)
+        assertEquals(1f, track.openness, 0.001f)
+        assertEquals(1f, track.handoverAlpha.floatValue, 0.001f)
     }
 }
