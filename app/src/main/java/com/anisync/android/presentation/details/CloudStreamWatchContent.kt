@@ -285,21 +285,28 @@ internal fun CloudStreamWatchContent(
         return candidate.equals(preferredName.trim(), ignoreCase = true)
     }
 
-    // Provider episode arrays are not guaranteed to arrive in playback order. Use the
-    // chronological episode number for Auto Next, matching the ascending list shown by default.
+    // Provider episode arrays are not guaranteed to arrive in playback order, and some
+    // extensions expose the episode number as text rather than a Number. Normalize both forms
+    // before selecting the next chronological episode.
+    fun episodeNumber(item: Map<String, Any?>): Double? = when (val raw = item["episode"]) {
+        is Number -> raw.toDouble()
+        is String -> Regex("""\d+(?:\.\d+)?""").find(raw)?.value?.toDoubleOrNull()
+        else -> null
+    }
+
     fun nextEpisodeAfter(chosen: Map<String, Any?>): Map<String, Any?>? {
         val ordered = episodes.sortedWith(
-            compareBy<Map<String, Any?>> { (it["episode"] as? Number)?.toInt() ?: Int.MAX_VALUE }
+            compareBy<Map<String, Any?>> { episodeNumber(it) ?: Double.POSITIVE_INFINITY }
                 .thenBy { it["name"]?.toString().orEmpty() }
         )
-        val currentNumber = (chosen["episode"] as? Number)?.toInt()
+        val currentNumber = episodeNumber(chosen)
         if (currentNumber != null) {
             return ordered.firstOrNull { item ->
-                val number = (item["episode"] as? Number)?.toInt()
+                val number = episodeNumber(item)
                 number != null && number > currentNumber
             }
         }
-        val currentIndex = ordered.indexOfFirst { it === chosen || it == chosen }
+        val currentIndex = ordered.indexOfFirst { item -> item === chosen || item == chosen }
         return ordered.getOrNull(currentIndex + 1)
     }
 
