@@ -806,13 +806,9 @@ fun MediaRelationsGridScreen(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(relations, key = { "${it.id}_${it.relationType}" }) { relation ->
-                                PrepareArtworkPalette(relation.header?.coverColor)
                                 RelationItem(
                                     relation = relation,
-                                    onClick = {
-                                        relation.offerAsHandoff()
-                                        navigateToRelationDetails(relation.id)
-                                    },
+                                    onClick = { navigateToRelationDetails(relation.id) },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.RELATIONS_GRID,
                                     modifier = Modifier.animateItem(

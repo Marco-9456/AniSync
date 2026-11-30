@@ -140,7 +140,6 @@ import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.ImageViewerDialog
 import com.anisync.android.presentation.components.MediaArtworkThemeOverride
-import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.components.ReviewCard
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.SegmentedTabGroup
@@ -1420,13 +1419,9 @@ fun DetailsPageContent(
                                     items(
                                         items = displayRelations,
                                         key = { "${it.id}_${it.relationType}" }) { relation ->
-                                        PrepareArtworkPalette(relation.header?.coverColor)
                                         RelationItem(
                                             relation = relation,
-                                            onClick = {
-                                                relation.offerAsHandoff()
-                                                onRelationClick(relation.id)
-                                            },
+                                            onClick = { onRelationClick(relation.id) },
                                             transitionPrefix = TransitionKeys.MEDIA_DETAILS,
                                             modifier = Modifier.animateItem(), // Expressive motion
                                             sharedTransitionScope = sharedTransitionScope,
@@ -1474,13 +1469,9 @@ fun DetailsPageContent(
                                             items = displayRecommendations,
                                             key = { "rec_${it.id}" }
                                         ) { recommendation ->
-                                            PrepareArtworkPalette(recommendation.header?.coverColor)
                                             RecommendationItem(
                                                 recommendation = recommendation,
-                                                onClick = {
-                                                    recommendation.offerAsHandoff()
-                                                    onRecommendationClick(recommendation.id)
-                                                },
+                                                onClick = { onRecommendationClick(recommendation.id) },
                                                 onRate = { isUpvote ->
                                                     val rating = when {
                                                         isUpvote && recommendation.userRating == "RATE_UP" ->

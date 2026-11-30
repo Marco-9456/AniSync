@@ -32,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
-import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.components.RecommendationItem
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
@@ -211,15 +210,11 @@ fun MediaRecommendationsGridScreen(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(recommendations, key = { "rec_${it.id}" }) { recommendation ->
-                                PrepareArtworkPalette(recommendation.header?.coverColor)
                                 RecommendationItem(
                                     recommendation = recommendation,
                                     fillCell = true,
                                     transitionPrefix = TransitionKeys.RECOMMENDATIONS_GRID,
-                                    onClick = {
-                                        recommendation.offerAsHandoff()
-                                        navigateToRecommendation(recommendation.id)
-                                    },
+                                    onClick = { navigateToRecommendation(recommendation.id) },
                                     onRate = { isUpvote ->
                                         val rating = when {
                                             isUpvote && recommendation.userRating == "RATE_UP" ->
