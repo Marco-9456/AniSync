@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Undo And Redo** - The format toolbar in the post, review and reply editors, and in the quick reply sheet, now starts with Undo and Redo, so a format tap on the wrong selection or a pasted link can be taken back. They work with Ctrl+Z and Ctrl+Shift+Z on a keyboard too.
 - **Tooltips** - The icon buttons in page top bars, the search bars, the list tools on a profile and a person's banner on a tablet now say what they do in a tooltip, on a long press or when a mouse hovers over them.
 - **Keyboard Shortcuts** - With a keyboard, Ctrl+F opens the search on Library, Discover and Forum, Esc closes it, and the down arrow moves from the field to the filters and results below it. Ctrl+F is listed with the system's keyboard shortcuts too.
+- **Ukrainian** - Ukrainian joins the in-app language picker.
 
 ### Changed
 
