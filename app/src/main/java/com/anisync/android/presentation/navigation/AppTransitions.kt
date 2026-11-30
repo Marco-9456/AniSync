@@ -381,25 +381,12 @@ fun Modifier.ignoresTouchesOncePassed(entryId: String, transitions: AppTransitio
         }
     }
 
-/** A destination below the tabs: pushed over the page it came from and popped back off it. */
+/**
+ * A destination below the tabs: pushed over the page it came from and popped back off it. A bar or
+ * rail destination, declared with [tab], slides in tab order among tabs instead and keeps beside the
+ * rail.
+ */
 inline fun <reified T : Any> NavGraphBuilder.page(
-    transitions: AppTransitions,
-    deepLinks: List<NavDeepLink> = emptyList(),
-    noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
-) {
-    composable<T>(
-        deepLinks = deepLinks,
-        enterTransition = { with(transitions) { enter() } },
-        exitTransition = { with(transitions) { exit() } },
-        popEnterTransition = { with(transitions) { popEnter() } },
-        popExitTransition = { with(transitions) { popExit() } },
-    ) { entry ->
-        DepthScrim(entry, transitions) { content(entry) }
-    }
-}
-
-/** A bar or rail destination: slides in tab order among tabs and pushes and pops like a page otherwise. */
-inline fun <reified T : Any> NavGraphBuilder.tab(
     transitions: AppTransitions,
     deepLinks: List<NavDeepLink> = emptyList(),
     noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
@@ -414,3 +401,10 @@ inline fun <reified T : Any> NavGraphBuilder.tab(
         DepthScrim(entry, transitions, besideRail = entry.destination.isMainTab()) { content(entry) }
     }
 }
+
+/** A bar or rail destination, see [page]. */
+inline fun <reified T : Any> NavGraphBuilder.tab(
+    transitions: AppTransitions,
+    deepLinks: List<NavDeepLink> = emptyList(),
+    noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) = page<T>(transitions, deepLinks, content)
