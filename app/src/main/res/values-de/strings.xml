@@ -765,8 +765,6 @@
     <string name="notification_channel_activity_like_desc">Wenn jemand deine Aktivität oder Antwort liked</string>
     <string name="notification_channel_activity_message">Direktnachrichten</string>
     <string name="notification_channel_activity_message_desc">Wenn dir jemand eine Direktnachricht sendet</string>
-    <string name="notification_activity_replies">Antworten auf Aktivitäten</string>
-    <string name="notification_activity_messages">Direktnachrichten</string>
     <!-- Activity Detail -->
     <string name="activity_detail_title">Aktivität</string>
     <string name="activity_detail_reply">Antworten</string>

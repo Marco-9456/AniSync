@@ -797,8 +797,6 @@
     <string name="notification_channel_activity_like_desc">عندما يعجب أحدهم بنشاطك أو ردك</string>
     <string name="notification_channel_activity_message">الرسائل المباشرة</string>
     <string name="notification_channel_activity_message_desc">عندما يرسل لك أحدهم رسالة مباشرة</string>
-    <string name="notification_activity_replies">الردود على النشاط</string>
-    <string name="notification_activity_messages">الرسائل المباشرة</string>
     <!-- Activity Detail -->
     <string name="activity_detail_title">النشاط</string>
     <string name="activity_detail_reply">رد</string>
