@@ -101,6 +101,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import dagger.Lazy
 import javax.inject.Inject
 import kotlin.system.measureTimeMillis
 
@@ -124,10 +125,10 @@ class MainActivity : AppCompatActivity() {
     lateinit var whatsNewStore: com.anisync.android.data.WhatsNewStore
 
     @Inject
-    lateinit var notificationScheduler: com.anisync.android.worker.NotificationScheduler
+    lateinit var notificationScheduler: Lazy<com.anisync.android.worker.NotificationScheduler>
 
     @Inject
-    lateinit var updateManager: UpdateManager
+    lateinit var updateManager: Lazy<UpdateManager>
 
     @Inject
     lateinit var linkPreviewProvider: LinkPreviewProvider
@@ -136,7 +137,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var libraryRepository: com.anisync.android.domain.LibraryRepository
 
     @Inject
-    lateinit var userOptionsRepository: com.anisync.android.domain.UserOptionsRepository
+    lateinit var userOptionsRepository: Lazy<com.anisync.android.domain.UserOptionsRepository>
 
     @Inject
     lateinit var appLockManager: com.anisync.android.data.security.AppLockManager
@@ -249,16 +250,16 @@ class MainActivity : AppCompatActivity() {
                     .collect { shouldSchedule ->
                         if (shouldSchedule) {
                             val scheduleTime = measureTimeMillis {
-                                notificationScheduler.schedule()
+                                notificationScheduler.get().schedule()
                             }
                             Log.d(
                                 "PerfMetrics",
                                 "Notification scheduled in ${scheduleTime}ms via IO Thread"
                             )
                         } else {
-                            // Disabled or logged out — stop the periodic poll instead of letting
+                            // Disabled or logged out, stop the periodic poll instead of letting
                             // it wake up every 15 minutes to find no usable accounts.
-                            notificationScheduler.cancel()
+                            notificationScheduler.get().cancel()
                         }
                     }
             }
@@ -268,7 +269,7 @@ class MainActivity : AppCompatActivity() {
                 lifecycleScope.launch(Dispatchers.IO) {
                     val allowPrerelease = appSettings.allowPrerelease.value
                     val updateCheckTime = measureTimeMillis {
-                        updateManager.checkForUpdate(allowPrerelease)
+                        updateManager.get().checkForUpdate(allowPrerelease)
                     }
                     Log.d(
                         "PerfMetrics",
@@ -301,9 +302,6 @@ class MainActivity : AppCompatActivity() {
                 val gridColumnsAuto by appSettings.gridColumnsAuto.collectAsStateWithLifecycle()
                 val gridColumnCount by appSettings.gridColumnCount.collectAsStateWithLifecycle()
                 val typographyOverrides by appSettings.typographyOverrides.collectAsStateWithLifecycle()
-                // Remembered so recomposition does not resubscribe to a fresh Flow every frame.
-                val listStatusFlow = remember { libraryRepository.observeListStatuses() }
-                val libraryStatuses by listStatusFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
                 val avatarShape by appSettings.avatarShape.collectAsStateWithLifecycle()
                 val avatarBackgroundEnabled by appSettings.avatarBackgroundEnabled.collectAsStateWithLifecycle()
                 val disableAvatarShapeProfile by appSettings.disableAvatarShapeProfile.collectAsStateWithLifecycle()
@@ -324,151 +322,158 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 ProvideDisplaySize(displaySize) {
-                    CompositionLocalProvider(
-                        LocalAdaptiveInfo provides rememberAdaptiveInfo(),
-                        LocalGridColumnsAuto provides gridColumnsAuto,
-                        LocalGridColumnCount provides gridColumnCount,
-                        LocalAppSettings provides appSettings,
-                        LocalSearchShortcut provides searchShortcut,
-                        com.anisync.android.presentation.components.LocalWhatsNew provides whatsNewStore,
-                        LocalLinkPreviewProvider provides linkPreviewProvider,
-                        com.anisync.android.domain.LocalCoverQuality provides coverQuality,
-                        com.anisync.android.presentation.util.LocalLibraryStatuses provides libraryStatuses,
-                        com.anisync.android.ui.theme.LocalAvatarShape provides avatarShape.toComposeShape(),
-                        com.anisync.android.ui.theme.LocalAvatarShapeId provides avatarShape,
-                        com.anisync.android.ui.theme.LocalAvatarBackgroundEnabled provides avatarBackgroundEnabled,
-                        com.anisync.android.ui.theme.LocalDisableAvatarShapeProfile provides disableAvatarShapeProfile
-                    ) {
-                        AppTheme(
-                            darkTheme = useDarkTheme,
-                            dynamicColor = useDynamicColor,
-                            amoled = amoledEnabled,
-                            seedColor = seedColor,
-                            paletteStyle = paletteStyle,
-                            typographyOverrides = typographyOverrides,
-                            motionStyle = motionStyle
+                    LibraryStatusesProvider(libraryRepository = libraryRepository) {
+                        CompositionLocalProvider(
+                            LocalAdaptiveInfo provides rememberAdaptiveInfo(),
+                            LocalGridColumnsAuto provides gridColumnsAuto,
+                            LocalGridColumnCount provides gridColumnCount,
+                            LocalAppSettings provides appSettings,
+                            LocalSearchShortcut provides searchShortcut,
+                            com.anisync.android.presentation.components.LocalWhatsNew provides whatsNewStore,
+                            LocalLinkPreviewProvider provides linkPreviewProvider,
+                            com.anisync.android.domain.LocalCoverQuality provides coverQuality,
+                            com.anisync.android.ui.theme.LocalAvatarShape provides avatarShape.toComposeShape(),
+                            com.anisync.android.ui.theme.LocalAvatarShapeId provides avatarShape,
+                            com.anisync.android.ui.theme.LocalAvatarBackgroundEnabled provides avatarBackgroundEnabled,
+                            com.anisync.android.ui.theme.LocalDisableAvatarShapeProfile provides disableAvatarShapeProfile
                         ) {
-                            Surface(
-                                // Test tags as view ids, for the macrobenchmarks.
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .semantics { testTagsAsResourceId = true },
-                                color = MaterialTheme.colorScheme.background
+                            AppTheme(
+                                darkTheme = useDarkTheme,
+                                dynamicColor = useDynamicColor,
+                                amoled = amoledEnabled,
+                                seedColor = seedColor,
+                                paletteStyle = paletteStyle,
+                                typographyOverrides = typographyOverrides,
+                                motionStyle = motionStyle
                             ) {
-                              // Edge-to-edge: nothing padded or consumed here, so each screen sees the
-                              // real insets and protects the bars with its own chrome.
-                              val onboardingCompleted by appSettings.onboardingCompleted
-                                  .collectAsStateWithLifecycle()
-                              val onboardingReplay by appSettings.onboardingReplay
-                                  .collectAsStateWithLifecycle()
-                              val onboardingActive = !onboardingCompleted || onboardingReplay
-                              Box(modifier = Modifier.fillMaxSize()) {
-                                // Cold Flow — seed from the account store so a logged-in cold start
-                                // doesn't flash LoginScreen for a frame.
-                                val loggedInSeed = remember { accountManager.activeAccount.value != null }
-                                val isLoggedIn by authRepository.isLoggedIn.collectAsStateWithLifecycle(
-                                    initialValue = loggedInSeed
-                                )
+                                Surface(
+                                    // Test tags as view ids, for the macrobenchmarks.
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .semantics { testTagsAsResourceId = true },
+                                    color = MaterialTheme.colorScheme.background
+                                ) {
+                                    // Edge-to-edge: nothing padded or consumed here, so each screen sees the
+                                    // real insets and protects the bars with its own chrome.
+                                    val onboardingCompleted by appSettings.onboardingCompleted
+                                        .collectAsStateWithLifecycle()
+                                    val onboardingReplay by appSettings.onboardingReplay
+                                        .collectAsStateWithLifecycle()
+                                    val onboardingActive = !onboardingCompleted || onboardingReplay
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        // Cold Flow, seed from the account store so a logged-in cold start
+                                        // doesn't flash LoginScreen for a frame.
+                                        val loggedInSeed = remember { accountManager.activeAccount.value != null }
+                                        val isLoggedIn by authRepository.isLoggedIn.collectAsStateWithLifecycle(
+                                            initialValue = loggedInSeed
+                                        )
 
-                                // Session expired dialog
-                                var sessionExpiry by remember {
-                                    mutableStateOf<com.anisync.android.data.account.SessionExpiry?>(null)
-                                }
+                                        // Session expired dialog
+                                        var sessionExpiry by remember {
+                                            mutableStateOf<com.anisync.android.data.account.SessionExpiry?>(null)
+                                        }
 
-                                LaunchedEffect(Unit) {
-                                    authRepository.sessionExpired.collect { sessionExpiry = it }
-                                }
+                                        LaunchedEffect(Unit) {
+                                            authRepository.sessionExpired.collect { sessionExpiry = it }
+                                        }
 
-                                sessionExpiry?.let { expiry ->
-                                    AppAlertDialog(
-                                        onDismissRequest = { sessionExpiry = null },
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Lock,
-                                                contentDescription = null
+                                        sessionExpiry?.let { expiry ->
+                                            AppAlertDialog(
+                                                onDismissRequest = { sessionExpiry = null },
+                                                icon = {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Lock,
+                                                        contentDescription = null
+                                                    )
+                                                },
+                                                title = { Text(stringResource(R.string.session_expired_title)) },
+                                                text = {
+                                                    Text(
+                                                        expiry.switchedTo?.let {
+                                                            stringResource(R.string.session_expired_switched, expiry.expired, it)
+                                                        } ?: stringResource(R.string.session_expired_message)
+                                                    )
+                                                },
+                                                confirmButton = {
+                                                    TextButton(onClick = { sessionExpiry = null }) {
+                                                        Text(stringResource(R.string.ok))
+                                                    }
+                                                }
                                             )
-                                        },
-                                        title = { Text(stringResource(R.string.session_expired_title)) },
-                                        text = {
-                                            Text(
-                                                expiry.switchedTo?.let {
-                                                    stringResource(R.string.session_expired_switched, expiry.expired, it)
-                                                } ?: stringResource(R.string.session_expired_message)
-                                            )
-                                        },
-                                        confirmButton = {
-                                            TextButton(onClick = { sessionExpiry = null }) {
-                                                Text(stringResource(R.string.ok))
+                                        }
+
+                                        // Keyed on the account session epoch: switching accounts bumps the
+                                        // epoch, which tears down and rebuilds the entire MainScreen subtree
+                                        // (fresh NavController + ViewModels) so screens refetch the new account.
+                                        val sessionEpoch by accountManager.sessionEpoch.collectAsStateWithLifecycle()
+                                        // A fresh NavController handles the activity's intent again, which
+                                        // reopened the last link instead of the new account's start screen.
+                                        val launchEpoch = remember { sessionEpoch }
+                                        val builtAtEpoch = remember(sessionEpoch) {
+                                            if (sessionEpoch != launchEpoch) intent = Intent(intent).setData(null)
+                                            sessionEpoch
+                                        }
+
+                                        // Both libraries have to exist locally for the list indicators to be
+                                        // truthful on the browsing screens, and only the anime one is fetched
+                                        // by opening the Library tab. They also have to catch up with what was
+                                        // watched elsewhere while the app sat in the background.
+                                        LaunchedEffect(sessionEpoch, isLoggedIn) {
+                                            if (isLoggedIn) syncLibrariesIfStale()
+                                        }
+                                        LifecycleEventEffect(Lifecycle.Event.ON_START) {
+                                            if (isLoggedIn) syncLibrariesIfStale()
+                                        }
+
+                                        // Signing out later returns to the plain LoginScreen, onboarding is
+                                        // a one-time introduction, not a login gate.
+                                        if (onboardingActive) {
+                                            OnboardingScreen()
+                                        } else if (isLoggedIn) {
+                                            key(builtAtEpoch) {
+                                                MenuHost { MainScreen(builtAtEpoch = builtAtEpoch) }
+                                            }
+                                        } else {
+                                            LoginScreen()
+                                        }
+
+                                        // Defer background-only dialog listeners past frame 1 so their
+                                        // Hilt singletons stay off the first-frame critical path.
+                                        var postFirstFrame by remember { mutableStateOf(false) }
+                                        LaunchedEffect(Unit) { postFirstFrame = true }
+                                        if (postFirstFrame) {
+                                            AppUpdateHandler(updateManager = updateManager.get())
+
+                                            // App-wide options sync-conflict prompt (surfaces right after launch,
+                                            // not only on the AniList Settings screen).
+                                            if (isLoggedIn) {
+                                                com.anisync.android.presentation.settings.UserOptionsConflictHandler(
+                                                    repository = userOptionsRepository.get(),
+                                                )
                                             }
                                         }
-                                    )
-                                }
 
-                                // Keyed on the account session epoch: switching accounts bumps the
-                                // epoch, which tears down and rebuilds the entire MainScreen subtree
-                                // (fresh NavController + ViewModels) so screens refetch the new account.
-                                val sessionEpoch by accountManager.sessionEpoch.collectAsStateWithLifecycle()
-                                // A fresh NavController handles the activity's intent again, which
-                                // reopened the last link instead of the new account's start screen.
-                                val launchEpoch = remember { sessionEpoch }
-                                val builtAtEpoch = remember(sessionEpoch) {
-                                    if (sessionEpoch != launchEpoch) intent = Intent(intent).setData(null)
-                                    sessionEpoch
-                                }
+                                        // Blocking loader while an account add/switch/remove is in flight.
+                                        val isAccountBusy by accountManager.isBusy.collectAsStateWithLifecycle()
+                                        if (isAccountBusy) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    // Taps would otherwise reach the account being left.
+                                                    .pointerInput(Unit) {}
+                                                    .background(
+                                                        MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                AppCircularProgressIndicator()
+                                            }
+                                        }
 
-                                // Both libraries have to exist locally for the list indicators to be
-                                // truthful on the browsing screens, and only the anime one is fetched
-                                // by opening the Library tab. They also have to catch up with what was
-                                // watched elsewhere while the app sat in the background.
-                                LaunchedEffect(sessionEpoch, isLoggedIn) {
-                                    if (isLoggedIn) syncLibrariesIfStale()
-                                }
-                                LifecycleEventEffect(Lifecycle.Event.ON_START) {
-                                    if (isLoggedIn) syncLibrariesIfStale()
-                                }
-
-                                // Signing out later returns to the plain LoginScreen — onboarding is
-                                // a one-time introduction, not a login gate.
-                                if (onboardingActive) {
-                                    OnboardingScreen()
-                                } else if (isLoggedIn) {
-                                    key(builtAtEpoch) {
-                                        MenuHost { MainScreen(builtAtEpoch = builtAtEpoch) }
-                                    }
-                                } else {
-                                    LoginScreen()
-                                }
-
-                                AppUpdateHandler(updateManager = updateManager)
-
-                                // App-wide options sync-conflict prompt (surfaces right after launch,
-                                // not only on the AniList Settings screen).
-                                if (isLoggedIn) {
-                                    com.anisync.android.presentation.settings.UserOptionsConflictHandler(
-                                        repository = userOptionsRepository,
-                                    )
-                                }
-
-                                // Blocking loader while an account add/switch/remove is in flight.
-                                val isAccountBusy by accountManager.isBusy.collectAsStateWithLifecycle()
-                                if (isAccountBusy) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            // Taps would otherwise reach the account being left.
-                                            .pointerInput(Unit) {}
-                                            .background(
-                                                MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        AppCircularProgressIndicator()
+                                        // Drawn above everything so nothing shows while locked.
+                                        com.anisync.android.presentation.security.AppLockGate(appLockManager)
                                     }
                                 }
-
-                                // Drawn above everything so nothing shows while locked.
-                                com.anisync.android.presentation.security.AppLockGate(appLockManager)
-                              }
                             }
                         }
                     }
@@ -611,6 +616,19 @@ class MainActivity : AppCompatActivity() {
             val eq = part.indexOf('=')
             if (eq <= 0) null else part.substring(0, eq) to Uri.decode(part.substring(eq + 1))
         }.toMap()
+}
+
+@Composable
+private fun LibraryStatusesProvider(
+    libraryRepository: com.anisync.android.domain.LibraryRepository,
+    content: @Composable () -> Unit,
+) {
+    val listStatusFlow = remember(libraryRepository) { libraryRepository.observeListStatuses() }
+    val libraryStatuses by listStatusFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
+    CompositionLocalProvider(
+        com.anisync.android.presentation.util.LocalLibraryStatuses provides libraryStatuses,
+        content = content,
+    )
 }
 
 @Composable

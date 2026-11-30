@@ -9,14 +9,17 @@ import com.anisync.android.domain.parser.LinkPreviewKey
 import com.anisync.android.domain.parser.RichTextBlock
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import dagger.Lazy
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class LinkPreviewProviderImpl @Inject constructor(
-    private val mediaDetailsDao: MediaDetailsDao,
-    private val apolloClient: ApolloClient
+    private val mediaDetailsDaoLazy: Lazy<MediaDetailsDao>,
+    private val apolloClientLazy: Lazy<ApolloClient>
 ) : LinkPreviewProvider {
+    private val mediaDetailsDao: MediaDetailsDao get() = mediaDetailsDaoLazy.get()
+    private val apolloClient: ApolloClient get() = apolloClientLazy.get()
 
     override suspend fun getPreviews(
         links: List<RichTextBlock.AnilistLink>

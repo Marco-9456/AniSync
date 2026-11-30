@@ -34,6 +34,7 @@ import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.ensureActive
@@ -59,7 +60,7 @@ internal fun mapScoreFormat(name: String?): com.anisync.android.domain.ScoreForm
     name?.let { SCORE_FORMAT_BY_NAME[it] } ?: com.anisync.android.domain.ScoreFormat.POINT_100
 
 class LibraryRepositoryImpl @Inject constructor(
-    private val apolloClient: ApolloClient,
+    private val apolloClientLazy: Lazy<ApolloClient>,
     private val libraryDao: LibraryDao,
     private val mediaTagsDao: MediaTagsDao,
     private val appSettings: AppSettings,
@@ -68,6 +69,7 @@ class LibraryRepositoryImpl @Inject constructor(
     private val listSaves: ListSaves,
     @param:ApplicationContext private val context: Context
 ) : LibraryRepository {
+    private val apolloClient: ApolloClient get() = apolloClientLazy.get()
 
     private fun currentOwnerId(): Int = accountStore.activeAccount.value?.id ?: NO_OWNER
 

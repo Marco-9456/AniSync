@@ -20,6 +20,7 @@ import androidx.work.WorkManager
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -36,13 +37,13 @@ class AniSyncApplication : Application(), Configuration.Provider,
     SingletonImageLoader.Factory {
 
     @Inject
-    lateinit var workerFactory: HiltWorkerFactory
+    lateinit var workerFactory: Lazy<HiltWorkerFactory>
 
     @Inject
-    lateinit var imageLoader: ImageLoader
+    lateinit var imageLoader: Lazy<ImageLoader>
 
     @Inject
-    lateinit var userOptionsSyncManager: com.anisync.android.data.UserOptionsSyncManager
+    lateinit var userOptionsSyncManager: Lazy<com.anisync.android.data.UserOptionsSyncManager>
 
     @Inject
     lateinit var appLockManager: com.anisync.android.data.security.AppLockManager
@@ -51,10 +52,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
     lateinit var appIconManager: com.anisync.android.data.AppIconManager
 
     @Inject
-    lateinit var updateManager: com.anisync.android.data.update.UpdateManager
+    lateinit var updateManager: Lazy<com.anisync.android.data.update.UpdateManager>
 
     @Inject
-    lateinit var appSettings: AppSettings
+    lateinit var appSettings: Lazy<AppSettings>
 
     /**
      * Injected only so it exists before the first API call. It publishes itself as the resolver
@@ -63,6 +64,9 @@ class AniSyncApplication : Application(), Configuration.Provider,
      */
     @Inject
     lateinit var apiErrorMessages: com.anisync.android.data.network.ApiErrorMessages
+
+    @Volatile
+    private var imageLoaderCreated = false
 
     private val applicationScope = CoroutineScope(
         SupervisorJob() + CoroutineExceptionHandler { _, throwable ->
@@ -76,7 +80,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(workerFactory.get())
             .apply {
                 workMetrics?.let {
                     setScheduleEventListener(it)
@@ -85,7 +89,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
             }
             .build()
 
-    override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        imageLoaderCreated = true
+        return imageLoader.get()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -131,12 +138,12 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
             // An update APK is only wanted between its download finishing and the install tap,
             // and the app is not restarted in between. Anything still here is dead weight.
-            updateManager.cleanUpDownloads()
-        }
+            updateManager.get().cleanUpDownloads()
 
-        // Keep AniList account options (adult-content, languages, score format, …) in sync with the
-        // web so the app respects them. Off the cold-start critical path.
-        userOptionsSyncManager.start(applicationScope)
+            // Keep AniList account options (adult-content, languages, score format, etc.) in sync
+            // with the web so the app respects them. Built off the cold-start critical path.
+            userOptionsSyncManager.get().start(applicationScope)
+        }
     }
 
     private fun currentProcessName(): String = try {
@@ -232,7 +239,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
         com.anisync.android.worker.CacheMaintenanceWorker.schedule(this@AniSyncApplication)
 
         // Recaps are built on the 1st. A queued run is kept, the worker queues the one after it.
-        com.anisync.android.worker.RecapWorker.schedule(this@AniSyncApplication, appSettings.recapTime.value)
+        com.anisync.android.worker.RecapWorker.schedule(this@AniSyncApplication, appSettings.get().recapTime.value)
     }
 
     /**
@@ -250,14 +257,16 @@ class AniSyncApplication : Application(), Configuration.Provider,
         // Matched on the documented states rather than compared numerically, because the
         // constants are not ordered by severity: BACKGROUND is 40 while RUNNING_CRITICAL is 15.
         when (level) {
-            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> imageLoader.memoryCache?.clear()
+            ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                if (imageLoaderCreated) imageLoader.get().memoryCache?.clear()
+            }
 
             ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
             ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN,
             ComponentCallbacks2.TRIM_MEMORY_BACKGROUND,
             ComponentCallbacks2.TRIM_MEMORY_MODERATE,
             ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> {
-                imageLoader.memoryCache?.clear()
+                if (imageLoaderCreated) imageLoader.get().memoryCache?.clear()
                 ExoPlayerCache.releaseAllCaches()
             }
         }
