@@ -1,15 +1,19 @@
 package com.anisync.android.presentation.components
 
 import android.content.Context
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import androidx.compose.material.icons.filled.Brightness6
 import android.provider.Settings as AndroidSettings
 import android.media.AudioManager
 import android.view.TextureView
 import android.graphics.Matrix
 import android.content.ContextWrapper
-import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -203,6 +207,11 @@ fun VideoPlayer(
     onPreferredVideoHeightChange: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val hostActivity = remember(context) {
+        var current: Context = context
+        while (current !is Activity && current is ContextWrapper) current = current.baseContext
+        current as? Activity
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(youtubeVideoId) {
         FullscreenVideoBridge.youtubeVideoId.value = youtubeVideoId
@@ -219,9 +228,13 @@ fun VideoPlayer(
     var displayMode by remember(url) { mutableStateOf(PlayerPreferences.displayMode(context)) }
     var playerState by remember { mutableStateOf(PlayerState.Loading) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    // True while the player has been handed to the fullscreen activity; the inline surface detaches
-    // and the lifecycle observer stops pausing, so the same instance keeps playing over there.
+    // The inline surface detaches while the same player is rendered in a fullscreen Popup
+    // inside this Activity. No Activity launch or player handoff occurs.
     var handedOff by remember { mutableStateOf(false) }
+    var fullscreenOverlayVisible by remember { mutableStateOf(false) }
+    val originalRequestedOrientation = remember(hostActivity) {
+        hostActivity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
     val isHandedOff by rememberUpdatedState(handedOff)
     val currentOnPlaybackEnded by rememberUpdatedState(onPlaybackEnded)
     val currentOnAutoNextChange by rememberUpdatedState(onAutoNextChange)
@@ -487,16 +500,6 @@ fun VideoPlayer(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // When the fullscreen activity returns, reclaim the surface.
-    var resumeAfterFullscreen by remember(exoPlayer) { mutableStateOf(false) }
-    val fullscreenLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        handedOff = false
-        if (resumeAfterFullscreen) exoPlayer.play()
-        resumeAfterFullscreen = false
-    }
-
     DisposableEffect(exoPlayer) {
         FullscreenVideoBridge.onPlaybackEnded = {
             // Auto Next changes the media item on this same player. Do not close the Activity:
@@ -532,23 +535,41 @@ fun VideoPlayer(
         // settings the player last chose for this file.
         exoPlayer.prepare()
     }
+    val closeFullscreen: () -> Unit = {
+        fullscreenOverlayVisible = false
+        handedOff = false
+        FullscreenVideoBridge.isFullscreen = false
+        FullscreenVideoBridge.player = null
+        hostActivity?.requestedOrientation = originalRequestedOrientation
+    }
     val onEnterFullscreen: () -> Unit = {
-        resumeAfterFullscreen = exoPlayer.playWhenReady
-        FullscreenVideoBridge.player = exoPlayer
-        handedOff = true
-        onFullscreenEntered()
+        if (!fullscreenOverlayVisible) {
+            FullscreenVideoBridge.player = exoPlayer
+            FullscreenVideoBridge.isFullscreen = true
+            handedOff = true
+            fullscreenOverlayVisible = true
+            hostActivity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            onFullscreenEntered()
+        }
     }
 
-    // Wait until the inline PlayerSurface has recomposed with active=false and detached its
-    // TextureView. Launching the Activity in the click callback races that detach: the new
-    // fullscreen TextureView can attach while the old panel surface still owns the player.
-    LaunchedEffect(handedOff) {
-        if (handedOff) {
-            delay(120L)
-            fullscreenLauncher.launch(
-                Intent(context, FullscreenPlayerActivity::class.java)
-                    .putExtra(FullscreenPlayerActivity.EXTRA_ASPECT, videoAspectRatio)
-            )
+    // Keep immersive system bars scoped to the fullscreen overlay. The host Activity and its
+    // Compose tree remain alive; orientation changes are handled by MainActivity itself.
+    DisposableEffect(fullscreenOverlayVisible, hostActivity) {
+        val window = hostActivity?.window
+        if (fullscreenOverlayVisible && window != null) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+        onDispose {
+            if (fullscreenOverlayVisible && window != null) {
+                WindowInsetsControllerCompat(window, window.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+                hostActivity.requestedOrientation = originalRequestedOrientation
+            }
         }
     }
 
@@ -639,6 +660,22 @@ fun VideoPlayer(
                 youtubeQuality = preferredVideoHeight.takeIf { !youtubeVideoId.isNullOrBlank() },
                 onYouTubeQualityChange = onPreferredVideoHeightChange
             )
+        }
+    }
+
+    if (fullscreenOverlayVisible) {
+        Popup(
+            alignment = Alignment.TopStart,
+            onDismissRequest = closeFullscreen,
+            properties = PopupProperties(focusable = true, clippingEnabled = false)
+        ) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                FullscreenVideoContent(
+                    player = exoPlayer,
+                    aspectRatio = videoAspectRatio,
+                    onClose = closeFullscreen
+                )
+            }
         }
     }
 }
