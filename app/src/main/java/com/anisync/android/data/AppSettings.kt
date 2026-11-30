@@ -1360,8 +1360,8 @@ class AppSettings @Inject constructor(
             tagsExcluded = strings("tagsOut"),
             minimumTagRank = json.optInt("tagRank", 18),
             yearRange = IntRangeFilter(
-                min = range?.optInt("min")?.takeIf { range.has("min") && !range.isNull("min") },
-                max = range?.optInt("max")?.takeIf { range.has("max") && !range.isNull("max") }
+                min = range?.takeIf { it.has("min") && !it.isNull("min") }?.optInt("min"),
+                max = range?.takeIf { it.has("max") && !it.isNull("max") }?.optInt("max")
             ),
             season = json.optString("season").takeIf { it.isNotBlank() && it != "null" }
                 ?.let { runCatching { MediaSeason.valueOf(it) }.getOrNull() },
