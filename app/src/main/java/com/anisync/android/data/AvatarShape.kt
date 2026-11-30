@@ -1,5 +1,6 @@
 package com.anisync.android.data
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
@@ -16,14 +17,14 @@ enum class AvatarShape {
     CLOVER_4_LEAF,
     GHOSTISH,
 
-    /** No shape applied — the avatar image renders in its natural rectangle. */
+    /** No shape applied, the avatar image renders in its natural rectangle. */
     NONE;
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
     fun toComposeShape(): Shape = when (this) {
         CLOVER_8_LEAF -> MaterialShapes.Clover8Leaf.toShape()
-        CIRCLE -> MaterialShapes.Circle.toShape()
+        CIRCLE -> CircleShape
         CLOVER_4_LEAF -> MaterialShapes.Clover4Leaf.toShape()
         GHOSTISH -> MaterialShapes.Ghostish.toShape()
         NONE -> RectangleShape

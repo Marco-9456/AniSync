@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onVisibilityChanged
@@ -98,6 +99,9 @@ fun DonatorBadge(
             overflow = TextOverflow.Ellipsis,
             modifier = modifier
                 .onVisibilityChanged(minFractionVisible = 0.01f) { onScreen = it }
+                // Isolate the rainbow fill in its own RenderNode so each 60 fps color tick only
+                // invalidates the badge instead of forcing the parent profile header to redraw.
+                .graphicsLayer {}
                 .clip(shape)
                 // Read in the draw phase, so the cycle repaints the badge without recomposing it.
                 .drawBehind { drawRect(rainbowAt(progress?.value ?: 0f)) }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
@@ -17,7 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,13 +78,27 @@ fun UserAvatar(
     // Single "frame" toggle: border + background fill + inset move together.
     val frame = showFrame && !noneHeader
     val showBackground = frame
+    val hasInset = frame && framePadding > 0.dp
+    // Polygon shapes (Clover8Leaf, Clover4Leaf, Ghostish) clip through an Outline.Generic Path
+    // that Skia rasterizes into a CPU alpha mask and re-uploads whenever the item translates on
+    // scroll or parent layers redraw. Caching the clipped avatar in its own offscreen layer keeps
+    // local coordinates fixed so HWUI draws the path mask once and composites the cached texture.
+    val needsPathLayerCache =
+        shape !== RectangleShape && shape !== CircleShape && shape !is RoundedCornerShape
     Box(
         modifier = modifier
             .size(size)
+            .then(
+                if (needsPathLayerCache) {
+                    Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                } else {
+                    Modifier
+                }
+            )
             .clip(shape)
             .then(
                 if (showBackground) {
-                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant, shape)
+                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                 } else {
                     Modifier
                 }
@@ -87,8 +106,9 @@ fun UserAvatar(
             .then(
                 if (frame) Modifier.border(borderWidth, borderColor, shape) else Modifier
             )
-            .padding(if (frame) framePadding else 0.dp)
-            .clip(shape),
+            .then(
+                if (hasInset) Modifier.padding(framePadding).clip(shape) else Modifier
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (model != null) {
