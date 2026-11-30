@@ -18,9 +18,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.ui.platform.LocalContext
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,26 +25,28 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.domain.SocialThreadComment
-import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.domain.SocialUser
+import com.anisync.android.domain.parser.RichTextPlainText
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.forum.components.shared.AuthorRow
 import com.anisync.android.presentation.forum.components.shared.StatBadge
+import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.profile.ProfileSocialTab
 import com.anisync.android.presentation.profile.ProfileUiState
-import com.anisync.android.presentation.profile.viewerOwnsProfile
 import com.anisync.android.presentation.profile.components.LoadFailedState
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
+import com.anisync.android.presentation.profile.viewerOwnsProfile
 import com.anisync.android.util.ShareUtils
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun LazyListScope.profileSocialTab(
     uiState: ProfileUiState,
     modifier: Modifier = Modifier,
@@ -59,7 +58,8 @@ fun LazyListScope.profileSocialTab(
     /** Set on the viewer's own profile, where each follower carries a remove button. */
     onRemoveFollower: ((SocialUser) -> Unit)? = null,
     onToggleFollow: (SocialUser) -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    selectedThreadId: Int? = null,
 ) {
     val selectedTab = uiState.selectedSocialTab
 
@@ -139,7 +139,9 @@ fun LazyListScope.profileSocialTab(
                         thread = thread,
                         onClick = { onThreadClick(thread.id, thread.title) },
                         modifier = Modifier.padding(horizontal = 16.dp),
+                        selected = thread.id == selectedThreadId,
                         onUserClick = onUserClick,
+                        morphSource = "profile_threads",
                         onLastReplyClick = { threadId, commentId ->
                             onCommentClick(threadId, commentId, thread.title)
                         }
@@ -275,7 +277,7 @@ private fun LazyListScope.renderSocialUsers(
                     PersonRow(
                         user = user,
                         showFollow = viewerId != null && user.id != viewerId,
-                        onClick = { onUserClick(user.name) },
+                        onClick = { onUserClick(ProfileHandoffs.offered(user.name, user.avatarUrl)) },
                         onToggleFollow = { onToggleFollow(user) },
                         onRemove = onRemoveUser?.let { { it(user) } },
                         modifier = Modifier.weight(1f)

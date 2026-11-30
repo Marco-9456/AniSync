@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
@@ -89,7 +91,8 @@ fun ListManagementSheet(
     )
 ) {
     var isCreatingList by remember { mutableStateOf(false) }
-    var newListTitle by remember { mutableStateOf("") }
+    val newListTitleState = rememberTextFieldState()
+    val newListTitle = newListTitleState.text.toString()
     var selectedType by remember { mutableStateOf(MediaType.ANIME) }
     val focusRequester = remember { FocusRequester() }
 
@@ -98,7 +101,7 @@ fun ListManagementSheet(
             onDismissRequest = {
                 // Reset state when sheet is closed
                 isCreatingList = false
-                newListTitle = ""
+                newListTitleState.clearText()
                 onDismiss()
             },
             sheetState = sheetState,
@@ -265,23 +268,19 @@ fun ListManagementSheet(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedTextField(
-                                value = newListTitle,
-                                onValueChange = { newListTitle = it },
+                                state = newListTitleState,
                                 placeholder = { Text(stringResource(R.string.new_list_name)) },
-                                singleLine = true,
+                                lineLimits = TextFieldLineLimits.SingleLine,
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Words,
                                     imeAction = ImeAction.Done
                                 ),
-                                keyboardActions = KeyboardActions(
-                                    onDone = {
-                                        if (newListTitle.isNotBlank()) {
-                                            onCreateList(newListTitle.trim(), selectedType)
-                                        }
-                                        isCreatingList = false
-                                        newListTitle = ""
-                                    }
-                                ),
+                                onKeyboardAction = {
+                                    val title = newListTitleState.text.toString()
+                                    if (title.isNotBlank()) onCreateList(title.trim(), selectedType)
+                                    isCreatingList = false
+                                    newListTitleState.clearText()
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .focusRequester(focusRequester)
@@ -317,7 +316,7 @@ fun ListManagementSheet(
                                 TextButton(
                                     onClick = {
                                         isCreatingList = false
-                                        newListTitle = ""
+                                        newListTitleState.clearText()
                                     }
                                 ) {
                                     Text(stringResource(R.string.cancel))
@@ -325,11 +324,10 @@ fun ListManagementSheet(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Button(
                                     onClick = {
-                                        if (newListTitle.isNotBlank()) {
-                                            onCreateList(newListTitle.trim(), selectedType)
-                                        }
+                                        val title = newListTitleState.text.toString()
+                                        if (title.isNotBlank()) onCreateList(title.trim(), selectedType)
                                         isCreatingList = false
-                                        newListTitle = ""
+                                        newListTitleState.clearText()
                                     },
                                     enabled = newListTitle.isNotBlank()
                                 ) {

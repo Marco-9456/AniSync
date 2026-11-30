@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,17 +32,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -62,13 +64,17 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorCorner
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.coverBadges
-import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.presentation.util.lengthFact
-import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -107,9 +113,10 @@ fun LibraryPosterCard(
     selectionMode: Boolean = false,
     selected: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    /** Where the card sits, which names its shared elements, see [TransitionKeys]. */
+    transitionPrefix: String = TransitionKeys.LIBRARY
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
     val haptic = rememberHapticFeedback()
     val title = entry.getTitle(titleLanguage)
     val total = if (mediaType == MediaType.MANGA) entry.totalChapters else entry.totalEpisodes
@@ -119,9 +126,14 @@ fun LibraryPosterCard(
     val hasProgress = entry.progress > 0 && (total == null || entry.progress < total)
 
     val cardShape = ExpressiveShapes.mediaCover
+    val coverKey = coverCacheKey(transitionPrefix, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
+    val open = {
+        MediaHandoffs.offerCoverKey(entry.mediaId, coverKey)
+        onClick()
+    }
     val clickModifier = if (onLongPress != null) {
         Modifier.bouncyCombinedClickable(
-            onClick = onClick,
+            onClick = open,
             onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onLongPress()
@@ -133,7 +145,7 @@ fun LibraryPosterCard(
         )
     } else {
         Modifier.bouncyClickable(
-            onClick = onClick,
+            onClick = open,
             role = Role.Button,
             onClickLabel = stringResource(R.string.a11y_action_open_details, title),
             clipShape = cardShape
@@ -142,19 +154,17 @@ fun LibraryPosterCard(
 
     val sharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
+            coverMorphCard(
+                key = TransitionKeys.container(transitionPrefix, entry.mediaId),
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(cardShape)
+                shape = cardShape
             )
         }
     } else {
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = cardShape,
         colors = CardDefaults.cardColors(
@@ -165,7 +175,8 @@ fun LibraryPosterCard(
             }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
+        modifier = Modifier
+            .testTag("library_card")
             .fillMaxWidth()
             .then(clickModifier)
             .then(sharedModifier)
@@ -192,7 +203,9 @@ fun LibraryPosterCard(
                 selectionMode = selectionMode,
                 selected = selected,
                 sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope
+                animatedVisibilityScope = animatedVisibilityScope,
+                transitionPrefix = transitionPrefix,
+                cacheKey = coverKey
             )
 
             Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
@@ -207,6 +220,7 @@ fun LibraryPosterCard(
                 )
             }
         }
+    }
     }
 }
 
@@ -226,46 +240,41 @@ private fun PosterArt(
     selectionMode: Boolean,
     selected: Boolean,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    transitionPrefix: String,
+    /** The card's [coverCacheKey], also handed to the page it opens. */
+    cacheKey: String
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
     val shape = ExpressiveShapes.mediaCover
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
-        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
-        TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
-        }
+        Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, entry.mediaId), sharedTransitionScope, animatedVisibilityScope, shape)
     } else {
         Modifier
     }
 
-    BoxWithConstraints(
+    val context = LocalContext.current
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(true)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(PosterAspect)
             .then(coverModifier)
             .clip(shape)
     ) {
-        // 10dp inset either side, the 48dp action, and an 8dp gap the chip must never cross.
-        val chipMaxWidth = (maxWidth - ActionSize - 28.dp).coerceAtLeast(0.dp)
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(entry.cover.url() ?: entry.coverUrl)
-                .crossfade(true)
-                .placeholderMemoryCacheKey(cacheKey)
-                .memoryCacheKey(cacheKey)
-                .build(),
+            model = imageRequest,
             contentDescription = stringResource(R.string.a11y_media_poster, title),
+            onState = rememberCoverDrawnReport(cacheKey),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
@@ -310,10 +319,11 @@ private fun PosterArt(
             PosterStateChip(
                 entry = entry,
                 aired = aired,
+                // 10dp inset either side, the 48dp action, and an 8dp gap the chip must never cross.
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .leaving(ActionSize + 8.dp)
                     .padding(10.dp)
-                    .widthIn(max = chipMaxWidth)
             )
         }
 
@@ -343,6 +353,15 @@ private fun PosterArt(
             }
         }
     }
+}
+
+/** Narrows the incoming maximum width by [reserved]. */
+private fun Modifier.leaving(reserved: Dp): Modifier = layout { measurable, constraints ->
+    val maxWidth = (constraints.maxWidth - reserved.roundToPx()).coerceAtLeast(0)
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = minOf(constraints.minWidth, maxWidth), maxWidth = maxWidth)
+    )
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /**

@@ -31,16 +31,20 @@ import com.anisync.android.presentation.components.PinnedRail
 import com.anisync.android.presentation.components.RecentSearches
 import com.anisync.android.presentation.components.ViewModeToggle
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
-import com.anisync.android.presentation.components.revealChip
 import com.anisync.android.presentation.components.result.LibraryResultRow
 import com.anisync.android.presentation.components.result.ResultGroupHeader
+import com.anisync.android.presentation.components.revealChip
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.discover.components.DiscoverNoResultsState
 import com.anisync.android.presentation.library.components.LibraryFilterChipBar
 import com.anisync.android.presentation.library.components.LibraryFilterId
 import com.anisync.android.presentation.library.components.LibraryPosterCard
 import com.anisync.android.presentation.library.components.LibraryRailChip
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
 import com.anisync.android.presentation.settings.components.InfoNotice
 import com.anisync.android.presentation.util.LIBRARY_ALL_TAB_ID
+import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.posterGridColumns
 import com.anisync.android.presentation.util.toLabel
 
@@ -241,13 +245,20 @@ private fun LibrarySearchResults(
                     scoreFormat = uiState.userScoreFormat,
                     showListIndicator = showListTab,
                     showPriority = true,
-                    onClick = { onResultClick(entry.mediaId) },
+                    onClick = {
+                        entry.offerAsHandoff(isViewerEntry = true)
+                        onResultClick(entry.mediaId)
+                    },
                     onIncrement = if (entry.canIncrement()) {
                         { onIncrement(entry.mediaId) }
                     } else {
                         null
                     },
-                    onEdit = { onEdit(entry) }
+                    onEdit = { onEdit(entry) },
+                    // Its own keys, so it never meets the Library grid the search covers.
+                    sharedTransitionScope = LocalNavSharedScope.current,
+                    animatedVisibilityScope = LocalNavAnimatedScope.current,
+                    transitionPrefix = TransitionKeys.LIBRARY_SEARCH
                 )
             }
         }

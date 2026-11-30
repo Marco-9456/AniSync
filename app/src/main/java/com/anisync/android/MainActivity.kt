@@ -8,13 +8,16 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
-import androidx.compose.ui.res.stringResource
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,9 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
-import com.anisync.android.R
-import com.anisync.android.presentation.components.AppAlertDialog
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,12 +49,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.os.LocaleListCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.anisync.android.R
 import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.AuthRepository
@@ -63,6 +70,10 @@ import com.anisync.android.data.update.UpdateManager
 import com.anisync.android.data.update.UpdateState
 import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.presentation.MainScreen
+import com.anisync.android.presentation.components.AppAlertDialog
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
+import com.anisync.android.presentation.components.WebViewWarmer
+import com.anisync.android.presentation.components.menu.MenuHost
 import com.anisync.android.presentation.login.LoginScreen
 import com.anisync.android.presentation.onboarding.OnboardingScreen
 import com.anisync.android.presentation.settings.UpdateDialog
@@ -71,12 +82,14 @@ import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.LocalGridColumnCount
 import com.anisync.android.presentation.util.LocalGridColumnsAuto
 import com.anisync.android.presentation.util.LocalLinkPreviewProvider
+import com.anisync.android.presentation.util.LocalSearchShortcut
+import com.anisync.android.presentation.util.SearchShortcut
 import com.anisync.android.presentation.util.rememberAdaptiveInfo
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.AppTheme
+import com.anisync.android.ui.theme.PresetPalettes
 import com.anisync.android.ui.theme.ProvideDisplaySize
 import com.anisync.android.ui.theme.applySystemBarAppearance
-import com.anisync.android.ui.theme.PresetPalettes
 import com.anisync.android.ui.theme.resolveDarkTheme
 import com.anisync.android.worker.LibrarySyncWorker
 import dagger.hilt.android.AndroidEntryPoint
@@ -88,6 +101,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import dagger.Lazy
 import javax.inject.Inject
 import kotlin.system.measureTimeMillis
 
@@ -96,6 +110,7 @@ data class PendingDeepLink(val intent: Intent, val epoch: Int)
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    private val searchShortcut = SearchShortcut()
 
     @Inject
     lateinit var authRepository: AuthRepository
@@ -110,10 +125,10 @@ class MainActivity : AppCompatActivity() {
     lateinit var whatsNewStore: com.anisync.android.data.WhatsNewStore
 
     @Inject
-    lateinit var notificationScheduler: com.anisync.android.worker.NotificationScheduler
+    lateinit var notificationScheduler: Lazy<com.anisync.android.worker.NotificationScheduler>
 
     @Inject
-    lateinit var updateManager: UpdateManager
+    lateinit var updateManager: Lazy<UpdateManager>
 
     @Inject
     lateinit var linkPreviewProvider: LinkPreviewProvider
@@ -122,7 +137,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var libraryRepository: com.anisync.android.domain.LibraryRepository
 
     @Inject
-    lateinit var userOptionsRepository: com.anisync.android.domain.UserOptionsRepository
+    lateinit var userOptionsRepository: Lazy<com.anisync.android.domain.UserOptionsRepository>
 
     @Inject
     lateinit var appLockManager: com.anisync.android.data.security.AppLockManager
@@ -147,8 +162,16 @@ class MainActivity : AppCompatActivity() {
         // (theme-aware background + icon) shows through cold start, then hands off to Theme.AniSync.
         val splashScreen = installSplashScreen()
         splashScreen.setOnExitAnimationListener { splashProvider ->
-            // Graceful handoff: the splash fades and drifts up slightly into the app content, instead
-            // of a hard cut. Framework animators only — no extra deps, runs on every supported API.
+            // On Android 12 (API 31-32), core-splashscreen runs applyAppSystemUiTheme() right
+            // before invoking this listener, which can restore decorFitsSystemWindows and rewrite
+            // bar icon appearance from the theme. Re-assert edge-to-edge and the app's own bar
+            // icon polarity before the exit animation draws.
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            applySystemBarAppearance(
+                window,
+                appSettings.themeMode.value
+                    .resolveDarkTheme(applicationContext.resources.configuration)
+            )
             val splashView = splashProvider.view
             val fade = ObjectAnimator.ofFloat(splashView, View.ALPHA, splashView.alpha, 0f)
             val rise = ObjectAnimator.ofFloat(
@@ -184,8 +207,10 @@ class MainActivity : AppCompatActivity() {
             // mechanism the edge-to-edge guide documents for an in-app theme.
             enableEdgeToEdge()
 
+            // Android 13 and later keep the language themselves, this only mends a store that
+            // drifted from the setting. Earlier versions get it in AniSyncApplication.
             val savedLocale = appSettings.appLocale.value
-            if (savedLocale != AppLocale.SYSTEM) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && savedLocale != AppLocale.SYSTEM) {
                 AppCompatDelegate.setApplicationLocales(
                     LocaleListCompat.forLanguageTags(savedLocale.tag)
                 )
@@ -209,52 +234,8 @@ class MainActivity : AppCompatActivity() {
 
             accountManager.restoreSignedInAccount()
 
-            // Resolve a migrated legacy login + claim its pre-ownerId library rows for the account.
-            lifecycleScope.launch(Dispatchers.IO) {
-                accountManager.reconcileActiveAccount()
-            }
-
-            lifecycleScope.launch(Dispatchers.IO) {
-                combine(
-                    appSettings.notificationsEnabled,
-                    authRepository.isLoggedIn
-                ) { enabled, loggedIn ->
-                    enabled && loggedIn
-                }
-                    .distinctUntilChanged()
-                    .collect { shouldSchedule ->
-                        if (shouldSchedule) {
-                            val scheduleTime = measureTimeMillis {
-                                notificationScheduler.schedule()
-                            }
-                            Log.d(
-                                "PerfMetrics",
-                                "Notification scheduled in ${scheduleTime}ms via IO Thread"
-                            )
-                        } else {
-                            // Disabled or logged out — stop the periodic poll instead of letting
-                            // it wake up every 15 minutes to find no usable accounts.
-                            notificationScheduler.cancel()
-                        }
-                    }
-            }
-
-            // Silent auto-update check on launch
-            if (appSettings.autoUpdateEnabled.value) {
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val allowPrerelease = appSettings.allowPrerelease.value
-                    val updateCheckTime = measureTimeMillis {
-                        updateManager.checkForUpdate(allowPrerelease)
-                    }
-                    Log.d(
-                        "PerfMetrics",
-                        "Update check completed in ${updateCheckTime}ms via IO Thread"
-                    )
-                }
-            }
-
             // App lock: on Android 13+ keep AniSync's content out of the recents/app-switcher preview
-            // while the lock is on, without FLAG_SECURE — so in-app screenshots still work. Older
+            // while the lock is on, without FLAG_SECURE, so in-app screenshots still work. Older
             // versions can't do both, so they keep screenshots and don't hide the recents preview.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lifecycleScope.launch {
@@ -269,6 +250,7 @@ class MainActivity : AppCompatActivity() {
                 // instead of flashing the defaults.
                 val themeMode by appSettings.themeMode.collectAsStateWithLifecycle()
                 val amoledEnabled by appSettings.amoledEnabled.collectAsStateWithLifecycle()
+                val motionStyle by appSettings.motionStyle.collectAsStateWithLifecycle()
                 val selectedPaletteId by appSettings.selectedPaletteId.collectAsStateWithLifecycle()
                 val customSeedColor by appSettings.customSeedColor.collectAsStateWithLifecycle()
                 val paletteStyle by appSettings.paletteStyle.collectAsStateWithLifecycle()
@@ -276,9 +258,6 @@ class MainActivity : AppCompatActivity() {
                 val gridColumnsAuto by appSettings.gridColumnsAuto.collectAsStateWithLifecycle()
                 val gridColumnCount by appSettings.gridColumnCount.collectAsStateWithLifecycle()
                 val typographyOverrides by appSettings.typographyOverrides.collectAsStateWithLifecycle()
-                // Remembered so recomposition does not resubscribe to a fresh Flow every frame.
-                val listStatusFlow = remember { libraryRepository.observeListStatuses() }
-                val libraryStatuses by listStatusFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
                 val avatarShape by appSettings.avatarShape.collectAsStateWithLifecycle()
                 val avatarBackgroundEnabled by appSettings.avatarBackgroundEnabled.collectAsStateWithLifecycle()
                 val disableAvatarShapeProfile by appSettings.disableAvatarShapeProfile.collectAsStateWithLifecycle()
@@ -299,144 +278,158 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 ProvideDisplaySize(displaySize) {
-                    CompositionLocalProvider(
-                        LocalAdaptiveInfo provides rememberAdaptiveInfo(),
-                        LocalGridColumnsAuto provides gridColumnsAuto,
-                        LocalGridColumnCount provides gridColumnCount,
-                        LocalAppSettings provides appSettings,
-                        com.anisync.android.presentation.components.LocalWhatsNew provides whatsNewStore,
-                        LocalLinkPreviewProvider provides linkPreviewProvider,
-                        com.anisync.android.domain.LocalCoverQuality provides coverQuality,
-                        com.anisync.android.presentation.util.LocalLibraryStatuses provides libraryStatuses,
-                        com.anisync.android.ui.theme.LocalAvatarShape provides avatarShape.toComposeShape(),
-                        com.anisync.android.ui.theme.LocalAvatarShapeId provides avatarShape,
-                        com.anisync.android.ui.theme.LocalAvatarBackgroundEnabled provides avatarBackgroundEnabled,
-                        com.anisync.android.ui.theme.LocalDisableAvatarShapeProfile provides disableAvatarShapeProfile
-                    ) {
-                        AppTheme(
-                            darkTheme = useDarkTheme,
-                            dynamicColor = useDynamicColor,
-                            amoled = amoledEnabled,
-                            seedColor = seedColor,
-                            paletteStyle = paletteStyle,
-                            typographyOverrides = typographyOverrides
+                    LibraryStatusesProvider(libraryRepository = libraryRepository) {
+                        CompositionLocalProvider(
+                            LocalAdaptiveInfo provides rememberAdaptiveInfo(),
+                            LocalGridColumnsAuto provides gridColumnsAuto,
+                            LocalGridColumnCount provides gridColumnCount,
+                            LocalAppSettings provides appSettings,
+                            LocalSearchShortcut provides searchShortcut,
+                            com.anisync.android.presentation.components.LocalWhatsNew provides whatsNewStore,
+                            LocalLinkPreviewProvider provides linkPreviewProvider,
+                            com.anisync.android.domain.LocalCoverQuality provides coverQuality,
+                            com.anisync.android.ui.theme.LocalAvatarShape provides avatarShape.toComposeShape(),
+                            com.anisync.android.ui.theme.LocalAvatarShapeId provides avatarShape,
+                            com.anisync.android.ui.theme.LocalAvatarBackgroundEnabled provides avatarBackgroundEnabled,
+                            com.anisync.android.ui.theme.LocalDisableAvatarShapeProfile provides disableAvatarShapeProfile
                         ) {
-                            Surface(
-                                modifier = Modifier.fillMaxSize(),
-                                color = MaterialTheme.colorScheme.background
+                            AppTheme(
+                                darkTheme = useDarkTheme,
+                                dynamicColor = useDynamicColor,
+                                amoled = amoledEnabled,
+                                seedColor = seedColor,
+                                paletteStyle = paletteStyle,
+                                typographyOverrides = typographyOverrides,
+                                motionStyle = motionStyle
                             ) {
-                              // Edge-to-edge: nothing padded or consumed here, so each screen sees the
-                              // real insets and protects the bars with its own chrome.
-                              val onboardingCompleted by appSettings.onboardingCompleted
-                                  .collectAsStateWithLifecycle()
-                              val onboardingReplay by appSettings.onboardingReplay
-                                  .collectAsStateWithLifecycle()
-                              val onboardingActive = !onboardingCompleted || onboardingReplay
-                              Box(modifier = Modifier.fillMaxSize()) {
-                                // Cold Flow — seed from the account store so a logged-in cold start
-                                // doesn't flash LoginScreen for a frame.
-                                val loggedInSeed = remember { accountManager.activeAccount.value != null }
-                                val isLoggedIn by authRepository.isLoggedIn.collectAsStateWithLifecycle(
-                                    initialValue = loggedInSeed
-                                )
+                                Surface(
+                                    // Test tags as view ids, for the macrobenchmarks.
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .semantics { testTagsAsResourceId = true },
+                                    color = MaterialTheme.colorScheme.background
+                                ) {
+                                    // Edge-to-edge: nothing padded or consumed here, so each screen sees the
+                                    // real insets and protects the bars with its own chrome.
+                                    val onboardingCompleted by appSettings.onboardingCompleted
+                                        .collectAsStateWithLifecycle()
+                                    val onboardingReplay by appSettings.onboardingReplay
+                                        .collectAsStateWithLifecycle()
+                                    val onboardingActive = !onboardingCompleted || onboardingReplay
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        // Cold Flow, seed from the account store so a logged-in cold start
+                                        // doesn't flash LoginScreen for a frame.
+                                        val loggedInSeed = remember { accountManager.activeAccount.value != null }
+                                        val isLoggedIn by authRepository.isLoggedIn.collectAsStateWithLifecycle(
+                                            initialValue = loggedInSeed
+                                        )
 
-                                // Session expired dialog
-                                var sessionExpiry by remember {
-                                    mutableStateOf<com.anisync.android.data.account.SessionExpiry?>(null)
-                                }
+                                        // Session expired dialog
+                                        var sessionExpiry by remember {
+                                            mutableStateOf<com.anisync.android.data.account.SessionExpiry?>(null)
+                                        }
 
-                                LaunchedEffect(Unit) {
-                                    authRepository.sessionExpired.collect { sessionExpiry = it }
-                                }
+                                        LaunchedEffect(Unit) {
+                                            authRepository.sessionExpired.collect { sessionExpiry = it }
+                                        }
 
-                                sessionExpiry?.let { expiry ->
-                                    AppAlertDialog(
-                                        onDismissRequest = { sessionExpiry = null },
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Lock,
-                                                contentDescription = null
+                                        sessionExpiry?.let { expiry ->
+                                            AppAlertDialog(
+                                                onDismissRequest = { sessionExpiry = null },
+                                                icon = {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Lock,
+                                                        contentDescription = null
+                                                    )
+                                                },
+                                                title = { Text(stringResource(R.string.session_expired_title)) },
+                                                text = {
+                                                    Text(
+                                                        expiry.switchedTo?.let {
+                                                            stringResource(R.string.session_expired_switched, expiry.expired, it)
+                                                        } ?: stringResource(R.string.session_expired_message)
+                                                    )
+                                                },
+                                                confirmButton = {
+                                                    TextButton(onClick = { sessionExpiry = null }) {
+                                                        Text(stringResource(R.string.ok))
+                                                    }
+                                                }
                                             )
-                                        },
-                                        title = { Text(stringResource(R.string.session_expired_title)) },
-                                        text = {
-                                            Text(
-                                                expiry.switchedTo?.let {
-                                                    stringResource(R.string.session_expired_switched, expiry.expired, it)
-                                                } ?: stringResource(R.string.session_expired_message)
-                                            )
-                                        },
-                                        confirmButton = {
-                                            TextButton(onClick = { sessionExpiry = null }) {
-                                                Text(stringResource(R.string.ok))
+                                        }
+
+                                        // Keyed on the account session epoch: switching accounts bumps the
+                                        // epoch, which tears down and rebuilds the entire MainScreen subtree
+                                        // (fresh NavController + ViewModels) so screens refetch the new account.
+                                        val sessionEpoch by accountManager.sessionEpoch.collectAsStateWithLifecycle()
+                                        // A fresh NavController handles the activity's intent again, which
+                                        // reopened the last link instead of the new account's start screen.
+                                        val launchEpoch = remember { sessionEpoch }
+                                        val builtAtEpoch = remember(sessionEpoch) {
+                                            if (sessionEpoch != launchEpoch) intent = Intent(intent).setData(null)
+                                            sessionEpoch
+                                        }
+
+                                        // Both libraries have to exist locally for the list indicators to be
+                                        // truthful on the browsing screens, and only the anime one is fetched
+                                        // by opening the Library tab. They also have to catch up with what was
+                                        // watched elsewhere while the app sat in the background.
+                                        LaunchedEffect(sessionEpoch, isLoggedIn) {
+                                            if (isLoggedIn) syncLibrariesIfStale()
+                                        }
+                                        LifecycleEventEffect(Lifecycle.Event.ON_START) {
+                                            if (isLoggedIn) syncLibrariesIfStale()
+                                        }
+
+                                        // Signing out later returns to the plain LoginScreen, onboarding is
+                                        // a one-time introduction, not a login gate.
+                                        if (onboardingActive) {
+                                            OnboardingScreen()
+                                        } else if (isLoggedIn) {
+                                            key(builtAtEpoch) {
+                                                MenuHost { MainScreen(builtAtEpoch = builtAtEpoch) }
+                                            }
+                                        } else {
+                                            LoginScreen()
+                                        }
+
+                                        // Defer background-only dialog listeners past frame 1 so their
+                                        // Hilt singletons stay off the first-frame critical path.
+                                        var postFirstFrame by remember { mutableStateOf(false) }
+                                        LaunchedEffect(Unit) { postFirstFrame = true }
+                                        if (postFirstFrame) {
+                                            AppUpdateHandler(updateManager = updateManager.get())
+
+                                            // App-wide options sync-conflict prompt (surfaces right after launch,
+                                            // not only on the AniList Settings screen).
+                                            if (isLoggedIn) {
+                                                com.anisync.android.presentation.settings.UserOptionsConflictHandler(
+                                                    repository = userOptionsRepository.get(),
+                                                )
                                             }
                                         }
-                                    )
-                                }
 
-                                // Keyed on the account session epoch: switching accounts bumps the
-                                // epoch, which tears down and rebuilds the entire MainScreen subtree
-                                // (fresh NavController + ViewModels) so screens refetch the new account.
-                                val sessionEpoch by accountManager.sessionEpoch.collectAsStateWithLifecycle()
-                                // A fresh NavController handles the activity's intent again, which
-                                // reopened the last link instead of the new account's start screen.
-                                val launchEpoch = remember { sessionEpoch }
-                                val builtAtEpoch = remember(sessionEpoch) {
-                                    if (sessionEpoch != launchEpoch) intent = Intent(intent).setData(null)
-                                    sessionEpoch
-                                }
+                                        // Blocking loader while an account add/switch/remove is in flight.
+                                        val isAccountBusy by accountManager.isBusy.collectAsStateWithLifecycle()
+                                        if (isAccountBusy) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    // Taps would otherwise reach the account being left.
+                                                    .pointerInput(Unit) {}
+                                                    .background(
+                                                        MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                AppCircularProgressIndicator()
+                                            }
+                                        }
 
-                                // Both libraries have to exist locally for the list indicators to be
-                                // truthful on the browsing screens, and only the anime one is fetched
-                                // by opening the Library tab. They also have to catch up with what was
-                                // watched elsewhere while the app sat in the background.
-                                LaunchedEffect(sessionEpoch, isLoggedIn) {
-                                    if (isLoggedIn) syncLibrariesIfStale()
-                                }
-                                LifecycleEventEffect(Lifecycle.Event.ON_START) {
-                                    if (isLoggedIn) syncLibrariesIfStale()
-                                }
-
-                                // Signing out later returns to the plain LoginScreen — onboarding is
-                                // a one-time introduction, not a login gate.
-                                if (onboardingActive) {
-                                    OnboardingScreen()
-                                } else if (isLoggedIn) {
-                                    key(builtAtEpoch) {
-                                        MainScreen(builtAtEpoch = builtAtEpoch)
-                                    }
-                                } else {
-                                    LoginScreen()
-                                }
-
-                                AppUpdateHandler(updateManager = updateManager)
-
-                                // App-wide options sync-conflict prompt (surfaces right after launch,
-                                // not only on the AniList Settings screen).
-                                if (isLoggedIn) {
-                                    com.anisync.android.presentation.settings.UserOptionsConflictHandler(
-                                        repository = userOptionsRepository,
-                                    )
-                                }
-
-                                // Blocking loader while an account add/switch/remove is in flight.
-                                val isAccountBusy by accountManager.isBusy.collectAsStateWithLifecycle()
-                                if (isAccountBusy) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(
-                                                MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        AppCircularProgressIndicator()
+                                        // Drawn above everything so nothing shows while locked.
+                                        com.anisync.android.presentation.security.AppLockGate(appLockManager)
                                     }
                                 }
-
-                                // Drawn above everything so nothing shows while locked.
-                                com.anisync.android.presentation.security.AppLockGate(appLockManager)
-                              }
                             }
                         }
                     }
@@ -444,6 +437,82 @@ class MainActivity : AppCompatActivity() {
             }
         }
         Log.d("PerfMetrics", "MainActivity onCreate completed in ${onCreateTime}ms")
+
+        // Defer background startup work and WebView warm-up until the first screen is complete so
+        // frame 1 and initial covers get full CPU bandwidth without contention.
+        fullyDrawnReporter.addOnReportDrawnListener {
+            (application as? AniSyncApplication)?.runDeferredInit()
+
+            // Resolve a migrated legacy login and claim pre-ownerId rows off the startup path.
+            lifecycleScope.launch(Dispatchers.IO) {
+                accountManager.reconcileActiveAccount()
+            }
+
+            lifecycleScope.launch(Dispatchers.IO) {
+                combine(
+                    appSettings.notificationsEnabled,
+                    authRepository.isLoggedIn
+                ) { enabled, loggedIn ->
+                    enabled && loggedIn
+                }
+                    .distinctUntilChanged()
+                    .collect { shouldSchedule ->
+                        if (shouldSchedule) {
+                            val scheduleTime = measureTimeMillis {
+                                notificationScheduler.get().schedule()
+                            }
+                            Log.d(
+                                "PerfMetrics",
+                                "Notification scheduled in ${scheduleTime}ms via IO Thread"
+                            )
+                        } else {
+                            notificationScheduler.get().cancel()
+                        }
+                    }
+            }
+
+            if (appSettings.autoUpdateEnabled.value) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val allowPrerelease = appSettings.allowPrerelease.value
+                    val updateCheckTime = measureTimeMillis {
+                        updateManager.get().checkForUpdate(allowPrerelease)
+                    }
+                    Log.d(
+                        "PerfMetrics",
+                        "Update check completed in ${updateCheckTime}ms via IO Thread"
+                    )
+                }
+            }
+
+            Looper.myQueue().addIdleHandler {
+                WebViewWarmer.warmUp(applicationContext)
+                false
+            }
+        }
+    }
+
+    // Ctrl+F from a hardware keyboard opens the search of the screen on top, when it has one.
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_F && event.isCtrlPressed && searchShortcut.open()) return true
+        return super.onKeyShortcut(keyCode, event)
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>,
+        menu: Menu?,
+        deviceId: Int
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += KeyboardShortcutGroup(
+            getString(R.string.app_name),
+            listOf(
+                KeyboardShortcutInfo(
+                    getString(R.string.keyboard_shortcut_search),
+                    KeyEvent.KEYCODE_F,
+                    KeyEvent.META_CTRL_ON
+                )
+            )
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -546,6 +615,19 @@ class MainActivity : AppCompatActivity() {
             val eq = part.indexOf('=')
             if (eq <= 0) null else part.substring(0, eq) to Uri.decode(part.substring(eq + 1))
         }.toMap()
+}
+
+@Composable
+private fun LibraryStatusesProvider(
+    libraryRepository: com.anisync.android.domain.LibraryRepository,
+    content: @Composable () -> Unit,
+) {
+    val listStatusFlow = remember(libraryRepository) { libraryRepository.observeListStatuses() }
+    val libraryStatuses by listStatusFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
+    CompositionLocalProvider(
+        com.anisync.android.presentation.util.LocalLibraryStatuses provides libraryStatuses,
+        content = content,
+    )
 }
 
 @Composable

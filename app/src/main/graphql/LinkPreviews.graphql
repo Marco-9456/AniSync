@@ -14,6 +14,7 @@ query GetLinkPreviews($mediaIds: [Int], $characterIds: [Int], $staffIds: [Int]) 
             format
             seasonYear
             type
+            bannerImage
         }
     }
     characterPage: Page(perPage: 25) {
@@ -21,6 +22,8 @@ query GetLinkPreviews($mediaIds: [Int], $characterIds: [Int], $staffIds: [Int]) 
             id
             name {
                 userPreferred
+                full
+                native
             }
             image {
                 large
@@ -32,6 +35,8 @@ query GetLinkPreviews($mediaIds: [Int], $characterIds: [Int], $staffIds: [Int]) 
             id
             name {
                 userPreferred
+                full
+                native
             }
             image {
                 large

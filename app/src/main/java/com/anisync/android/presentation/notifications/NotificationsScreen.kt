@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Settings
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,11 +50,11 @@ import com.anisync.android.domain.NotificationFilter
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.EmptyStateConfigs
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.notifications.components.NotificationGroupCard
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     onBackClick: () -> Unit,
@@ -109,13 +108,14 @@ fun NotificationsScreen(
         onBackClick = onBackClick,
         modifier = modifier,
         scrollableState = listState,
-        enableEnterAnimation = true,
         actions = {
-            IconButton(onClick = onSettingsClick) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.settings_notifications)
-                )
+            IconTooltip(stringResource(R.string.settings_notifications)) {
+                IconButton(onClick = onSettingsClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.settings_notifications)
+                    )
+                }
             }
         },
         titleTrailing = if (newEntries.isNotEmpty()) {

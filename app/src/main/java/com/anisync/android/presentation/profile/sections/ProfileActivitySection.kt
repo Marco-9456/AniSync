@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.profile.sections
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.PlaylistAddCheck
@@ -26,8 +26,10 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.RateReview
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.Button
@@ -35,29 +37,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import com.anisync.android.data.WhatsNewItem
-import com.anisync.android.domain.UserActivity
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
+import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.ActivityType
+import com.anisync.android.domain.UserActivity
+import com.anisync.android.domain.UserProfile
 import com.anisync.android.domain.canDelete
 import com.anisync.android.domain.canEdit
-import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.RailChip
@@ -71,12 +73,13 @@ import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.presentation.profile.components.ProfileTabRail
 import com.anisync.android.presentation.profile.components.RailScroll
 import com.anisync.android.presentation.profile.components.updateRowShape
+import com.anisync.android.presentation.util.selectedPaneItem
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.Date
+import java.util.Locale
 
 fun LazyListScope.profileActivityTab(
     profile: UserProfile,
@@ -96,7 +99,8 @@ fun LazyListScope.profileActivityTab(
     modifier: Modifier = Modifier,
     onCompose: (() -> Unit)? = null,
     loadFailed: Boolean = false,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    selectedActivityId: Int? = null,
 ) {
     if (onCompose != null && (selectedFilter == ProfileActivityFilter.ALL || selectedFilter == ProfileActivityFilter.STATUS)) {
         item(key = "activity_composer", contentType = "activity_composer") {
@@ -168,15 +172,18 @@ fun LazyListScope.profileActivityTab(
 
                 if (update) {
                     // A day's updates join into one card.
+                    val rowShape = updateRowShape(top = !joinsAbove, bottom = !joinsBelow)
                     ActivityUpdateRow(
                         activity = activity,
-                        shape = updateRowShape(top = !joinsAbove, bottom = !joinsBelow),
+                        shape = rowShape,
                         onClick = { onActivityClick(activity.id) },
                         onMediaClick = onMediaClick,
                         onLikeClick = cardLike,
                         extraTop = if (joinsAbove) 0.dp else 4.dp,
                         extraBottom = if (joinsBelow) 0.dp else 4.dp,
-                        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = if (joinsBelow) 0.dp else 8.dp)
+                        modifier = modifier
+                            .padding(start = 16.dp, end = 16.dp, bottom = if (joinsBelow) 0.dp else 8.dp)
+                            .selectedPaneItem(selected = activity.id == selectedActivityId, shape = rowShape)
                     )
                 } else {
                     ActivityCard(
@@ -190,9 +197,11 @@ fun LazyListScope.profileActivityTab(
                         onLikeClick = cardLike,
                         onDeleteClick = cardDelete,
                         onEditClick = cardEdit,
+                        selected = activity.id == selectedActivityId,
                         showAuthor = false,
                         pinnedLabel = true,
-                        timeText = activityTime(activity)
+                        timeText = activityTime(activity),
+                        morphSource = "profile_activity"
                     )
                 }
             }
@@ -322,20 +331,31 @@ internal fun StatusComposerCard(avatarUrl: String?, onClick: () -> Unit, expande
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ComposerFormatIcons.forEach { icon ->
-                        Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(17.dp)
-                            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState())
+                    ) {
+                        ComposerFormatIcons.forEach { icon ->
+                            Box(modifier = Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
                     }
-                    Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Button(onClick = onClick, enabled = false) {
-                        Text(stringResource(R.string.post))
+                        Text(
+                            text = stringResource(R.string.post),
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }

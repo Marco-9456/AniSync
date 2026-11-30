@@ -1,19 +1,24 @@
 package com.anisync.android.presentation.components.menu
 
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -27,6 +32,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -46,17 +53,23 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.ui.theme.ProvideDisplaySize
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 
 /**
- * Material 3 Expressive dropdown menu. Builds on `DropdownMenuPopup` /
- * `DropdownMenuGroup` / `DropdownMenuItem` so items get segmented shapes, group
- * container colors, partial-width dividers, and refined motion automatically.
+ * Material 3 Expressive dropdown menu, drawn by [MenuPopup] and [MenuSurface] with Material's
+ * `DropdownMenuGroup` and `DropdownMenuItem`, so items get segmented shapes, group container
+ * colors, partial-width dividers and refined motion.
  *
  * Author content with the [MenuScope] DSL: [MenuScope.item],
  * [MenuScope.divider], [MenuScope.gap]. `gap()` splits subsequent items
@@ -65,7 +78,6 @@ import com.anisync.android.ui.theme.ProvideDisplaySize
  * Destructive items use the error color triplet on text + icon; selected items
  * pick up the secondaryContainer highlight from the standard expressive tokens.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Menu(
     expanded: Boolean,
@@ -79,11 +91,11 @@ fun Menu(
     val groups = scope.groups()
     if (groups.isEmpty()) return
 
-    DropdownMenuPopup(
+    MenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+        positionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
             MenuAnchorPosition.Below,
             offset
         )
@@ -93,6 +105,100 @@ fun Menu(
 }
 
 /**
+ * Material's `DropdownMenuPopup`, drawn in the app's window by [MenuHost] where there is one, so it
+ * starts to grow on its first frame. In a dialog or a sheet it keeps a popup window and opens once
+ * that window is on screen: adding the window and drawing it the first time take longer than the
+ * whole expand on a slow phone, so Material's own menu arrived with its expand already spent.
+ */
+@Composable
+private fun MenuPopup(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    positionProvider: DropdownMenuPopupPositionProvider,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val expandedState = remember { MutableTransitionState(false) }
+    if (!expanded) expandedState.targetState = false
+    if (!expanded && !expandedState.currentState && !expandedState.targetState) return
+
+    val host = LocalMenuHost.current?.takeIf { it.view === LocalView.current }
+    if (host != null) {
+        if (expanded) expandedState.targetState = true
+        InWindowMenu(host, onDismissRequest, positionProvider) {
+            MenuSurface(expandedState, modifier, positionProvider, content)
+        }
+        return
+    }
+
+    Popup(
+        onDismissRequest = onDismissRequest,
+        popupPositionProvider = positionProvider,
+        properties = MenuDefaults.DefaultMenuProperties
+    ) {
+        if (expanded) {
+            val view = LocalView.current
+            LaunchedEffect(Unit) {
+                view.awaitWindowFocus()
+                expandedState.targetState = true
+            }
+        }
+        MenuSurface(expandedState, modifier, positionProvider, content)
+    }
+}
+
+@Composable
+private fun MenuSurface(
+    expandedState: MutableTransitionState<Boolean>,
+    modifier: Modifier,
+    positionProvider: DropdownMenuPopupPositionProvider,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val transition = rememberTransition(expandedState, label = "DropDownMenu")
+    val scaleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val alphaSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val scale by transition.animateFloat(transitionSpec = { scaleSpec }) { open ->
+        if (open) 1f else ClosedScale
+    }
+    val alpha by transition.animateFloat(transitionSpec = { alphaSpec }) { open ->
+        if (open) 1f else 0f
+    }
+    Column(
+        modifier = modifier
+            .width(IntrinsicSize.Max)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                this.alpha = alpha
+                transformOrigin = positionProvider.transformOrigin
+            },
+        content = content
+    )
+}
+
+/** A focusable popup takes focus once it is shown. The wait is capped for one that never does. */
+private suspend fun View.awaitWindowFocus() {
+    if (hasWindowFocus()) return
+    var listener: ViewTreeObserver.OnWindowFocusChangeListener? = null
+    try {
+        withTimeoutOrNull(WindowFocusTimeoutMillis) {
+            suspendCancellableCoroutine { continuation ->
+                listener = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+                    if (focused && continuation.isActive) continuation.resume(Unit)
+                }
+                viewTreeObserver.addOnWindowFocusChangeListener(listener)
+            }
+        }
+    } finally {
+        listener?.let { viewTreeObserver.removeOnWindowFocusChangeListener(it) }
+    }
+}
+
+// Material's closed scale, which it keeps internal.
+private const val ClosedScale = 0.8f
+private const val WindowFocusTimeoutMillis = 250L
+
+/**
  * Text-field-anchored variant of [Menu]. Selecting an option flips the
  * anchor's text. Items are authored via the same [MenuScope] DSL.
  *
@@ -100,7 +206,6 @@ fun Menu(
  * anchor implies a single grouped surface; gaps render as empty padding rather
  * than separate Surface groups.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MenuField(
     expanded: Boolean,
@@ -118,11 +223,10 @@ fun MenuField(
         modifier = modifier
     ) {
         OutlinedTextField(
-            value = selectedLabel,
-            onValueChange = {},
+            state = rememberSyncedTextFieldState(selectedLabel, onValueChange = {}),
             readOnly = true,
             enabled = enabled,
-            label = label?.let { { Text(it) } },
+            label = label?.let { text -> { Text(text) } },
             supportingText = fieldSupportingText?.let { supporting ->
                 {
                     Text(
@@ -173,7 +277,6 @@ fun MenuField(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColumnScope.MenuGroups(groups: List<List<MenuEntry>>, scrolling: ScrollingGroup?) {
     val groupCount = groups.size
@@ -324,7 +427,6 @@ private val ScrollBarWidth = 4.dp
 private val ScrollBarInset = 4.dp
 private val ScrollBarMinLength = 24.dp
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MenuItemRow(entry: MenuEntry.Item, index: Int, count: Int) {
     val errorColor = MaterialTheme.colorScheme.error
@@ -335,7 +437,12 @@ private fun MenuItemRow(entry: MenuEntry.Item, index: Int, count: Int) {
             trailingContentColor = errorColor
         )
     } else {
-        MenuDefaults.selectableItemColors()
+        MenuDefaults.selectableItemColors(
+            selectedContainerColor = entry.selectedContainerColor,
+            selectedTextColor = entry.selectedContentColor,
+            selectedLeadingIconColor = entry.selectedContentColor,
+            selectedTrailingContentColor = entry.selectedContentColor
+        )
     }
     SelectableDropdownMenuItem(
         selected = entry.selected,
@@ -345,7 +452,7 @@ private fun MenuItemRow(entry: MenuEntry.Item, index: Int, count: Int) {
         leadingIcon = entry.leading ?: entry.leadingIcon?.let { icon ->
             { Icon(imageVector = icon, contentDescription = null) }
         },
-        trailingContent = entry.trailingLabel?.let { trailing ->
+        trailingContent = entry.trailing ?: entry.trailingLabel?.let { trailing ->
             {
                 Text(
                     text = trailing,
@@ -374,7 +481,12 @@ interface MenuScope {
         selected: Boolean = false,
         maxLines: Int = Int.MAX_VALUE,
         /** Drawn in place of [leadingIcon], for a leading image such as an avatar. */
-        leading: (@Composable () -> Unit)? = null
+        leading: (@Composable () -> Unit)? = null,
+        /** Drawn in place of [trailingLabel], for a trailing mark such as a check. */
+        trailing: (@Composable () -> Unit)? = null,
+        /** The selected highlight, for an item whose choice carries its own colour pair. */
+        selectedContainerColor: Color = Color.Unspecified,
+        selectedContentColor: Color = Color.Unspecified
     )
 
     fun divider()
@@ -401,7 +513,10 @@ private sealed interface MenuEntry {
         val enabled: Boolean,
         val selected: Boolean,
         val maxLines: Int,
-        val leading: (@Composable () -> Unit)?
+        val leading: (@Composable () -> Unit)?,
+        val trailing: (@Composable () -> Unit)?,
+        val selectedContainerColor: Color,
+        val selectedContentColor: Color
     ) : MenuEntry
 
     data object Divider : MenuEntry
@@ -423,7 +538,10 @@ private class MenuScopeImpl : MenuScope {
         enabled: Boolean,
         selected: Boolean,
         maxLines: Int,
-        leading: (@Composable () -> Unit)?
+        leading: (@Composable () -> Unit)?,
+        trailing: (@Composable () -> Unit)?,
+        selectedContainerColor: Color,
+        selectedContentColor: Color
     ) {
         groups.last().add(
             MenuEntry.Item(
@@ -436,7 +554,10 @@ private class MenuScopeImpl : MenuScope {
                 enabled = enabled,
                 selected = selected,
                 maxLines = maxLines,
-                leading = leading
+                leading = leading,
+                trailing = trailing,
+                selectedContainerColor = selectedContainerColor,
+                selectedContentColor = selectedContentColor
             )
         )
     }

@@ -1,11 +1,6 @@
 package com.anisync.android.presentation.details.components
 
-import com.anisync.android.ui.theme.ExpressiveShapes
-import com.anisync.android.ui.theme.emphasis
-import com.anisync.android.domain.url
-
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -14,25 +9,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,12 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -68,113 +54,25 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
+import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.TranslateIconButton
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.rememberCopyToClipboard
+import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.ui.theme.emphasis
 import java.text.NumberFormat
-
-/**
- * Full-width hero image for character/staff details.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun DetailHeroImage(
-    imageUrl: String?,
-    contentDescription: String,
-    id: Int,
-    onImageClick: () -> Unit = {},
-    backdropUrl: String? = null,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    transitionKey: String = TransitionKeys.characterImage(id)
-) {
-    val bannerImageUrl = backdropUrl ?: imageUrl
-    // The banner carries the status-bar height so the portrait stays put below it.
-    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bannerHeight = topInset + 280.dp
-    val portraitShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
-    val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spatialSpec = AppMotion.rememberSpatialSpec()
-        with(sharedTransitionScope) {
-            Modifier
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = transitionKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(portraitShape)
-                )
-        }
-    } else {
-        Modifier
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .padding(bottom = 24.dp)
-    ) {
-        // Background Banner
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(bannerImageUrl)
-                .crossfade(true)
-                .build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(bannerHeight)
-                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .graphicsLayer {
-                    scaleX = 1.1f
-                    scaleY = 1.1f
-                }
-                .then(if (backdropUrl == null) Modifier.blur(24.dp) else Modifier)
-        )
-
-        // Dark gradient overlay for the banner
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(bannerHeight)
-                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent),
-                        startY = 0f,
-                        endY = Float.POSITIVE_INFINITY
-                    )
-                )
-        )
-
-        // Overlapping Portrait — matches MediaCover styling: same rounded shape
-        // as the source thumbnail (corner_radius_large) so sharedBounds clip
-        // morph is smooth, no border.
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(imageUrl)
-                .crossfade(true)
-                .build(),
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .padding(start = 24.dp, top = topInset + 220.dp)
-                .width(140.dp)
-                .aspectRatio(5f / 7f)
-                .then(imageModifier)
-                .clip(portraitShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(onClick = onImageClick)
-        )
-    }
-}
 
 /**
  * Name card with tint showing name, native name, alternative names and favorites count.
@@ -328,7 +226,7 @@ fun AttributesCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VoiceActorCard(
     name: String,
@@ -405,12 +303,26 @@ fun FeaturedMediaItem(
 ) {
     val cardShape = ExpressiveShapes.mediaCover
     val spatialSpec = if (sharedTransitionScope != null) {
-        AppMotion.rememberSpatialSpec()
+        AppMotion.rememberSlowSpatialSpec()
     } else {
         null
     }
     val coverKey = TransitionKeys.cover(transitionPrefix, mediaId)
-    val titleKey = TransitionKeys.title(transitionPrefix, mediaId)
+    val coverData = cover.url() ?: coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, mediaId, coverData)
+    val context = LocalContext.current
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(true)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
+    val open = {
+        MediaHandoffs.offerCoverKey(mediaId, cacheKey)
+        onClick()
+    }
 
     // Fill the grid cell at a uniform 3:4 cover ratio in a See-all grid; keep the natural
     // fixed width in the horizontal preview rail so cards scroll side by side.
@@ -425,58 +337,43 @@ fun FeaturedMediaItem(
             .fillMaxWidth()
     }
 
-    val cardModifier = if (
-        sharedTransitionScope != null &&
-        animatedVisibilityScope != null &&
-        spatialSpec != null
-    ) {
-        with(sharedTransitionScope) {
-            modifier
+    // The card grows into the page and only its cover flies to the header.
+    val shared = sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
+    val cardModifier = if (shared) {
+        with(sharedTransitionScope!!) {
+            Modifier
                 .then(widthModifier)
-                .sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = coverKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(cardShape)
-                )
                 .clip(cardShape)
-                .clickable(onClick = onClick)
+                .clickable(onClick = open)
+                .then(coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope!!, cardShape))
         }
     } else {
-        modifier
+        Modifier
             .then(widthModifier)
             .clip(cardShape)
-            .clickable(onClick = onClick)
+            .clickable(onClick = open)
     }
-
-    val titleModifier = if (
-        sharedTransitionScope != null &&
-        animatedVisibilityScope != null &&
-        spatialSpec != null
-    ) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = titleKey),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-            )
-        }
+    val coverModifier = if (shared) {
+        Modifier.coverFlight(coverKey, sharedTransitionScope!!, animatedVisibilityScope!!, cardShape, spec = spatialSpec!!)
     } else {
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Column(
         modifier = cardModifier
     ) {
-        Box(modifier = Modifier.clip(cardShape)) {
+        Box(
+            modifier = coverSizeModifier
+                .then(coverModifier)
+                .clip(cardShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
             AsyncImage(
-                model = cover.url() ?: coverUrl,
+                model = imageRequest,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = coverSizeModifier
-                    .clip(cardShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                modifier = Modifier.fillMaxSize()
             )
 
             LocalLibraryStatuses.current[mediaId]?.let { status ->
@@ -510,8 +407,7 @@ fun FeaturedMediaItem(
             style = MaterialTheme.typography.labelMedium.emphasis(),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = titleModifier
+            overflow = TextOverflow.Ellipsis
         )
         if (type != null) {
             Text(
@@ -521,6 +417,7 @@ fun FeaturedMediaItem(
                 fontSize = 10.sp
             )
         }
+    }
     }
 }
 
@@ -581,7 +478,6 @@ private fun ClampedBody(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpandableBiography(html: String) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -641,7 +537,6 @@ fun ExpandableBiography(html: String) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpandableSynopsis(text: String) {
     var expanded by rememberSaveable { mutableStateOf(false) }

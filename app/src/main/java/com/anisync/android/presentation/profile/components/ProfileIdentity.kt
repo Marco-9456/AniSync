@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.profile.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -65,6 +67,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -85,7 +88,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import coil3.compose.rememberAsyncImagePainter
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.UserProfile
@@ -139,7 +142,9 @@ fun ProfileBannerSurface(
     /** The controls' row, which keeps them as far from its sides as from its top. */
     chromeHeight: Dp = 72.dp,
     /** False for a card that does not reach the status bar, which has no system icons to carry. */
-    statusScrim: Boolean = true
+    statusScrim: Boolean = true,
+    /** Shared with another copy of this banner, so both draw from one request. */
+    painter: Painter? = null
 ) {
     Box(
         modifier = modifier
@@ -149,8 +154,8 @@ fun ProfileBannerSurface(
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         if (profile.bannerUrl != null) {
-            AsyncImage(
-                model = profile.bannerUrl,
+            Image(
+                painter = painter ?: rememberAsyncImagePainter(profile.bannerUrl, contentScale = ContentScale.Crop),
                 contentDescription = stringResource(R.string.content_description_cover, profile.name),
                 contentScale = ContentScale.Crop,
                 // Anchor the crop to the top so the banner shows from above — banners often carry the
@@ -755,9 +760,10 @@ fun ProfileActionButtons(
             FilledTonalButton(onClick = onEditProfileClick, contentPadding = LabelledButtonPadding) {
                 ButtonContent(Icons.Default.Edit, stringResource(R.string.profile_edit))
             }
-            OutlinedIconButton(onClick = onNotificationsClick) {
-                NotificationsIcon(unreadNotificationCount)
-            }
+            NotificationsActionButton(
+                unreadNotificationCount = unreadNotificationCount,
+                onClick = onNotificationsClick
+            )
         } else {
             if (isFollowing) {
                 FilledTonalButton(
@@ -783,19 +789,43 @@ fun ProfileActionButtons(
     }
 }
 
-/** The bell with the unread count on it, which TalkBack reads out with the button. */
+/**
+ * The bell button with its unread badge placed outside the circular clip so multi-digit counts
+ * ("10", "999+") never get cropped by the button outline.
+ */
 @Composable
-private fun NotificationsIcon(unreadNotificationCount: Int) {
+private fun NotificationsActionButton(
+    unreadNotificationCount: Int,
+    onClick: () -> Unit
+) {
     if (unreadNotificationCount > 0) {
-        BadgedBox(badge = { Badge { Text(formatBadgeCount(unreadNotificationCount)) } }) {
-            Icon(
-                imageVector = Icons.Outlined.Notifications,
-                contentDescription = stringResource(R.string.notifications_open) + ", " +
-                    unreadCountAccessibilityLabel(unreadNotificationCount)
-            )
+        val label = stringResource(R.string.notifications_open) + ", " +
+            unreadCountAccessibilityLabel(unreadNotificationCount)
+        BadgedBox(
+            badge = {
+                Badge(
+                    modifier = Modifier
+                        .offset(x = (-6).dp, y = 6.dp)
+                        .semantics { contentDescription = "" }
+                ) {
+                    Text(formatBadgeCount(unreadNotificationCount))
+                }
+            }
+        ) {
+            OutlinedIconButton(onClick = onClick) {
+                Icon(
+                    imageVector = Icons.Outlined.Notifications,
+                    contentDescription = label
+                )
+            }
         }
     } else {
-        Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.notifications_open))
+        OutlinedIconButton(onClick = onClick) {
+            Icon(
+                imageVector = Icons.Outlined.Notifications,
+                contentDescription = stringResource(R.string.notifications_open)
+            )
+        }
     }
 }
 

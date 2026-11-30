@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,9 +16,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.domain.MediaReview
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.ReviewCard
 import com.anisync.android.presentation.profile.ProfileUiState
 import com.anisync.android.presentation.profile.components.LoadFailedState
+import com.anisync.android.presentation.util.selectedPaneItem
 
 fun LazyListScope.profileReviewsTab(
     uiState: ProfileUiState,
@@ -27,7 +28,8 @@ fun LazyListScope.profileReviewsTab(
     onUserClick: (String) -> Unit = {},
     onReviewClick: (MediaReview) -> Unit = {},
     onLoadMore: () -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    selectedReviewId: Int? = null,
 ) {
     if (uiState.isReviewsLoading && uiState.reviews.isEmpty()) {
         item(key = "reviews_loading") {
@@ -87,6 +89,7 @@ fun LazyListScope.profileReviewsTab(
             onClick = { onReviewClick(review) },
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 8.dp)
+                .selectedPaneItem(selected = review.id == selectedReviewId)
                 .animateItem(),
             onUserClick = onUserClick
         )

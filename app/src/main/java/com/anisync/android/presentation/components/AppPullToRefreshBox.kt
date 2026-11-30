@@ -78,7 +78,6 @@ fun Modifier.shownWhilePulled(): Modifier {
  * @param topInset where the content's visible top sits inside the box: the height of a bar drawn
  *   over the list, or the status bar on a page that draws under it. The indicator opens below it.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppPullToRefreshBox(
     isRefreshing: Boolean,

@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,8 +40,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.sp
 import com.anisync.android.R
 import com.anisync.android.data.CardSize
 import com.anisync.android.presentation.components.SegmentedTabGroup
+import com.anisync.android.presentation.components.rememberControlledSliderState
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.share.cards.CardBackground
 import com.anisync.android.presentation.share.cards.CardSpec
 import com.anisync.android.presentation.share.cards.CardTone
@@ -175,7 +177,6 @@ private fun SizeTile(size: CardSize, selected: Boolean, enabled: Boolean, onClic
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColorPanel(state: ShareStudioUiState, looks: List<SwatchLook>, onAction: (ShareStudioAction) -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -339,7 +340,7 @@ private fun BackgroundPanel(
                 )
             }
             Slider(
-                value = state.spec.dim,
+                state = rememberControlledSliderState(value = state.spec.dim),
                 onValueChange = { onAction(ShareStudioAction.SetDim(it)) },
                 enabled = state.dimAllowed,
                 modifier = Modifier.fillMaxWidth(),
@@ -401,11 +402,10 @@ private fun DetailsPanel(state: ShareStudioUiState, onAction: (ShareStudioAction
             }
         }
         TextField(
-            value = state.spec.caption,
-            onValueChange = { onAction(ShareStudioAction.SetCaption(it)) },
+            state = rememberSyncedTextFieldState(state.spec.caption) { onAction(ShareStudioAction.SetCaption(it)) },
             label = { Text(stringResource(R.string.share_caption)) },
             placeholder = { Text(stringResource(R.string.share_caption_hint)) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             trailingIcon = {
                 Text(
                     text = stringResource(R.string.share_caption_counter, state.spec.caption.length, CardSpec.CAPTION_LIMIT),

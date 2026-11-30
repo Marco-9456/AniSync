@@ -1,17 +1,18 @@
 package com.anisync.android.presentation.components
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -40,21 +41,21 @@ object ConnectedToggleDefaults {
     private val OuterCorner = 17.dp
     private val SeamCorner = 7.dp
 
-    /** Full radius on the selected end, a tight corner on the seam — the connected-group shapes. */
-    fun shape(leading: Boolean, selected: Boolean): Shape = when {
-        selected -> CircleShape
-        leading -> RoundedCornerShape(
-            topStart = OuterCorner,
-            bottomStart = OuterCorner,
-            topEnd = SeamCorner,
-            bottomEnd = SeamCorner
-        )
-        else -> RoundedCornerShape(
-            topStart = SeamCorner,
-            bottomStart = SeamCorner,
-            topEnd = OuterCorner,
-            bottomEnd = OuterCorner
-        )
+    /**
+     * Fully round when selected, otherwise round on the outer end with a tight corner on the seam,
+     * the connected-group shapes. The corners move on the fast spatial spring, so a selection
+     * morphs from one shape to the other instead of jumping.
+     */
+    @Composable
+    fun shape(leading: Boolean, selected: Boolean, height: Dp): Shape {
+        val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+        val full = height / 2
+        val outer by animateDpAsState(if (selected) full else OuterCorner, spec, label = "ToggleOuterCorner")
+        val seam by animateDpAsState(if (selected) full else SeamCorner, spec, label = "ToggleSeamCorner")
+        // A spring can undershoot on the way back, and a corner below zero would not draw.
+        val start = (if (leading) outer else seam).coerceAtLeast(0.dp)
+        val end = (if (leading) seam else outer).coerceAtLeast(0.dp)
+        return RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
     }
 }
 
@@ -77,7 +78,7 @@ fun ConnectedToggleSegment(
     showLabel: Boolean = true,
     height: Dp = ConnectedToggleDefaults.Height
 ) {
-    val shape = ConnectedToggleDefaults.shape(leading = leading, selected = selected)
+    val shape = ConnectedToggleDefaults.shape(leading = leading, selected = selected, height = height)
     val content = if (selected) {
         MaterialTheme.colorScheme.onPrimary
     } else {

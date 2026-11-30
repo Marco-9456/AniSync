@@ -1,7 +1,6 @@
 package com.anisync.android.presentation.components
 
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,7 +24,6 @@ import androidx.compose.ui.unit.isSpecified
  *   are drawn for the indicator's natural 48.dp container; a caller that renders it smaller has to
  *   scale these down by the same factor or the wave degenerates into a single lopsided bump.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppCircularProgressIndicator(
     modifier: Modifier = Modifier,

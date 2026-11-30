@@ -43,6 +43,8 @@ query GetCharacterDetails($id: Int!, $page: Int = 1) {
                       extraLarge
                     }
                     bannerImage
+                    format
+                    ...MediaHeaderFields
                     type
                     startDate {
                         year

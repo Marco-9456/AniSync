@@ -3,23 +3,19 @@ package com.anisync.android.presentation.details
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +23,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
@@ -50,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -62,8 +61,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -84,7 +83,11 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
+import com.anisync.android.presentation.components.IconTooltip
+import com.anisync.android.presentation.components.SteadyAsyncImage
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.details.components.PendingLine
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.PaneDragHandle
@@ -92,12 +95,12 @@ import com.anisync.android.presentation.util.TwoPaneDefaults
 import com.anisync.android.presentation.util.TwoPaneRow
 import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.ui.theme.emphasis
-import java.text.NumberFormat
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // The wide person screen is built like the wide profile: a shorter banner pinned on top, inset to
 // the panes' width and rounded so it reads as a floating card, the portrait straddling its lower
@@ -266,6 +269,7 @@ fun PersonWideLayout(
     nameClipLabel: String,
     metaLine: String?,
     favourites: Int?,
+    pendingFacts: Boolean = false,
     identityKey: Any,
     aliasLine: (@Composable () -> Unit)?,
     identityContent: @Composable ColumnScope.() -> Unit,
@@ -306,6 +310,7 @@ fun PersonWideLayout(
                 nameClipLabel = nameClipLabel,
                 metaLine = metaLine,
                 favourites = favourites,
+                pendingFacts = pendingFacts,
                 aliasLine = aliasLine,
                 identityContent = identityContent,
                 tabs = tabs,
@@ -325,18 +330,8 @@ fun PersonWideLayout(
         }
 
         val portraitShape = RoundedCornerShape(16.dp)
-        val portraitModifier = if (
-            sharedTransitionScope != null && animatedVisibilityScope != null
-        ) {
-            val spatialSpec = AppMotion.rememberSpatialSpec()
-            with(sharedTransitionScope) {
-                Modifier.sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = portraitTransitionKey),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spatialSpec },
-                    clipInOverlayDuringTransition = OverlayClip(portraitShape)
-                )
-            }
+        val portraitModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+            Modifier.coverFlight(portraitTransitionKey, sharedTransitionScope, animatedVisibilityScope, portraitShape, header = true)
         } else {
             Modifier
         }
@@ -381,11 +376,8 @@ fun PersonWideLayout(
             if (portraitContent != null) {
                 Box(modifier = portraitSlot) { portraitContent() }
             } else {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(portraitUrl)
-                        .crossfade(true)
-                        .build(),
+                SteadyAsyncImage(
+                    url = portraitUrl,
                     contentDescription = name,
                     contentScale = ContentScale.Crop,
                     modifier = portraitSlot
@@ -505,21 +497,24 @@ fun BannerIconButton(
     modifier: Modifier = Modifier,
     tint: Color = Color.White
 ) {
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.36f))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
-        )
+    val button = @Composable {
+        Box(
+            modifier = modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.36f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
+    if (contentDescription != null) IconTooltip(contentDescription) { button() } else button()
 }
 
 /**
@@ -554,6 +549,7 @@ private fun PersonTwoPane(
     nameClipLabel: String,
     metaLine: String?,
     favourites: Int?,
+    pendingFacts: Boolean = false,
     aliasLine: (@Composable () -> Unit)?,
     identityContent: @Composable ColumnScope.() -> Unit,
     tabs: @Composable () -> Unit,
@@ -565,10 +561,11 @@ private fun PersonTwoPane(
 
     val scope = rememberCoroutineScope()
     var settleJob by remember { mutableStateOf<Job?>(null) }
+    val settleSpec = AppMotion.rememberFloatSpatialSpec()
     fun settleTo(target: Float) {
         settleJob?.cancel()
         settleJob = scope.launch {
-            animate(initialValue = leadingFraction, targetValue = target) { value, _ ->
+            animate(initialValue = leadingFraction, targetValue = target, animationSpec = settleSpec) { value, _ ->
                 leadingFraction = value
             }
         }
@@ -615,6 +612,7 @@ private fun PersonTwoPane(
                 nameClipLabel = nameClipLabel,
                 metaLine = metaLine,
                 favourites = favourites,
+                pendingFacts = pendingFacts,
                 aliasLine = aliasLine,
                 identityContent = identityContent
             )
@@ -647,6 +645,7 @@ private fun PersonIdentityPane(
     nameClipLabel: String,
     metaLine: String?,
     favourites: Int?,
+    pendingFacts: Boolean = false,
     aliasLine: (@Composable () -> Unit)?,
     identityContent: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier
@@ -730,10 +729,17 @@ private fun PersonIdentityPane(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                } else if (pendingFacts) {
+                    Spacer(Modifier.height(4.dp))
+                    PendingLine(width = 160.dp, style = MaterialTheme.typography.labelLarge)
                 }
                 if (aliasLine != null) {
                     Spacer(Modifier.height(6.dp))
                     aliasLine()
+                }
+                if (favourites == null && pendingFacts) {
+                    Spacer(Modifier.height(8.dp))
+                    PendingLine(width = 104.dp, style = MaterialTheme.typography.titleSmall)
                 }
                 if (favourites != null) {
                     Spacer(Modifier.height(8.dp))
@@ -824,6 +830,7 @@ private fun rememberPersonCollapseConnection(
  */
 @Composable
 private fun PersonCollapseSettler(collapse: PersonCollapseState, scrollState: ScrollState) {
+    val settleSpec by rememberUpdatedState(AppMotion.rememberFloatSpatialSpec())
     LaunchedEffect(collapse, scrollState) {
         snapshotFlow { scrollState.isScrollInProgress }.collectLatest { scrolling ->
             if (scrolling) return@collectLatest
@@ -833,7 +840,7 @@ private fun PersonCollapseSettler(collapse: PersonCollapseState, scrollState: Sc
                 animate(
                     initialValue = collapse.collapsedPx,
                     targetValue = target,
-                    animationSpec = spring(stiffness = Spring.StiffnessMedium)
+                    animationSpec = settleSpec
                 ) { value, _ -> collapse.snapTo(value) }
             }
         }

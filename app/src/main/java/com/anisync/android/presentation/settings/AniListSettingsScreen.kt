@@ -16,10 +16,6 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.PersonAddAlt
-import com.anisync.android.presentation.components.AppAlertDialog
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,9 +39,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.data.account.Account
+import com.anisync.android.presentation.components.AppAlertDialog
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.login.AniListAuth
-import com.anisync.android.ui.theme.ProvideDisplaySize
 import com.anisync.android.util.AniListUrls
 import com.anisync.android.util.AppLinksUtil
 
@@ -135,22 +134,26 @@ fun AniListSettingsScreen(
         actions = {
             val active = activeAccount
             if (active != null && active.name.isNotBlank()) {
-                IconButton(
-                    onClick = {
-                        AppLinksUtil.openInBrowser(context, AniListUrls.userUrl(active.name))
+                IconTooltip(stringResource(R.string.settings_open_in_web)) {
+                    IconButton(
+                        onClick = {
+                            AppLinksUtil.openInBrowser(context, AniListUrls.userUrl(active.name))
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = stringResource(R.string.settings_open_in_web)
+                        )
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = stringResource(R.string.settings_open_in_web)
-                    )
                 }
-                IconButton(onClick = { showLogoutDialog = true }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = stringResource(R.string.control_log_out),
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                IconTooltip(stringResource(R.string.control_log_out)) {
+                    IconButton(onClick = { showLogoutDialog = true }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = stringResource(R.string.control_log_out),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }
@@ -263,41 +266,33 @@ private fun AccountRow(
                             contentDescription = null
                         )
                     }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        ProvideDisplaySize {
-                            if (account.isExpired) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.account_reauthenticate)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onReauthenticate()
-                                    }
-                                )
-                            } else {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.account_switch)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onSwitch()
-                                    }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(R.string.account_remove),
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                },
+                    Menu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        if (account.isExpired) {
+                            item(
+                                text = stringResource(R.string.account_reauthenticate),
                                 onClick = {
                                     menuExpanded = false
-                                    onRemove()
+                                    onReauthenticate()
+                                }
+                            )
+                        } else {
+                            item(
+                                text = stringResource(R.string.account_switch),
+                                onClick = {
+                                    menuExpanded = false
+                                    onSwitch()
                                 }
                             )
                         }
+                        gap()
+                        item(
+                            text = stringResource(R.string.account_remove),
+                            onClick = {
+                                menuExpanded = false
+                                onRemove()
+                            },
+                            destructive = true
+                        )
                     }
                 }
             }

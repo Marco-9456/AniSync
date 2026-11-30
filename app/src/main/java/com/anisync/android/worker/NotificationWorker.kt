@@ -137,7 +137,8 @@ class NotificationWorker @AssistedInject constructor(
         val feedTypesEnabled = anySocialEnabled || anyMediaEnabled
 
         for (account in accounts) {
-            val ctx = AcctCtx(account.id, account.token, account.name, showLabel)
+            val token = accountStore.tokenFor(account.id) ?: continue
+            val ctx = AcctCtx(account.id, token, account.name, showLabel)
             val isActive = account.id == activeId
             try {
                 if (!preferencesRepository.hasNotificationsEverRun(ctx.id)) {

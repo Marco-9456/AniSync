@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.rememberControlledSliderState
 import com.anisync.android.ui.theme.FontAxes
 import com.anisync.android.ui.theme.TypeCategory
@@ -74,14 +75,15 @@ fun FontSettingsScreen(
         onBackClick = onBackClick,
         modifier = modifier,
         scrollableState = lazyListState,
-        enableEnterAnimation = true,
         actions = {
-            IconButton(onClick = { viewModel.onAction(SettingsAction.ResetFontAxes) }) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.font_playground_reset),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
+            IconTooltip(stringResource(R.string.font_playground_reset)) {
+                IconButton(onClick = { viewModel.onAction(SettingsAction.ResetFontAxes) }) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.font_playground_reset),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         },
         belowBar = { PreviewStrip(category = selectedCategory) },

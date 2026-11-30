@@ -1,7 +1,11 @@
 package com.anisync.android.presentation.forum
 
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material3.SheetValue
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.url
 
@@ -22,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -81,7 +84,6 @@ private val BodyBounds = ContentLimits.ThreadBody
  * selecting a media result attaches it to the thread's `mediaCategories`
  * (a separate signal from forum [com.anisync.android.domain.ForumCategory]).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForumThreadInputScreen(
     onBackClick: () -> Unit,
@@ -160,7 +162,6 @@ fun ForumThreadInputScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThreadMetaHeader(
     title: String,
@@ -178,12 +179,10 @@ private fun ThreadMetaHeader(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         TextField(
-            value = title,
-            onValueChange = { new ->
-                // Clamp at the AniList-enforced max so the field can't run past
-                // the limit; counter tops out instead of accepting and rejecting on submit.
-                onTitleChange(if (new.length <= TitleBounds.max) new else new.take(TitleBounds.max))
-            },
+            state = rememberSyncedTextFieldState(title, onTitleChange),
+            // Trimmed at AniList's limit so the field can't run past it, and the counter tops out
+            // instead of taking text that submitting would reject.
+            inputTransformation = InputTransformation.maxLengthTrim(TitleBounds.max),
             placeholder = {
                 Text(
                     text = stringResource(R.string.forum_thread_title_hint),
@@ -191,10 +190,10 @@ private fun ThreadMetaHeader(
                 )
             },
             textStyle = MaterialTheme.typography.titleLarge.emphasis(),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             isError = titleError != null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onNext = { onTitleImeNext() }),
+            onKeyboardAction = { onTitleImeNext() },
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
@@ -380,7 +379,6 @@ private fun CategoriesAndMediaSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MediaSearchSection(
     query: String,
@@ -415,12 +413,11 @@ private fun MediaSearchSection(
     Spacer(Modifier.height(8.dp))
 
     TextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = rememberSyncedTextFieldState(query, onQueryChange),
         placeholder = { Text(stringResource(R.string.forum_media_search_hint)) },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = if (isSearching) {
             {

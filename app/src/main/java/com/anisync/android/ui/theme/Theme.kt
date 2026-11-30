@@ -5,9 +5,10 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -21,7 +22,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.anisync.android.data.MotionStyle
 import com.anisync.android.data.ThemeMode
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
@@ -364,7 +367,6 @@ fun applySystemBarAppearance(window: android.view.Window, darkTheme: Boolean) {
     controller.isAppearanceLightNavigationBars = !darkTheme
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -378,6 +380,8 @@ fun AppTheme(
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     // Live per-category variable-font axis overrides from the developer font playground
     typographyOverrides: TypographyOverrides = TypographyOverrides.None,
+    // Which Material motion scheme every scheme-driven animation springs on
+    motionStyle: MotionStyle = MotionStyle.EXPRESSIVE,
     content: @Composable () -> Unit
 ) {
     // AMOLED is a dark-only treatment; ignore it in light mode so toggling it can't blacken a
@@ -425,15 +429,21 @@ fun AppTheme(
         }
     }
 
-    // Rebuild typography only when the font-axis overrides change, so dragging a slider in
-    // the developer font playground re-renders the whole app's text in real time.
-    val typography = remember(typographyOverrides) { buildAppTypography(typographyOverrides) }
+    // Rebuild typography only when the font-axis overrides or the language's script change, so
+    // dragging a slider in the developer font playground re-renders the whole app's text in real time.
+    val locale = LocalConfiguration.current.locales[0]
+    val perLineHeight = remember(locale) { needsPerLineHeight(locale) }
+    val typography = remember(typographyOverrides, perLineHeight) {
+        buildAppTypography(typographyOverrides, perLineHeight)
+    }
     val expressiveTypography = remember(typographyOverrides) {
         defaultExpressiveTypography(typographyOverrides)
     }
 
     CompositionLocalProvider(
         LocalExpressiveTypography provides expressiveTypography,
+        // Keyboard focus shows as a ring inside each shape rather than a faint overlay.
+        LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
         LocalAppThemeSpec provides AppThemeSpec(
             dynamicColor = dynamicColor,
             seedColor = seedColor,
@@ -444,7 +454,7 @@ fun AppTheme(
             colorScheme = colorScheme,
             typography = typography,
             shapes = AppShapes,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = motionStyle.toMotionScheme(),
             content = content
         )
     }
@@ -539,4 +549,10 @@ fun widgetColorScheme(
     }
     // AMOLED is dark-only, matching AppTheme.
     return if (amoled && dark) base.toAmoled() else base
+}
+
+/** The Material motion scheme [this] style stands for. Both are shared instances, so this allocates nothing. */
+fun MotionStyle.toMotionScheme(): MotionScheme = when (this) {
+    MotionStyle.EXPRESSIVE -> MotionScheme.expressive()
+    MotionStyle.STANDARD -> MotionScheme.standard()
 }

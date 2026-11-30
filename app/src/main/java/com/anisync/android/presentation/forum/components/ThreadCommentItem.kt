@@ -1,8 +1,6 @@
 package com.anisync.android.presentation.forum.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -30,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +54,7 @@ import com.anisync.android.domain.CommentNode
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.AsyncRichTextRenderer
 import com.anisync.android.presentation.forum.components.shared.AuthorRow
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import kotlinx.coroutines.launch
@@ -99,6 +99,7 @@ fun ThreadCommentItem(
     // Swipe-to-drill-down state — reset when eligibility changes to prevent stale values
     val canDrillDown = onDrillDown != null
     val swipeOffset = remember(canDrillDown) { Animatable(0f) }
+    val swipeSpec by rememberUpdatedState(AppMotion.rememberFloatSpatialSpec())
     var swipeHapticFired by remember(canDrillDown) { mutableStateOf(false) }
 
     val branchPath = remember { Path() }
@@ -138,27 +139,18 @@ fun ThreadCommentItem(
                                 onDragEnd = {
                                     scope.launch {
                                         if (swipeOffset.value > 0.4f) {
-                                            swipeOffset.animateTo(
-                                                1f,
-                                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                                            )
+                                            swipeOffset.animateTo(1f, animationSpec = swipeSpec)
                                             onDrillDown()
                                             swipeOffset.snapTo(0f)
                                         } else {
-                                            swipeOffset.animateTo(
-                                                0f,
-                                                animationSpec = spring(stiffness = Spring.StiffnessMedium)
-                                            )
+                                            swipeOffset.animateTo(0f, animationSpec = swipeSpec)
                                         }
                                         swipeHapticFired = false
                                     }
                                 },
                                 onDragCancel = {
                                     scope.launch {
-                                        swipeOffset.animateTo(
-                                            0f,
-                                            animationSpec = spring(stiffness = Spring.StiffnessMedium)
-                                        )
+                                        swipeOffset.animateTo(0f, animationSpec = swipeSpec)
                                         swipeHapticFired = false
                                     }
                                 },

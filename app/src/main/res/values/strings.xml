@@ -83,6 +83,8 @@
     <string name="forum_section_release_discussion">Release discussion</string>
     <string name="forum_section_newly_created">Newly created</string>
     <string name="cd_sort_threads">Sort threads</string>
+    <string name="cd_sort_library">Sort library</string>
+    <string name="keyboard_shortcut_search">Search</string>
     <string name="forum_pinned">Pinned</string>
     <!-- Forum categories -->
     <string name="forum_category_all">All</string>
@@ -431,7 +433,7 @@
     <!-- Settings Screens -->
     <string name="navigate_back">Go back</string>
     <string name="settings_look_and_feel">Look and feel</string>
-    <string name="settings_look_and_feel_desc">Theme, display size, colors, bottom bar, avatars, app icon</string>
+    <string name="settings_look_and_feel_desc">Theme, display size, motion, colors, bottom bar, avatars, app icon</string>
     <!-- App lock (biometric / device credential) -->
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_desc">Require your fingerprint, face, or screen lock to open AniSync</string>
@@ -482,6 +484,8 @@
     <string name="settings_cover_quality_desc">Applies to every cover shown in the app. Higher quality looks sharper but uses more data and storage.</string>
     <string name="library_view_list">List</string>
     <string name="library_view_grid">Grid</string>
+    <string name="library_menu_grid">Grid</string>
+    <string name="library_menu_list">List</string>
     <string name="library_view_automatic">Automatic</string>
     <string name="library_view_automatic_desc">Fit the number of columns to the screen size</string>
     <string name="library_view_columns">Columns</string>
@@ -1165,6 +1169,8 @@
     <string name="richtext_format_code">Code</string>
     <string name="richtext_format_link">Link</string>
     <string name="richtext_format_spoiler">Spoiler</string>
+    <string name="richtext_undo">Undo</string>
+    <string name="richtext_redo">Redo</string>
     <string name="cd_richtext_spoiler_hide">Hide spoiler</string>
     <string name="cd_richtext_spoiler_show">Show spoiler</string>
     <string name="richtext_spoiler_hidden">%1$s, tap to view</string>
@@ -1616,6 +1622,7 @@
     <string name="cd_like_review">Like Review</string>
     <string name="cd_dislike_review">Dislike Review</string>
     <string name="cd_share">Share</string>
+    <string name="forum_share_thread_chooser">Share thread</string>
     <string name="cd_reply">Reply</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="mute">Mute</string>
@@ -2530,6 +2537,10 @@
     <string name="display_size_large">Large</string>
     <string name="display_size_larger">Larger</string>
     <string name="setting_display_size_desc">Scales text, icons and spacing everywhere in AniSync. Your phone’s own display size and font size still apply.</string>
+    <string name="settings_section_motion">Motion</string>
+    <string name="motion_style_expressive">Expressive</string>
+    <string name="motion_style_standard">Standard</string>
+    <string name="setting_motion_desc">Expressive gives movement a little bounce. Standard settles without it. To turn animations off, use Remove animations in your phone’s accessibility settings.</string>
     <string name="settings_section_color">Color</string>
     <string name="setting_color_style">Color style</string>
     <string name="setting_color_style_dynamic_desc">Your wallpaper sets the colors</string>

@@ -45,14 +45,21 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 
@@ -204,36 +211,40 @@ private fun MarkerCard(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    PrepareArtworkPalette(item.coverColor)
     val shape = ExpressiveShapes.mediaCover
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
     val coverData = item.cover.url() ?: item.coverUrl
-    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, item.mediaId) +
-        "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
+    val cacheKey = coverCacheKey(transitionPrefix, item.mediaId, coverData)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSpatialSpec()
+        Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, item.mediaId), sharedTransitionScope, animatedVisibilityScope, shape)
+    } else {
+        Modifier
+    }
+    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(transitionPrefix, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
+            coverMorphCard(Morphs.titleKey(transitionPrefix, item.mediaId), animatedVisibilityScope, shape)
         }
     } else {
         Modifier
     }
 
+    val listStatus = LocalLibraryStatuses.current[item.mediaId]
+    MorphCardHost(modifier = modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .width(cardWidth)
             .bouncyClickable(
-                onClick = onClick,
+                onClick = {
+                    item.offerAsHandoff(onList = listStatus)
+                    MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
+                    onClick()
+                },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title)
-            ),
+            )
+            .then(morphModifier),
         verticalArrangement = Arrangement.spacedBy(CoverToTitleGap)
     ) {
         Box(
@@ -243,14 +254,17 @@ private fun MarkerCard(
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
+            val context = LocalContext.current
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(coverData)
-                    .crossfade(200)
-                    .memoryCachePolicy(CachePolicy.ENABLED)
-                    .placeholderMemoryCacheKey(cacheKey)
-                    .memoryCacheKey(cacheKey)
-                    .build(),
+                model = remember(context, coverData, cacheKey) {
+                    ImageRequest.Builder(context)
+                        .data(coverData)
+                        .crossfade(200)
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .placeholderMemoryCacheKey(cacheKey)
+                        .memoryCacheKey(cacheKey)
+                        .build()
+                },
                 contentDescription = stringResource(R.string.a11y_media_poster, title),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -296,7 +310,7 @@ private fun MarkerCard(
                 }
             }
 
-            LocalLibraryStatuses.current[item.mediaId]?.let { status ->
+            listStatus?.let { status ->
                 ListIndicator(
                     status = status,
                     type = item.type,
@@ -315,6 +329,7 @@ private fun MarkerCard(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
+    }
     }
 }
 

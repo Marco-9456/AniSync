@@ -29,10 +29,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.BottomAppBarDefaults
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.semantics
 import com.anisync.android.domain.ContentLimits
 import com.anisync.android.presentation.components.AppAlertDialog
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,7 +91,7 @@ private const val MAX_EDITOR_FRACTION = 0.8f
 private fun nearestEditorAnchor(fraction: Float): Float =
     EDITOR_SPLIT_ANCHORS.minBy { abs(it - fraction) }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RichTextScaffold(
     title: String,
@@ -230,6 +232,7 @@ fun RichTextScaffold(
             inputTransformation = maxLengthTransform,
             modifier = fieldModifier
                 .focusRequester(focusRequester)
+                .semantics { hintText = placeholder }
                 .padding(16.dp)
                 .let { base ->
                     if (enableMediaAttach) base.contentReceiver(receiveContentListener) else base
@@ -239,7 +242,9 @@ fun RichTextScaffold(
                     Text(
                         text = placeholder,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge,
+                        // The field carries it as its hint, so TalkBack reads one edit box.
+                        modifier = Modifier.clearAndSetSemantics { }
                     )
                 }
                 innerTextField()

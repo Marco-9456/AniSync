@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Match EdgeToEdgeApi30 in the themes themselves so Android 12 (API 31-32) splash handoff
+      never flashes opaque system bar strips or drops cutout layout before splashProvider.remove().
+    -->
+    <style name="Theme.AniSync" parent="Base.Theme.AniSync">
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+
+    <style name="Theme.AniSync.Starting" parent="Base.Theme.AniSync.Starting">
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+</resources>

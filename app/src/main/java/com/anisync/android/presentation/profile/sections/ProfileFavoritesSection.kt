@@ -35,21 +35,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.anisync.android.presentation.components.MediaPosterCard
-import com.anisync.android.presentation.util.pluralStringResourceOrDefault
-import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.StudioInfo
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.MediaPosterCard
 import com.anisync.android.presentation.components.RailChip
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileFavoritesFilter
+import com.anisync.android.presentation.profile.ProfileTarget
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
 import com.anisync.android.presentation.profile.components.ProfileTabRail
 import com.anisync.android.presentation.util.bouncyClickable
-import com.anisync.android.util.getTitle
-import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberIntegerFormat
+import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.ui.theme.ExpressiveShapes
+import com.anisync.android.ui.theme.emphasis
+import com.anisync.android.util.getTitle
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 fun LazyListScope.profileFavoritesTab(
@@ -64,15 +70,20 @@ fun LazyListScope.profileFavoritesTab(
     studioColumns: Int = 2,
     modifier: Modifier = Modifier,
     gridColumns: Int = 3,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI
+    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    selectedTarget: ProfileTarget? = null,
 ) {
+    val selectedMediaId = (selectedTarget as? ProfileTarget.Media)?.id
+    val selectedCharacterId = (selectedTarget as? ProfileTarget.Character)?.id
+    val selectedStaffId = (selectedTarget as? ProfileTarget.Staff)?.id
+    val selectedStudioId = (selectedTarget as? ProfileTarget.Studio)?.id
     when (selectedFilter) {
         ProfileFavoritesFilter.ANIME, ProfileFavoritesFilter.MANGA -> {
             val anime = selectedFilter == ProfileFavoritesFilter.ANIME
             val items = if (anime) profile.favoriteAnime else profile.favoriteMangaOverview
             favoritesGrid(
                 items = items,
-                keyPrefix = if (anime) "fav_anime" else "fav_manga",
+                keyPrefix = if (anime) Morphs.FAVOURITE_ANIME else Morphs.FAVOURITE_MANGA,
                 columns = gridColumns,
                 emptyMessage = if (anime) R.string.profile_placeholder_anime else R.string.profile_placeholder_manga,
                 key = { it.mediaId },
@@ -82,10 +93,13 @@ fun LazyListScope.profileFavoritesTab(
                     item = entry,
                     onClick = { onMediaClick(entry.mediaId) },
                     titleLanguage = titleLanguage,
-                    transitionPrefix = if (anime) "fav_anime" else "fav_manga",
+                    transitionPrefix = if (anime) Morphs.FAVOURITE_ANIME else Morphs.FAVOURITE_MANGA,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
-                    modifier = cellModifier
+                    modifier = cellModifier.selectedPaneItem(
+                        selected = entry.mediaId == selectedMediaId,
+                        shape = ExpressiveShapes.mediaCover,
+                    )
                 )
             }
         }
@@ -102,8 +116,16 @@ fun LazyListScope.profileFavoritesTab(
                 imageUrl = character.imageUrl,
                 name = character.nameUserPreferred,
                 detail = character.series?.getTitle(titleLanguage),
-                onClick = { onCharacterClick(character.id) },
-                modifier = cellModifier
+                onClick = {
+                    character.offerAsHandoff()
+                    onCharacterClick(character.id)
+                },
+                modifier = cellModifier.selectedPaneItem(
+                    selected = character.id == selectedCharacterId,
+                    shape = ExpressiveShapes.mediaCover,
+                ),
+                kind = Morphs.CHARACTER,
+                id = character.id
             )
         }
 
@@ -119,8 +141,16 @@ fun LazyListScope.profileFavoritesTab(
                 imageUrl = member.imageUrl,
                 name = member.nameUserPreferred,
                 detail = member.primaryOccupations.firstOrNull(),
-                onClick = { onStaffClick(member.id) },
-                modifier = cellModifier
+                onClick = {
+                    member.offerAsHandoff()
+                    onStaffClick(member.id)
+                },
+                modifier = cellModifier.selectedPaneItem(
+                    selected = member.id == selectedStaffId,
+                    shape = ExpressiveShapes.mediaCover,
+                ),
+                kind = Morphs.STAFF,
+                id = member.id
             )
         }
 
@@ -153,7 +183,12 @@ fun LazyListScope.profileFavoritesTab(
                                 StudioItem(
                                     studio = studio,
                                     onClick = { onStudioClick(studio.id) },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .selectedPaneItem(
+                                            selected = studio.id == selectedStudioId,
+                                            shape = RoundedCornerShape(12.dp),
+                                        )
                                 )
                             }
                         }
@@ -167,6 +202,9 @@ fun LazyListScope.profileFavoritesTab(
         }
     }
 }
+
+/** A profile's Favourites tab, which the person and studio pages it opens grow out of. */
+private const val FavouritesSource = "profile_favourite_people"
 
 @Composable
 internal fun FavoritesFilterRail(
@@ -252,11 +290,22 @@ private fun FavoritePortrait(
     name: String,
     detail: String?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    kind: String,
+    id: Int
 ) {
     val shape = ExpressiveShapes.mediaCover
+    val morph = rememberMorphSource(kind, id, FavouritesSource)
     Column(
-        modifier = modifier.bouncyClickable(onClick = onClick, onClickLabel = name)
+        modifier = modifier
+            .bouncyClickable(
+                onClick = {
+                    morph?.offer()
+                    onClick()
+                },
+                onClickLabel = name
+            )
+            .morphCard(morph?.key, shape)
     ) {
         AsyncImage(
             model = imageUrl,
@@ -305,11 +354,18 @@ private fun StudioItem(
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val morph = rememberMorphSource(Morphs.STUDIO, studio.id, FavouritesSource)
     Box(
         modifier = modifier
+            .morphCard(morph?.key, RoundedCornerShape(12.dp))
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .bouncyClickable(onClick = onClick)
+            .bouncyClickable(
+                onClick = {
+                    morph?.offer()
+                    onClick()
+                }
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Text(

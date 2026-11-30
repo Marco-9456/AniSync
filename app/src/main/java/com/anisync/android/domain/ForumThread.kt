@@ -1,10 +1,13 @@
 package com.anisync.android.domain
 
+import androidx.compose.runtime.Immutable
+
 /**
  * Represents a forum thread on AniList.
  * @param body Nullable — not fetched in list queries, only in detail queries.
  * @param updatedAt Unix timestamp of last update. Falls back to createdAt if null.
  */
+@Immutable
 data class ForumThread(
     val id: Int,
     val title: String,
@@ -33,5 +36,10 @@ data class ForumThread(
     val siteUrl: String?,
     val mediaTitle: String? = null,
     val mediaCoverUrl: String? = null,
-    val mediaCover: CoverImage? = null
+    val mediaCover: CoverImage? = null,
+    /**
+     * Built from the saved copy in Room, which keeps neither the creation date nor the author's
+     * donator badge. [createdAt] holds when it was saved.
+     */
+    val isSavedCopy: Boolean = false
 )

@@ -17,15 +17,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
@@ -33,9 +36,16 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.components.ActivityUpdateRow
 import com.anisync.android.presentation.profile.components.progressText
+import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -75,6 +85,7 @@ internal fun WatchingRow(
             OverviewTile(
                 imageUrl = entry.cover.url() ?: entry.coverUrl,
                 name = entry.getTitle(titleLanguage),
+                titleSource = Morphs.PROFILE_WATCHING to entry.mediaId,
                 detail = if (entry.progress == 0) {
                     stringResource(R.string.profile_watching_not_started)
                 } else {
@@ -82,7 +93,10 @@ internal fun WatchingRow(
                 },
                 width = CoverWidth,
                 height = CoverHeight,
-                onClick = { onMediaClick(entry.mediaId) },
+                onClick = {
+                    entry.offerAsHandoff()
+                    onMediaClick(entry.mediaId)
+                },
                 belowImage = if (total != null && total > 0) {
                     { FlatProgress(fraction = entry.progress.toFloat() / total, modifier = Modifier.padding(top = 6.dp)) }
                 } else {
@@ -121,20 +135,45 @@ private fun OverviewTile(
     width: Dp,
     height: Dp,
     onClick: () -> Unit,
-    belowImage: (@Composable () -> Unit)? = null
+    belowImage: (@Composable () -> Unit)? = null,
+    /** The source and title a title tile opens, which it grows into, see [Morphs]. */
+    titleSource: Pair<String, Int>? = null,
+    /** The person page a portrait opens, which it grows into: its kind and id. */
+    personPage: Pair<String, Int>? = null
 ) {
+    val morph = titleSource?.let { (source, mediaId) -> rememberMorphSource(Morphs.TITLE, mediaId, source) }
+        ?: personPage?.let { (kind, id) -> rememberMorphSource(kind, id, Morphs.PROFILE_FAVOURITES) }
+    val cacheKey = titleSource?.let { (source, mediaId) -> coverCacheKey(source, mediaId, imageUrl) }
     Column(
         modifier = Modifier
             .width(width)
-            .bouncyClickable(onClick = onClick, onClickLabel = name)
+            .bouncyClickable(
+                onClick = {
+                    morph?.offer()
+                    onClick()
+                },
+                onClickLabel = name
+            )
+            .morphCard(morph?.key, CoverShape)
     ) {
+        val context = LocalContext.current
         AsyncImage(
-            model = imageUrl,
+            model = remember(imageUrl, cacheKey) {
+                ImageRequest.Builder(context)
+                    .data(imageUrl)
+                    .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
+                    .build()
+            },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .width(width)
                 .height(height)
+                .then(
+                    titleSource?.let { (source, mediaId) ->
+                        Modifier.coverFlight(TransitionKeys.cover(source, mediaId), CoverShape)
+                    } ?: Modifier
+                )
                 .clip(CoverShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         )
@@ -219,20 +258,33 @@ internal fun FavouritePosterRow(
             OverviewTile(
                 imageUrl = entry.cover.url() ?: entry.coverUrl,
                 name = entry.getTitle(titleLanguage),
+                titleSource = Morphs.PROFILE_FAVOURITES to entry.mediaId,
                 detail = entry.formatAndYear(),
                 width = CoverWidth,
                 height = CoverHeight,
-                onClick = { onMediaClick(entry.mediaId) }
+                onClick = {
+                    entry.offerAsHandoff()
+                    onMediaClick(entry.mediaId)
+                }
             )
         }
     }
 }
 
-internal data class FavouritePortrait(val id: Int, val imageUrl: String?, val name: String, val detail: String?)
+internal data class FavouritePortrait(
+    val id: Int,
+    val imageUrl: String?,
+    val name: String,
+    val detail: String?,
+    /** Hands the person to the page the tap opens. */
+    val offer: () -> Unit,
+)
 
+/** A row of favourite characters or staff, [kind] being [Morphs.CHARACTER] or [Morphs.STAFF]. */
 @Composable
 internal fun FavouritePortraitRow(
     items: List<FavouritePortrait>,
+    kind: String,
     onClick: (Int) -> Unit
 ) {
     LazyRow(
@@ -240,14 +292,18 @@ internal fun FavouritePortraitRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.padding(bottom = 20.dp)
     ) {
-        items(items, key = { it.id }) { (id, image, name, detail) ->
+        items(items, key = { it.id }) { portrait ->
             OverviewTile(
-                imageUrl = image,
-                name = name,
-                detail = detail,
+                imageUrl = portrait.imageUrl,
+                name = portrait.name,
+                detail = portrait.detail,
                 width = PortraitWidth,
                 height = PortraitHeight,
-                onClick = { onClick(id) }
+                personPage = kind to portrait.id,
+                onClick = {
+                    portrait.offer()
+                    onClick(portrait.id)
+                }
             )
         }
     }

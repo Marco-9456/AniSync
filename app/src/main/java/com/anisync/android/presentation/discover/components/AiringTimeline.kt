@@ -49,12 +49,17 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.AiringEpisode
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.TitleUtils
 import java.util.Date
@@ -208,6 +213,7 @@ private fun AiringCard(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    PrepareArtworkPalette(episode.header?.coverColor)
     val context = LocalContext.current
     val shape = ExpressiveShapes.mediaCover
     val title = remember(episode, titleLanguage) {
@@ -222,20 +228,16 @@ private fun AiringCard(
     val timeText = remember(context, episode.airingAt) {
         DateFormat.getTimeFormat(context).format(Date(episode.airingAt * 1000))
     }
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER_AIRING, episode.mediaId) +
-        "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(episode.coverImageUrl)
+    val cacheKey = coverCacheKey(TransitionKeys.DISCOVER_AIRING, episode.mediaId, episode.coverImageUrl)
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSpatialSpec()
+        Modifier.coverFlight(TransitionKeys.cover(TransitionKeys.DISCOVER_AIRING, episode.mediaId), sharedTransitionScope, animatedVisibilityScope, shape)
+    } else {
+        Modifier
+    }
+    val morphModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.DISCOVER_AIRING, episode.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
+            coverMorphCard(Morphs.titleKey(TransitionKeys.DISCOVER_AIRING, episode.mediaId), animatedVisibilityScope, shape)
         }
     } else {
         Modifier
@@ -275,14 +277,21 @@ private fun AiringCard(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
+            // The whole poster flies, scrim and labels included, as on the other rails. With only
+            // the image in the flight, the scrim waited under the returning cover and darkened the
+            // card after it landed.
             Box(
-                modifier = Modifier
+                modifier = morphModifier
+                    .then(coverModifier)
                     .fillMaxWidth()
                     .aspectRatio(PosterAspect)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .bouncyClickable(
-                        onClick = onClick,
+                        onClick = {
+                            episode.offerAsHandoff()
+                            onClick()
+                        },
                         role = Role.Button,
                         onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                         clipShape = shape
@@ -298,7 +307,7 @@ private fun AiringCard(
                         .build(),
                     contentDescription = stringResource(R.string.a11y_media_poster, title),
                     contentScale = ContentScale.Crop,
-                    modifier = coverModifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize()
                 )
                 Box(
                     modifier = Modifier

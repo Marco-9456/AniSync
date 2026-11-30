@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,14 +36,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,7 +52,6 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -67,8 +64,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -81,6 +76,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,50 +85,51 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
-import com.anisync.android.presentation.library.components.SortIcon
 import com.anisync.android.domain.ForumCategory
 import com.anisync.android.domain.ForumThread
+import com.anisync.android.domain.MainTab
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppPullToRefreshBox
-import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
-import com.anisync.android.presentation.components.HideKeyboardOnCollapse
-import com.anisync.android.presentation.components.RecentSearches
-import com.anisync.android.presentation.components.SearchBarAnchor
-import com.anisync.android.presentation.components.coveredBySearch
-import com.anisync.android.presentation.components.searchBarAnchor
-import com.anisync.android.presentation.components.rememberSearchFieldCollapse
+import com.anisync.android.presentation.components.EmptyState
+import com.anisync.android.presentation.components.ExpandSearchOnRequest
 import com.anisync.android.presentation.components.HeaderLevel
+import com.anisync.android.presentation.components.HideKeyboardOnCollapse
+import com.anisync.android.presentation.components.IconTooltip
+import com.anisync.android.presentation.components.RecentSearches
 import com.anisync.android.presentation.components.ScrollToTopFab
+import com.anisync.android.presentation.components.ScrollToTopOnRequest
+import com.anisync.android.presentation.components.SearchBarAnchor
+import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
+import com.anisync.android.presentation.components.coveredBySearch
+import com.anisync.android.presentation.components.rememberAppSearchBarState
+import com.anisync.android.presentation.components.rememberSearchFieldCollapse
+import com.anisync.android.presentation.components.searchBarAnchor
 import com.anisync.android.presentation.discover.components.DiscoverSectionHeader
 import com.anisync.android.presentation.forum.components.ForumFeedMenu
 import com.anisync.android.presentation.forum.components.ForumFilterId
-import com.anisync.android.presentation.forum.components.ForumOverflowMenu
-import com.anisync.android.presentation.forum.components.ForumReorderSectionsSheet
 import com.anisync.android.presentation.forum.components.ForumMediaFilterHeader
+import com.anisync.android.presentation.forum.components.ForumOverflowMenu
 import com.anisync.android.presentation.forum.components.ForumRail
+import com.anisync.android.presentation.forum.components.ForumReorderSectionsSheet
 import com.anisync.android.presentation.forum.components.ForumSearchFilterChipBar
 import com.anisync.android.presentation.forum.components.ForumSearchFilterSheetHost
 import com.anisync.android.presentation.forum.components.ForumSortFilterSheet
 import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.forum.components.ForumThreadCardSkeleton
 import com.anisync.android.presentation.forum.components.ThreadActionsSheet
+import com.anisync.android.presentation.library.components.SortActionButton
 import com.anisync.android.presentation.util.LocalMainNavBarInset
-import com.anisync.android.domain.MainTab
 import com.anisync.android.presentation.util.LocalRailFabState
+import com.anisync.android.presentation.util.SearchShortcutTarget
 import com.anisync.android.presentation.util.SetRailFab
 import com.anisync.android.presentation.util.bouncyClickable
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import com.anisync.android.presentation.components.ScrollToTopOnRequest
-import com.anisync.android.presentation.components.ExpandSearchOnRequest
 
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class
-)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForumScreen(
     onThreadClick: (threadId: Int, threadTitle: String) -> Unit,
@@ -165,7 +162,8 @@ fun ForumScreen(
     val focusManager = LocalFocusManager.current
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
 
-    val searchBarState = rememberSearchBarState()
+    val searchBarState = rememberAppSearchBarState()
+    SearchShortcutTarget { coroutineScope.launch { searchBarState.animateToExpanded() } }
     val searchAnchor = remember { SearchBarAnchor() }
     val textFieldState = rememberTextFieldState(initialText = uiState.searchFilters.query)
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
@@ -240,14 +238,12 @@ fun ForumScreen(
     val sharedItemModifier = remember { Modifier.fillMaxWidth() }
 
     val inputField = remember {
-        @Composable {
-            val expanded = searchBarState.currentValue == SearchBarValue.Expanded
+        @Composable { expanded: Boolean ->
             val isSearchEmpty = textFieldState.text.isEmpty()
             val keyboardController = LocalSoftwareKeyboardController.current
 
             SearchBarDefaults.InputField(
-                // Without this the collapsed bar is sized by whatever it happens to contain, so
-                // the Forum bar sat narrower than Discover's. Both fill the width instead.
+                // Keep full width on the collapsed anchor so it never shrinks mid-expand.
                 modifier = if (expanded) Modifier else Modifier.fillMaxWidth(),
                 searchBarState = searchBarState,
                 textFieldState = textFieldState,
@@ -279,13 +275,13 @@ fun ForumScreen(
                 trailingIcon = {
                     if (expanded) {
                         if (!isSearchEmpty) {
-                            IconButton(onClick = {
-                                textFieldState.edit { replace(0, length, "") }
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.clear)
-                                )
+                            val clearLabel = stringResource(R.string.clear)
+                            IconTooltip(clearLabel) {
+                                IconButton(onClick = {
+                                    textFieldState.edit { replace(0, length, "") }
+                                }) {
+                                    Icon(imageVector = Icons.Default.Close, contentDescription = clearLabel)
+                                }
                             }
                         }
                     } else {
@@ -296,48 +292,18 @@ fun ForumScreen(
                             // tertiary disc shows the ordering is no longer the feed's own.
                             val sort = hubSort.value
                             val isNonDefaultSort = sort != feedDefaultSort.value
-                            val sortDescription = stringResource(R.string.cd_sort_threads)
-                            IconButton(
-                                onClick = {
-                                    viewModel.onAction(
-                                        ForumAction.OpenSheet(ForumSheet.SORT_AND_FILTER)
-                                    )
-                                },
-                                modifier = Modifier.semantics {
-                                    contentDescription = sortDescription
-                                }
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .then(
-                                            if (isNonDefaultSort) {
-                                                Modifier.background(
-                                                    MaterialTheme.colorScheme.tertiaryContainer,
-                                                    CircleShape
-                                                )
-                                            } else {
-                                                Modifier
-                                            }
-                                        )
-                                ) {
-                                    SortIcon(
-                                        isAscending = sort.isAscending,
-                                        activeColor = if (isNonDefaultSort) {
-                                            MaterialTheme.colorScheme.onTertiaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        }
-                                    )
-                                }
-                            }
+                            SortActionButton(
+                                label = stringResource(R.string.cd_sort_threads),
+                                isAscending = sort.isAscending,
+                                highlighted = isNonDefaultSort,
+                                onClick = { viewModel.onAction(ForumAction.OpenSheet(ForumSheet.SORT_AND_FILTER)) }
+                            )
                             Box {
-                            IconButton(onClick = { overflowExpanded = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.more)
-                                )
+                            val moreLabel = stringResource(R.string.more)
+                            IconTooltip(moreLabel) {
+                                IconButton(onClick = { overflowExpanded = true }) {
+                                    Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreLabel)
+                                }
                             }
                             ForumOverflowMenu(
                                 expanded = overflowExpanded,
@@ -405,7 +371,7 @@ fun ForumScreen(
                         Box(
                             modifier = Modifier.searchBarAnchor(searchAnchor),
                             propagateMinConstraints = true
-                        ) { inputField() }
+                        ) { inputField(false) }
                     },
                     colors = SearchBarDefaults.appBarWithSearchColors(
                         appBarContainerColor = Color.Transparent,
@@ -594,9 +560,8 @@ fun ForumScreen(
     EmbeddedFullScreenSearchBar(
         state = searchBarState,
         anchor = searchAnchor,
-        inputField = {
-            Box(modifier = fieldCollapse.field, propagateMinConstraints = true) { inputField() }
-        }
+        fieldModifier = fieldCollapse.field,
+        inputField = { inputField(true) }
     ) {
         HideKeyboardOnCollapse(fieldCollapse)
         Column(
@@ -605,7 +570,7 @@ fun ForumScreen(
                 .then(
                     fieldCollapse.content(
                         topInset = WindowInsets.safeDrawing.getTop(LocalDensity.current),
-                        background = SearchBarDefaults.colors().containerColor
+                        background = SearchPageColor
                     )
                 )
         ) {
@@ -724,6 +689,7 @@ fun ForumScreen(
                                 viewModel.onAction(ForumAction.OpenThreadActions(thread))
                             },
                             onLastReplyClick = onSearchCommentClick,
+                            morphSource = "forum_search",
                             modifier = sharedItemModifier
                         )
                     }
@@ -836,7 +802,8 @@ private fun ThreadCard(
         onSaveClick = { viewModel.onAction(ForumAction.ToggleSaveThread(thread)) },
         onOverflowClick = { viewModel.onAction(ForumAction.OpenThreadActions(thread)) },
         onLastReplyClick = onLastReplyClick,
-        modifier = modifier
+        modifier = modifier,
+        morphSource = "forum"
     )
 }
 

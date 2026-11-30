@@ -1,8 +1,14 @@
 package com.anisync.android.presentation.profile
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
@@ -45,15 +52,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.rememberAsyncImagePainter
+import androidx.navigation.NavHostController
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.LocalScrolledAway
 import com.anisync.android.presentation.components.MediaTypeToggle
 import com.anisync.android.presentation.components.SegmentedTabGroup
 import com.anisync.android.presentation.components.ShareFab
@@ -69,7 +82,8 @@ import com.anisync.android.presentation.components.alert.rememberRateLimitedRefr
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
 import com.anisync.android.presentation.details.components.ReviewDetailsSheet
 import com.anisync.android.presentation.profile.components.DirectMessageInputSheet
-import com.anisync.android.presentation.profile.components.ProfileAboutSheet
+import com.anisync.android.presentation.profile.components.ProfileAboutOverlay
+import com.anisync.android.presentation.profile.components.ProfileAboutSystemEffects
 import com.anisync.android.presentation.profile.components.ProfileBackdrop
 import com.anisync.android.presentation.profile.components.ProfileAccounts
 import com.anisync.android.presentation.profile.components.ProfileOwnDockedBar
@@ -106,7 +120,10 @@ import com.anisync.android.presentation.profile.lists.ProfileListFilterSheet
 import com.anisync.android.presentation.profile.lists.ProfileListSheet
 import com.anisync.android.presentation.profile.lists.ProfileListSortSheet
 import com.anisync.android.presentation.statistics.StatsRail
+import com.anisync.android.presentation.navigation.CoverMorph
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
 import com.anisync.android.presentation.navigation.ShareStudio
+import com.anisync.android.presentation.profile.components.profileAboutMorphKey
 import com.anisync.android.presentation.share.studio.ShareStudioSubject
 import com.anisync.android.type.MediaType
 import androidx.activity.compose.BackHandler
@@ -122,7 +139,6 @@ import androidx.compose.material3.Text
 @OptIn(
     ExperimentalFoundationApi::class,
     ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class
 )
 @Composable
@@ -150,11 +166,15 @@ fun ProfileContent(
     onCommentClick: (threadId: Int, commentId: Int, threadTitle: String) -> Unit = { _, _, _ -> },
     onActivityClick: (Int) -> Unit = {},
     onLastReplyClick: (activityId: Int, replyId: Int) -> Unit = { _, _ -> },
+    onReviewClick: (MediaReview) -> Unit = { onAction(ProfileAction.SelectReview(it)) },
     accounts: ProfileAccounts? = null,
     onShareCard: (ShareStudio) -> Unit = {},
     onOpenRecap: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    onBackClick: (() -> Unit)? = null
+    onBackClick: (() -> Unit)? = null,
+    navController: NavHostController? = null,
+    selectedTarget: ProfileTarget? = null,
+    onSelectTarget: (ProfileTarget?) -> Unit = {},
 ) {
     val statsColumns = dashboardColumns()
 
@@ -206,13 +226,17 @@ fun ProfileContent(
             onCommentClick = onCommentClick,
             onActivityClick = onActivityClick,
             onLastReplyClick = onLastReplyClick,
+            onReviewClick = onReviewClick,
             accounts = accounts,
             onShareStats = shareStats,
             onShareFavourites = shareFavourites,
             statsColumns = statsColumns,
             onOpenRecap = onOpenRecap,
             modifier = modifier,
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
+            navController = navController,
+            selectedTarget = selectedTarget,
+            onSelectTarget = onSelectTarget,
         )
     } else {
     // Portrait grids (favorite characters/staff, social following/followers) keep their 3-up phone
@@ -251,7 +275,7 @@ fun ProfileContent(
     }
     val onListQueryChange: (String) -> Unit = { onAction(ProfileAction.SetListQuery(it)) }
     val overviewBlocks = rememberOverviewBlocks(
-        profile, uiState, onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick
+        profile, uiState, onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick, onReviewClick
     )
     val tabContent: LazyListScope.() -> Unit = {
         profileSelectedTabContent(
@@ -271,6 +295,7 @@ fun ProfileContent(
             onCommentClick = onCommentClick,
             onActivityClick = onActivityClick,
             onLastReplyClick = onLastReplyClick,
+            onReviewClick = onReviewClick,
             portraitColumns = portraitColumns,
             studioColumns = studioColumns,
             statsColumns = statsColumns,
@@ -298,7 +323,59 @@ fun ProfileContent(
             if (showShareFab) ProfileShareFab(uiState, onShareStats = shareStats, onShareFavourites = shareFavourites)
         }
     } else {
-    Box(modifier = modifier.fillMaxSize()) {
+    // One request feeds the banner in the header and the copy a pull holds still behind it.
+    val bannerPainter = rememberAsyncImagePainter(profile.bannerUrl, contentScale = ContentScale.Crop)
+    val aboutMorph = remember { CoverMorph() }
+    val aboutSharedScope = LocalNavSharedScope.current ?: sharedTransitionScope
+    val aboutMorphKey = remember(profile.id) { profileAboutMorphKey(profile.id) }
+    val aboutTransitionState = remember { SeekableTransitionState(uiState.isBiographySheetVisible) }
+    LaunchedEffect(uiState.isBiographySheetVisible) {
+        val target = uiState.isBiographySheetVisible
+        if (aboutTransitionState.currentState != target || aboutTransitionState.targetState != target) {
+            aboutTransitionState.animateTo(target)
+        }
+    }
+    val aboutTransition = rememberTransition(aboutTransitionState, label = "ProfileAboutMorph")
+    val setAboutVisible: (Boolean) -> Unit = { show ->
+        aboutMorph.start(
+            key = aboutMorphKey,
+            opening = show,
+            turning = aboutSharedScope?.isTransitionActive == true,
+        )
+        onAction(ProfileAction.SetBiographySheetVisible(show))
+    }
+    ProfileAboutSystemEffects(
+        visible = uiState.isBiographySheetVisible,
+        transitionState = aboutTransitionState,
+        morphKey = aboutMorphKey,
+        aboutMorph = aboutMorph,
+        aboutSharedTransitionScope = aboutSharedScope,
+        onDismissRequest = { onAction(ProfileAction.SetBiographySheetVisible(false)) },
+    )
+    aboutTransition.AnimatedContent(
+        transitionSpec = {
+            (EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished).apply {
+                targetContentZIndex = if (targetState) 1f else 0f
+            }
+        },
+        modifier = modifier.fillMaxSize(),
+    ) { aboutVisible ->
+    if (aboutVisible) {
+        ProfileAboutOverlay(
+            morphKey = aboutMorphKey,
+            aboutMorph = aboutMorph,
+            aboutSharedTransitionScope = aboutSharedScope,
+            animatedVisibilityScope = this@AnimatedContent,
+            profile = profile,
+            isOwnProfile = isOwnProfile,
+            onEditAbout = {
+                setAboutVisible(false)
+                onAction(ProfileAction.SetEditProfileDialogVisible(true))
+            },
+            onDismissRequest = { setAboutVisible(false) },
+        )
+    } else {
+    Box(modifier = Modifier.fillMaxSize()) {
     AppPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
         onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.Refresh()) },
@@ -311,6 +388,7 @@ fun ProfileContent(
                 isOwnProfile = isOwnProfile,
                 onSettingsClick = onSettingsClick,
                 onBackClick = onBackClick,
+                bannerPainter = bannerPainter,
                 modifier = Modifier.shownWhilePulled()
             )
         }
@@ -321,7 +399,18 @@ fun ProfileContent(
         dockTargetPx = dockTarget,
         modifier = Modifier.fillMaxSize(),
         header = {
-            Column {
+            // Docked, the header sits behind the bar, partly inside the window, so its animated bio
+            // images are told outright that they are out of sight.
+            val scrolledAway by remember(header) { derivedStateOf { header.docked } }
+            CompositionLocalProvider(LocalScrolledAway provides scrolledAway) {
+            Column(
+                modifier = Modifier.drawWithContent {
+                    // When docked the header sits 100% behind the opaque top bar and tab strip.
+                    // Skipping draw prevents hidden bio cards and avatars from rasterizing masks
+                    // on every scroll frame while keeping layout height intact for instant undocking.
+                    if (!header.docked) drawContent()
+                }
+            ) {
                 ProfileTopSection(
                     profile = profile,
                     isOwnProfile = isOwnProfile,
@@ -330,7 +419,7 @@ fun ProfileContent(
                         onAction(ProfileAction.SetEditProfileDialogVisible(true))
                     },
                     onShowBiography = {
-                        onAction(ProfileAction.SetBiographySheetVisible(true))
+                        setAboutVisible(true)
                     },
                     isFollowing = uiState.isFollowingUser,
                     isFollowerOfViewer = uiState.isFollowerOfViewer,
@@ -349,9 +438,15 @@ fun ProfileContent(
                     onPeopleClick = { socialTab ->
                         if (socialTab != null) onAction(ProfileAction.SelectSocialTab(socialTab))
                         onAction(ProfileAction.SelectTab(ProfileTab.SOCIAL))
-                    }
+                    },
+                    bannerPainter = bannerPainter,
+                    aboutSharedTransitionScope = aboutSharedScope,
+                    aboutAnimatedVisibilityScope = this@AnimatedContent,
+                    aboutMorph = aboutMorph,
+                    aboutMorphKey = aboutMorphKey,
                 )
                 if (uiState.isShowingSavedCopy) SavedCopyNotice(onRetry = { onAction(ProfileAction.Refresh()) })
+            }
             }
         },
         strip = {
@@ -434,17 +529,7 @@ fun ProfileContent(
     }
     }
     }
-
-    if (uiState.isBiographySheetVisible) {
-        ProfileAboutSheet(
-            profile = profile,
-            isOwnProfile = isOwnProfile,
-            onEditAbout = {
-                onAction(ProfileAction.SetBiographySheetVisible(false))
-                onAction(ProfileAction.SetEditProfileDialogVisible(true))
-            },
-            onDismissRequest = { onAction(ProfileAction.SetBiographySheetVisible(false)) }
-        )
+    }
     }
 
     when (uiState.listSheet) {
@@ -550,6 +635,7 @@ internal fun LazyListScope.profileSelectedTabContent(
     onCommentClick: (threadId: Int, commentId: Int, threadTitle: String) -> Unit,
     onActivityClick: (Int) -> Unit,
     onLastReplyClick: (activityId: Int, replyId: Int) -> Unit,
+    onReviewClick: (MediaReview) -> Unit = { onAction(ProfileAction.SelectReview(it)) },
     portraitColumns: Int,
     studioColumns: Int,
     statsColumns: Int,
@@ -557,7 +643,8 @@ internal fun LazyListScope.profileSelectedTabContent(
     onStatsViewSelected: (StatsView) -> Unit = { onAction(ProfileAction.SelectStatsView(it)) },
     overviewBlocks: OverviewBlocks,
     /** A pane wide enough for T1's two Overview columns. */
-    overviewColumns: Boolean = false
+    overviewColumns: Boolean = false,
+    selectedTarget: ProfileTarget? = null,
 ) {
     // A list keeps its first visible item where it is, and an empty first block is skipped over, so
     // one that fills in later, the comparison once both lists are in, would open above the screen.
@@ -595,9 +682,10 @@ internal fun LazyListScope.profileSelectedTabContent(
             ProfileActivityFilter.REVIEWS -> profileReviewsTab(
                 uiState = uiState,
                 onUserClick = onUserClick,
-                onReviewClick = { onAction(ProfileAction.SelectReview(it)) },
+                onReviewClick = onReviewClick,
                 onLoadMore = { onAction(ProfileAction.LoadMoreReviews) },
-                onRetry = { onAction(ProfileAction.RetryReviews) }
+                onRetry = { onAction(ProfileAction.RetryReviews) },
+                selectedReviewId = (selectedTarget as? ProfileTarget.Review)?.id,
             )
             // Picking either filter also picks the matching forum list as the social tab.
             ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS -> profileSocialTab(
@@ -606,7 +694,8 @@ internal fun LazyListScope.profileSelectedTabContent(
                 onThreadClick = onThreadClick,
                 onCommentClick = onCommentClick,
                 onLoadMore = { onAction(ProfileAction.LoadMoreSocial) },
-                onRetry = { onAction(ProfileAction.RetrySocial) }
+                onRetry = { onAction(ProfileAction.RetrySocial) },
+                selectedThreadId = (selectedTarget as? ProfileTarget.Thread)?.id,
             )
             else -> profileActivityTab(
                 profile = profile,
@@ -629,7 +718,8 @@ internal fun LazyListScope.profileSelectedTabContent(
                     null
                 },
                 loadFailed = uiState.isActivityFailed,
-                onRetry = { onAction(ProfileAction.Refresh()) }
+                onRetry = { onAction(ProfileAction.Refresh()) },
+                selectedActivityId = (selectedTarget as? ProfileTarget.Activity)?.id,
             )
         }
 
@@ -647,7 +737,8 @@ internal fun LazyListScope.profileSelectedTabContent(
                 },
                 userColumns = portraitColumns,
                 onToggleFollow = { onAction(ProfileAction.TogglePersonFollow(it)) },
-                onRetry = { onAction(ProfileAction.RetrySocial) }
+                onRetry = { onAction(ProfileAction.RetrySocial) },
+                selectedThreadId = (selectedTarget as? ProfileTarget.Thread)?.id,
             )
         }
 
@@ -674,13 +765,14 @@ internal fun LazyListScope.profileSelectedTabContent(
                 onClearFilters = { onAction(ProfileAction.ClearListFilters) },
                 onRetry = { onAction(ProfileAction.RetryList) },
                 transitionPrefix = if (manga) "profile_manga" else "profile_anime",
-                // List rows are wide; 2-up is the most that stays legible (incl. the right pane).
+                // List rows are wide, so 2-up is the most that stays legible.
                 listColumns = statsColumns.coerceAtMost(2),
                 gridColumns = studioColumns.coerceAtLeast(2),
                 onAddToPlanning = if (isOwnProfile) null else { mediaId -> onAction(ProfileAction.AddToPlanning(mediaId)) },
                 ownerAvatar = profile.avatarUrl,
                 yourAvatar = uiState.viewerAvatarUrl,
-                onRemoveFilter = { onAction(ProfileAction.SetListFilters(it)) }
+                onRemoveFilter = { onAction(ProfileAction.SetListFilters(it)) },
+                selectedMediaId = (selectedTarget as? ProfileTarget.Media)?.id,
             )
         }
 
@@ -696,7 +788,8 @@ internal fun LazyListScope.profileSelectedTabContent(
                 onStudioClick = onStudioClick,
                 studioColumns = studioColumns,
                 gridColumns = portraitColumns,
-                titleLanguage = uiState.titleLanguage
+                titleLanguage = uiState.titleLanguage,
+                selectedTarget = selectedTarget,
             )
         }
 
@@ -747,13 +840,14 @@ internal fun rememberOverviewBlocks(
     onStaffClick: (Int) -> Unit,
     onUserClick: (String) -> Unit,
     onActivityClick: (Int) -> Unit,
-    onLastReplyClick: (activityId: Int, replyId: Int) -> Unit
+    onLastReplyClick: (activityId: Int, replyId: Int) -> Unit,
+    onReviewClick: (MediaReview) -> Unit = { onAction(ProfileAction.SelectReview(it)) },
 ): OverviewBlocks {
     val activityHistory = uiState.statsData?.activityHistory.orEmpty()
     val latestReview = uiState.reviews.firstOrNull()
     return remember(
         profile, activityHistory, uiState.watching, latestReview, uiState.titleLanguage, uiState.viewerId,
-        onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick
+        onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick, onReviewClick
     ) {
         OverviewBlocks(
             profile = profile,
@@ -785,7 +879,7 @@ internal fun rememberOverviewBlocks(
                 onAction(ProfileAction.SelectTab(ProfileTab.ACTIVITY))
                 onAction(ProfileAction.SelectActivityFilter(ProfileActivityFilter.REVIEWS))
             },
-            onReviewClick = { onAction(ProfileAction.SelectReview(it)) }
+            onReviewClick = onReviewClick
         )
     }
 }

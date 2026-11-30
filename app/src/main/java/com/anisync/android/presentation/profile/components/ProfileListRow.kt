@@ -24,18 +24,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import com.anisync.android.presentation.components.MediaPosterCard
-import com.anisync.android.presentation.components.MediaPosterCardDefaults
-import com.anisync.android.presentation.components.NoteBottomSheet
-import com.anisync.android.presentation.components.NotePreview
-import com.anisync.android.presentation.util.LocalLibraryStatuses
-import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
@@ -43,12 +38,26 @@ import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.components.MediaPosterCard
+import com.anisync.android.presentation.components.MediaPosterCardDefaults
+import com.anisync.android.presentation.components.NoteBottomSheet
+import com.anisync.android.presentation.components.NotePreview
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.lists.ProfileListSort
+import com.anisync.android.presentation.util.LocalLibraryStatuses
+import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyCombinedClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAndYear
+import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.type.MediaType
+import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -56,7 +65,8 @@ import java.time.Instant
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import com.anisync.android.ui.theme.ExpressiveShapes
+
+private val ProfileListRowShape = RoundedCornerShape(16.dp)
 
 /**
  * A title on someone's list: what it is, then their line (status, progress, score, when), then the
@@ -78,36 +88,59 @@ fun ProfileListRow(
     dateSort: ProfileListSort? = ProfileListSort.UPDATED,
     onLongClick: (() -> Unit)? = null,
     /** Leads the facts line, which then leaves the length out to make room. */
-    factsLead: String? = null
+    factsLead: String? = null,
+    /** The source the row opens its title from, see [Morphs]. Null leaves the page to slide in. */
+    transitionPrefix: String? = null
 ) {
     val title = entry.getTitle(titleLanguage)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = ProfileListRowShape
+    val coverUrl = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = transitionPrefix?.let { coverCacheKey(it, entry.mediaId, coverUrl) }
+    val morph = rememberMorphSource(Morphs.TITLE, entry.mediaId, transitionPrefix)
     var noteOpen by remember(entry.id) { mutableStateOf(false) }
+    MorphCardHost(modifier = modifier) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = shape,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .bouncyCombinedClickable(
-                onClick = onClick,
+                onClick = {
+                    morph?.offer()
+                    onClick()
+                },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
                 onLongClick = onLongClick,
                 onLongClickLabel = onLongClick?.let { stringResource(R.string.a11y_action_more_actions) },
                 pressedScale = 0.98f
             )
+            .morphCard(morph?.key, shape)
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.padding(12.dp)
         ) {
+            val context = LocalContext.current
             AsyncImage(
-                model = entry.cover.url() ?: entry.coverUrl,
+                model = remember(coverUrl, cacheKey) {
+                    ImageRequest.Builder(context)
+                        .data(coverUrl)
+                        .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
+                        .build()
+                },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(width = 56.dp, height = 80.dp)
+                    .then(
+                        if (transitionPrefix != null) {
+                            Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, entry.mediaId), ExpressiveShapes.mediaCover)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .clip(ExpressiveShapes.mediaCover)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             )
@@ -150,6 +183,7 @@ fun ProfileListRow(
                 }
             }
         }
+    }
     }
     if (noteOpen) {
         entry.notes?.let { NoteBottomSheet(note = it, heading = title, onDismiss = { noteOpen = false }) }

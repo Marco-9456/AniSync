@@ -134,6 +134,11 @@ query GetMediaDetails($id: Int) {
                       large
                       extraLarge
                     }
+                    type
+                    episodes
+                    chapters
+                    averageScore: weightedScore
+                    ...MediaHeaderFields
                 }
             }
         }
@@ -167,6 +172,10 @@ query GetMediaDetails($id: Int) {
                     }
                     format
                     averageScore: weightedScore
+                    type
+                    episodes
+                    chapters
+                    ...MediaHeaderFields
                 }
             }
         }

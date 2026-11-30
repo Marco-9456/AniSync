@@ -3,7 +3,6 @@ package com.anisync.android.presentation.calendar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -29,8 +28,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -39,7 +38,6 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -62,6 +60,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -78,13 +77,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
-import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.calendar.components.AiringEpisodeCard
 import com.anisync.android.presentation.calendar.components.CalendarDaySkeleton
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.EmptyStateWithAction
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
+import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.PaneDragHandle
@@ -109,7 +109,6 @@ import kotlin.math.abs
 private const val DAYS_IN_WEEK = 7
 private const val GRID_WEEKS = 6
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     onBackClick: () -> Unit,
@@ -206,17 +205,22 @@ fun CalendarScreen(
                             onThisWeek = { viewModel.onAction(CalendarAction.ThisWeek) }
                         )
 
-                        if (uiState.days.size == DAYS_IN_WEEK) {
-                            WeekDayStrip(
-                                days = uiState.days,
-                                selectedIndex = pagerState.currentPage,
-                                today = today,
-                                onSelect = { index ->
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                                }
-                            )
+                        // While a week loads its days are already known from its start, so the strip
+                        // holds its place and only the counts wait.
+                        val countsKnown = uiState.days.size == DAYS_IN_WEEK
+                        val stripDays = if (countsKnown) uiState.days else remember(uiState.weekStart) {
+                            List(DAYS_IN_WEEK) { CalendarDay(uiState.weekStart.plusDays(it.toLong()), emptyList()) }
                         }
+                        WeekDayStrip(
+                            days = stripDays,
+                            countsKnown = countsKnown,
+                            selectedIndex = pagerState.currentPage,
+                            today = today,
+                            onSelect = { index ->
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                coroutineScope.launch { pagerState.animateScrollToPage(index) }
+                            }
+                        )
                     }
                 }
         }
@@ -590,6 +594,7 @@ private fun MonthDayCell(
             isToday -> MaterialTheme.colorScheme.primaryContainer
             else -> Color.Transparent
         },
+        animationSpec = AppMotion.rememberColorEffectsSpec(),
         label = "monthDayContainer"
     )
     val numberColor = when {
@@ -675,13 +680,16 @@ private fun DayDetailPane(
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize()
         ) {
+            val dayFadeIn = AppMotion.rememberEffectsSpec()
+            val dayFadeOut = AppMotion.rememberFastEffectsSpec()
+            val daySlide = AppMotion.rememberOffsetSpatialSpec()
             // Cross-fade the day's list as the selection changes; keying on the date also gives each
             // day a fresh LazyColumn (so the scroll position resets to the top per day).
             AnimatedContent(
                 targetState = month.selectedDate,
                 transitionSpec = {
-                    (fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 14 }) togetherWith
-                        fadeOut(tween(120))
+                    (fadeIn(dayFadeIn) + slideInVertically(daySlide) { it / 14 }) togetherWith
+                        fadeOut(dayFadeOut)
                 },
                 label = "calendarDaySwitch"
             ) { date ->
@@ -819,6 +827,7 @@ private fun WeekSelector(
 private fun WeekDayStrip(
     days: List<CalendarDay>,
     selectedIndex: Int,
+    countsKnown: Boolean = true,
     today: LocalDate,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -832,6 +841,7 @@ private fun WeekDayStrip(
         days.forEachIndexed { index, day ->
             DayCell(
                 day = day,
+                countKnown = countsKnown,
                 selected = index == selectedIndex,
                 isToday = day.date == today,
                 onClick = { onSelect(index) },
@@ -845,6 +855,7 @@ private fun WeekDayStrip(
 private fun DayCell(
     day: CalendarDay,
     selected: Boolean,
+    countKnown: Boolean = true,
     isToday: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -852,6 +863,7 @@ private fun DayCell(
     // Animate the pill background so selection feels continuous as the pager swipes.
     val containerColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = AppMotion.rememberColorEffectsSpec(),
         label = "dayCellContainer"
     )
 
@@ -908,7 +920,8 @@ private fun DayCell(
         Text(
             text = if (isEmpty) "–" else day.episodes.size.toString(),
             style = MaterialTheme.typography.labelSmall,
-            color = countColor
+            color = countColor,
+            modifier = Modifier.alpha(if (countKnown) 1f else 0f)
         )
         // Today marker — drawn for every cell (transparent unless today) so all pills keep
         // the same height; visible only when today isn't the currently selected day.

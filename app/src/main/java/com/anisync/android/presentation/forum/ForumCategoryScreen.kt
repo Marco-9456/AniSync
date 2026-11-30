@@ -2,6 +2,7 @@ package com.anisync.android.presentation.forum
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,8 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,21 +20,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
-import com.anisync.android.presentation.components.CollapsingTopBarScaffold
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppPullToRefreshBox
+import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.EmptyStateConfigs
-import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.components.ErrorState
+import com.anisync.android.presentation.components.SearchField
+import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.forum.components.ForumThreadCardSkeleton
-import com.anisync.android.presentation.components.SearchField
 import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForumCategoryScreen(
     categoryId: Int,
@@ -105,12 +106,19 @@ fun ForumCategoryScreen(
                 }
 
                 else -> {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                        contentPadding = PaddingValues(top = topContentPadding, bottom = 24.dp)
-                    ) {
+                    val adaptive = LocalAdaptiveInfo.current
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val sideInset = if (!adaptive.isPaneScoped && adaptive.contentMaxWidth != Dp.Unspecified) {
+                            ((maxWidth - adaptive.contentMaxWidth) / 2).coerceAtLeast(0.dp)
+                        } else {
+                            0.dp
+                        }
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                            contentPadding = PaddingValues(start = sideInset, end = sideInset, top = topContentPadding, bottom = 24.dp)
+                        ) {
                         // Search bar
                         item(key = "search") {
                             SearchField(
@@ -159,6 +167,7 @@ fun ForumCategoryScreen(
                                     onClick = { onThreadClick(thread.id, thread.title) },
                                     onUserClick = onUserClick,
                                     onLastReplyClick = onThreadCommentClick,
+                                    morphSource = "forum_category",
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -177,6 +186,7 @@ fun ForumCategoryScreen(
                                     AppCircularProgressIndicator()
                                 }
                             }
+                        }
                         }
                     }
                 }

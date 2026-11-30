@@ -2,6 +2,7 @@ package com.anisync.android.presentation.forum
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,9 +16,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import com.anisync.android.presentation.components.navigation.BackTrailButton
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,13 +30,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
+import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.forum.components.ForumThreadCardSkeleton
 
@@ -47,7 +49,6 @@ import com.anisync.android.presentation.forum.components.ForumThreadCardSkeleton
  * `mediaCategory`. Reached from the media-detail Discussions section's
  * "View all". The FAB starts a thread pre-attached to this media.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForumMediaThreadsScreen(
     mediaTitle: String,
@@ -145,17 +146,24 @@ fun ForumMediaThreadsScreen(
                 }
 
                 else -> {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
-                            bottom = systemBarsPadding.calculateBottomPadding() + 96.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
+                    val adaptive = LocalAdaptiveInfo.current
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val sideInset = if (!adaptive.isPaneScoped && adaptive.contentMaxWidth != Dp.Unspecified) {
+                            ((maxWidth - adaptive.contentMaxWidth) / 2).coerceAtLeast(0.dp)
+                        } else {
+                            0.dp
+                        }
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = 16.dp + sideInset,
+                                end = 16.dp + sideInset,
+                                top = 8.dp,
+                                bottom = systemBarsPadding.calculateBottomPadding() + 96.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                         itemsIndexed(
                             items = uiState.threads,
                             key = { _, thread -> "media_thread_${thread.id}" },
@@ -171,6 +179,7 @@ fun ForumMediaThreadsScreen(
                                 isSaved = thread.id in uiState.savedThreadIds,
                                 onSaveClick = { viewModel.toggleSave(thread) },
                                 onLastReplyClick = onThreadCommentClick,
+                                morphSource = "forum_media",
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -186,6 +195,7 @@ fun ForumMediaThreadsScreen(
                                     AppCircularProgressIndicator()
                                 }
                             }
+                        }
                         }
                     }
                 }

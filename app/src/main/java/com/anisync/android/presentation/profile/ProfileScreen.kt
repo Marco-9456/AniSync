@@ -1,5 +1,8 @@
 package com.anisync.android.presentation.profile
 
+import android.content.Intent
+import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -11,45 +14,48 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import android.content.Intent
-import android.net.Uri
-import android.os.SystemClock
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.anisync.android.presentation.navigation.ShareStudio
-import com.anisync.android.presentation.components.AppAlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import com.anisync.android.R
+import com.anisync.android.domain.MediaReview
+import com.anisync.android.presentation.components.AppAlertDialog
+import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.ProfileColorThemeOverride
+import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.login.AniListAuth
+import com.anisync.android.presentation.navigation.ShareStudio
 import com.anisync.android.presentation.profile.components.EditProfileSheet
 import com.anisync.android.presentation.profile.components.ProfileAccounts
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.ui.unit.dp
-import com.anisync.android.presentation.components.EmptyState
-import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.profile.components.ProfileLoadingSkeleton
 import com.anisync.android.presentation.profile.components.UnfollowDialog
+import com.anisync.android.presentation.review.ReviewHandoffs
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.openUrl
 import com.anisync.android.util.AniListUrls
 
@@ -76,6 +82,7 @@ fun ProfileScreen(
     onShareCard: (ShareStudio) -> Unit = {},
     onOpenRecap: (String) -> Unit = {},
     onBackClick: (() -> Unit)? = null,
+    navController: NavHostController? = null,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,16 +103,12 @@ fun ProfileScreen(
         )
     }.takeIf { isOwnProfile }
 
-    // Cooldown-gated ON_RESUME refresh. Notification badge no longer needs a
-    // separate refresh — it rides on GetUserProfile via @include directive.
-    // The 60s floor prevents quick app-switch from re-firing a refresh; the
-    // ViewModel's profileCooldown (15s) is the second line of defence.
-    // The floor counts from when the page was left. Counted from the last resume,
-    // it took in the time spent reading here as well (#164).
-    // rememberSaveable (not remember): survives this screen's composition being
-    // disposed on navigation. Otherwise the 60s gate resets to 0 on every back-nav
-    // and the ON_RESUME refresh re-fires, re-fetching the active tab and resetting
-    // scroll position.
+    // Hoisted above the adaptive layout switch so resizing across breakpoints keeps the open detail.
+    var selectedTarget by rememberSaveable(stateSaver = ProfileTargetSaver) {
+        mutableStateOf<ProfileTarget?>(null)
+    }
+
+    // Cooldown-gated ON_RESUME refresh. The 60s floor counts from when the page was left (#164).
     val leftAtMs = rememberSaveable { mutableLongStateOf(0L) }
     LifecycleResumeEffect(viewModel) {
         if (SystemClock.elapsedRealtime() - leftAtMs.longValue > 60_000L) {
@@ -115,6 +118,74 @@ fun ProfileScreen(
     }
 
     val profileColor = uiState.profile?.profileColor.takeUnless { isOwnProfile }
+    val useDetailPane = LocalAdaptiveInfo.current.supportsTwoPane && navController != null
+
+    val effectiveMediaClick: (Int) -> Unit = if (useDetailPane) {
+        { id -> selectedTarget = ProfileTarget.Media(id) }
+    } else {
+        onMediaClick
+    }
+    val effectiveCharacterClick: (Int) -> Unit = if (useDetailPane) {
+        { id -> selectedTarget = ProfileTarget.Character(id) }
+    } else {
+        onCharacterClick
+    }
+    val effectiveStaffClick: (Int) -> Unit = if (useDetailPane) {
+        { id -> selectedTarget = ProfileTarget.Staff(id) }
+    } else {
+        onStaffClick
+    }
+    val effectiveVoiceActorClick: (Int) -> Unit = if (useDetailPane) {
+        { id -> selectedTarget = ProfileTarget.Staff(id) }
+    } else {
+        onVoiceActorClick
+    }
+    val effectiveStudioClick: (Int) -> Unit = if (useDetailPane) {
+        { id -> selectedTarget = ProfileTarget.Studio(id) }
+    } else {
+        onStudioClick
+    }
+    val effectiveThreadClick: (Int, String) -> Unit = if (useDetailPane) {
+        { threadId, threadTitle ->
+            selectedTarget = ProfileTarget.Thread(threadId, threadTitle, profileColor = profileColor)
+        }
+    } else {
+        { threadId, threadTitle -> onThreadClick(threadId, threadTitle, profileColor) }
+    }
+    val effectiveCommentClick: (Int, Int, String) -> Unit = if (useDetailPane) {
+        { threadId, commentId, threadTitle ->
+            selectedTarget = ProfileTarget.Thread(
+                id = threadId,
+                title = threadTitle,
+                commentId = commentId,
+                profileColor = profileColor,
+            )
+        }
+    } else {
+        { threadId, commentId, threadTitle ->
+            onCommentClick(threadId, commentId, threadTitle, profileColor)
+        }
+    }
+    val effectiveActivityClick: (Int) -> Unit = if (useDetailPane) {
+        { activityId -> selectedTarget = ProfileTarget.Activity(activityId, profileColor = profileColor) }
+    } else {
+        { activityId -> onActivityClick(activityId, profileColor) }
+    }
+    val effectiveLastReplyClick: (Int, Int) -> Unit = if (useDetailPane) {
+        { activityId, replyId ->
+            selectedTarget = ProfileTarget.Activity(activityId, replyId = replyId, profileColor = profileColor)
+        }
+    } else {
+        { activityId, replyId -> onLastReplyClick(activityId, replyId, profileColor) }
+    }
+    val effectiveReviewClick: (MediaReview) -> Unit = if (useDetailPane) {
+        { review ->
+            ReviewHandoffs.offer(review)
+            selectedTarget = ProfileTarget.Review(review.id)
+        }
+    } else {
+        { review -> viewModel.onAction(ProfileAction.SelectReview(review)) }
+    }
 
     ProfileColorThemeOverride(profileColor = profileColor) {
     Scaffold(
@@ -171,26 +242,24 @@ fun ProfileScreen(
                         onSettingsClick = onNavigateToSettings,
                         onNotificationsClick = onNavigateToNotifications,
                         unreadNotificationCount = uiState.unreadNotificationCount,
-                        onMediaClick = onMediaClick,
-                        onCharacterClick = onCharacterClick,
-                        onStaffClick = onStaffClick,
-                        onVoiceActorClick = onVoiceActorClick,
-                        onStudioClick = onStudioClick,
+                        onMediaClick = effectiveMediaClick,
+                        onCharacterClick = effectiveCharacterClick,
+                        onStaffClick = effectiveStaffClick,
+                        onVoiceActorClick = effectiveVoiceActorClick,
+                        onStudioClick = effectiveStudioClick,
                         onUserClick = onUserClick,
-                        onThreadClick = { threadId, threadTitle ->
-                            onThreadClick(threadId, threadTitle, profileColor)
-                        },
-                        onCommentClick = { threadId, commentId, threadTitle ->
-                            onCommentClick(threadId, commentId, threadTitle, profileColor)
-                        },
-                        onActivityClick = { onActivityClick(it, profileColor) },
-                        onLastReplyClick = { activityId, replyId ->
-                            onLastReplyClick(activityId, replyId, profileColor)
-                        },
+                        onThreadClick = effectiveThreadClick,
+                        onCommentClick = effectiveCommentClick,
+                        onActivityClick = effectiveActivityClick,
+                        onLastReplyClick = effectiveLastReplyClick,
+                        onReviewClick = effectiveReviewClick,
                         accounts = profileAccounts,
                         onShareCard = onShareCard,
                         onOpenRecap = onOpenRecap,
-                        onBackClick = onBackClick
+                        onBackClick = onBackClick,
+                        navController = navController,
+                        selectedTarget = selectedTarget,
+                        onSelectTarget = { selectedTarget = it },
                     )
                 }
 
@@ -212,8 +281,7 @@ fun ProfileScreen(
     val profile = uiState.profile
     if (profile != null && uiState.isEditProfileDialogVisible && isOwnProfile) {
         EditProfileSheet(
-            // Edit the raw markdown source; only fall back to the rendered HTML when no raw bio is
-            // cached yet (e.g. a pre-v19 row before its first refresh) so we never save HTML back.
+            // Edit the raw markdown source, falling back to rendered HTML only when no raw bio is cached yet.
             about = profile.aboutMarkdown?.takeUnless { it.isBlank() } ?: profile.about.orEmpty(),
             isSaving = uiState.isSavingAbout,
             onSave = { about -> viewModel.onAction(ProfileAction.UpdateAbout(about)) },

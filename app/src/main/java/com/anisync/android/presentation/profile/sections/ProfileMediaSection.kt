@@ -37,8 +37,10 @@ import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.MediaTypeToggle
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.library.LibraryTab
 import com.anisync.android.presentation.library.components.LibraryRailChip
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.components.LoadFailedState
 import com.anisync.android.presentation.profile.components.ProfileListGridCell
 import com.anisync.android.presentation.profile.components.ProfileListRow
@@ -49,6 +51,7 @@ import com.anisync.android.presentation.profile.lists.ProfileListResults
 import com.anisync.android.presentation.profile.lists.ProfileListSummary
 import com.anisync.android.presentation.profile.lists.ProfileListTools
 import com.anisync.android.presentation.profile.lists.ProfileListView
+import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
 import com.anisync.android.type.MediaType
@@ -131,7 +134,8 @@ fun LazyListScope.profileMediaTab(
     onAddToPlanning: ((Int) -> Unit)? = null,
     ownerAvatar: String? = null,
     yourAvatar: String? = null,
-    onRemoveFilter: (ProfileListFilters) -> Unit = {}
+    onRemoveFilter: (ProfileListFilters) -> Unit = {},
+    selectedMediaId: Int? = null,
 ) {
     // A reload keeps the list on screen rather than swapping it for a placeholder (#164). The first
     // load holds the rows' places, so the list lands without the page jumping.
@@ -215,8 +219,16 @@ fun LazyListScope.profileMediaTab(
                     ProfileListGridCell(
                         entry = item,
                         titleLanguage = titleLanguage,
-                        onClick = { onMediaClick(item.mediaId) },
-                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            item.offerAsHandoff()
+                            onMediaClick(item.mediaId)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .selectedPaneItem(
+                                selected = item.mediaId == selectedMediaId,
+                                shape = ExpressiveShapes.mediaCover,
+                            ),
                         showYourStatus = !isOwnProfile
                     )
                 }
@@ -250,7 +262,12 @@ fun LazyListScope.profileMediaTab(
                             entry = item,
                             mediaType = mediaType,
                             ownerAvatar = ownerAvatar,
-                            onClick = { onMediaClick(item.mediaId) },
+                            transitionPrefix = Morphs.PROFILE_LIST,
+                            onClick = {
+                                item.offerAsHandoff()
+                                onMediaClick(item.mediaId)
+                            },
+                            modifier = Modifier.selectedPaneItem(selected = item.mediaId == selectedMediaId),
                             titleLanguage = titleLanguage,
                             showStatus = showStatus,
                             yours = if (isOwnProfile) null else viewer[item.mediaId],

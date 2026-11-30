@@ -15,16 +15,16 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TimePickerDialogDefaults
 import androidx.compose.material3.TimePickerDisplayMode
+import androidx.compose.material3.TimeScroll
+import androidx.compose.material3.VibrantTimePickerDialog
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -282,7 +282,6 @@ private fun SettingsValue(text: String, enabled: Boolean = true) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RecapTimeDialog(time: LocalTime, onConfirm: (LocalTime) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -293,9 +292,8 @@ private fun RecapTimeDialog(time: LocalTime, onConfirm: (LocalTime) -> Unit, onD
     )
     var typing by rememberSaveable { mutableStateOf(false) }
     val displayMode = if (typing) TimePickerDisplayMode.Input else TimePickerDisplayMode.Picker
-    TimePickerDialog(
+    VibrantTimePickerDialog(
         onDismissRequest = onDismiss,
-        title = { ProvideDisplaySize { TimePickerDialogDefaults.Title(displayMode) } },
         modeToggleButton = {
             ProvideDisplaySize {
                 TimePickerDialogDefaults.DisplayModeToggle(onDisplayModeChange = { typing = !typing }, displayMode = displayMode)
@@ -313,7 +311,8 @@ private fun RecapTimeDialog(time: LocalTime, onConfirm: (LocalTime) -> Unit, onD
         },
     ) {
         ProvideDisplaySize {
-            if (typing) TimeInput(state = state) else TimePicker(state = state)
+            val shapes = TimePickerDefaults.shapes()
+            if (typing) TimeInput(state = state, shapes = shapes) else TimeScroll(state = state, shapes = shapes)
         }
     }
 }

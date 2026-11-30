@@ -23,6 +23,9 @@ object TransitionKeys {
     
     /** Library tab/screen prefix */
     const val LIBRARY = "library"
+
+    /** Library search results prefix, apart from the grid the search covers */
+    const val LIBRARY_SEARCH = "library_search"
     
     /** Discover tab/screen prefix */
     const val DISCOVER = "discover"
@@ -55,6 +58,9 @@ object TransitionKeys {
 
     /** Discover Releasing now row prefix (manga) */
     const val DISCOVER_RELEASING = "discover_releasing"
+
+    /** Airing calendar prefix */
+    const val CALENDAR = "calendar"
     
     /** Profile tab/screen prefix */
     const val PROFILE = "profile"
@@ -97,6 +103,12 @@ object TransitionKeys {
     
     /** Relations grid screen prefix */
     const val RELATIONS_GRID = "relations_grid"
+
+    /** Recommendations row on a title page, apart from its related titles */
+    const val RECOMMENDATIONS = "recommendations"
+
+    /** Recommendations grid screen prefix */
+    const val RECOMMENDATIONS_GRID = "recommendations_grid"
     
     /** Cast section prefix */
     const val CAST = "cast"
@@ -138,6 +150,9 @@ object TransitionKeys {
      * @return Key in format: "{prefix}_gradient_{mediaId}"
      */
     fun gradient(prefix: String, mediaId: Int): String = "${prefix}_gradient_$mediaId"
+
+    /** A title's banner art, which the Discover spotlight shows and the title page opens on. */
+    fun banner(prefix: String, mediaId: Int): String = "${prefix}_banner_$mediaId"
     
     /**
      * Creates a shared element key for container bounds.
@@ -193,6 +208,10 @@ object TransitionKeys {
         val file = url.substringAfterLast('/').substringBefore('?')
         return "-v" + Integer.toHexString(file.hashCode())
     }
+
+    /** The memory cache key a card draws its cover under, which the page it opens draws first. */
+    fun coverCacheKey(prefix: String, mediaId: Int, quality: String, url: String?): String =
+        imageCacheKey(prefix, mediaId) + "-" + quality + coverVersion(url)
     
     /**
      * Creates a shared element key for relation/related media covers.

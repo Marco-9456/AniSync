@@ -5,10 +5,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Movie
@@ -29,7 +31,6 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -65,6 +66,8 @@ import com.anisync.android.domain.media.MediaSizeChoice
 import com.anisync.android.domain.media.toImageMarkdown
 import com.anisync.android.domain.media.videoMarkdown
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
+import com.anisync.android.presentation.util.AppMotion
 import kotlinx.coroutines.launch
 
 /**
@@ -241,7 +244,7 @@ private fun AttachAction(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PickedView(
     state: MediaAttachState.Picked,
@@ -259,7 +262,7 @@ private fun PickedView(
                         .fillMaxWidth(fraction)
                         .heightIn(max = 300.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .animateContentSize(tween(300))
+                        .animateContentSize(AppMotion.rememberSizeSpatialSpec())
                 ) {
                     AsyncImage(
                         model = state.uri,
@@ -332,10 +335,9 @@ private fun PickedView(
             )
             if (state.size is MediaSizeChoice.CustomPx || state.size is MediaSizeChoice.CustomPercent) {
                 OutlinedTextField(
-                    value = state.customSizeText,
-                    onValueChange = onCustomSizeChange,
+                    state = rememberSyncedTextFieldState(state.customSizeText, onCustomSizeChange),
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     placeholder = { Text(stringResource(R.string.media_attach_size_custom_hint)) }
                 )
             }
@@ -355,7 +357,6 @@ private fun PickedView(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SizeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
@@ -365,7 +366,6 @@ private fun SizeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun UploadingView(state: MediaAttachState.Uploading, onCancel: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -449,14 +449,15 @@ private fun FailedView(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UrlEntry(
     initialMode: UrlInputMode,
     onCancel: () -> Unit,
     onInsert: (String, UrlInputMode) -> Unit
 ) {
-    var text by remember { mutableStateOf("") }
+    val textState = rememberTextFieldState()
+    val text = textState.text.toString()
     var mode by remember { mutableStateOf(if (initialMode == UrlInputMode.None) UrlInputMode.Image else initialMode) }
     val invalid = text.isNotBlank() && !text.startsWith("http", ignoreCase = true)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -477,10 +478,9 @@ private fun UrlEntry(
             )
         }
         OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
+            state = textState,
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             isError = invalid,
             placeholder = { Text(stringResource(R.string.media_attach_url_input_hint)) }
         )

@@ -9,13 +9,11 @@ import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.HapticFeedbackConstantsCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * A wrapper around [View.performHapticFeedback] that respects the app's
@@ -181,7 +179,6 @@ fun rememberHapticFeedback(): AppHapticFeedback {
     val view = LocalView.current
     val context = LocalContext.current
     val appSettings = LocalAppSettings.current
-    val hapticEnabled by appSettings.hapticEnabled.collectAsStateWithLifecycle(initialValue = true)
 
     val vibrator = remember(context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -193,11 +190,13 @@ fun rememberHapticFeedback(): AppHapticFeedback {
         }
     }
 
-    return remember(view, vibrator, hapticEnabled) {
+    // Read when the feedback fires. Collected here, it would give every pressable control on a page
+    // a coroutine and a lifecycle observer of its own.
+    return remember(view, vibrator, appSettings) {
         AppHapticFeedback(
             view = view,
             vibrator = vibrator,
-            isEnabledProvider = { hapticEnabled }
+            isEnabledProvider = { appSettings.hapticEnabled.value }
         )
     }
 }

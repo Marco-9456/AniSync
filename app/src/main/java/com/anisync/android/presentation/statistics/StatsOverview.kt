@@ -48,10 +48,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -607,38 +607,86 @@ private fun DecadeMiniBars(eras: Eras) {
     }
 }
 
-/** Few release years: a bar per year with its short label, the peak lit. */
+/**
+ * A bar per release year, the peak lit. Few years each get a bar with its short label under it.
+ * Once a label no longer fits under its bar, every year from the oldest to the newest gets a slot
+ * of its own and the labels go, so a span of three decades keeps its empty years and still fits.
+ * A plain layout rather than a BoxWithConstraints, so the teaser rows can ask for its height.
+ */
 @Composable
 private fun YearMiniBars(eras: Eras) {
     val years = eras.releaseYears.entries.sortedBy { it.key }
     val max = years.maxOf { it.value }.coerceAtLeast(1)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        years.forEach { (year, count) ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.height(44.dp), contentAlignment = Alignment.BottomCenter) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height((44f * count / max).coerceAtLeast(8f).dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                MaterialTheme.colorScheme.primary.copy(alpha = if (year == eras.peakReleaseYear.year) 1f else 0.36f)
-                            )
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
+    Layout(
+        content = {
+            years.forEach { (year, _) ->
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = if (year == eras.peakReleaseYear.year) 1f else 0.36f))
+                )
+            }
+            years.forEach { (year, _) ->
                 Text(
                     text = stringResource(R.string.stats_short_year, year % 100),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    maxLines = 1,
+                    softWrap = false
                 )
+            }
+        },
+        // The range above already names the span, and the labels are not always drawn.
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {}
+    ) { measurables, constraints ->
+        val barArea = YearBarsHeight.roundToPx()
+        if (!constraints.hasBoundedWidth) return@Layout layout(0, barArea) {}
+        val width = constraints.maxWidth.toFloat()
+        val bars = measurables.subList(0, years.size)
+        val labels = measurables.subList(years.size, measurables.size)
+        val titled = barSlots(width, years.size, YearBarGap.toPx())
+        val labelled = labels.all { it.maxIntrinsicWidth(Constraints.Infinity) <= titled.bar }
+        val slots = if (labelled) titled else barSlots(width, eras.newestYear - eras.oldestYear + 1, YearBarGap.toPx())
+        val minBar = YearBarMin.roundToPx()
+        val placed = years.mapIndexed { index, (year, count) ->
+            val start = slots.start(if (labelled) index else year - eras.oldestYear)
+            val left = start.roundToInt()
+            val barWidth = ((start + slots.bar).roundToInt() - left).coerceAtLeast(1)
+            left to bars[index].measure(Constraints.fixed(barWidth, (barArea * count / max).coerceAtLeast(minBar)))
+        }
+        val names = if (labelled) labels.map { it.measure(Constraints()) } else emptyList()
+        val labelTop = barArea + YearLabelGap.roundToPx()
+        layout(constraints.maxWidth, if (labelled) labelTop + names.maxOf { it.height } else barArea) {
+            placed.forEach { (left, bar) -> bar.place(left, barArea - bar.height) }
+            names.forEachIndexed { index, name ->
+                val (left, bar) = placed[index]
+                name.place(left + (bar.width - name.width) / 2, labelTop)
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val YearBarsHeight = 44.dp
+private val YearBarMin = 8.dp
+private val YearBarGap = 8.dp
+private val YearLabelGap = 4.dp
+
+/** Equal bars side by side, [gap] apart, the first starting at 0. */
+internal class BarSlots(val bar: Float, val gap: Float) {
+    fun start(slot: Int): Float = slot * (bar + gap)
+}
+
+/**
+ * [count] bars filling [width], [maxGap] apart while each bar stays at least twice that wide.
+ * Past that the gap shrinks with the bars and keeps a third of every slot.
+ */
+internal fun barSlots(width: Float, count: Int, maxGap: Float): BarSlots {
+    val gap = minOf(maxGap, width / (3 * count - 1))
+    return BarSlots(bar = (width - gap * (count - 1)) / count, gap = gap)
+}
+
 @Composable
 private fun PeopleTeaserCard(teaser: PeopleTeaser, isOwnProfile: Boolean, onClick: () -> Unit) {
     Teaser(title = stringResource(R.string.stats_view_people), onClick = onClick, spacing = 8.dp) {

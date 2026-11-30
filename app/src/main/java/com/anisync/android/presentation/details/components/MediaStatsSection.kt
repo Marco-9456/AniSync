@@ -1,10 +1,6 @@
 package com.anisync.android.presentation.details.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,6 +76,7 @@ import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.details.MediaStatsState
 import com.anisync.android.presentation.statistics.StatPreviewSurface
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.formatCompactNumber
 import com.anisync.android.ui.theme.LocalExpressiveTypography
 import java.text.NumberFormat
@@ -309,14 +306,12 @@ private fun ActivityPerDaySection(points: List<MediaTrendPoint>) {
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
+                    val growSpec = AppMotion.rememberFloatSpatialSpec()
                     points.forEachIndexed { index, point ->
                         val animatedHeight = remember { Animatable(0f) }
                         val targetFraction = point.activity / maxActivity.toFloat()
                         LaunchedEffect(targetFraction) {
-                            animatedHeight.animateTo(
-                                targetFraction,
-                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
-                            )
+                            animatedHeight.animateTo(targetFraction, animationSpec = growSpec)
                         }
                         // Dim everything but the inspected day while a selection is active.
                         val barColor = MaterialTheme.colorScheme.primary.copy(
@@ -597,11 +592,10 @@ private fun TrendLineChart(
         }
         // The reveal sweep only makes sense when the whole plot is visible.
         val reveal = remember { Animatable(0f) }
+        val revealSpec = AppMotion.rememberSlowFloatSpatialSpec()
         LaunchedEffect(values, scrollable) {
             reveal.snapTo(if (scrollable) 1f else 0f)
-            if (!scrollable) {
-                reveal.animateTo(1f, animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing))
-            }
+            if (!scrollable) reveal.animateTo(1f, animationSpec = revealSpec)
         }
 
         Row(Modifier.fillMaxSize()) {
@@ -975,14 +969,12 @@ private fun ScoreDistributionSection(slices: List<MediaScoreSlice>, meanScore: I
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
+                    val growSpec = AppMotion.rememberFloatSpatialSpec()
                     buckets.forEachIndexed { index, bucket ->
                         val animatedHeight = remember { Animatable(0f) }
                         val targetFraction = bucket.amount / maxAmount.toFloat()
                         LaunchedEffect(targetFraction) {
-                            animatedHeight.animateTo(
-                                targetFraction,
-                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
-                            )
+                            animatedHeight.animateTo(targetFraction, animationSpec = growSpec)
                         }
                         // Dim everything but the inspected bucket while a selection is active.
                         val baseColor = when {

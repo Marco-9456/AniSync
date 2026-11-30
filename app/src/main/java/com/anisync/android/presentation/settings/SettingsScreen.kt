@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesomeMotion
 import androidx.compose.material.icons.filled.Clear
@@ -59,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.anisync.android.BuildConfig
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.WhatsNewDot
 import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
@@ -89,7 +93,7 @@ private data class CategoryData(
 @Composable
 fun SettingsScreen(
     onCategorySelected: (SettingsCategory) -> Unit,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     // The category open in the two-pane detail (expanded list-detail), or null on compact / before a
     // selection. Its card shows the Material 3 selected state.
@@ -103,7 +107,8 @@ fun SettingsScreen(
     val devToolsUnlocked by LocalAppSettings.current.devToolsUnlocked
         .collectAsStateWithLifecycle(initialValue = false)
     var showAppLinksDialog by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    val searchState = rememberTextFieldState()
+    val searchQuery = searchState.text.toString()
 
     if (showAppLinksDialog) {
         AppLinksPromptDialog(onDismissRequest = { showAppLinksDialog = false })
@@ -119,17 +124,21 @@ fun SettingsScreen(
         modifier = modifier,
         actions = {
             val context = LocalContext.current
-            IconButton(onClick = { onCategorySelected(SettingsCategory.Support) }) {
-                Icon(
-                    imageVector = Icons.Rounded.VolunteerActivism,
-                    contentDescription = stringResource(R.string.settings_sponsors)
-                )
+            IconTooltip(stringResource(R.string.settings_sponsors)) {
+                IconButton(onClick = { onCategorySelected(SettingsCategory.Support) }) {
+                    Icon(
+                        imageVector = Icons.Rounded.VolunteerActivism,
+                        contentDescription = stringResource(R.string.settings_sponsors)
+                    )
+                }
             }
-            IconButton(onClick = { context.launchUrl(WEBLATE_URL) }) {
-                Icon(
-                    imageVector = Icons.Outlined.Translate,
-                    contentDescription = stringResource(R.string.translate)
-                )
+            IconTooltip(stringResource(R.string.translate)) {
+                IconButton(onClick = { context.launchUrl(WEBLATE_URL) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Translate,
+                        contentDescription = stringResource(R.string.translate)
+                    )
+                }
             }
         }
     ) {
@@ -137,8 +146,7 @@ fun SettingsScreen(
         val whatsNew = rememberActiveWhatsNew()
 
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
+            state = searchState,
             placeholder = { Text(stringResource(R.string.search_settings)) },
             leadingIcon = {
                 Icon(
@@ -149,7 +157,7 @@ fun SettingsScreen(
             },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
+                    IconButton(onClick = { searchState.clearText() }) {
                         Icon(
                             Icons.Default.Clear,
                             contentDescription = stringResource(R.string.clear_search)
@@ -168,7 +176,7 @@ fun SettingsScreen(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = Color.Transparent,
             ),
-            singleLine = true
+            lineLimits = TextFieldLineLimits.SingleLine
         )
 
         val allCategories = listOfNotNull(
@@ -440,6 +448,7 @@ private fun categoryBadge(key: String, active: Set<WhatsNewItem>): (@Composable 
             WhatsNewItem.GENERAL_BACK_TRAIL,
             WhatsNewItem.GENERAL_SEARCH_HISTORY
         )
+        "lookandfeel" -> listOf(WhatsNewItem.LOOK_AND_FEEL_MOTION)
         "storage" -> listOf(WhatsNewItem.STORAGE_COVER_QUALITY)
         "anilist" -> listOf(WhatsNewItem.ANILIST_ADULT_OPTIONS)
         "notifications" -> listOf(WhatsNewItem.NOTIFICATIONS_MEDIA)

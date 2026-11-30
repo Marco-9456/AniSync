@@ -5,6 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.type.MediaFormat
+import com.anisync.android.type.MediaSeason
 import com.anisync.android.type.MediaType
 
 /**
@@ -83,5 +84,28 @@ data class LibraryEntryEntity(
     val progressVolumes: Int? = null,
     @androidx.room.ColumnInfo(defaultValue = "{}")
     val advancedScores: Map<String, Double> = emptyMap(),
+    @androidx.room.ColumnInfo(defaultValue = "NULL")
+    val averageScore: Int? = null,
+    @androidx.room.ColumnInfo(defaultValue = "NULL")
+    val coverColor: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "NULL")
+    val bannerUrl: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "NULL")
+    val trailerId: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "NULL")
+    val trailerSite: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "NULL")
+    val trailerThumbnail: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "NULL")
+    val season: MediaSeason? = null,
+    @androidx.room.ColumnInfo(defaultValue = "NULL")
+    val duration: Int? = null,
+    /**
+     * Whether the row came with the header fields above, so a null banner means the title has
+     * none rather than that it was never asked for. Rows from before v31 stay false until the
+     * next list sync.
+     */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val headerFetched: Boolean = false,
     val lastUpdated: Long = System.currentTimeMillis()
 )

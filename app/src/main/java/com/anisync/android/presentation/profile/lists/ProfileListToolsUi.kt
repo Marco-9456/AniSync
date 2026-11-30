@@ -2,20 +2,26 @@ package com.anisync.android.presentation.profile.lists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -24,35 +30,31 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Badge
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -63,6 +65,7 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.domain.max
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.filtersheet.FilterSheetScaffold
 import com.anisync.android.presentation.components.filtersheet.IncludeExcludeChip
 import com.anisync.android.presentation.components.filtersheet.OptionPillGrid
@@ -70,10 +73,11 @@ import com.anisync.android.presentation.components.filtersheet.SheetFooterButton
 import com.anisync.android.presentation.components.filtersheet.SheetSectionLabel
 import com.anisync.android.presentation.components.filtersheet.SortSheet
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.rememberIntegerFormat
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.type.MediaFormat
-import com.anisync.android.presentation.util.rememberIntegerFormat
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -89,10 +93,9 @@ internal fun ProfileListTopBar(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    // Local text: the strip is drawn twice, and the round trip through the ViewModel drops fast keys.
-    var text by rememberSaveable { mutableStateOf(query) }
+    // The strip is drawn twice, so each copy keeps its own text in step with the query.
+    val textState = rememberSyncedTextFieldState(query, onQueryChange)
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(query) { if (!focused && query != text) text = query }
     val focusManager = LocalFocusManager.current
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(imeVisible) { if (!imeVisible && focused) focusManager.clearFocus() }
@@ -116,54 +119,61 @@ internal fun ProfileListTopBar(
                 )
             }
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (text.isEmpty()) {
+                if (textState.text.isEmpty()) {
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clearAndSetSemantics {}
                     )
                 }
                 BasicTextField(
-                    value = text,
-                    onValueChange = {
-                        text = it
-                        onQueryChange(it)
-                    },
-                    singleLine = true,
+                    state = textState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                    onKeyboardAction = { focusManager.clearFocus() },
                     modifier = Modifier
                         .fillMaxWidth()
                         .onFocusChanged { focused = it.isFocused }
+                        .semantics { hintText = placeholder }
                 )
             }
             // Only while typing: once the query is set the bar goes back to its three actions.
-            if (text.isNotEmpty() && focused) {
-                IconButton(onClick = {
-                    text = ""
-                    onQueryChange("")
-                }) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.profile_list_clear_search))
+            if (textState.text.isNotEmpty() && focused) {
+                val clearLabel = stringResource(R.string.profile_list_clear_search)
+                IconTooltip(clearLabel) {
+                    IconButton(onClick = { textState.clearText() }) {
+                        Icon(Icons.Default.Close, contentDescription = clearLabel)
+                    }
                 }
             }
-            IconButton(onClick = onToggleView) {
-                Icon(
-                    imageVector = if (view == ProfileListView.LIST) Icons.Default.GridView else Icons.AutoMirrored.Filled.ViewList,
-                    contentDescription = stringResource(
-                        if (view == ProfileListView.LIST) R.string.profile_list_show_grid else R.string.profile_list_show_rows
+            val viewLabel = stringResource(
+                if (view == ProfileListView.LIST) R.string.profile_list_show_grid else R.string.profile_list_show_rows
+            )
+            IconTooltip(viewLabel) {
+                IconButton(onClick = onToggleView) {
+                    Icon(
+                        imageVector = if (view == ProfileListView.LIST) Icons.Default.GridView else Icons.AutoMirrored.Filled.ViewList,
+                        contentDescription = viewLabel
                     )
-                )
+                }
             }
-            IconButton(onClick = onOpenSort) {
-                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.profile_list_sort))
+            val sortLabel = stringResource(R.string.profile_list_sort)
+            IconTooltip(sortLabel) {
+                IconButton(onClick = onOpenSort) {
+                    Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = sortLabel)
+                }
             }
-            IconButton(onClick = onOpenFilters) {
-                BadgedBox(badge = { if (filtersActive) Badge() }) {
-                    Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.profile_list_filters))
+            val filtersLabel = stringResource(R.string.profile_list_filters)
+            IconTooltip(filtersLabel) {
+                IconButton(onClick = onOpenFilters) {
+                    BadgedBox(badge = { if (filtersActive) Badge() }) {
+                        Icon(Icons.Default.Tune, contentDescription = filtersLabel)
+                    }
                 }
             }
         }

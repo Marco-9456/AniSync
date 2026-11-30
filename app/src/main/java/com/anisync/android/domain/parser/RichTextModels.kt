@@ -1,11 +1,15 @@
 package com.anisync.android.domain.parser
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class ParsedRichText(
     val blocks: List<RichTextBlock>,
     val imageUrls: List<String>,
     val warnings: List<ParseWarning> = emptyList()
 )
 
+@Immutable
 data class ParseWarning(
     val message: String,
     val location: String? = null
@@ -37,6 +41,7 @@ enum class RichTextTextKind {
     Heading5
 }
 
+@Immutable
 sealed interface RichTextInline {
     data class Text(val value: String) : RichTextInline
     data object LineBreak : RichTextInline
@@ -54,6 +59,7 @@ sealed interface RichTextInline {
     data class Spoiler(val label: String?, val children: List<RichTextInline>) : RichTextInline
 }
 
+@Immutable
 sealed interface RichTextBlock {
     val align: RichTextAlignment
 
@@ -152,6 +158,7 @@ sealed interface RichTextBlock {
     }
 }
 
+@Immutable
 data class LinkPreviewKey(
     val type: String,
     val id: Int,
@@ -159,12 +166,15 @@ data class LinkPreviewKey(
     val name: String? = null
 )
 
+@Immutable
 data class TableRow(val cells: List<TableCell>)
+@Immutable
 data class TableCell(
     val children: List<RichTextBlock>,
     val isHeader: Boolean,
     val align: RichTextAlignment = RichTextAlignment.Start
 )
+@Immutable
 data class ListItem(val children: List<RichTextBlock>, val bullet: String?)
 
 private fun decodeSlug(slug: String): String =

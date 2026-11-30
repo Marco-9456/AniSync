@@ -62,6 +62,7 @@ abstract class RenameApksTask : DefaultTask() {
 android {
     namespace = "com.anisync.android"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.anisync.android"
@@ -179,6 +180,24 @@ android {
             resValue("string", "app_name", "AniSync Debug")
             buildConfigField("Boolean", "IS_DEBUG_BUILD", "true")
         }
+        // Measures like release while installing beside it: same R8 and shrinking, debug signed
+        // and profileable, so Macrobenchmark and Perfetto can attach without a debuggable runtime.
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            isProfileable = true
+            resValue("string", "app_name", "AniSync Benchmark")
+        }
+        // The benchmark build without R8, for recording the Baseline Profile. The profile has to
+        // name classes and methods as the source does, and the release build maps them itself.
+        create("profiling") {
+            initWith(getByName("benchmark"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
     }
 
     // Set up Product Flavors
@@ -237,6 +256,10 @@ kotlin {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
@@ -254,6 +277,10 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.compose.material3.adaptive)
+    implementation(libs.androidx.compose.material3.adaptive.layout)
+    implementation(libs.androidx.compose.material3.adaptive.navigation)
+    implementation(libs.androidx.window.core)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
@@ -263,13 +290,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.compose.runtime)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.compose.material3)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
-    implementation(libs.androidx.material3.adaptive.navigation.suite)
-    implementation(libs.androidx.material3.adaptive)
-    implementation(libs.androidx.material3.adaptive.layout)
-    implementation(libs.androidx.material3.adaptive.navigation)
     implementation(libs.apollo.runtime)
     implementation(libs.apollo.cache)
     implementation(libs.apollo.cache.sqlite)
@@ -305,6 +327,13 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
     debugImplementation(libs.leakcanary)
+    // Composable names in Perfetto traces, for the benchmark build only and only with
+    // -PcomposeTracing=true. They cost time in every frame that composes, and the tracing library's
+    // receiver starts the app ahead of a cold start, so timings come from a build without them.
+    if (providers.gradleProperty("composeTracing").orNull == "true") {
+        "benchmarkImplementation"(libs.androidx.compose.runtime.tracing)
+        "benchmarkImplementation"(libs.androidx.tracing.perfetto)
+    }
 }
 
 apollo {

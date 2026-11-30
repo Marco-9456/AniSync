@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
-import com.anisync.android.presentation.components.UserAvatar
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MergeType
@@ -47,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -56,10 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.anisync.android.R
-import com.anisync.android.presentation.components.formatRelativeTimeSeconds
-import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.ActivityKind
-import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.domain.ActivityLikeNotification
 import com.anisync.android.domain.ActivityMentionNotification
 import com.anisync.android.domain.ActivityMessageNotification
@@ -83,9 +79,15 @@ import com.anisync.android.domain.ThreadCommentSubscribedNotification
 import com.anisync.android.domain.ThreadLikeNotification
 import com.anisync.android.domain.UnknownNotification
 import com.anisync.android.domain.User
+import com.anisync.android.domain.parser.RichTextPlainText
+import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.formatRelativeTimeSeconds
+import com.anisync.android.presentation.details.offerTitleHandoff
 import com.anisync.android.presentation.notifications.NotificationEntry
 import com.anisync.android.presentation.notifications.NotificationTarget
 import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.type.MediaType
+import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.getQuantityStringOrDefault
 
 @Composable
@@ -453,6 +455,9 @@ private data class GroupPayload(
     val leadingMediaCover: String? = null,
     val activityId: Int? = null,
     val mediaId: Int? = null,
+    /** The title [mediaId] stands for, handed to its page so it opens on the name and cover. */
+    val mediaTitle: String? = null,
+    val mediaType: MediaType? = null,
     val staffId: Int? = null,
     val characterId: Int? = null,
     val threadId: Int? = null,
@@ -486,7 +491,10 @@ private data class GroupPayload(
         onCharacterClick: (Int) -> Unit
     ) {
         when {
-            mediaId != null -> onMediaClick(mediaId)
+            mediaId != null -> {
+                mediaTitle?.let { offerTitleHandoff(mediaId, it, leadingMediaCover, type = mediaType) }
+                onMediaClick(mediaId)
+            }
             staffId != null -> onStaffClick(staffId)
             characterId != null -> onCharacterClick(characterId)
         }
@@ -516,6 +524,8 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
             headline = rep.media?.title ?: res.getString(R.string.notification_media_title_fallback),
             subtitlePlain = res.getString(R.string.notifications_item_episode, rep.episode),
             leadingMediaCover = rep.media?.coverUrl,
+            mediaTitle = rep.media?.title,
+            mediaType = rep.media?.type,
             fallbackIcon = Icons.Default.PlayCircleOutline,
             mediaId = rep.media?.id
         )
@@ -642,6 +652,8 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
             subtitlePlain = rep.context.trim()
                 .ifEmpty { res.getString(R.string.notifications_item_media_added_context) },
             leadingMediaCover = rep.media?.coverUrl,
+            mediaTitle = rep.media?.title,
+            mediaType = rep.media?.type,
             fallbackIcon = Icons.Default.PlayCircleOutline,
             mediaId = rep.mediaId
         )
@@ -653,6 +665,8 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
             // Moderation note rides the body slot so the card can expand to show all of it.
             subtitleHtml = rep.reason.takeIf { it.isNotBlank() },
             leadingMediaCover = rep.media?.coverUrl,
+            mediaTitle = rep.media?.title,
+            mediaType = rep.media?.type,
             fallbackIcon = Icons.Default.Edit,
             mediaId = rep.mediaId,
             expandableNote = rep.reason.isNotBlank()
@@ -666,6 +680,8 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
                 headline = res.getString(R.string.notifications_item_media_merged, merged, target),
                 subtitleHtml = rep.reason.takeIf { it.isNotBlank() },
                 leadingMediaCover = rep.media?.coverUrl,
+                mediaTitle = rep.media?.title,
+                mediaType = rep.media?.type,
                 fallbackIcon = Icons.AutoMirrored.Filled.MergeType,
                 mediaId = rep.mediaId,
                 expandableNote = rep.reason.isNotBlank()
@@ -728,6 +744,7 @@ private fun submissionPayload(
     subtitleHtml = notes.takeIf { it.isNotBlank() },
     fallbackIcon = Icons.Default.Edit,
     leadingMediaCover = image,
+    mediaTitle = subject?.takeIf { mediaId != null },
     mediaId = mediaId,
     staffId = staffId,
     characterId = characterId,

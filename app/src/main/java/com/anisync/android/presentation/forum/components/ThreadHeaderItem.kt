@@ -44,8 +44,10 @@ import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.NameWithDonatorBadge
 import com.anisync.android.presentation.components.RichTextRenderer
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.details.components.PendingLine
 import com.anisync.android.presentation.forum.components.shared.formatCount
 import com.anisync.android.presentation.forum.components.shared.toRelativeTime
+import com.anisync.android.presentation.profile.ProfileHandoffs
 
 /**
  * Renders the top portion of the thread including the title, author, tags, and locked banner.
@@ -89,7 +91,8 @@ fun ThreadHeaderTop(
                 avatarUrl = thread.authorAvatarUrl,
                 donatorTier = thread.authorDonatorTier,
                 donatorBadge = thread.authorDonatorBadge,
-                createdAt = thread.createdAt,
+                // A saved copy holds when it was saved, not when it was posted.
+                createdAt = thread.createdAt.takeUnless { thread.isSavedCopy },
                 onUserClick = onUserClick
             )
 
@@ -168,14 +171,14 @@ private fun ThreadAuthorBlock(
     avatarUrl: String?,
     donatorTier: Int,
     donatorBadge: String?,
-    createdAt: Long,
+    createdAt: Long?,
     onUserClick: (String) -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable { onUserClick(name) }
+            .clickable { onUserClick(ProfileHandoffs.offered(name, avatarUrl)) }
     ) {
         UserAvatar(
             url = avatarUrl,
@@ -198,12 +201,16 @@ private fun ThreadAuthorBlock(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = createdAt.toRelativeTime(LocalResources.current),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
+            if (createdAt != null) {
+                Text(
+                    text = createdAt.toRelativeTime(LocalResources.current),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            } else {
+                PendingLine(width = 72.dp, style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

@@ -1,7 +1,6 @@
 package com.anisync.android.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Icon
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.bouncyClickable
 
 /**
@@ -74,7 +74,7 @@ fun EmptyState(
     LaunchedEffect(animationKey) { visible = true }
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = AppMotion.rememberEffectsSpec(),
         label = "EmptyStateAlpha"
     )
 

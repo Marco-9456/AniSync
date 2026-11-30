@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.calendar.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,28 +11,35 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.anisync.android.presentation.util.shimmerEffect
 
-/** Loading placeholder rows that mirror the [AiringEpisodeCard] layout. */
+/** Loading placeholder rows that mirror the [AiringEpisodeCard] layout, card, padding and gap included. */
 @Composable
 fun CalendarDaySkeleton(
     modifier: Modifier = Modifier,
-    rows: Int = 6
+    rows: Int = 6,
+    cardColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         repeat(rows) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(cardColor)
+                    .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Spacer(

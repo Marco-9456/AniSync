@@ -158,6 +158,15 @@ class ActivityDetailViewModel @Inject constructor(
         if (!refreshing && state.activity?.id == activityId && state.errorMessage == null) {
             return
         }
+        // The card's post is drawn while the replies load. Its pictures stay once the page arrives.
+        val handoff = if (state.activity == null) ActivityHandoffs.take(activityId) else null
+        if (handoff != null) {
+            _uiState.update { it.copy(activity = handoff) }
+            viewModelScope.launch {
+                val parsed = withContext(Dispatchers.Default) { RichTextParser.parse(html = handoff.body) }
+                _uiState.update { if (it.parsedBody == null) it.copy(parsedBody = parsed) else it }
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -171,7 +180,17 @@ class ActivityDetailViewModel @Inject constructor(
 
             when (val activityResult = activityDeferred.await()) {
                 is Result.Success -> {
-                    val activity = activityResult.data
+                    val activity = activityResult.data.let { fresh ->
+                        val shown = _uiState.value.activity
+                        if (shown?.id == fresh.id) {
+                            fresh.copy(
+                                authorAvatarUrl = shown.authorAvatarUrl ?: fresh.authorAvatarUrl,
+                                recipientAvatarUrl = shown.recipientAvatarUrl ?: fresh.recipientAvatarUrl
+                            )
+                        } else {
+                            fresh
+                        }
+                    }
                     val parsed = withContext(Dispatchers.Default) {
                         RichTextParser.parse(html = activity.body)
                     }

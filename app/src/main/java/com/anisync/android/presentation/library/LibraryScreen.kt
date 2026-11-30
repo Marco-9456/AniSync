@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.library
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -26,18 +27,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.TextFieldState
@@ -47,11 +47,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,9 +61,9 @@ import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,18 +79,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.offset
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
@@ -98,30 +100,36 @@ import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.presentation.components.result.ResultGroupHeader
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
-import com.anisync.android.presentation.components.HideKeyboardOnCollapse
-import com.anisync.android.presentation.components.SearchBarAnchor
-import com.anisync.android.presentation.components.coveredBySearch
-import com.anisync.android.presentation.components.searchBarAnchor
-import com.anisync.android.presentation.components.rememberSearchFieldCollapse
 import com.anisync.android.presentation.components.ErrorState
+import com.anisync.android.presentation.components.ExpandSearchOnRequest
+import com.anisync.android.presentation.components.HideKeyboardOnCollapse
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.LocalWhatsNew
+import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.components.ScrollToTopOnRequest
+import com.anisync.android.presentation.components.SearchBarAnchor
+import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.components.WhatsNewDot
-import com.anisync.android.presentation.components.rememberActiveWhatsNew
-import com.anisync.android.presentation.discover.components.DiscoverNoResultsState
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
+import com.anisync.android.presentation.components.coveredBySearch
+import com.anisync.android.presentation.components.rememberActiveWhatsNew
+import com.anisync.android.presentation.components.rememberAppSearchBarState
+import com.anisync.android.presentation.components.rememberSearchFieldCollapse
+import com.anisync.android.presentation.components.result.ResultGroupHeader
+import com.anisync.android.presentation.components.searchBarAnchor
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.discover.components.DiscoverNoResultsState
 import com.anisync.android.presentation.library.components.BulkAddToListSheet
 import com.anisync.android.presentation.library.components.BulkPrioritySheet
 import com.anisync.android.presentation.library.components.BulkProgressDialog
 import com.anisync.android.presentation.library.components.BulkScoreSheet
 import com.anisync.android.presentation.library.components.BulkStatusSheet
 import com.anisync.android.presentation.library.components.EditLibraryEntrySheet
-import com.anisync.android.presentation.library.components.ScoreOnCompleteSheet
-import com.anisync.android.presentation.library.components.LibraryEmptyState
 import com.anisync.android.presentation.library.components.LibraryBulkActionBar
 import com.anisync.android.presentation.library.components.LibraryBulkMoreMenu
+import com.anisync.android.presentation.library.components.LibraryEmptyState
 import com.anisync.android.presentation.library.components.LibraryFilterChipBar
 import com.anisync.android.presentation.library.components.LibraryFilterId
 import com.anisync.android.presentation.library.components.LibraryFilterSheetHost
@@ -133,27 +141,32 @@ import com.anisync.android.presentation.library.components.LibrarySelectionTopBa
 import com.anisync.android.presentation.library.components.LibrarySortSheet
 import com.anisync.android.presentation.library.components.LibraryViewOptionsSheet
 import com.anisync.android.presentation.library.components.ListManagementSheet
+import com.anisync.android.presentation.library.components.ScoreOnCompleteSheet
 import com.anisync.android.presentation.library.components.SkeletonGrid
 import com.anisync.android.presentation.library.components.SkeletonList
-import com.anisync.android.presentation.library.components.SortIcon
+import com.anisync.android.presentation.library.components.SortActionButton
 import com.anisync.android.presentation.library.components.airedCount
+import com.anisync.android.presentation.navigation.coverViewport
+import com.anisync.android.presentation.recap.RecapBanner
+import com.anisync.android.presentation.recap.RecapEntry
 import com.anisync.android.presentation.settings.components.InfoNotice
 import com.anisync.android.presentation.util.LIBRARY_ALL_TAB_ID
 import com.anisync.android.presentation.util.LIBRARY_FAVORITES_TAB_ID
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalAppSettings
 import com.anisync.android.presentation.util.LocalGridColumnCount
 import com.anisync.android.presentation.util.LocalGridColumnsAuto
 import com.anisync.android.presentation.util.LocalMainNavBarInset
+import com.anisync.android.presentation.util.SearchShortcutTarget
 import com.anisync.android.presentation.util.posterGridColumns
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.util.toLabel
-import com.anisync.android.presentation.recap.RecapBanner
-import com.anisync.android.presentation.recap.RecapEntry
+import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.type.MediaType
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
-import com.anisync.android.presentation.components.ScrollToTopOnRequest
-import com.anisync.android.presentation.components.ExpandSearchOnRequest
 
 sealed class LibraryTab {
     /** Browse-all tab showing every status list merged (#91). Lives in the tab order like the rest. */
@@ -203,22 +216,24 @@ sealed class LibraryTab {
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class,
     kotlinx.coroutines.FlowPreview::class
 )
 @Composable
 fun LibraryScreen(
     onMediaClick: (Int) -> Unit,
+    onSearchResultClick: (Int) -> Unit,
     onNavigateToCalendar: () -> Unit,
     onNavigateToNotes: () -> Unit,
     onBrowseDiscover: () -> Unit,
     onOpenRecap: (String) -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    selectedMediaId: Int? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    ReportDrawnWhen { !uiState.isLoading }
     val mediaType = uiState.mediaType
     val sortOption = uiState.sortOption
     val isAscending = uiState.isAscending
@@ -247,13 +262,16 @@ fun LibraryScreen(
     val currentTab = tabs.getOrNull(pagerState.currentPage)
     val currentTabId = currentTab?.toId() ?: LIBRARY_ALL_TAB_ID
 
-    LaunchedEffect(uiState.initialTabId, tabs) {
-        val targetId = uiState.initialTabId ?: return@LaunchedEffect
-        if (tabs.isEmpty()) return@LaunchedEffect
-        val targetIndex = tabs.indexOfFirst { it.toId() == targetId }
-        if (targetIndex >= 0 && targetIndex != pagerState.currentPage) {
-            pagerState.scrollToPage(targetIndex)
+    // The restored tab lands before the pager measures again. Applied a frame later, a switch from
+    // anime to manga drew the new lists at the old page for a frame, showing the wrong list.
+    val initialTabIndex = uiState.initialTabId?.let { id -> tabs.indexOfFirst { it.toId() == id } } ?: -1
+    SideEffect {
+        if (initialTabIndex >= 0 && initialTabIndex != pagerState.currentPage) {
+            pagerState.requestScrollToPage(initialTabIndex)
         }
+    }
+    LaunchedEffect(uiState.initialTabId, tabs) {
+        if (uiState.initialTabId == null || tabs.isEmpty()) return@LaunchedEffect
         viewModel.onAction(LibraryAction.ConsumeInitialTab)
     }
 
@@ -266,10 +284,11 @@ fun LibraryScreen(
             }
     }
 
-    val searchBarState = rememberSearchBarState()
+    val searchBarState = rememberAppSearchBarState()
     val searchAnchor = remember { SearchBarAnchor() }
     val textFieldState = rememberTextFieldState()
     val coroutineScope = rememberCoroutineScope()
+    SearchShortcutTarget { coroutineScope.launch { searchBarState.animateToExpanded() } }
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
     val inputModeManager = LocalInputModeManager.current
 
@@ -308,36 +327,34 @@ fun LibraryScreen(
         viewModel.onAction(LibraryAction.ClearSelection)
     }
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedLibraryReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToMediaDetails: (Int) -> Unit = remember(onMediaClick) {
-        { id ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedLibraryReEnter = false
-            onMediaClick(id)
-        }
-    }
+    val navigateToMediaDetails = onMediaClick
 
     // The result opens over the search, which stays open for back to return to. Dropping focus
     // keeps the keyboard closed when it does.
-    val onSearchResultClick: (Int) -> Unit = remember(onMediaClick, focusManager) {
+    val openSearchResult: (Int) -> Unit = remember(onSearchResultClick, focusManager) {
         { id ->
             focusManager.clearFocus()
-            onMediaClick(id)
+            onSearchResultClick(id)
         }
     }
 
     val isGridView = uiState.isGridView
+    val compactBar = LocalAdaptiveInfo.current.isCompact
 
-    val inputField = @Composable {
+    val inputField: @Composable (Boolean) -> Unit = { isExpanded ->
+        val whatsNew = rememberActiveWhatsNew()
         LibrarySearchBarInputField(
+            isExpanded = isExpanded,
             searchBarState = searchBarState,
             textFieldState = textFieldState,
             isSearchQueryEmpty = isSearchQueryEmpty,
             isGridView = isGridView,
             isNonDefaultSort = sortOption != LibrarySort.AIRING_SOON || !isAscending,
-            showWhatsNewDot = WhatsNewItem.LIBRARY_SEARCH_FILTERS in rememberActiveWhatsNew(),
+            showWhatsNewDot = WhatsNewItem.LIBRARY_SEARCH_FILTERS in whatsNew,
+            // Phones keep two actions in the bar, as Material's search bar asks, and choose the
+            // view from the overflow instead.
+            showViewToggle = !compactBar,
+            showOverflowDot = compactBar && WhatsNewItem.LIBRARY_VIEW_MOVED in whatsNew,
             // The arrow shows the way the list really runs, as the sort sheet's toggle does.
             isAscending = sortOption.flipDirection(isAscending),
             showListManagement = showListManagement,
@@ -363,65 +380,12 @@ fun LibraryScreen(
                     onTogglePrivate = { viewModel.onAction(LibraryAction.TogglePrivateVisibility(it)) },
                     onManageLists = { showListManagement = true },
                     onCardOptions = { showViewOptions = true },
-                    onRefresh = { viewModel.onAction(LibraryAction.Refresh) }
+                    onRefresh = { viewModel.onAction(LibraryAction.Refresh) },
+                    isGridView = if (compactBar) isGridView else null,
+                    onSetGridView = { viewModel.onAction(LibraryAction.SetGridView(it)) }
                 )
             }
         )
-    }
-
-    val isLibraryEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isLibraryTargetingVisible by remember {
-        derivedStateOf { animatedVisibilityScope.transition.targetState == EnterExitState.Visible }
-    }
-    val isLibraryFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    // Never while the search is open: the overlay layer would draw the bar over the results.
-    val shouldRenderTopBarInOverlay by remember {
-        derivedStateOf {
-            shouldKeepTopBarOverlayForReturn &&
-                isLibraryTargetingVisible &&
-                searchBarState.currentValue == SearchBarValue.Collapsed &&
-                searchBarState.targetValue == SearchBarValue.Collapsed &&
-                (isLibraryEnteringFromBackStack || (hasObservedLibraryReEnter && isSharedTransitionRunning))
-        }
-    }
-    val topBarOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "TopBarOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isLibraryEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isLibraryEnteringFromBackStack) {
-            hasObservedLibraryReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedLibraryReEnter,
-        isLibraryFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedLibraryReEnter &&
-            isLibraryFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedLibraryReEnter = false
-        }
     }
 
     Scaffold(
@@ -431,24 +395,15 @@ fun LibraryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            with(sharedTransitionScope) {
-                Surface(
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .renderInSharedTransitionScopeOverlay(
-                            zIndexInOverlay = 1f,
-                            renderInOverlay = { shouldRenderTopBarInOverlay }
-                        )
-                        .graphicsLayer {
-                            alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                        },
-                    color = MaterialTheme.colorScheme.background
+                        .statusBarsPadding()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                    ) {
                         if (uiState.isSelectionMode) {
                             LibrarySelectionTopBar(
                                 count = uiState.selectedEntryIds.size,
@@ -476,7 +431,7 @@ fun LibraryScreen(
                                     Box(
                                         modifier = Modifier.searchBarAnchor(searchAnchor),
                                         propagateMinConstraints = true
-                                    ) { inputField() }
+                                    ) { inputField(false) }
                                 },
                                 colors = SearchBarDefaults.appBarWithSearchColors(
                                     appBarContainerColor = Color.Transparent,
@@ -502,10 +457,9 @@ fun LibraryScreen(
                         Spacer(Modifier.height(8.dp))
                     }
                 }
-            }
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding).coverViewport { 0f }) {
             when {
                 uiState.isLoading -> {
                     if (isGridView) SkeletonGrid(itemCount = 6) else SkeletonList(itemCount = 6)
@@ -589,6 +543,7 @@ fun LibraryScreen(
                                         if (uiState.isSelectionMode) {
                                             viewModel.onAction(LibraryAction.ToggleSelection(entry.id))
                                         } else {
+                                            entry.offerAsHandoff(isViewerEntry = true)
                                             navigateToMediaDetails(entry.mediaId)
                                         }
                                     },
@@ -613,6 +568,7 @@ fun LibraryScreen(
                                             coroutineScope.launch { pagerState.animateScrollToPage(index) }
                                         }
                                     },
+                                    selectedMediaId = selectedMediaId,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope
                                 )
@@ -679,15 +635,14 @@ fun LibraryScreen(
     EmbeddedFullScreenSearchBar(
         state = searchBarState,
         anchor = searchAnchor,
-        inputField = {
-            Box(modifier = fieldCollapse.field, propagateMinConstraints = true) { inputField() }
-        }
+        fieldModifier = fieldCollapse.field,
+        inputField = { inputField(true) }
     ) {
         HideKeyboardOnCollapse(fieldCollapse)
         LibrarySearchOverlay(
             modifier = fieldCollapse.content(
                 topInset = WindowInsets.safeDrawing.getTop(LocalDensity.current),
-                background = SearchBarDefaults.colors().containerColor
+                background = SearchPageColor
             ),
             resultsModifier = Modifier.nestedScroll(fieldCollapse.nestedScrollConnection),
             uiState = uiState,
@@ -697,7 +652,7 @@ fun LibraryScreen(
             onClearFilters = { viewModel.onAction(LibraryAction.ClearFilters) },
             onCategoryChange = { viewModel.onAction(LibraryAction.OnSearchCategoryChange(it)) },
             onGridChange = { viewModel.onAction(LibraryAction.SetGridView(it)) },
-            onResultClick = onSearchResultClick,
+            onResultClick = openSearchResult,
             onIncrement = handleIncrement,
             onEdit = handleEdit,
             onRecentSearch = { query ->
@@ -888,8 +843,9 @@ private fun LibraryTabContent(
     onWatchRecap: (String) -> Unit,
     onCloseRecap: () -> Unit,
     onGoToTab: (String) -> Unit,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    selectedMediaId: Int? = null,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
     if (entries.isEmpty()) {
         // One full-height item so the empty state still emits nested scroll, otherwise
@@ -964,6 +920,7 @@ private fun LibraryTabContent(
                 contentType = { "LibraryEntry" }
             ) { entry ->
                 val selected = entry.id in uiState.selectedEntryIds
+                PrepareArtworkPalette(entry.coverColor)
                 if (isGrid) {
                     LibraryPosterCard(
                         entry = entry,
@@ -989,7 +946,12 @@ private fun LibraryTabContent(
                         selected = selected,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier
+                            .animateItem()
+                            .selectedPaneItem(
+                                selected = !selectionMode && entry.mediaId == selectedMediaId,
+                                shape = ExpressiveShapes.mediaCover,
+                            )
                     )
                 } else {
                     LibraryQueueRow(
@@ -1013,7 +975,12 @@ private fun LibraryTabContent(
                         selected = selected,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
-                        modifier = Modifier.animateItem()
+                        modifier = Modifier
+                            .animateItem()
+                            .selectedPaneItem(
+                                selected = !selectionMode && entry.mediaId == selectedMediaId,
+                                shape = RoundedCornerShape(16.dp),
+                            )
                     )
                 }
             }
@@ -1093,15 +1060,17 @@ private fun LibraryPriority.titleRes(): Int = when (this) {
  * The collapsed field carries two trailing icons rather than four. Calendar and Notes navigate away
  * from the library, so they belong in the overflow, not on the search field.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LibrarySearchBarInputField(
+    isExpanded: Boolean,
     searchBarState: SearchBarState,
     textFieldState: TextFieldState,
     isSearchQueryEmpty: Boolean,
     isGridView: Boolean,
     isNonDefaultSort: Boolean,
     showWhatsNewDot: Boolean,
+    showViewToggle: Boolean,
+    showOverflowDot: Boolean,
     isAscending: Boolean,
     showListManagement: Boolean,
     onBackClick: () -> Unit,
@@ -1114,12 +1083,8 @@ private fun LibrarySearchBarInputField(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     SearchBarDefaults.InputField(
-        // Matches Discover: a collapsed bar sized by its content differs screen to screen.
-        modifier = if (searchBarState.currentValue == SearchBarValue.Expanded) {
-            Modifier
-        } else {
-            Modifier.fillMaxWidth()
-        },
+        // Matches Discover: keep full width on the collapsed anchor so it never shrinks mid-expand.
+        modifier = if (isExpanded) Modifier else Modifier.fillMaxWidth(),
         enabled = !showListManagement,
         searchBarState = searchBarState,
         textFieldState = textFieldState,
@@ -1138,12 +1103,12 @@ private fun LibrarySearchBarInputField(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (showWhatsNewDot && searchBarState.currentValue == SearchBarValue.Collapsed) {
+                if (showWhatsNewDot && !isExpanded) {
                     WhatsNewDot()
                 }
             }
         },
-        leadingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+        leadingIcon = if (isExpanded) {
             {
                 IconButton(onClick = onBackClick) {
                     Icon(
@@ -1153,53 +1118,44 @@ private fun LibrarySearchBarInputField(
                 }
             }
         } else {
-            null
+            { Icon(Icons.Default.Search, contentDescription = null) }
         },
         trailingIcon = {
-            if (searchBarState.currentValue == SearchBarValue.Expanded && !isSearchQueryEmpty) {
-                IconButton(onClick = onClearClick) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear))
-                }
-            } else if (searchBarState.currentValue == SearchBarValue.Collapsed) {
-                Row {
-                    IconButton(onClick = onToggleView) {
-                        Icon(
-                            imageVector = if (isGridView) Icons.Outlined.GridView else Icons.Outlined.ViewAgenda,
-                            contentDescription = stringResource(R.string.toggle_view)
-                        )
+            if (isExpanded && !isSearchQueryEmpty) {
+                val clearLabel = stringResource(R.string.clear)
+                IconTooltip(clearLabel) {
+                    IconButton(onClick = onClearClick) {
+                        Icon(Icons.Default.Close, contentDescription = clearLabel)
                     }
-                    IconButton(onClick = onSort) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .then(
-                                    if (isNonDefaultSort) {
-                                        Modifier.background(
-                                            MaterialTheme.colorScheme.tertiaryContainer,
-                                            CircleShape
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
+                }
+            } else if (!isExpanded) {
+                Row {
+                    if (showViewToggle) {
+                        val viewLabel = stringResource(R.string.toggle_view)
+                        IconTooltip(viewLabel) {
+                            IconButton(onClick = onToggleView) {
+                                Icon(
+                                    imageVector = if (isGridView) Icons.Outlined.GridView else Icons.Outlined.ViewAgenda,
+                                    contentDescription = viewLabel
                                 )
-                        ) {
-                            SortIcon(
-                                isAscending = isAscending,
-                                activeColor = if (isNonDefaultSort) {
-                                    MaterialTheme.colorScheme.onTertiaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
-                            )
+                            }
                         }
                     }
+                    SortActionButton(
+                        label = stringResource(R.string.cd_sort_library),
+                        isAscending = isAscending,
+                        highlighted = isNonDefaultSort,
+                        onClick = onSort
+                    )
                     Box {
-                        IconButton(onClick = onOverflow) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.more)
-                            )
+                        val moreLabel = stringResource(R.string.more)
+                        IconTooltip(moreLabel) {
+                            IconButton(onClick = onOverflow, modifier = Modifier.testTag("library_overflow")) {
+                                Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreLabel)
+                            }
+                        }
+                        if (showOverflowDot) {
+                            WhatsNewDot(modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
                         }
                         overflowMenu()
                     }

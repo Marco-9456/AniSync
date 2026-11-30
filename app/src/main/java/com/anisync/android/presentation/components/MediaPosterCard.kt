@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -19,16 +18,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,18 +36,27 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.toLabel
+import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.util.getTitle
 import java.util.Locale
@@ -121,53 +130,58 @@ fun MediaPosterCard(
     /** Replaces the type and average score under the title, laid out with [MediaPosterCardDefaults.MetaText]. */
     meta: (@Composable RowScope.() -> Unit)? = null
 ) {
+    PrepareArtworkPalette(item.coverColor)
     val title = item.getTitle(titleLanguage)
-    val spatialSpec = if (sharedTransitionScope != null) AppMotion.rememberSpatialSpec() else null
+    // A card that is not handed the scopes flies and morphs in the page it sits on.
+    val sharedTransitionScope = sharedTransitionScope ?: LocalNavSharedScope.current
+    val animatedVisibilityScope = animatedVisibilityScope ?: LocalNavAnimatedScope.current
+    val spatialSpec = if (sharedTransitionScope != null) AppMotion.rememberSlowSpatialSpec() else null
 
     val coverData = item.cover.url() ?: item.coverUrl
-    val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, item.mediaId) +
-            "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
+    val cacheKey = coverCacheKey(transitionPrefix, item.mediaId, coverData)
+    val context = LocalContext.current
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(200)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
 
     val coverModifier = if (
         sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
     ) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(transitionPrefix, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(CoverShape)
-            )
-        }
+        Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, item.mediaId), sharedTransitionScope, animatedVisibilityScope, CoverShape, spec = spatialSpec)
     } else {
         Modifier
     }
 
-    val titleModifier = if (
-        sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
-    ) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.title(transitionPrefix, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-            )
-        }
+    val morph = rememberMorphSource(
+        Morphs.TITLE, item.mediaId, transitionPrefix,
+        enabled = sharedTransitionScope != null && animatedVisibilityScope != null,
+    )
+    val morphModifier = if (morph != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) { coverMorphCard(morph.key, animatedVisibilityScope, CoverShape) }
     } else {
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Column(
-        modifier = modifier.bouncyClickable(
-            onClick = onClick,
-            role = Role.Button,
-            onClickLabel = stringResource(R.string.a11y_action_open_details, title)
-        ),
+        modifier = Modifier
+            .bouncyClickable(
+                onClick = {
+                    item.offerAsHandoff(onList = listStatus)
+                    MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
+                    morph?.offer()
+                    onClick()
+                },
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.a11y_action_open_details, title)
+            )
+            .then(morphModifier),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
@@ -177,13 +191,7 @@ fun MediaPosterCard(
                 .clip(CoverShape)
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(coverData)
-                    .crossfade(200)
-                    .memoryCachePolicy(CachePolicy.ENABLED)
-                    .placeholderMemoryCacheKey(cacheKey)
-                    .memoryCacheKey(cacheKey)
-                    .build(),
+                model = imageRequest,
                 contentDescription = stringResource(R.string.a11y_media_poster, title),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth()
@@ -212,8 +220,7 @@ fun MediaPosterCard(
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = titleModifier
+                overflow = TextOverflow.Ellipsis
             )
 
             if (meta != null) {
@@ -250,5 +257,6 @@ fun MediaPosterCard(
                 }
             }
         }
+    }
     }
 }

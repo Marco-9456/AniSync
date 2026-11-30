@@ -40,19 +40,25 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
+import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.library.components.PosterAspect
 import com.anisync.android.presentation.library.components.PosterFacts
 import com.anisync.android.presentation.library.components.PosterStateChip
 import com.anisync.android.presentation.library.components.PosterTitle
 import com.anisync.android.presentation.library.components.PosterValueText
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.communityScoreLabel
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -73,17 +79,28 @@ fun DiscoverResultPoster(
     modifier: Modifier = Modifier,
     selected: Boolean = false
 ) {
+    PrepareArtworkPalette(entry.coverColor)
     val title = entry.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[entry.mediaId]
     val coverUrl = entry.cover.url() ?: entry.coverUrl
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER, entry.mediaId) +
-        "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverUrl)
+    val cacheKey = coverCacheKey(TransitionKeys.DISCOVER, entry.mediaId, coverUrl)
 
-    PosterFrame(title = title, onClick = onClick, selected = selected, modifier = modifier) {
+    val open = {
+        entry.offerAsHandoff(onList = listStatus)
+        onClick()
+    }
+    PosterFrame(
+        title = title,
+        onClick = open,
+        selected = selected,
+        modifier = modifier,
+        morphKey = Morphs.titleKey(TransitionKeys.DISCOVER, entry.mediaId)
+    ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(PosterAspect)
+                .coverFlight(TransitionKeys.cover(TransitionKeys.DISCOVER, entry.mediaId), ExpressiveShapes.mediaCover)
                 .clip(ExpressiveShapes.mediaCover)
         ) {
             AsyncImage(
@@ -139,9 +156,11 @@ fun PersonResultPoster(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    /** The key the card shares with the page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, morphKey = morphKey) {
         PersonPortrait(
             imageUrl = imageUrl,
             contentDescription = name,
@@ -165,9 +184,11 @@ fun UserResultCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     donatorTier: Int = 0,
-    donatorBadge: String? = null
+    donatorBadge: String? = null,
+    /** The key the card shares with the profile it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, modifier = modifier, morphKey = morphKey) {
         // The badge sits on the avatar, so a donator's card keeps the height of the cards beside it.
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
             PersonPortrait(
@@ -196,9 +217,11 @@ fun StudioResultCard(
     favourites: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false
+    selected: Boolean = false,
+    /** The key the card shares with the studio page it grows into, see [Morphs]. */
+    morphKey: String? = null
 ) {
-    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier) {
+    PosterFrame(title = name, onClick = onClick, selected = selected, modifier = modifier, morphKey = morphKey) {
         Box(modifier = Modifier.padding(start = 12.dp, top = 16.dp)) {
             StudioTile(size = 56.dp)
         }
@@ -217,24 +240,29 @@ private fun PosterFrame(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    /** The key the card shares with the page it grows into, see [Morphs]. */
+    morphKey: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = ExpressiveShapes.mediaCover
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .selectedPaneItem(selected, shape)
-            .bouncyClickable(
-                onClick = onClick,
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                clipShape = shape
-            )
-    ) {
-        Column(content = content)
+    MorphCardHost(modifier = modifier) {
+        Card(
+            shape = shape,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectedPaneItem(selected, shape)
+                .bouncyClickable(
+                    onClick = onClick,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                    clipShape = shape
+                )
+                .morphCard(morphKey, shape)
+        ) {
+            Column(content = content)
+        }
     }
 }
 

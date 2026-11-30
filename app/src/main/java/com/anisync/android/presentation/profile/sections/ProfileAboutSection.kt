@@ -37,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.HorizontalAlignmentLine
@@ -349,6 +351,7 @@ private fun BioPreviewBubble(about: String, onOpen: () -> Unit) {
         ),
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .clip(BioTopBubbleShape)
             .background(container)
             .clickable(role = Role.Button) {
@@ -411,6 +414,13 @@ private fun BioAboutBar(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
+            .then(
+                if (!standalone) {
+                    Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

@@ -2,6 +2,7 @@ package com.anisync.android.data.network
 
 import android.content.Context
 import com.anisync.android.R
+import com.anisync.android.data.network.ApiErrorMessages.Companion.instance
 import com.anisync.android.data.util.ApiError
 import com.anisync.android.data.util.AppLocale
 import dagger.hilt.android.qualifiers.ApplicationContext

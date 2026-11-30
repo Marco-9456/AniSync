@@ -1,10 +1,12 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.anisync.android.presentation.util
 
+import android.content.Context
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -22,7 +24,7 @@ import androidx.compose.ui.unit.IntSize
  * 
  * ## Usage
  * ```kotlin
- * val spatialSpec = AppMotion.rememberSpatialSpec()
+ * val spatialSpec = AppMotion.rememberSlowSpatialSpec()
  * ```
  * 
  * ## Motion Spec Types
@@ -39,33 +41,13 @@ object AppMotion {
     // ==================== SPATIAL SPECS (for movement) ====================
     
     /**
-     * Default spatial motion spec for Rect transformations.
-     * Use for shared element bounds, container transforms.
-     */
-    @Composable
-    fun rememberSpatialSpec(): FiniteAnimationSpec<Rect> {
-        val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.defaultSpatialSpec() }
-    }
-    
-    /**
-     * Fast spatial motion for quick, responsive feedback.
-     * Use for button presses, tab switches, small element movements.
-     */
-    @Composable
-    fun rememberFastSpatialSpec(): FiniteAnimationSpec<Rect> {
-        val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.fastSpatialSpec() }
-    }
-    
-    /**
      * Slow spatial motion for emphasized transitions.
      * Use for hero moments, dramatic reveals.
      */
     @Composable
     fun rememberSlowSpatialSpec(): FiniteAnimationSpec<Rect> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.slowSpatialSpec() }
+        return remember(motionScheme) { motionScheme.slowSpatialSpec<Rect>().settlingAt(Rect.VisibilityThreshold) }
     }
     
     /**
@@ -75,17 +57,7 @@ object AppMotion {
     @Composable
     fun rememberOffsetSpatialSpec(): FiniteAnimationSpec<IntOffset> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.defaultSpatialSpec() }
-    }
-    
-    /**
-     * Fast spatial motion for IntOffset animations.
-     * Use for quick slide transitions.
-     */
-    @Composable
-    fun rememberFastOffsetSpatialSpec(): FiniteAnimationSpec<IntOffset> {
-        val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.fastSpatialSpec() }
+        return remember(motionScheme) { motionScheme.defaultSpatialSpec<IntOffset>().settlingAt(IntOffset.VisibilityThreshold) }
     }
     
     /**
@@ -95,7 +67,7 @@ object AppMotion {
     @Composable
     fun rememberSizeSpatialSpec(): FiniteAnimationSpec<IntSize> {
         val motionScheme = MaterialTheme.motionScheme
-        return remember(motionScheme) { motionScheme.defaultSpatialSpec() }
+        return remember(motionScheme) { motionScheme.defaultSpatialSpec<IntSize>().settlingAt(IntSize.VisibilityThreshold) }
     }
     
     /**
@@ -180,6 +152,18 @@ object AppMotion {
         return remember(motionScheme) { motionScheme.fastEffectsSpec() }
     }
 }
+
+/**
+ * The theme's springs carry no pixel threshold, so a move on them runs on for a fraction of a pixel
+ * long after it looks finished, keeping both pages and any flying cover on screen. This puts one back.
+ */
+@Suppress("UNCHECKED_CAST")
+fun <T> FiniteAnimationSpec<T>.settlingAt(threshold: T): FiniteAnimationSpec<T> =
+    (this as? SpringSpec<T>)?.let { spring(it.dampingRatio, it.stiffness, threshold) } ?: this
+
+/** Whether TalkBack or another service explores the screen by touch. */
+internal fun Context.isTouchExploring(): Boolean =
+    (getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
 
 /**
  * False when the system's animator duration scale is 0, the Remove animations accessibility

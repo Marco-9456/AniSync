@@ -87,9 +87,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import coil3.request.crossfade
-import coil3.svg.SvgDecoder
 import coil3.request.ImageRequest
 import com.anisync.android.domain.LinkPreview
 import com.anisync.android.domain.parser.LinkPreviewKey
@@ -118,6 +116,18 @@ private object RichTextParseCache {
     fun get(html: String): ParsedRichText? = cache.get(html)
     fun put(html: String, parsed: ParsedRichText) {
         cache.put(html, parsed)
+    }
+}
+
+/**
+ * Synchronous in-memory cache for resolved AniList link previews so inline cards re-entering
+ * composition after a back navigation render their cover and height on the first frame for morphs.
+ */
+private object LinkPreviewMemoryCache {
+    private val cache = android.util.LruCache<LinkPreviewKey, LinkPreview>(300)
+    fun get(key: LinkPreviewKey): LinkPreview? = cache.get(key)
+    fun putAll(entries: Map<LinkPreviewKey, LinkPreview>) {
+        entries.forEach { (key, value) -> cache.put(key, value) }
     }
 }
 
@@ -218,12 +228,19 @@ fun RichTextHost(
     val linkRouter = rememberAniLinkRouter()
 
     val previewProvider = LocalLinkPreviewProvider.current
-    val previews = remember { mutableStateMapOf<LinkPreviewKey, LinkPreview>() }
+    val previews = remember(parsedData) {
+        mutableStateMapOf<LinkPreviewKey, LinkPreview>().apply {
+            collectAnilistLinks(parsedData.blocks).forEach { block ->
+                LinkPreviewMemoryCache.get(block.previewKey)?.let { put(block.previewKey, it) }
+            }
+        }
+    }
     LaunchedEffect(parsedData, previewProvider) {
         if (previewProvider == null) return@LaunchedEffect
         val anilistLinks = collectAnilistLinks(parsedData.blocks)
         if (anilistLinks.isEmpty()) return@LaunchedEffect
         val fetched = previewProvider.getPreviews(anilistLinks)
+        LinkPreviewMemoryCache.putAll(fetched)
         previews.putAll(fetched)
     }
 
@@ -377,7 +394,7 @@ private fun collectAnilistLinksInto(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RenderBlocks(
     blocks: List<RichTextBlock>,
@@ -840,25 +857,38 @@ private fun RenderSingleBlock(
                         extractYouTubeVideoId(block.videoIdOrUrl)
                     }
 
+                    val context = LocalContext.current
+                    val thumbRequest = remember(context, videoId) {
+                        ImageRequest.Builder(context)
+                            .data("https://img.youtube.com/vi/$videoId/hqdefault.jpg")
+                            .crossfade(true)
+                            .build()
+                    }
+                    var thumbLoading by remember(videoId) { mutableStateOf(true) }
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { onLinkClick("https://www.youtube.com/watch?v=$videoId") }
                     ) {
-                        SubcomposeAsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data("https://img.youtube.com/vi/$videoId/hqdefault.jpg")
-                                .crossfade(true)
-                                .build(),
+                        AsyncImage(
+                            model = thumbRequest,
                             contentDescription = stringResource(R.string.cd_youtube_thumbnail),
                             contentScale = ContentScale.Crop,
-                            loading = { ImageLoadingSkeleton(Modifier.fillMaxWidth()) },
+                            onSuccess = { thumbLoading = false },
+                            onError = { thumbLoading = false },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         )
+                        if (thumbLoading) {
+                            ImageLoadingSkeleton(
+                                modifier = Modifier.matchParentSize(),
+                                aspectRatio = null
+                            )
+                        }
                         Box(
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -1085,45 +1115,53 @@ private fun RichImage(
                 }
             val isSmallUnknown = img.width == null && !fillWidth
             val needsSourceSize = img.needsSourceSize(fillWidth)
-
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
+            val context = LocalContext.current
+            val imageRequest = remember(context, img.url) {
+                ImageRequest.Builder(context)
                     .data(img.url)
                     .crossfade(true)
-                    // Kept as an offline-safe fallback: if the SVG probe failed (e.g. no network)
-                    // a simple SVG still decodes here. No-op for raster sources.
-                    .decoderFactory(SvgDecoder.Factory())
-                    .build(),
-                contentDescription = null,
-                // The box already carries the width the markup asked for, so scale the source to
-                // fill it: a browser upscales an `<img width=220>` whose source is 166 px wide, and
-                // Fit does not — it leaves the source centred in a wider box, which is what made two
-                // thumbnails declared the same width draw at different sizes. Inside only applies
-                // while a width-less image has no measured source yet, so a small one does not flash
-                // across the whole row before settling.
-                contentScale = if (img.width == null && source == null && !fillWidth) {
-                    ContentScale.Inside
-                } else {
-                    ContentScale.FillWidth
-                },
-                loading = {
+                    .build()
+            }
+            var imageLoading by remember(img.url) { mutableStateOf(true) }
+
+            Box {
+                if (imageLoading) {
                     ImageLoadingSkeleton(
-                        modifier = if (isSmallUnknown) Modifier.size(48.dp) else Modifier.fillMaxWidth(),
+                        modifier = if (isSmallUnknown) Modifier.size(48.dp) else rasterModifier(img, fillWidth, source = null),
                         aspectRatio = if (isSmallUnknown) null else placeholderAspectRatio
                     )
-                },
-                onSuccess = if (!needsSourceSize) null else { state ->
-                    val image = state.result.image
-                    if (image.width > 0 && image.height > 0) {
-                        source = RichImageSource(image.width, image.height)
-                    }
-                },
-                modifier = rasterModifier(img, fillWidth, source)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable {
-                        if (img.linkUrl != null) onLinkClick(img.linkUrl) else onClick(img.url)
-                    }
-            )
+                }
+                AsyncImage(
+                    model = imageRequest,
+                    contentDescription = null,
+                    // The box already carries the width the markup asked for, so scale the source to
+                    // fill it: a browser upscales an `<img width=220>` whose source is 166 px wide, and
+                    // Fit does not — it leaves the source centred in a wider box, which is what made two
+                    // thumbnails declared the same width draw at different sizes. Inside only applies
+                    // while a width-less image has no measured source yet, so a small one does not flash
+                    // across the whole row before settling.
+                    contentScale = if (img.width == null && source == null && !fillWidth) {
+                        ContentScale.Inside
+                    } else {
+                        ContentScale.FillWidth
+                    },
+                    onSuccess = { state ->
+                        imageLoading = false
+                        if (needsSourceSize) {
+                            val image = state.result.image
+                            if (image.width > 0 && image.height > 0) {
+                                source = RichImageSource(image.width, image.height)
+                            }
+                        }
+                    },
+                    onError = { imageLoading = false },
+                    modifier = rasterModifier(img, fillWidth, source)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            if (img.linkUrl != null) onLinkClick(img.linkUrl) else onClick(img.url)
+                        }
+                )
+            }
         }
     }
 }

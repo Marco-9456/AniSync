@@ -3,14 +3,19 @@ package com.anisync.android.presentation.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.anisync.android.data.account.AccountStore
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.StaffDetails
 import com.anisync.android.domain.StaffProductionMedia
 import com.anisync.android.domain.VoicedCharacter
+import com.anisync.android.presentation.util.RecentPages
+import com.anisync.android.presentation.util.retryRateLimited
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -18,6 +23,8 @@ import javax.inject.Inject
 class StaffDetailsViewModel @Inject constructor(
     private val detailsRepository: DetailsRepository,
     appSettings: com.anisync.android.data.AppSettings,
+    private val accountStore: AccountStore,
+    private val recentPages: RecentPages,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -27,7 +34,16 @@ class StaffDetailsViewModel @Inject constructor(
         "Staff ID is required"
     }
 
-    private val _uiState = MutableStateFlow<StaffDetailsUiState>(StaffDetailsUiState.Loading)
+    private fun ownerId(): Int = accountStore.activeOwnerId()
+
+    /** The page as it was last drawn, while the network is asked again. */
+    private val _uiState = MutableStateFlow<StaffDetailsUiState>(
+        recentPages.staff.get(ownerId(), staffId)
+            ?.let { StaffDetailsUiState.Success(it) }
+            ?: PersonHandoffs.take(PersonHandoffs.Kind.STAFF, staffId)
+                ?.let { StaffDetailsUiState.Partial(it.toStaff(staffId)) }
+            ?: StaffDetailsUiState.Loading
+    )
     val uiState: StateFlow<StaffDetailsUiState> = _uiState.asStateFlow()
 
     private var currentPage = 1
@@ -35,22 +51,45 @@ class StaffDetailsViewModel @Inject constructor(
     private var isFetching = false
     private var isFetchingProduction = false
 
+    /** The favourite the viewer set here, kept over a refresh that answers after it. */
+    private var favourite: Boolean? = null
+
     init {
         loadStaffDetails()
     }
 
     fun loadStaffDetails() {
         viewModelScope.launch {
-            _uiState.value = StaffDetailsUiState.Loading
-            currentPage = 1
-            currentStaffMediaPage = 1
-            when (val result = detailsRepository.getStaffDetails(staffId, currentPage, currentStaffMediaPage)) {
+            // A page already drawn stays up while the network answers, and keeps it on a failure.
+            when (_uiState.value) {
+                is StaffDetailsUiState.Success, is StaffDetailsUiState.Partial -> Unit
+                else -> {
+                    _uiState.value = StaffDetailsUiState.Loading
+                    currentPage = 1
+                    currentStaffMediaPage = 1
+                }
+            }
+            when (val result = retryRateLimited { detailsRepository.getStaffDetails(staffId, 1, 1) }) {
                 is Result.Success -> {
-                    _uiState.value = StaffDetailsUiState.Success(result.data)
+                    val fresh = favourite?.let { result.data.copy(isFavourite = it) } ?: result.data
+                    recentPages.staff.put(ownerId(), staffId, fresh)
+                    _uiState.update { state ->
+                        val shown = (state as? StaffDetailsUiState.Success)?.details
+                        StaffDetailsUiState.Success(
+                            fresh.refreshedOver(
+                                shown,
+                                charactersPagedIn = currentPage > 1,
+                                creditsPagedIn = currentStaffMediaPage > 1
+                            )
+                        )
+                    }
                 }
 
                 is Result.Error -> {
-                    _uiState.value = StaffDetailsUiState.Error(result.message)
+                    // Only a page with nothing on it shows the error, and never for a rate limit.
+                    if (_uiState.value is StaffDetailsUiState.Loading && result.countdownSeconds == null) {
+                        _uiState.value = StaffDetailsUiState.Error(result.message)
+                    }
                 }
             }
         }
@@ -62,25 +101,16 @@ class StaffDetailsViewModel @Inject constructor(
 
         viewModelScope.launch {
             isFetching = true
-            _uiState.value = currentState.copy(isLoadingMore = true)
-            currentPage++
-            when (val result = detailsRepository.getStaffCharactersPage(staffId, currentPage)) {
-                is Result.Success -> {
-                    val newVoicedCharacters = mergeVoicedCharacters(
-                        currentState.details.voicedCharacters,
-                        result.data.characters
+            val next = currentPage + 1
+            val result = detailsRepository.getStaffCharactersPage(staffId, next)
+            if (result is Result.Success) {
+                currentPage = next
+                // Into the page as it is now, which a refresh may have replaced meanwhile.
+                updateShown {
+                    it.copy(
+                        voicedCharacters = mergeVoicedCharacters(it.voicedCharacters, result.data.characters),
+                        hasNextPage = result.data.hasNextPage
                     )
-                    _uiState.value = StaffDetailsUiState.Success(
-                        currentState.details.copy(
-                            voicedCharacters = newVoicedCharacters,
-                            hasNextPage = result.data.hasNextPage
-                        )
-                    )
-                }
-
-                is Result.Error -> {
-                    currentPage--
-                    _uiState.value = currentState.copy(isLoadingMore = false)
                 }
             }
             isFetching = false
@@ -93,25 +123,15 @@ class StaffDetailsViewModel @Inject constructor(
 
         viewModelScope.launch {
             isFetchingProduction = true
-            _uiState.value = currentState.copy(isLoadingMore = true)
-            currentStaffMediaPage++
-            when (val result = detailsRepository.getStaffProductionPage(staffId, currentStaffMediaPage)) {
-                is Result.Success -> {
-                    val mergedProduction = mergeProductionMedia(
-                        currentState.details.productionMedia,
-                        result.data.media
+            val next = currentStaffMediaPage + 1
+            val result = detailsRepository.getStaffProductionPage(staffId, next)
+            if (result is Result.Success) {
+                currentStaffMediaPage = next
+                updateShown {
+                    it.copy(
+                        productionMedia = mergeProductionMedia(it.productionMedia, result.data.media),
+                        productionMediaHasNextPage = result.data.hasNextPage
                     )
-                    _uiState.value = StaffDetailsUiState.Success(
-                        currentState.details.copy(
-                            productionMedia = mergedProduction,
-                            productionMediaHasNextPage = result.data.hasNextPage
-                        )
-                    )
-                }
-
-                is Result.Error -> {
-                    currentStaffMediaPage--
-                    _uiState.value = currentState.copy(isLoadingMore = false)
                 }
             }
             isFetchingProduction = false
@@ -159,19 +179,18 @@ class StaffDetailsViewModel @Inject constructor(
                 val currentState =
                     _uiState.value as? StaffDetailsUiState.Success ?: return@launch
                 val newState = !currentState.details.isFavourite
-                // Optimistic update
-                _uiState.value = StaffDetailsUiState.Success(
-                    currentState.details.copy(isFavourite = newState)
-                )
+                favourite = newState
+                updateShown { it.copy(isFavourite = newState) }
                 when (detailsRepository.toggleStaffFavourite(staffId, newState)) {
                     is Result.Success -> {
                         // Keep optimistic state. Mutation success is sufficient;
                         // the paged response payload cannot be trusted to derive the new flag.
+                        recentPages.staff.update(ownerId(), staffId) { it.copy(isFavourite = newState) }
                     }
 
                     is Result.Error -> {
-                        // Revert optimistic update
-                        _uiState.value = currentState
+                        favourite = null
+                        updateShown { it.copy(isFavourite = !newState) }
                     }
                 }
             } finally {
@@ -179,4 +198,26 @@ class StaffDetailsViewModel @Inject constructor(
             }
         }
     }
+
+    private fun updateShown(change: (StaffDetails) -> StaffDetails) = _uiState.update { state ->
+        (state as? StaffDetailsUiState.Success)?.let { StaffDetailsUiState.Success(change(it.details)) } ?: state
+    }
+}
+
+/** A refreshed first page over the page on screen, keeping what was paged in meanwhile. */
+internal fun StaffDetails.refreshedOver(
+    shown: StaffDetails?,
+    charactersPagedIn: Boolean,
+    creditsPagedIn: Boolean,
+): StaffDetails {
+    if (shown == null) return this
+    var page = this
+    if (charactersPagedIn) page = page.copy(voicedCharacters = shown.voicedCharacters, hasNextPage = shown.hasNextPage)
+    if (creditsPagedIn) {
+        page = page.copy(
+            productionMedia = shown.productionMedia,
+            productionMediaHasNextPage = shown.productionMediaHasNextPage
+        )
+    }
+    return page
 }

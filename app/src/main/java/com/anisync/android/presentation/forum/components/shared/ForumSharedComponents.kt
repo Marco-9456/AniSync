@@ -31,6 +31,7 @@ import com.anisync.android.R
 import com.anisync.android.presentation.components.NameWithDonatorBadge
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
+import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.ui.theme.LocalAvatarShape
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -78,7 +79,7 @@ fun AuthorRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.then(
-            if (onUserClick != null) Modifier.clickable { onUserClick(name) } else Modifier
+            if (onUserClick != null) Modifier.clickable { onUserClick(ProfileHandoffs.offered(name, avatarUrl)) } else Modifier
         )
     ) {
         UserAvatar(

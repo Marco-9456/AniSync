@@ -43,6 +43,10 @@ import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.SegmentedTabGroup
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.PeopleOrder
 import com.anisync.android.presentation.profile.ProfileSocialTab
 import com.anisync.android.presentation.profile.ProfileUiState
@@ -140,6 +144,9 @@ private fun PeopleOrderButton(selected: PeopleOrder, onSelect: (PeopleOrder) -> 
     }
 }
 
+/** Followers and following, whose profiles grow out of their rows. */
+private const val PeopleSource = "profile_people"
+
 @Composable
 internal fun PersonRow(
     user: SocialUser,
@@ -153,14 +160,20 @@ internal fun PersonRow(
     val unfollowLabel = stringResource(R.string.profile_unfollow_confirm)
     var menuOpen by remember { mutableStateOf(false) }
     var confirmUnfollow by remember { mutableStateOf(false) }
+    val morph = rememberMorphSource(Morphs.USER, user.name, PeopleSource)
 
+    MorphCardHost(modifier = modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
+            .morphCard(morph?.key, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClickLabel = user.name, onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = user.name) {
+                morph?.offer()
+                onClick()
+            }
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
     ) {
         UserAvatar(contentDescription = null, size = 44.dp, url = user.avatarUrl)
@@ -213,6 +226,7 @@ internal fun PersonRow(
                 }
             }
         }
+    }
     }
 
     if (confirmUnfollow) {

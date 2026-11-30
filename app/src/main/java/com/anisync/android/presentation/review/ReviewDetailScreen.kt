@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,8 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Share
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,24 +51,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.anisync.android.R
 import com.anisync.android.domain.parser.ParsedRichText
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.ErrorState
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.MediaArtworkThemeOverride
 import com.anisync.android.presentation.components.ReviewAuthorBar
 import com.anisync.android.presentation.components.ReviewScorePill
 import com.anisync.android.presentation.components.ReviewVoteActions
 import com.anisync.android.presentation.components.RichTextHost
+import com.anisync.android.presentation.components.TranslateIconButton
 import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
-import com.anisync.android.presentation.components.TranslateIconButton
-import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.details.offerTitleHandoff
+import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.adaptiveReadingWidth
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.AniListUrls
 import com.anisync.android.util.ShareUtils
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ReviewDetailScreen(
     reviewId: Int,
@@ -82,7 +83,7 @@ fun ReviewDetailScreen(
     sourceScreen: String = "link",
     coverColor: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -102,17 +103,19 @@ fun ReviewDetailScreen(
                     text = uiState.review?.body,
                     tint = MaterialTheme.colorScheme.onSurface
                 )
-                IconButton(
-                    onClick = {
-                        if (uiState.review != null) onShareCard(reviewId, uiState.mediaCoverColor ?: coverColor)
-                        else ShareUtils.shareText(context, AniListUrls.reviewUrl(reviewId))
+                IconTooltip(stringResource(R.string.cd_share)) {
+                    IconButton(
+                        onClick = {
+                            if (uiState.review != null) onShareCard(reviewId, uiState.mediaCoverColor ?: coverColor)
+                            else ShareUtils.shareText(context, AniListUrls.reviewUrl(reviewId))
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Share,
+                            contentDescription = stringResource(R.string.cd_share),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Share,
-                        contentDescription = stringResource(R.string.cd_share),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
                 }
             }
         ) { topContentPadding ->
@@ -178,17 +181,7 @@ fun ReviewDetailScreen(
                                 val bannerShape = RoundedCornerShape(24.dp)
                                 val bannerSharedModifier =
                                     if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-                                        val spatialSpec = AppMotion.rememberSpatialSpec()
-                                        with(sharedTransitionScope) {
-                                            Modifier.sharedBounds(
-                                                sharedContentState = rememberSharedContentState(
-                                                    key = TransitionKeys.reviewBanner(sourceScreen, reviewId)
-                                                ),
-                                                animatedVisibilityScope = animatedVisibilityScope,
-                                                boundsTransform = { _, _ -> spatialSpec },
-                                                clipInOverlayDuringTransition = OverlayClip(bannerShape)
-                                            )
-                                        }
+                                        Modifier.coverFlight(TransitionKeys.reviewBanner(sourceScreen, reviewId), sharedTransitionScope, animatedVisibilityScope, bannerShape, header = true)
                                     } else {
                                         Modifier
                                     }
@@ -241,7 +234,19 @@ fun ReviewDetailScreen(
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(16.dp))
                                                 .then(
-                                                    if (navigable) Modifier.clickable { onMediaClick(mediaId!!) }
+                                                    if (navigable) {
+                                                        Modifier.clickable {
+                                                            offerTitleHandoff(
+                                                                id = mediaId!!,
+                                                                title = review.mediaTitle.orEmpty(),
+                                                                coverUrl = review.mediaCoverUrl,
+                                                                cover = review.mediaCover,
+                                                                coverColor = uiState.mediaCoverColor ?: coverColor,
+                                                                bannerUrl = review.mediaBannerUrl
+                                                            )
+                                                            onMediaClick(mediaId)
+                                                        }
+                                                    }
                                                     else Modifier
                                                 )
                                                 .padding(vertical = 4.dp)

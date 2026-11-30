@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.profile.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.presentation.components.PinnedRail
@@ -68,6 +70,8 @@ internal fun <T : Enum<T>> ProfileTabRail(
         measuredInset = scroll.pinnedInset,
         modifier = modifier.padding(top = 4.dp, bottom = 8.dp),
     ) {
-        items(options, key = { it.name }) { option -> chip(option, option == selected) }
+        items(options, key = { it.name }) { option ->
+            Box(Modifier.testTag("rail_${option.name}")) { chip(option, option == selected) }
+        }
     }
 }

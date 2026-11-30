@@ -657,7 +657,8 @@ class ForumRepositoryImpl @Inject constructor(
                 mediaCoverUrl = entity.mediaCoverUrl,
                 createdAt = entity.savedAt,
                 updatedAt = entity.savedAt,
-                siteUrl = null
+                siteUrl = null,
+                isSavedCopy = true
             )
         }
     }
@@ -762,6 +763,8 @@ class ForumRepositoryImpl @Inject constructor(
         userId = user?.id,
         userName = user?.name,
         userAvatarLarge = user?.avatar?.large,
+        userDonatorTier = user?.donatorTier,
+        userDonatorBadge = user?.donatorBadge,
         repliedAt = repliedAt,
         replyUserName = replyUser?.name,
         replyUserAvatarLarge = replyUser?.avatar?.large,
@@ -787,6 +790,8 @@ class ForumRepositoryImpl @Inject constructor(
         userId = user?.id,
         userName = user?.name,
         userAvatarLarge = user?.avatar?.large,
+        userDonatorTier = user?.donatorTier,
+        userDonatorBadge = user?.donatorBadge,
         repliedAt = repliedAt,
         replyUserName = replyUser?.name,
         replyUserAvatarLarge = replyUser?.avatar?.large,

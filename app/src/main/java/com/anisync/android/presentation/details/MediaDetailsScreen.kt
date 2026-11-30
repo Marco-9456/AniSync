@@ -4,12 +4,10 @@ import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,6 +17,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,8 +29,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,7 +40,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Badge
@@ -54,13 +53,13 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -85,11 +84,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -99,6 +103,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -111,7 +116,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -120,84 +127,104 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
+import com.anisync.android.domain.ExternalLinkType
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MediaDetails
+import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.MediaRanking
 import com.anisync.android.domain.MediaRankingType
 import com.anisync.android.domain.SearchSortColumn
 import com.anisync.android.domain.coverageEpisodeCount
-import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.AppPullToRefreshBox
+import com.anisync.android.presentation.components.HeaderLevel
+import com.anisync.android.presentation.components.IconTooltip
+import com.anisync.android.presentation.components.ImageViewerDialog
+import com.anisync.android.presentation.components.MediaArtworkThemeOverride
+import com.anisync.android.presentation.components.ReviewCard
+import com.anisync.android.presentation.components.SectionHeader
+import com.anisync.android.presentation.components.SegmentedTabGroup
+import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.components.bannerChromeColors
 import com.anisync.android.presentation.components.bannerChromeContainer
 import com.anisync.android.presentation.components.bannerChromeTint
 import com.anisync.android.presentation.components.bannerScrimBrush
 import com.anisync.android.presentation.components.bannerScrimHeight
 import com.anisync.android.presentation.components.hiddenWhilePulled
-import com.anisync.android.presentation.components.shownWhilePulled
-import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
-import com.anisync.android.presentation.components.SegmentedTabGroup
-import com.anisync.android.presentation.components.HeaderLevel
-import com.anisync.android.presentation.components.ImageViewerDialog
-import com.anisync.android.presentation.components.MediaArtworkThemeOverride
-import com.anisync.android.presentation.components.ReviewCard
-import com.anisync.android.presentation.components.SectionHeader
-import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.components.shownWhilePulled
+import com.anisync.android.presentation.details.components.CategoriesPlaceholder
 import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.ContentMetadataSection
-import com.anisync.android.presentation.details.components.DetailsSkeletonBanner
-import com.anisync.android.presentation.details.components.DetailsSkeletonContent
 import com.anisync.android.presentation.details.components.ExpandableSynopsis
 import com.anisync.android.presentation.details.components.ExternalLinksSection
-import com.anisync.android.presentation.details.components.MediaThemesSection
-import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.FollowingListSheet
-import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.details.components.FollowingRow
-import com.anisync.android.presentation.details.components.UserNotesCard
-import com.anisync.android.presentation.details.components.RecommendMediaSheet
+import com.anisync.android.presentation.details.components.HeaderContentPlaceholder
+import com.anisync.android.presentation.details.components.InformationPlaceholder
 import com.anisync.android.presentation.details.components.MediaInformationSection
+import com.anisync.android.presentation.details.components.MediaThemesSection
 import com.anisync.android.presentation.details.components.NextEpisodeStrip
-import com.anisync.android.presentation.details.components.TrackingCard
-import com.anisync.android.presentation.details.components.WatchOnRow
+import com.anisync.android.presentation.details.components.PendingLine
+import com.anisync.android.presentation.details.components.RecommendMediaSheet
 import com.anisync.android.presentation.details.components.RecommendationItem
 import com.anisync.android.presentation.details.components.RelationItem
 import com.anisync.android.presentation.details.components.ReviewsListSheet
 import com.anisync.android.presentation.details.components.ScoreInfoSheet
+import com.anisync.android.presentation.details.components.StaffItem
+import com.anisync.android.presentation.details.components.SynopsisPlaceholder
+import com.anisync.android.presentation.details.components.ThemeSheet
+import com.anisync.android.presentation.details.components.TrackingCard
+import com.anisync.android.presentation.details.components.TrackingCardPlaceholder
+import com.anisync.android.presentation.details.components.UserNotesCard
 import com.anisync.android.presentation.details.components.WEIGHTED_SCORE_THREAD_ID
 import com.anisync.android.presentation.details.components.WEIGHTED_SCORE_THREAD_TITLE
-import com.anisync.android.presentation.details.components.StaffItem
+import com.anisync.android.presentation.details.components.WatchOnRow
+import com.anisync.android.presentation.details.components.WatchOnRowPlaceholder
 import com.anisync.android.presentation.details.components.mediaStatsTabContent
+import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.library.components.ScoreOnCompleteSheet
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.PresetSearch
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberCoverState
+import com.anisync.android.presentation.navigation.rememberJoinsMove
+import com.anisync.android.presentation.navigation.rememberMorphSource
+import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.review.ReviewHandoffs
+import com.anisync.android.presentation.review.withTitle
+import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.copyOnLongPress
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.toIcon
 import com.anisync.android.presentation.util.toLabel
+import com.anisync.android.type.MediaType
 import com.anisync.android.util.getTitle
 
 
-@OptIn(
-    ExperimentalSharedTransitionApi::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalMaterial3Api::class
-)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun MediaDetailsScreen(
     mediaId: Int,
     sourceScreen: String = "unknown",
     onBackClick: () -> Unit,
     onRelationClick: (Int) -> Unit = {},
+    /** A recommended title, which opens from its own card apart from a related one, see [Morphs]. */
+    onRecommendationClick: (Int) -> Unit = onRelationClick,
     onCharacterClick: (Int) -> Unit = {},
     onStaffClick: (Int) -> Unit = {},
     onStudioClick: (Int) -> Unit = {},
@@ -244,11 +271,28 @@ fun MediaDetailsScreen(
     val staff by viewModel.staff.collectAsStateWithLifecycle()
     val mediaStats by viewModel.stats.collectAsStateWithLifecycle()
 
+    // Loading, partial and complete pages are one tree, so data arriving fills sections in place
+    // instead of swapping the page. A link with nothing known draws placeholders in every slot.
+    val blankDetails = remember(mediaId) { blankMediaDetails(mediaId) }
+    val shownDetails = when (val state = uiState) {
+        is DetailsUiState.Success -> state.details
+        is DetailsUiState.Partial -> state.details
+        DetailsUiState.Loading -> blankDetails
+        is DetailsUiState.Error -> null
+    }
+    val known = when (val state = uiState) {
+        is DetailsUiState.Partial -> state.known
+        DetailsUiState.Loading -> KnownParts.Nothing
+        else -> null
+    }
+    val headerKnown = known?.header != false
+    val completeDetails = (uiState as? DetailsUiState.Success)?.details
+
     // AnimeThemes only carries anime, so the lookup waits until the page says which it is.
-    val isAnime = (uiState as? DetailsUiState.Success)?.details?.type == com.anisync.android.type.MediaType.ANIME
+    val isAnime = headerKnown && shownDetails?.type == MediaType.ANIME
     LaunchedEffect(isAnime) { themesViewModel.start(isAnime) }
 
-    val trailLabel = (uiState as? DetailsUiState.Success)?.details?.let { details ->
+    val trailLabel = shownDetails?.takeIf { headerKnown }?.let { details ->
         TrailLabel(
             title = details.getTitle(titleLanguage),
             kind = if (details.type == com.anisync.android.type.MediaType.MANGA) TrailKind.MANGA else TrailKind.ANIME,
@@ -258,40 +302,20 @@ fun MediaDetailsScreen(
     }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
 
-    val spatialSpec = AppMotion.rememberSpatialSpec()
-    val containerKey = TransitionKeys.container(sourceScreen, mediaId)
+    // Only real banner artwork from the Trending spotlight flies into the details header banner.
+    // The banner renders in place inside the morphing container, behind the cover and top bar.
+    val bannerState = with(sharedTransitionScope) {
+        rememberCoverState(key = TransitionKeys.banner(sourceScreen, mediaId), header = true)
+    }
+    val bannerFlies = bannerFliesFrom(sourceScreen) && shownDetails?.bannerUrl != null
+    val bannerInFlight: () -> Boolean = remember(bannerState, sharedTransitionScope, bannerFlies) {
+        if (bannerFlies) { -> bannerState.isMatchFound && sharedTransitionScope.isTransitionActive } else NoBannerFlight
+    }
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    // Hoisted to the screen (alongside listState) so the selected tab survives a character/staff
-    // round-trip and anything that rebuilds the Success subtree, which would reset state kept inside
+    // Hoisted to the screen (alongside listState) so the selected tab survives a character or staff
+    // round trip and anything that rebuilds the page's content, which would reset state kept inside
     // it to OVERVIEW.
     var selectedTab by rememberSaveable { mutableStateOf(DetailsTab.OVERVIEW) }
-
-    var shouldKeepChromeOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedDetailsReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToRelationDetails: (Int) -> Unit = remember(onRelationClick) {
-        { relationMediaId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onRelationClick(relationMediaId)
-        }
-    }
-
-    val navigateToCharacterDetails: (Int) -> Unit = remember(onCharacterClick) {
-        { characterId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onCharacterClick(characterId)
-        }
-    }
-
-    val navigateToStaffDetails: (Int) -> Unit = remember(onStaffClick) {
-        { staffId ->
-            shouldKeepChromeOverlayForReturn = true
-            hasObservedDetailsReEnter = false
-            onStaffClick(staffId)
-        }
-    }
 
     // How far the content has scrolled under the (pinned) app bar (0 = at rest, 1 = fully
     // under), ramping over the bar height. Drives the status-bar scrim fade, the app bar
@@ -308,119 +332,35 @@ fun MediaDetailsScreen(
     }
     val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f } }
 
-    // While the banner is showing behind a transparent app bar (Loading/Success, unscrolled), the
-    // status-bar icons must stay white over the dark scrim regardless of theme — like the Play
-    // Store. Once the app bar fades in (scrolled) or on an error page, revert to the theme default.
-    // A title with neither artwork nor a trailer draws no banner at all, so there is nothing for
-    // the scrim to sit over and nothing for the chrome to sit on.
-    val bannerVisible = when (val state = uiState) {
-        is DetailsUiState.Success -> state.details.headerBanner != null
-        is DetailsUiState.Error -> false
-        DetailsUiState.Loading -> true
+    // Whether a banner sits behind the transparent app bar, which then wears the scrim. While the
+    // page does not know yet, its place is kept. A title with neither artwork nor a trailer draws no
+    // banner at all, so there is nothing for the scrim to sit over and nothing for the chrome to sit on.
+    val bannerVisible = when {
+        shownDetails == null -> false
+        known?.banner == false -> true
+        else -> shownDetails.headerBanner != null
     }
     // No per-screen bar-appearance override: the icons follow the app theme, and recent platform
     // builds pick them from the content behind the bar anyway. Legibility is the scrim's job.
 
-    val isDetailsEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDetailsTargetingVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDetailsFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    val shouldRenderChromeInOverlay by remember {
-        derivedStateOf {
-            shouldKeepChromeOverlayForReturn &&
-                isDetailsTargetingVisible &&
-                (
-                    isDetailsEnteringFromBackStack ||
-                        (hasObservedDetailsReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val chromeOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "DetailsChromeOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepChromeOverlayForReturn, isDetailsEnteringFromBackStack) {
-        if (shouldKeepChromeOverlayForReturn && isDetailsEnteringFromBackStack) {
-            hasObservedDetailsReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepChromeOverlayForReturn,
-        hasObservedDetailsReEnter,
-        isDetailsFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepChromeOverlayForReturn &&
-            hasObservedDetailsReEnter &&
-            isDetailsFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepChromeOverlayForReturn = false
-            hasObservedDetailsReEnter = false
-        }
-    }
-
     // Everything the page draws sits inside the override: chrome, banner blend, tabs and sheets.
-    MediaArtworkThemeOverride(
-        coverColor = (uiState as? DetailsUiState.Success)?.details?.coverColor
-    ) {
+    MediaArtworkThemeOverride(coverColor = shownDetails?.coverColor) {
         with(sharedTransitionScope) {
-            // The Library card morphs into the whole page, app bar and status bar scrim included. During
-            // the morph the container draws in the shared transition overlay, above anything left outside.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(key = containerKey),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(0.dp))
-                    )
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
                     topBar = {
-                        val state = uiState
-
-                        val appBarTitle = remember(state, titleLanguage) {
-                            (state as? DetailsUiState.Success)?.details?.getTitle(titleLanguage) ?: ""
+                        val appBarTitle = remember(shownDetails, headerKnown, titleLanguage) {
+                            shownDetails?.takeIf { headerKnown }?.getTitle(titleLanguage) ?: ""
                         }
 
                         val overBanner = !isScrolled && bannerVisible
                         val chromeTint = bannerChromeTint(overBanner)
                         val chromeColors = bannerChromeColors(overBanner)
 
-                        with(sharedTransitionScope) {
-                            TopAppBar(
-                                modifier = Modifier
-                                    .renderInSharedTransitionScopeOverlay(
-                                        zIndexInOverlay = 1f,
-                                        renderInOverlay = { shouldRenderChromeInOverlay }
-                                    )
-                                    .graphicsLayer {
-                                        alpha =
-                                            if (shouldRenderChromeInOverlay) chromeOverlayAlpha else 1f
-                                    },
-                                title = {
+                        TopAppBar(
+                            title = {
                                     AnimatedVisibility(
                                         visible = isScrolled,
                                         enter = fadeIn(),
@@ -450,9 +390,10 @@ fun MediaDetailsScreen(
                                 },
                                 actions = {
                                     // Favourite and share live here now. They used to be the two
-                                    // loudest controls on the page — a filled 56dp button and a
-                                    // full-width pill — above a page whose job is tracking.
-                                    (state as? DetailsUiState.Success)?.details?.let { details ->
+                                    // loudest controls on the page, a filled 56dp button and a
+                                    // full-width pill, above a page whose job is tracking. The
+                                    // favourite state only comes with the full page.
+                                    completeDetails?.let { details ->
                                         AnimatedFavoriteButton(
                                             isFavorite = details.isFavourite,
                                             onClick = viewModel::toggleFavourite,
@@ -460,27 +401,33 @@ fun MediaDetailsScreen(
                                             containerColor = bannerChromeContainer(overBanner),
                                             boxSize = 40.dp
                                         )
-                                        IconButton(
-                                            onClick = { onShareCard(details.id, details.coverColor) },
-                                            colors = chromeColors
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Share,
-                                                contentDescription = stringResource(R.string.action_share),
-                                                tint = chromeTint
-                                            )
+                                    }
+                                    shownDetails?.takeIf { headerKnown }?.let { details ->
+                                        IconTooltip(stringResource(R.string.action_share)) {
+                                            IconButton(
+                                                onClick = { onShareCard(details.id, details.coverColor) },
+                                                colors = chromeColors
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Share,
+                                                    contentDescription = stringResource(R.string.action_share),
+                                                    tint = chromeTint
+                                                )
+                                            }
                                         }
                                     }
 
                                     // At a two-pane detail root the close (✕) sits on the trailing edge
                                     // (easy right-thumb reach) instead of a leading back arrow.
                                     if (LocalPaneIsRoot.current) {
-                                        IconButton(onClick = onBackClick, colors = chromeColors) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Close,
-                                                contentDescription = stringResource(R.string.pane_close),
-                                                tint = chromeTint
-                                            )
+                                        IconTooltip(stringResource(R.string.pane_close)) {
+                                            IconButton(onClick = onBackClick, colors = chromeColors) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Close,
+                                                    contentDescription = stringResource(R.string.pane_close),
+                                                    tint = chromeTint
+                                                )
+                                            }
                                         }
                                     }
                                 },
@@ -497,12 +444,30 @@ fun MediaDetailsScreen(
                                     actionIconContentColor = MaterialTheme.colorScheme.onSurface
                                 )
                             )
-                        }
                     }
                 ) { paddingValues ->
                     // One request feeds the banner in the list and the copy a pull holds still behind it.
+                    val bannerModel = shownDetails?.headerBanner
+                    val bannerCacheKey = shownDetails?.bannerUrl
+                        ?.takeIf { it == bannerModel }
+                        ?.let { coverCacheKey(sourceScreen, mediaId, it) }
+                    val bannerContext = LocalContext.current
+                    val bannerRequest = remember(bannerModel, bannerCacheKey) {
+                        bannerModel?.let {
+                            ImageRequest.Builder(bannerContext)
+                                .data(it)
+                                .crossfade(true)
+                                .apply {
+                                    if (bannerCacheKey != null) {
+                                        placeholderMemoryCacheKey(bannerCacheKey)
+                                        memoryCacheKey(bannerCacheKey)
+                                    }
+                                }
+                                .build()
+                        }
+                    }
                     val bannerPainter = rememberAsyncImagePainter(
-                        model = (uiState as? DetailsUiState.Success)?.details?.headerBanner,
+                        model = bannerRequest,
                         contentScale = ContentScale.Crop
                     )
                     AppPullToRefreshBox(
@@ -513,27 +478,33 @@ fun MediaDetailsScreen(
                             .padding(bottom = paddingValues.calculateBottomPadding()),
                         topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
                         backdrop = {
-                            when (val state = uiState) {
-                                is DetailsUiState.Loading -> DetailsSkeletonBanner(Modifier.shownWhilePulled())
-                                is DetailsUiState.Success -> HeaderBanner(
-                                    details = state.details,
+                            if (shownDetails != null) {
+                                HeaderBanner(
+                                    details = shownDetails,
                                     painter = bannerPainter,
+                                    bannerKnown = known?.banner != false,
                                     modifier = Modifier.shownWhilePulled()
                                 )
-                                is DetailsUiState.Error -> Unit
                             }
                         }
                     ) {
                         // Note: We intentionally IGNORE top padding here to let the content
                         // (specifically the header image) draw behind the transparent status bar.
                         Box(modifier = Modifier.fillMaxSize()) {
-                            when (val state = uiState) {
-                                is DetailsUiState.Loading -> DetailsSkeletonContent(onBackClick = onBackClick)
-                            is DetailsUiState.Success -> {
-                                val context = LocalContext.current
+                            if (shownDetails == null) {
+                                ErrorStateContent(
+                                    message = (uiState as? DetailsUiState.Error)?.message.orEmpty(),
+                                    onBackClick = onBackClick
+                                )
+                            } else {
+                                val details = shownDetails
                                 DetailsPageContent(
-                                    details = state.details,
+                                    placeholderCoverKey = viewModel.handoffCoverKey,
+                                    details = details,
+                                    known = known,
                                     bannerPainter = bannerPainter,
+                                    bannerState = bannerState,
+                                    bannerInFlight = bannerInFlight,
                                     sourceScreen = sourceScreen,
                                     listState = listState,
                                     selectedTab = selectedTab,
@@ -552,89 +523,76 @@ fun MediaDetailsScreen(
                                     onEnsureStatsLoaded = viewModel::ensureStatsLoaded,
                                     onRetryStats = viewModel::retryStats,
                                     onRankingClick = { ranking ->
-                                        onOpenSearch(ranking.presetSearch(state.details.type))
+                                        onOpenSearch(ranking.presetSearch(details.type))
                                     },
                                     onGenreClick = { genre ->
-                                        onOpenSearch(PresetSearch(searchMediaType(state.details.type), genre = genre))
+                                        onOpenSearch(PresetSearch(searchMediaType(details.type), genre = genre))
                                     },
                                     onTagClick = { tag ->
-                                        onOpenSearch(PresetSearch(searchMediaType(state.details.type), tag = tag.name))
+                                        onOpenSearch(PresetSearch(searchMediaType(details.type), tag = tag.name))
                                     },
-                                    onRelationClick = navigateToRelationDetails,
-                                    onCharacterClick = navigateToCharacterDetails,
-                                    onStaffClick = navigateToStaffDetails,
-                                    onVoiceActorClick = navigateToStaffDetails,
+                                    onRelationClick = onRelationClick,
+                                    onRecommendationClick = onRecommendationClick,
+                                    onCharacterClick = onCharacterClick,
+                                    onStaffClick = onStaffClick,
+                                    onVoiceActorClick = onStaffClick,
                                     onStudioClick = onStudioClick,
                                     onRelatedSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onRelatedSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onRecommendationsSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onRecommendationsSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onThemesSeeAllClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onThemesSeeAllClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverageEpisodeCount,
-                                            state.details.bannerUrl ?: state.details.coverUrl,
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverageEpisodeCount,
+                                            details.bannerUrl ?: details.coverUrl,
+                                            details.coverColor
                                         )
                                     },
                                     themesState = themesState,
                                     onRetryThemes = themesViewModel::retry,
                                     onWriteReviewClick = {
                                         onWriteReviewClick(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onReviewClick = { reviewId ->
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
-                                        onReviewClick(reviewId, state.details.coverColor)
+                                        onReviewClick(reviewId, details.coverColor)
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
                                     onDiscussionClick = { threadId, threadTitle ->
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
-                                        onDiscussionClick(threadId, threadTitle, state.details.coverColor)
+                                        onDiscussionClick(threadId, threadTitle, details.coverColor)
                                     },
                                     onViewAllDiscussions = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         onViewAllDiscussions(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverColor
                                         )
                                     },
                                     onStartDiscussion = {
                                         onStartDiscussion(
-                                            state.details.id,
-                                            state.details.getTitle(titleLanguage),
-                                            state.details.coverUrl,
-                                            state.details.coverColor
+                                            details.id,
+                                            details.getTitle(titleLanguage),
+                                            details.coverUrl,
+                                            details.coverColor
                                         )
                                     },
                                     onScoreExplanationClick = {
-                                        shouldKeepChromeOverlayForReturn = true
-                                        hasObservedDetailsReEnter = false
                                         // A site announcement, not this title's thread, so it keeps
                                         // the app's own colours.
                                         onDiscussionClick(
@@ -658,12 +616,6 @@ fun MediaDetailsScreen(
                                     topBarHeight = paddingValues.calculateTopPadding()
                                 )
                             }
-
-                            is DetailsUiState.Error -> ErrorStateContent(
-                                message = state.message,
-                                onBackClick = onBackClick
-                            )
-                            }
                         }
                     }
                 }
@@ -673,7 +625,7 @@ fun MediaDetailsScreen(
                 // app bar scrolls in, and is suppressed on the error page (no banner there).
                 if (bannerVisible) {
                     StatusBarScrim(
-                        alpha = 1f - overlappedFraction,
+                        alpha = { 1f - overlappedFraction },
                         modifier = Modifier.align(Alignment.TopCenter)
                     )
                 }
@@ -681,8 +633,7 @@ fun MediaDetailsScreen(
 
             if (showEditSheet) {
                 draftEntry?.let { entry ->
-                    val details = (uiState as? DetailsUiState.Success)?.details
-                    val mediaType = details?.type ?: entry.type
+                    val mediaType = shownDetails?.type ?: entry.type
                     val availableLists = when (mediaType) {
                         com.anisync.android.type.MediaType.ANIME -> animeCustomLists
                         com.anisync.android.type.MediaType.MANGA -> mangaCustomLists
@@ -759,6 +710,8 @@ fun ErrorStateContent(message: String, onBackClick: () -> Unit) {
     }
 }
 
+private const val DiscussionsSource = "media_discussions"
+
 /**
  * Compact, read-only preview row for a discussion thread in the media-detail
  * Discussions section. Full thread actions live on the dedicated media-threads
@@ -770,9 +723,17 @@ private fun DiscussionPreviewRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val morph = rememberMorphSource(Morphs.THREAD, thread.id, DiscussionsSource)
+    MorphCardHost(modifier = modifier) {
     Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        onClick = {
+            ThreadHandoffs.offer(thread)
+            morph?.offer()
+            onClick()
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .morphCard(morph?.key, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -827,6 +788,7 @@ private fun DiscussionPreviewRow(
                 }
             }
         }
+    }
     }
 }
 
@@ -885,7 +847,6 @@ private fun castSectionIcon(section: CastSection): ImageVector = when (section) 
     CastSection.STAFF -> Icons.Default.Badge
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DetailsTabsButtonGroup(
     tabs: List<DetailsTab>,
@@ -903,11 +864,16 @@ private fun DetailsTabsButtonGroup(
     )
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsPageContent(
+    placeholderCoverKey: String?,
     details: MediaDetails,
+    /** Null once [details] is complete. Until then only these parts are drawn for real. */
+    known: KnownParts?,
     bannerPainter: Painter,
+    bannerState: SharedTransitionScope.SharedContentState,
+    bannerInFlight: () -> Boolean,
     sourceScreen: String,
     listState: LazyListState,
     selectedTab: DetailsTab,
@@ -929,6 +895,7 @@ fun DetailsPageContent(
     onGenreClick: (String) -> Unit,
     onTagClick: (com.anisync.android.domain.Tag) -> Unit,
     onRelationClick: (Int) -> Unit,
+    onRecommendationClick: (Int) -> Unit,
     onCharacterClick: (Int) -> Unit,
     onStaffClick: (Int) -> Unit,
     onVoiceActorClick: (Int) -> Unit,
@@ -959,6 +926,7 @@ fun DetailsPageContent(
     /** Height of the page's top app bar, which is where the sticky tab strip docks. */
     topBarHeight: Dp
 ) {
+    val headerKnown = known?.header != false
     val displayCharacters = remember(details.characters, titleLanguage) {
         details.characters.distinctBy { it.id }.take(10).map { character ->
             character.copy(
@@ -981,8 +949,9 @@ fun DetailsPageContent(
         details.recommendations.filter { it.rating > 0 }.distinctBy { it.id }.take(10)
     }
 
-    val displayReviews = remember(details.reviews) {
-        details.reviews.distinctBy { it.id }.take(5)
+    // With the title they belong to, so a review page opened from one draws it in its header.
+    val displayReviews = remember(details.reviews, details.id, details.bannerUrl, details.coverColor) {
+        details.reviews.distinctBy { it.id }.take(5).map { it.withTitle(details) }
     }
 
     // ImageViewerDialog state for cover/banner image; it opens on whichever was tapped.
@@ -1002,13 +971,16 @@ fun DetailsPageContent(
         details.staff.distinctBy { it.id }.take(10)
     }
 
+    val partial = known != null
+
     // Only surface tabs that have something to show. Overview is always present; Stats loads
     // lazily (so its emptiness isn't knowable up front) and Social always offers the "start
-    // discussion" affordance, so none of those ever collapses.
-    val availableTabs = remember(displayCharacters, displayStaff) {
+    // discussion" affordance, so none of those ever collapses. A partial page cannot tell yet,
+    // and the cast is far more often there than not.
+    val availableTabs = remember(displayCharacters, displayStaff, partial) {
         buildList {
             add(DetailsTab.OVERVIEW)
-            if (displayCharacters.isNotEmpty() || displayStaff.isNotEmpty()) add(DetailsTab.CAST)
+            if (partial || displayCharacters.isNotEmpty() || displayStaff.isNotEmpty()) add(DetailsTab.CAST)
             add(DetailsTab.STATS)
             add(DetailsTab.SOCIAL)
         }
@@ -1016,10 +988,10 @@ fun DetailsPageContent(
 
     // Which half of the Cast tab is showing. A manga with no voiced cast still has staff, so the
     // switch starts on whichever side actually has people.
-    val castSections = remember(displayCharacters, displayStaff) {
+    val castSections = remember(displayCharacters, displayStaff, partial) {
         buildList {
-            if (displayCharacters.isNotEmpty()) add(CastSection.CHARACTERS)
-            if (displayStaff.isNotEmpty()) add(CastSection.STAFF)
+            if (partial || displayCharacters.isNotEmpty()) add(CastSection.CHARACTERS)
+            if (partial || displayStaff.isNotEmpty()) add(CastSection.STAFF)
         }
     }
     var castSection by rememberSaveable { mutableStateOf(CastSection.CHARACTERS) }
@@ -1090,29 +1062,46 @@ fun DetailsPageContent(
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     // Coming back to the page below the tabs never lays the in-list strip out, so its top is never
     // measured and the pinned copy goes by the list's position instead. The tabs are item 2.
+    // A list at rest at its top cannot have its tabs under the bar. During the card morph the page is
+    // measured while scaled, which put the in-list strip above the dock line and drew the pinned copy
+    // over the banner.
     val tabsDocked by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 2 || inlineTabsTopWindow <= contentTopWindow + dockPx
+            listState.firstVisibleItemIndex > 2 ||
+                (listState.canScrollBackward && inlineTabsTopWindow <= contentTopWindow + dockPx)
         }
     }
 
-    Box(
+    val adaptive = LocalAdaptiveInfo.current
+    val centeredMaxWidth = if (!adaptive.isPaneScoped) adaptive.contentMaxWidth else Dp.Unspecified
+    OptionalCenteredBox(
+        centeredMaxWidth = centeredMaxWidth,
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { contentTopWindow = it.boundsInWindow().top }
-    ) {
+    ) { sideInset ->
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             // No floating action button to clear any more: the tracker took its job.
-            contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
+            contentPadding = PaddingValues(
+                start = sideInset,
+                end = sideInset,
+                bottom = dimensionResource(R.dimen.spacing_extra_large)
+            )
         ) {
             // Header (Cover, Banner, Title) — always visible above the tabs
             item(key = "header") {
                 PageHeaderSection(
                     details = details,
+                    headerKnown = headerKnown,
+                    factsKnown = known?.facts != false,
+                    bannerKnown = known?.banner != false,
+                    bannerState = bannerState,
+                    bannerInFlight = bannerInFlight,
                     bannerPainter = bannerPainter,
                     sourceScreen = sourceScreen,
+                    placeholderCoverKey = placeholderCoverKey,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     titleLanguage = titleLanguage,
@@ -1124,7 +1113,8 @@ fun DetailsPageContent(
                         viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
                         showImageViewer = true
                     },
-                    onScoreClick = { showScoreInfo = true }
+                    onScoreClick = { showScoreInfo = true },
+                    bannerBleed = sideInset,
                 )
             }
 
@@ -1133,14 +1123,21 @@ fun DetailsPageContent(
             item(key = "tracking") {
                 Column {
                     Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                    TrackingCard(
-                        details = details,
-                        onStatusSelect = onStatusSelect,
-                        onProgressChange = onProgressChange,
-                        onEditClick = onEditEntry,
-                        onRemoveClick = onRemoveEntry,
-                        modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                    )
+                    if (known?.entry == false) {
+                        TrackingCardPlaceholder(
+                            tracked = details.listEntryId != null || details.listStatus != null,
+                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                        )
+                    } else {
+                        TrackingCard(
+                            details = details,
+                            onStatusSelect = onStatusSelect,
+                            onProgressChange = onProgressChange,
+                            onEditClick = onEditEntry,
+                            onRemoveClick = onRemoveEntry,
+                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                        )
+                    }
                     // The viewer's own note rides with the tracker rather than sitting in the
                     // Overview tab: it is their data about this entry, like status and progress,
                     // so it should not be behind a tab.
@@ -1160,7 +1157,14 @@ fun DetailsPageContent(
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
                     }
-                    if (details.externalLinks.any { it.type == com.anisync.android.domain.ExternalLinkType.STREAMING }) {
+                    if (partial) {
+                        // Most anime carry streaming links and manga do not, so the row's place is
+                        // held for anime and the tabs stay where they are when the links land.
+                        if (details.type == MediaType.ANIME) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+                            WatchOnRowPlaceholder()
+                        }
+                    } else if (details.externalLinks.any { it.type == ExternalLinkType.STREAMING }) {
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                         WatchOnRow(
                             externalLinks = details.externalLinks,
@@ -1191,7 +1195,27 @@ fun DetailsPageContent(
             }
 
             when (effectiveTab) {
-                DetailsTab.OVERVIEW -> {
+                DetailsTab.OVERVIEW -> if (partial) {
+                    // The same keys as the sections they stand for, so each fills in where it is.
+                    item(key = "synopsis") {
+                        Column(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
+                            SynopsisPlaceholder()
+                        }
+                    }
+                    item(key = "info_cards") {
+                        Column {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
+                            InformationPlaceholder()
+                        }
+                    }
+                    item(key = "metadata") {
+                        Column {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
+                            CategoriesPlaceholder()
+                        }
+                    }
+                } else {
                     // Synopsis leads the tab. It is what most viewers open the page for, and it
                     // used to sit under a carousel of trivia.
                     item(key = "synopsis") {
@@ -1338,7 +1362,7 @@ fun DetailsPageContent(
                                         ) { recommendation ->
                                             RecommendationItem(
                                                 recommendation = recommendation,
-                                                onClick = { onRelationClick(recommendation.id) },
+                                                onClick = { onRecommendationClick(recommendation.id) },
                                                 onRate = { isUpvote ->
                                                     val rating = when {
                                                         isUpvote && recommendation.userRating == "RATE_UP" ->
@@ -1477,7 +1501,7 @@ fun DetailsPageContent(
                                                 FollowingRow(
                                                     entry = entry,
                                                     mediaType = details.type,
-                                                    onClick = { onUserClick(entry.userName) },
+                                                    onClick = { onUserClick(ProfileHandoffs.offered(entry.userName, entry.userAvatarUrl)) },
                                                     modifier = Modifier.height(followingRowHeight)
                                                 )
                                             }
@@ -1494,7 +1518,7 @@ fun DetailsPageContent(
 
                     // Reviews
                     val canReview = details.isReviewBlocked != true
-                    if (displayReviews.isNotEmpty() || canReview) {
+                    if (!partial && (displayReviews.isNotEmpty() || canReview)) {
                         item(key = "reviews_header") {
                             Column {
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
@@ -1526,6 +1550,9 @@ fun DetailsPageContent(
                                 onClick = { onReviewClick(review.id) },
                                 onUserClick = onUserClick,
                                 showBanner = false,
+                                sharedTransitionScope = LocalNavSharedScope.current,
+                                animatedVisibilityScope = LocalNavAnimatedScope.current,
+                                transitionPrefix = TransitionKeys.MEDIA_DETAILS,
                                 modifier = Modifier
                                     .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                                     .padding(bottom = dimensionResource(R.dimen.spacing_normal))
@@ -1538,18 +1565,24 @@ fun DetailsPageContent(
                     item(key = "discussions_header") {
                         Column {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
+                            // Both open pages that need the title and its cover, which a link has not
+                            // named yet.
                             SectionHeader(
                                 title = stringResource(R.string.forum_discussions_title),
                                 level = HeaderLevel.Section,
-                                onActionClick = if (discussions.isNotEmpty()) onViewAllDiscussions else null,
-                                trailingContent = {
-                                    IconButton(onClick = onStartDiscussion) {
-                                        Icon(
-                                            imageVector = Icons.Default.Edit,
-                                            contentDescription = stringResource(R.string.forum_discussions_start),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
+                                onActionClick = if (discussions.isNotEmpty() && headerKnown) onViewAllDiscussions else null,
+                                trailingContent = if (headerKnown) {
+                                    {
+                                        IconButton(onClick = onStartDiscussion) {
+                                            Icon(
+                                                imageVector = Icons.Default.Edit,
+                                                contentDescription = stringResource(R.string.forum_discussions_start),
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
+                                } else {
+                                    null
                                 }
                             )
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
@@ -1593,7 +1626,8 @@ fun DetailsPageContent(
                 DetailsTabsButtonGroup(
                     tabs = availableTabs,
                     selectedTab = effectiveTab,
-                    onTabSelected = onTabSelected
+                    onTabSelected = onTabSelected,
+                    modifier = Modifier.padding(horizontal = sideInset)
                 )
             }
         }
@@ -1655,6 +1689,7 @@ fun DetailsPageContent(
             mediaId = details.id,
             onDismiss = { showAllReviewsSheet = false },
             onReviewClick = {
+                ReviewHandoffs.offer(it.withTitle(details))
                 showAllReviewsSheet = false
                 onReviewClick(it.id)
             },
@@ -1724,18 +1759,32 @@ private val BannerHeight = 220.dp
 private fun statusBarInset(): Dp =
     WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
+private fun Modifier.bleedHorizontally(amount: Dp): Modifier = layout { measurable, constraints ->
+    val bleed = amount.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = 2 * bleed))
+    val width = (placeable.width - 2 * bleed).coerceIn(constraints.minWidth, constraints.maxWidth)
+    layout(width, placeable.height) { placeable.place(-bleed, 0) }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun PageHeaderSection(
     details: MediaDetails,
     bannerPainter: Painter,
     sourceScreen: String,
+    placeholderCoverKey: String?,
+    headerKnown: Boolean,
+    factsKnown: Boolean,
+    bannerKnown: Boolean,
+    bannerState: SharedTransitionScope.SharedContentState,
+    bannerInFlight: () -> Boolean,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
     onCoverClick: () -> Unit = {},
     onBannerClick: () -> Unit = {},
     onScoreClick: () -> Unit = {},
+    bannerBleed: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1743,15 +1792,11 @@ fun PageHeaderSection(
     // --- Transition Keys ---
     val coverKey = remember(details.id) { TransitionKeys.cover(sourceScreen, details.id) }
     val titleKey = remember(details.id) { TransitionKeys.title(sourceScreen, details.id) }
-    val coverQuality = com.anisync.android.domain.LocalCoverQuality.current
-    val headerCoverData = details.cover.url() ?: details.coverUrl
-    val cacheKey = remember(details.id, coverQuality, headerCoverData) {
-        TransitionKeys.imageCacheKey(sourceScreen, details.id) + "-" + coverQuality.name +
-            TransitionKeys.coverVersion(headerCoverData)
-    }
+    // The same key the card that opened the page built, so the cover it drew is reused.
+    val cacheKey = coverCacheKey(sourceScreen, details.id, details.cover.url() ?: details.coverUrl)
 
     // --- UI Constants ---
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val coverShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
 
     // --- Data Preparation ---
@@ -1761,41 +1806,66 @@ fun PageHeaderSection(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight(details))
+            .height(headerHeight(details, bannerKnown))
     ) {
+        val joinsMove = animatedVisibilityScope.rememberJoinsMove()
+        val bannerFlies = bannerFliesFrom(sourceScreen) && details.bannerUrl != null
         HeaderBanner(
             details = details,
             painter = bannerPainter,
-            modifier = Modifier.hiddenWhilePulled(),
-            onBannerClick = onBannerClick
+            bannerKnown = bannerKnown,
+            modifier = Modifier
+                .hiddenWhilePulled()
+                .then(if (bannerBleed > 0.dp) Modifier.bleedHorizontally(bannerBleed) else Modifier),
+            bannerModifier = if (joinsMove && bannerFlies) {
+                Modifier.coverFlight(
+                    key = bannerState.key,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    shape = RectangleShape,
+                    header = true,
+                    spec = spatialSpec,
+                    state = bannerState,
+                    renderInOverlayDuringTransition = false,
+                )
+            } else {
+                Modifier
+            },
+            onBannerClick = onBannerClick,
+            fadeWhileFlying = bannerInFlight.takeIf { bannerFlies },
         )
 
-        // Content Row (Cover + Title + Metadata)
-        ContentRow(
-            details = details,
-            displayTitle = displayTitle,
-            formattedScore = formattedScore,
-            coverKey = coverKey,
-            titleKey = titleKey,
-            cacheKey = cacheKey,
-            coverShape = coverShape,
-            spatialSpec = spatialSpec,
-            sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = animatedVisibilityScope,
-            onCoverClick = onCoverClick,
-            onScoreClick = onScoreClick
-        )
+        if (headerKnown) {
+            ContentRow(
+                details = details,
+                displayTitle = displayTitle,
+                formattedScore = formattedScore,
+                coverKey = coverKey,
+                titleKey = titleKey,
+                cacheKey = cacheKey,
+                placeholderCoverKey = placeholderCoverKey,
+                coverShape = coverShape,
+                spatialSpec = spatialSpec,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = animatedVisibilityScope,
+                onCoverClick = onCoverClick,
+                onScoreClick = onScoreClick,
+                factsKnown = factsKnown
+            )
+        } else {
+            HeaderContentPlaceholder()
+        }
     }
 }
 
 /**
  * Nothing to show means no banner rather than the cover stretched across the top as a stand-in, so
  * the header shrinks to the cover and the title. It carries the status-bar height so the artwork
- * fills it and the rest stays put.
+ * fills it and the rest stays put. Until it is known whether there is a banner, its place is kept.
  */
 @Composable
-private fun headerHeight(details: MediaDetails): Dp =
-    statusBarInset() + if (details.headerBanner != null) 330.dp else 250.dp
+private fun headerHeight(details: MediaDetails, bannerKnown: Boolean): Dp =
+    statusBarInset() + if (!bannerKnown || details.headerBanner != null) 330.dp else 250.dp
 
 /** What the header draws behind the cover and the title: the banner, its trailer chip and its fade. */
 @Composable
@@ -1803,7 +1873,11 @@ private fun HeaderBanner(
     details: MediaDetails,
     painter: Painter,
     modifier: Modifier = Modifier,
-    onBannerClick: (() -> Unit)? = null
+    bannerKnown: Boolean,
+    bannerModifier: Modifier = Modifier,
+    onBannerClick: (() -> Unit)? = null,
+    /** Null when no banner flies into this page. */
+    fadeWhileFlying: (() -> Boolean)? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val themeBackground = MaterialTheme.colorScheme.background
@@ -1820,11 +1894,19 @@ private fun HeaderBanner(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(headerHeight(details))
+            .height(headerHeight(details, bannerKnown))
     ) {
         // 1. Banner Image Layer. Only real artwork opens the viewer: the trailer thumbnail that
-        // stands in for a missing banner isn't in the viewer's list.
-        if (bannerModel != null) {
+        // stands in for a missing banner isn't in the viewer's list. An unknown banner shows the
+        // same empty surface a known one shows while its image loads.
+        if (!bannerKnown) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(topInset + BannerHeight)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            )
+        } else if (bannerModel != null) {
             val isArtwork = details.bannerUrl != null
             BannerImage(
                 painter = painter,
@@ -1834,6 +1916,8 @@ private fun HeaderBanner(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(topInset + BannerHeight)
+                    .then(bannerModifier)
+                    .then(fadeWhileFlying?.let { Modifier.flightFade(it) } ?: Modifier)
                     .then(
                         if (isArtwork && onBannerClick != null) Modifier.clickable(onClick = onBannerClick)
                         else Modifier
@@ -1861,9 +1945,17 @@ private fun HeaderBanner(
             )
         }
 
-        // 3. Gradient Overlays (Visual integration)
-        if (bannerModel != null) {
-            BannerGradients(themeBackground = themeBackground)
+        // 3. Gradient Overlays (Visual integration). Hidden while the banner flies in place because
+        // flightFade already feathers the banner's own bottom edge into the page background.
+        if (bannerModel != null || !bannerKnown) {
+            BannerGradients(
+                themeBackground = themeBackground,
+                modifier = if (fadeWhileFlying != null) {
+                    Modifier.graphicsLayer { alpha = if (fadeWhileFlying()) 0f else 1f }
+                } else {
+                    Modifier
+                }
+            )
         }
     }
 }
@@ -1914,34 +2006,68 @@ private fun BannerImage(
 }
 
 @Composable
-private fun BannerGradients(themeBackground: Color) {
-    val bottomGradient = remember(themeBackground) {
-        Brush.verticalGradient(colors = listOf(Color.Transparent, themeBackground))
+private fun BannerGradients(themeBackground: Color, modifier: Modifier = Modifier) {
+    // The fade and the solid block behind the title are one layer. As two layers meeting at an
+    // edge, a scaled page (the card morph) blends both edges into one pixel row and the banner
+    // shows through it as a thin line.
+    val bottomFade = remember(themeBackground) {
+        Brush.verticalGradient(
+            0f to Color.Transparent,
+            BannerFadeLength / BannerFadeBlockHeight to themeBackground,
+            1f to themeBackground
+        )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize() // Fill the 330dp container to align relative to it
-    ) {
-        // Gradient transitioning from image to solid background
+    Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(BannerFadeBlockHeight)
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 110.dp) // Starts fading before the solid block
-                .background(bottomGradient)
-        )
-        // Solid background block for the text area
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(110.dp)
-                .align(Alignment.BottomCenter)
-                .background(themeBackground)
+                .background(bottomFade)
         )
     }
 }
+
+/** Only the Trending spotlight's banner flies into a title page, as its own key says. */
+private fun bannerFliesFrom(sourceScreen: String): Boolean = sourceScreen == TransitionKeys.DISCOVER_SPOTLIGHT
+
+private val NoBannerFlight: () -> Boolean = { false }
+
+/**
+ * While the banner flies in the shared transition overlay it is drawn above the page's fade, so it
+ * fades its own lower [BannerFadeLength] to transparent the same way and lands looking as it rests.
+ * At rest it stays off, and the page's single fade layer keeps the banner's edge from showing.
+ */
+@Composable
+private fun Modifier.flightFade(active: () -> Boolean): Modifier {
+    val fadePx = with(LocalDensity.current) { BannerFadeLength.toPx() }
+    // Built once and moved to the bottom edge, since the banner's size changes on every frame of
+    // its flight.
+    val fade = remember(fadePx) {
+        Brush.verticalGradient(colors = listOf(Color.Black, Color.Transparent), startY = 0f, endY = fadePx)
+    }
+    return this
+        .graphicsLayer {
+            compositingStrategy = if (active()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }
+        .drawWithContent {
+            drawContent()
+            if (active()) {
+                val top = size.height - fadePx
+                translate(top = top) {
+                    drawRect(brush = fade, topLeft = Offset(0f, -top), size = size, blendMode = BlendMode.DstIn)
+                }
+            }
+        }
+}
+
+/**
+ * The layer behind the cover and title is solid but for its top [BannerFadeLength], where the
+ * banner fades out.
+ */
+private val BannerFadeBlockHeight = 240.dp
+private val BannerFadeLength = 130.dp
 
 /**
  * Dark top-to-transparent gradient over the status bar, mirroring the Google Play Store detail page.
@@ -1949,13 +2075,13 @@ private fun BannerGradients(themeBackground: Color) {
  * transparent; [alpha] is driven to 0 as the opaque app bar scrolls in.
  */
 @Composable
-private fun StatusBarScrim(alpha: Float, modifier: Modifier = Modifier) {
+private fun StatusBarScrim(alpha: () -> Float, modifier: Modifier = Modifier) {
     val scrimHeight = bannerScrimHeight()
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(scrimHeight)
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { this.alpha = alpha() }
             .background(bannerScrimBrush(scrimHeight))
     )
 }
@@ -2005,23 +2131,26 @@ private fun ContentRow(
     coverKey: Any,
     titleKey: Any,
     cacheKey: Any,
+    placeholderCoverKey: String?,
     coverShape: RoundedCornerShape,
     spatialSpec: FiniteAnimationSpec<Rect>,
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     onCoverClick: () -> Unit = {},
-    onScoreClick: () -> Unit = {}
+    onScoreClick: () -> Unit = {},
+    factsKnown: Boolean
 ) {
+    val joinsMove = animatedVisibilityScope.rememberJoinsMove()
     val context = LocalContext.current
     val coverData = details.cover.url() ?: details.coverUrl
-    val coverImageRequest = remember(coverData, cacheKey) {
+    val coverImageRequest = remember(coverData, cacheKey, placeholderCoverKey) {
         ImageRequest.Builder(context)
             .data(coverData)
             .crossfade(true)
             // cacheKey carries a cover-URL token (TransitionKeys.coverVersion), so it matches the
             // source card's key for the shared-element morph yet changes when AniList swaps the
             // cover — busting the old bitmap instead of leaving it pinned under the media-id key.
-            .placeholderMemoryCacheKey(cacheKey.toString())
+            .placeholderMemoryCacheKey(placeholderCoverKey ?: cacheKey.toString())
             .memoryCacheKey(cacheKey.toString())
             .build()
     }
@@ -2041,14 +2170,9 @@ private fun ContentRow(
                     .width(120.dp)
                     .height(180.dp)
                     // sharedBounds (not sharedElement) to match the library card's cover, which
-                    // also uses sharedBounds for this key — mixing the two APIs on one key made the
+                    // also uses sharedBounds for this key. Mixing the two APIs on one key made the
                     // cover mis-size mid-flight.
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(key = coverKey),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(coverShape)
-                    ),
+                    .coverFlight(coverKey, sharedTransitionScope, animatedVisibilityScope, coverShape, header = true, spec = spatialSpec),
                 shape = coverShape,
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -2083,11 +2207,17 @@ private fun ContentRow(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = titleKey),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            boundsTransform = { _, _ -> spatialSpec },
-                            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
+                        .then(
+                            if (joinsMove) {
+                                Modifier.sharedBounds(
+                                    sharedContentState = rememberCoverState(key = titleKey, header = true),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = { _, _ -> spatialSpec },
+                                    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
+                                )
+                            } else {
+                                Modifier
+                            }
                         )
                         .copyOnLongPress(displayTitle.orEmpty(), titleClipLabel, copiedTitleMessage)
                 )
@@ -2108,13 +2238,24 @@ private fun ContentRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.copyOnLongPress(nativeTitle, titleClipLabel, copiedTitleMessage)
                 )
+            } else if (!factsKnown) {
+                Spacer(modifier = Modifier.height(6.dp))
+                PendingLine(width = 96.dp, style = MaterialTheme.typography.labelMedium)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             // Row 1: Format · Season Year · Duration
-            MetadataTags(details)
+            if (factsKnown) {
+                MetadataTags(details)
+            } else {
+                PendingLine(width = 140.dp, style = MaterialTheme.typography.labelMedium)
+            }
 
+            if (formattedScore == null && !factsKnown) {
+                Spacer(modifier = Modifier.height(6.dp))
+                PendingLine(width = 120.dp, style = MaterialTheme.typography.titleSmall)
+            }
             if (formattedScore != null) {
                 Spacer(modifier = Modifier.height(6.dp))
                 // Row 2: the score, said in words. Popularity and favourites move to the Stats
@@ -2235,6 +2376,22 @@ private fun MetadataSeparator() {
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     )
+}
+
+@Composable
+private fun OptionalCenteredBox(
+    centeredMaxWidth: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(sideInset: Dp) -> Unit
+) {
+    if (centeredMaxWidth == Dp.Unspecified) {
+        Box(modifier = modifier) { content(0.dp) }
+    } else {
+        BoxWithConstraints(modifier = modifier) {
+            val sideInset = ((maxWidth - centeredMaxWidth) / 2).coerceAtLeast(0.dp)
+            content(sideInset)
+        }
+    }
 }
 
 // --- Search presets ---

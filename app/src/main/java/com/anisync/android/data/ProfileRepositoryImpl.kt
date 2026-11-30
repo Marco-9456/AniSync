@@ -631,6 +631,8 @@ class ProfileRepositoryImpl @Inject constructor(
                     authorId = thread.user?.id ?: 0,
                     authorName = thread.user?.name ?: "Unknown",
                     authorAvatarUrl = thread.user?.avatar?.large,
+                    authorDonatorTier = thread.user?.donatorTier ?: 0,
+                    authorDonatorBadge = thread.user?.donatorBadge,
                     repliedAt = thread.repliedAt?.toLong(),
                     replyUserName = thread.replyUser?.name,
                     replyUserAvatarUrl = thread.replyUser?.avatar?.large,

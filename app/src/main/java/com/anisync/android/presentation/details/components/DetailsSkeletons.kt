@@ -1,315 +1,163 @@
 package com.anisync.android.presentation.details.components
 
-import android.content.res.Configuration
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
-import com.anisync.android.presentation.components.hiddenWhilePulled
 import com.anisync.android.presentation.util.shimmerEffect
 
-/**
- * Skeleton loading content for the Details screen.
- * Displays animated shimmer placeholders matching the actual content layout.
- */
+// Placeholders for the title page while only part of it is known. Each takes the size of the
+// section it stands for, so the page around it stays still when the section arrives.
+
+private val TrackedCardHeight = 138.dp
+private val UntrackedActionsHeight = 56.dp
+
+/** Card padding, the 48dp label row, the 110dp clamp and the read more row. */
+private val SynopsisCardHeight = 238.dp
+
 @Composable
-fun DetailsSkeletonContent(
-    @Suppress("UNUSED_PARAMETER") onBackClick: () -> Unit // Kept for API compatibility, TopAppBar now handles the back button
-) {
-    // Cache common shapes to prevent repeated allocations
-    val smallShape = remember { RoundedCornerShape(4.dp) }
-    val mediumShape = remember { RoundedCornerShape(12.dp) }
-    val largeShape = remember { RoundedCornerShape(16.dp) }
+internal fun PlaceholderBlock(modifier: Modifier, shape: RoundedCornerShape = RoundedCornerShape(4.dp)) {
+    Box(modifier = modifier.clip(shape).shimmerEffect())
+}
 
-    // Cache reused base modifiers without the composable shimmerEffect()
-    val baseTextModifier = remember(smallShape) {
-        Modifier
-            .height(24.dp)
-            .clip(smallShape)
-    }
-
-    val baseTagModifier = remember(smallShape) {
-        Modifier
-            .height(14.dp)
-            .clip(smallShape)
-    }
-
-    val baseChipModifier = remember {
-        Modifier
-            .height(32.dp)
-            .clip(CircleShape)
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 100.dp) // Sufficient padding for FAB as used in real content
+/** The cover, title and metadata lines of a header nothing is known about yet. */
+@Composable
+fun HeaderContentPlaceholder(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
+        verticalAlignment = Alignment.Bottom
     ) {
-        // Header Skeleton (Cover, Banner, Title)
-        item(key = "header_skeleton") {
-            // Matches the real header, which carries the status-bar height.
-            val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(topInset + 330.dp)
-            ) {
-                DetailsSkeletonBanner(Modifier.hiddenWhilePulled())
-
-                // Content Row (Cover + Title + Metadata)
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    // Cover Image Placeholder
-                    Box(
-                        modifier = Modifier
-                            .width(120.dp)
-                            .height(180.dp)
-                            .clip(RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large)))
-                            .shimmerEffect()
-                    )
-
-                    Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_medium)))
-
-                    // Title and Metadata Placeholders
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(bottom = 6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(baseTextModifier)
-                                .shimmerEffect()
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.6f)
-                                .then(baseTextModifier)
-                                .shimmerEffect()
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Metadata Tags (Year, Format, Score)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(36.dp)
-                                    .then(baseTagModifier)
-                                    .shimmerEffect()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(36.dp)
-                                    .then(baseTagModifier)
-                                    .shimmerEffect()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(42.dp)
-                                    .then(baseTagModifier)
-                                    .shimmerEffect()
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Tracking card
-        item(key = "tracking_skeleton") {
-            Column(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(138.dp)
-                        .clip(RoundedCornerShape(dimensionResource(R.dimen.corner_radius_extra_large)))
-                        .shimmerEffect()
-                )
-            }
-        }
-
-        // Information (Info Cards)
-        item(key = "info_cards_skeleton") {
-            Column {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
-                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))
-                ) {
-                    val infoCardModifier = remember(largeShape) {
-                        Modifier
-                            .height(80.dp)
-                            .clip(largeShape)
-                    }
-                    repeat(3) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .then(infoCardModifier)
-                                .shimmerEffect()
-                        )
-                    }
-                }
-            }
-        }
-
-        // Synopsis
-        item(key = "synopsis_skeleton") {
-            Column(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp)
-                        .clip(RoundedCornerShape(dimensionResource(R.dimen.corner_radius_medium)))
-                        .shimmerEffect()
-                )
-            }
-        }
-
-        // Categories (Genres & Tags)
-        item(key = "metadata_skeleton") {
-            Column(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
-                Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))) {
-                    val widths = remember { listOf(80.dp, 60.dp, 100.dp, 70.dp) }
-                    widths.forEach { w ->
-                        Box(
-                            modifier = Modifier
-                                .width(w)
-                                .then(baseChipModifier)
-                                .shimmerEffect()
-                        )
-                    }
-                }
-            }
-        }
-
-        // Cast
-        item(key = "cast_skeleton") {
-            Column {
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
-                // Section Title Placeholder
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                        .width(100.dp)
-                        .then(baseTextModifier)
-                        .shimmerEffect()
-                )
-                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-
-                // Horizontal LazyRow Placeholder
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
-                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_medium))
-                ) {
-                    val characterItemModifier = remember(mediumShape) {
-                        Modifier
-                            .width(105.dp) // Typical character card width
-                            .clip(mediumShape)
-                    }
-                    repeat(3) {
-                        Box(
-                            modifier = characterItemModifier
-                                .height(dimensionResource(R.dimen.character_item_height))
-                                .shimmerEffect()
-                        )
-                    }
-                }
+        PlaceholderBlock(
+            modifier = Modifier
+                .width(120.dp)
+                .height(180.dp),
+            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
+        )
+        Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_medium)))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = 6.dp)
+        ) {
+            PlaceholderBlock(Modifier.fillMaxWidth().height(24.dp))
+            Spacer(modifier = Modifier.height(6.dp))
+            PlaceholderBlock(Modifier.fillMaxWidth(0.6f).height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PlaceholderBlock(Modifier.width(36.dp).height(14.dp))
+                PlaceholderBlock(Modifier.width(36.dp).height(14.dp))
+                PlaceholderBlock(Modifier.width(42.dp).height(14.dp))
             }
         }
     }
 }
 
-/** The skeleton's banner and its fade into the page, which a pull holds still like the real one. */
+/** The tracker, at the height of the state the opening card expected. */
 @Composable
-fun DetailsSkeletonBanner(modifier: Modifier = Modifier) {
-    val themeBackground = MaterialTheme.colorScheme.background
-
-    // Cache the gradient brush to avoid recreating it on every recomposition
-    val bottomScrimBrush = remember(themeBackground) {
-        Brush.verticalGradient(
-            colors = listOf(Color.Transparent, themeBackground)
-        )
-    }
-
-    // Matches the real header, which carries the status-bar height.
-    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(
+fun TrackingCardPlaceholder(tracked: Boolean, modifier: Modifier = Modifier) {
+    PlaceholderBlock(
         modifier = modifier
             .fillMaxWidth()
-            .height(topInset + 330.dp)
-    ) {
-        // Banner Image Layer
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(topInset + 220.dp)
-                .shimmerEffect()
-        )
+            .height(if (tracked) TrackedCardHeight else UntrackedActionsHeight),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_extra_large))
+    )
+}
 
-        // Gradient Overlays (Visual integration)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(160.dp)
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 100.dp) // Starts fading before the solid block
-                .background(bottomScrimBrush)
-        )
+/** The streaming row: its label line and a row of 32dp link chips. */
+@Composable
+fun WatchOnRowPlaceholder(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
+        PlaceholderBlock(Modifier.width(72.dp).height(14.dp))
+        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_small)))
+        Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))) {
+            listOf(108.dp, 76.dp, 88.dp).forEach { width ->
+                PlaceholderBlock(Modifier.width(width).height(32.dp), shape = CircleShape)
+            }
+        }
+    }
+}
 
-        // Solid background block for the text area
-        Box(
+@Composable
+fun SynopsisPlaceholder(modifier: Modifier = Modifier) {
+    PlaceholderBlock(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(SynopsisCardHeight),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_extra_large))
+    )
+}
+
+/** The section title and the facts card under it. */
+@Composable
+fun InformationPlaceholder(modifier: Modifier = Modifier) {
+    SectionPlaceholder(modifier) {
+        PlaceholderBlock(
             modifier = Modifier
+                .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                 .fillMaxWidth()
-                .height(100.dp)
-                .align(Alignment.BottomCenter)
-                .background(themeBackground)
+                .height(196.dp),
+            shape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_extra_large))
         )
     }
 }
+
+/** The section title and two rows of genre and tag chips. */
+@Composable
+fun CategoriesPlaceholder(modifier: Modifier = Modifier) {
+    SectionPlaceholder(modifier) {
+        Column(
+            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))
+        ) {
+            listOf(listOf(80.dp, 64.dp, 96.dp), listOf(72.dp, 104.dp, 60.dp, 84.dp)).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))) {
+                    row.forEach { width ->
+                        PlaceholderBlock(Modifier.width(width).height(32.dp), shape = CircleShape)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionPlaceholder(modifier: Modifier, body: @Composable () -> Unit) {
+    Column(modifier = modifier) {
+        PlaceholderBlock(
+            Modifier
+                .padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                .width(120.dp)
+                .height(SectionTitleHeight)
+        )
+        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+        body()
+    }
+}
+
+private val SectionTitleHeight: Dp = 24.dp
 
 @Composable
 fun CharacterSkeletonContent() {
@@ -387,18 +235,5 @@ fun CharacterSkeletonContent() {
                 )
             }
         }
-    }
-}
-
-@Preview(showBackground = true, name = "Light Mode")
-@Preview(
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-    name = "Dark Mode"
-)
-@Composable
-private fun DetailsSkeletonContentPreview() {
-    MaterialTheme {
-        DetailsSkeletonContent(onBackClick = {})
     }
 }

@@ -20,13 +20,11 @@ import com.anisync.android.data.local.toDomain
 import com.anisync.android.data.local.toEntity
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toApiStatus
+import com.anisync.android.data.mapper.toCardHeader
 import com.anisync.android.data.mapper.toDomainStatus
 import com.anisync.android.data.mapper.todayUtcMillis
 import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
-import com.anisync.android.fragment.StaffProductionMediaFields
-import com.anisync.android.fragment.StaffVoicedCharacterFields
-import com.anisync.android.fragment.ViewerListEntryFields
 import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.CharacterInfo
 import com.anisync.android.domain.CharacterMedia
@@ -37,8 +35,8 @@ import com.anisync.android.domain.ExternalLink
 import com.anisync.android.domain.ExternalLinkType
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaAiringTrend
+import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.MediaRanking
 import com.anisync.android.domain.MediaRankingType
@@ -60,6 +58,10 @@ import com.anisync.android.domain.Tag
 import com.anisync.android.domain.Trailer
 import com.anisync.android.domain.VoiceActor
 import com.anisync.android.domain.VoicedCharacter
+import com.anisync.android.fragment.StaffProductionMediaFields
+import com.anisync.android.fragment.StaffVoicedCharacterFields
+import com.anisync.android.fragment.ViewerListEntryFields
+import com.anisync.android.type.MediaSeason
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.stripHtml
 import com.apollographql.apollo.ApolloClient
@@ -119,7 +121,7 @@ class DetailsRepositoryImpl @Inject constructor(
     private val accountStore: com.anisync.android.data.account.AccountStore
 ) : DetailsRepository {
 
-    private fun currentOwnerId(): Int = accountStore.activeAccount.value?.id ?: -1
+    private fun currentOwnerId(): Int = accountStore.activeOwnerId()
 
     override fun observeMediaDetails(id: Int): Flow<MediaDetails?> {
         return mediaDetailsDao.observeById(id)
@@ -181,7 +183,10 @@ class DetailsRepositoryImpl @Inject constructor(
                     cover = com.anisync.android.domain.CoverImage.of(node?.coverImage?.medium, node?.coverImage?.large, node?.coverImage?.extraLarge),
                     format = node?.format?.name,
                     status = node?.status?.name,
-                    relationType = edge.relationType?.name ?: "UNKNOWN"
+                    relationType = edge.relationType?.name ?: "UNKNOWN",
+                    header = node?.let {
+                        it.mediaHeaderFields.toCardHeader(it.type, it.episodes, it.chapters, it.averageScore)
+                    }
                 )
             } ?: emptyList()
 
@@ -228,15 +233,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 )
             } ?: emptyList()
 
-            val trailer = media.trailer?.let { trailer ->
-                if (trailer.id != null && trailer.site != null) {
-                    Trailer(
-                        id = trailer.id,
-                        site = trailer.site,
-                        thumbnail = trailer.thumbnail
-                    )
-                } else null
-            }
+            val trailer = media.trailer?.let { Trailer.of(it.id, it.site, it.thumbnail) }
 
             val recommendations =
                 media.recommendations?.nodes?.filterNotNull()?.mapNotNull { node ->
@@ -252,7 +249,8 @@ class DetailsRepositoryImpl @Inject constructor(
                         format = rec.format?.name,
                         score = rec.averageScore,
                         rating = node.rating ?: 0,
-                        userRating = node.userRating?.name
+                        userRating = node.userRating?.name,
+                        header = rec.mediaHeaderFields.toCardHeader(rec.type, rec.episodes, rec.chapters, rec.averageScore)
                     )
                 } ?: emptyList()
 
@@ -432,7 +430,14 @@ class DetailsRepositoryImpl @Inject constructor(
         mediaStatus = status?.name,
         nextAiringEpisodeTime = nextAiringEpisode?.airingAt?.toLong(),
         mediaStartDate = startDate?.let { mapFuzzyDateToLong(it.year, it.month, it.day) },
-        genres = genres?.filterNotNull() ?: emptyList()
+        genres = genres?.filterNotNull() ?: emptyList(),
+        averageScore = averageScore,
+        coverColor = coverImage?.color,
+        bannerUrl = bannerImage,
+        trailer = trailer?.let { Trailer.of(it.id, it.site, it.thumbnail) },
+        season = season,
+        duration = duration,
+        headerFetched = true
     )
 
     override suspend fun refreshMediaDetailsIfStale(id: Int): Result<Unit> {
@@ -540,7 +545,16 @@ class DetailsRepositoryImpl @Inject constructor(
                             completedAt = null,
                             updatedAt = System.currentTimeMillis(),
                             createdAt = System.currentTimeMillis(),
-                            mediaStartDate = null
+                            mediaStartDate = null,
+                            averageScore = cachedMedia.score,
+                            coverColor = cachedMedia.coverColor,
+                            bannerUrl = cachedMedia.bannerUrl,
+                            trailerId = cachedMedia.trailer?.id,
+                            trailerSite = cachedMedia.trailer?.site,
+                            trailerThumbnail = cachedMedia.trailer?.thumbnail,
+                            season = cachedMedia.season?.let { MediaSeason.safeValueOf(it) },
+                            duration = cachedMedia.duration,
+                            headerFetched = true
                         )
                         libraryDao.insertOrReplace(newEntry)
                     }
@@ -747,7 +761,10 @@ class DetailsRepositoryImpl @Inject constructor(
                     averageScore = node.averageScore,
                     favourites = node.favourites,
                     isOnList = node.mediaListEntry?.id != null,
-                    voiceActors = voiceActorsList
+                    voiceActors = voiceActorsList,
+                    header = node.mediaHeaderFields.toCardHeader(
+                        node.type, null, null, node.averageScore, format = node.format?.name
+                    )
                 )
             }?.distinctBy { it.id } ?: emptyList()
 
@@ -1191,7 +1208,10 @@ class DetailsRepositoryImpl @Inject constructor(
                     popularity = node.popularity,
                     favourites = node.favourites,
                     isMainStudio = edge.isMainStudio,
-                    isOnList = node.mediaListEntry?.id != null
+                    isOnList = node.mediaListEntry?.id != null,
+                    header = node.mediaHeaderFields.toCardHeader(
+                        node.type, null, null, node.averageScore, format = node.format?.name
+                    )
                 )
             }
                 ?.groupBy { it.mediaId }
@@ -1423,7 +1443,10 @@ private fun StaffVoicedCharacterFields.toDomain(): VoicedCharacter? {
                 popularity = node.popularity,
                 averageScore = node.averageScore,
                 favourites = node.favourites,
-                isOnList = node.mediaListEntry?.id != null
+                isOnList = node.mediaListEntry?.id != null,
+                header = node.mediaHeaderFields.toCardHeader(
+                    node.type, null, null, node.averageScore, format = node.format?.name
+                )
             )
         }.orEmpty()
     )
@@ -1451,6 +1474,9 @@ private fun StaffProductionMediaFields.toDomain(): StaffProductionMedia? {
         popularity = media.popularity,
         averageScore = media.averageScore,
         favourites = media.favourites,
-        isOnList = media.mediaListEntry?.id != null
+        isOnList = media.mediaListEntry?.id != null,
+        header = media.mediaHeaderFields.toCardHeader(
+            media.type, null, null, media.averageScore, format = media.format?.name
+        )
     )
 }

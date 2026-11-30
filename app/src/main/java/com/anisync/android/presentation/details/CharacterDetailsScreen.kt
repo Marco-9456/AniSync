@@ -73,7 +73,9 @@ import com.anisync.android.domain.CharacterMedia
 import com.anisync.android.domain.VoiceActor
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.ImageViewerDialog
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.components.bannerChromeColors
 import com.anisync.android.presentation.components.bannerChromeContainer
 import com.anisync.android.presentation.components.bannerChromeTint
@@ -89,14 +91,18 @@ import com.anisync.android.presentation.details.components.PersonHero
 import com.anisync.android.presentation.details.components.PersonListFooter
 import com.anisync.android.presentation.details.components.PersonNamesRow
 import com.anisync.android.presentation.details.components.PersonNamesSheetContent
+import com.anisync.android.presentation.details.components.PersonRowsPlaceholder
+import com.anisync.android.presentation.details.components.PersonSidebarPlaceholder
 import com.anisync.android.presentation.details.components.PersonTab
 import com.anisync.android.presentation.details.components.PersonTabs
 import com.anisync.android.presentation.details.components.PersonToggleChip
 import com.anisync.android.presentation.details.components.VoiceActorRow
 import com.anisync.android.presentation.details.components.formatPersonBirthday
 import com.anisync.android.presentation.details.components.personGridItems
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import com.anisync.android.presentation.util.TransitionKeys
@@ -109,7 +115,7 @@ import com.anisync.android.util.getTitle
 /** How many rows a tab previews before handing off to the full grid. */
 private const val PreviewCount = 6
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun CharacterDetailsScreen(
     characterId: Int,
@@ -130,7 +136,9 @@ fun CharacterDetailsScreen(
         derivedStateOf { scrollBehavior.state.contentOffset < -50f }
     }
     val details = (uiState as? CharacterDetailsUiState.Success)?.details
-    val trailLabel = details?.let { TrailLabel(it.getName(titleLanguage), TrailKind.CHARACTER) }
+    // The row's name is on the page before the rest of it, so the bar and the trail can say it.
+    val named = details ?: (uiState as? CharacterDetailsUiState.Partial)?.details
+    val trailLabel = named?.let { TrailLabel(it.getName(titleLanguage), TrailKind.CHARACTER) }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
     // The wide layout hands the name to the banner as the header collapses, so the app bar title
     // would only say it twice.
@@ -168,7 +176,7 @@ fun CharacterDetailsScreen(
             // The wide layout carries its own chrome on the banner, the way the profile does; an app
             // bar above the banner card would leave an empty band and cover the collapsed strip.
             if (wideLayout) return@Scaffold
-            val title = details?.getName(titleLanguage) ?: ""
+            val title = named?.getName(titleLanguage) ?: ""
             val overBanner = !isScrolled
             val iconTint = bannerChromeTint(overBanner)
             val chromeColors = bannerChromeColors(overBanner)
@@ -209,22 +217,26 @@ fun CharacterDetailsScreen(
                             boxSize = 40.dp
                         )
                     }
-                    IconButton(onClick = { onShareCard(characterId) }, colors = chromeColors) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = stringResource(R.string.cd_share),
-                            tint = iconTint
-                        )
+                    IconTooltip(stringResource(R.string.cd_share)) {
+                        IconButton(onClick = { onShareCard(characterId) }, colors = chromeColors) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = stringResource(R.string.cd_share),
+                                tint = iconTint
+                            )
+                        }
                     }
                     // At a two-pane detail root the close (✕) is the trailing-most action (right-thumb
                     // reach) in place of a leading back arrow.
                     if (LocalPaneIsRoot.current) {
-                        IconButton(onClick = onBackClick, colors = chromeColors) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.pane_close),
-                                tint = iconTint
-                            )
+                        IconTooltip(stringResource(R.string.pane_close)) {
+                            IconButton(onClick = onBackClick, colors = chromeColors) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.pane_close),
+                                    tint = iconTint
+                                )
+                            }
                         }
                     }
                 },
@@ -248,12 +260,14 @@ fun CharacterDetailsScreen(
                     CharacterSkeletonContent()
                 }
 
-                is CharacterDetailsUiState.Success -> {
+                // One branch, so the page stays mounted when the rest of it arrives.
+                is CharacterDetailsUiState.Partial, is CharacterDetailsUiState.Success -> {
+                    val complete = state as? CharacterDetailsUiState.Success
                     CharacterDetailsContent(
-                        character = state.details,
+                        character = complete?.details ?: (state as CharacterDetailsUiState.Partial).details,
+                        partial = complete == null,
                         titleLanguage = titleLanguage,
                         onMediaClick = onMediaClick,
-                        isLoadingMore = state.isLoadingMore,
                         onLoadMore = viewModel::loadMoreMedia,
                         onStaffClick = onStaffClick,
                         onBackClick = onBackClick,
@@ -282,9 +296,10 @@ private enum class CharacterTab { Appearances, VoiceActors }
 @Composable
 private fun CharacterDetailsContent(
     character: CharacterDetails,
+    /** Only the opening row's names and picture are known yet. */
+    partial: Boolean,
     titleLanguage: TitleLanguage,
     onMediaClick: (Int) -> Unit,
-    isLoadingMore: Boolean,
     onLoadMore: () -> Unit,
     onStaffClick: (Int) -> Unit,
     onBackClick: () -> Unit,
@@ -381,14 +396,15 @@ private fun CharacterDetailsContent(
 
     val facts = characterFacts(character)
     val tabs = listOf(
-        PersonTab(stringResource(R.string.person_tab_appearances), appearanceTotal),
+        PersonTab(stringResource(R.string.person_tab_appearances), appearanceTotal.takeUnless { partial }),
         PersonTab(
             stringResource(R.string.person_tab_voice_actors),
             // The cast is only whole once every appearance page is in.
-            actorEntries.size.takeUnless { character.hasNextPage }
+            actorEntries.size.takeUnless { character.hasNextPage || partial }
         )
     )
     val tab = if (selectedTab == 1) CharacterTab.VoiceActors else CharacterTab.Appearances
+    val metaLine = characterMetaLine(character, appearanceTotal).takeUnless { partial }
 
     val hero: @Composable () -> Unit = {
         PersonHero(
@@ -397,28 +413,33 @@ private fun CharacterDetailsContent(
             name = character.getName(titleLanguage),
             nativeName = character.nativeName,
             nameClipLabel = stringResource(R.string.clip_label_character_name),
-            metaLine = characterMetaLine(character, appearanceTotal),
+            metaLine = metaLine,
             favourites = character.favourites,
             contentDescription = character.getName(titleLanguage),
             transitionKey = TransitionKeys.characterImage(character.id),
             onImageClick = { showImageViewer = true },
+            pendingFacts = partial,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope
         )
     }
 
     val sidebar: @Composable ColumnScope.() -> Unit = {
-        PersonFactsCard(facts = facts)
-        if (character.alternativeNames.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            PersonNamesRow(
-                count = character.alternativeNames.size,
-                onClick = { showNamesSheet = true }
-            )
-        }
-        if (!character.description.isNullOrBlank()) {
-            Spacer(Modifier.height(16.dp))
-            ExpandableBiography(html = character.description)
+        if (partial) {
+            PersonSidebarPlaceholder()
+        } else {
+            PersonFactsCard(facts = facts)
+            if (character.alternativeNames.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                PersonNamesRow(
+                    count = character.alternativeNames.size,
+                    onClick = { showNamesSheet = true }
+                )
+            }
+            if (!character.description.isNullOrBlank()) {
+                Spacer(Modifier.height(16.dp))
+                ExpandableBiography(html = character.description)
+            }
         }
     }
 
@@ -431,7 +452,9 @@ private fun CharacterDetailsContent(
     }
 
     val listContent: LazyListScope.() -> Unit = {
-        when (tab) {
+        if (partial) {
+            item(key = "rows_pending") { PersonRowsPlaceholder(modifier = gutter) }
+        } else when (tab) {
             CharacterTab.Appearances -> {
                 item(key = "appearance_filters") {
                     Row(
@@ -478,6 +501,7 @@ private fun CharacterDetailsContent(
                         key = { "appearance_${it.id}" },
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { media ->
+                        PrepareArtworkPalette(media.header?.coverColor)
                         AppearanceRow(
                             mediaId = media.id,
                             coverUrl = media.coverUrl,
@@ -486,7 +510,10 @@ private fun CharacterDetailsContent(
                             meta = appearanceMeta(media),
                             role = media.characterRole,
                             score = media.averageScore,
-                            onClick = { onMediaClick(media.id) },
+                            onClick = {
+                                media.offerAsHandoff()
+                                onMediaClick(media.id)
+                            },
                             transitionPrefix = TransitionKeys.CHARACTER,
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,
@@ -545,13 +572,19 @@ private fun CharacterDetailsContent(
                         key = { "actor_${it.first.id}" },
                         rowModifier = gutter.padding(bottom = 12.dp)
                     ) { (actor, count) ->
+                        val morph = rememberMorphSource(Morphs.STAFF, actor.id, CharacterVoiceActorsSource)
                         VoiceActorRow(
                             name = actor.getName(titleLanguage),
                             nativeName = actor.nameNative,
                             language = actor.language,
                             titleCount = count,
                             imageUrl = actor.imageUrl,
-                            onClick = { onStaffClick(actor.id) },
+                            onClick = {
+                                actor.offerAsHandoff()
+                                morph?.offer()
+                                onStaffClick(actor.id)
+                            },
+                            morphKey = morph?.key,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -579,8 +612,9 @@ private fun CharacterDetailsContent(
             name = character.getName(titleLanguage),
             nativeName = character.nativeName,
             nameClipLabel = stringResource(R.string.clip_label_character_name),
-            metaLine = characterMetaLine(character, appearanceTotal),
+            metaLine = metaLine,
             favourites = character.favourites,
+            pendingFacts = partial,
             identityKey = character.id,
             aliasLine = null,
             identityContent = { sidebar() },
@@ -798,3 +832,6 @@ private fun ErrorState(
         }
     }
 }
+
+/** The source a character's voice actor rows open staff pages from, see [Morphs]. */
+private const val CharacterVoiceActorsSource = "character_voice_actors"

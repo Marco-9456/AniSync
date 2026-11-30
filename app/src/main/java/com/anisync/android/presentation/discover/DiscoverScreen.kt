@@ -2,10 +2,8 @@ package com.anisync.android.presentation.discover
 
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +33,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AppBarWithSearch
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +59,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -83,8 +79,10 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
 import com.anisync.android.presentation.components.HideKeyboardOnCollapse
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.RecentSearches
 import com.anisync.android.presentation.components.SearchBarAnchor
+import com.anisync.android.presentation.components.SearchPageColor
 import com.anisync.android.presentation.components.searchBarAnchor
 import com.anisync.android.presentation.components.rememberSearchFieldCollapse
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
@@ -105,6 +103,7 @@ import com.anisync.android.presentation.discover.components.TrendingRankRail
 import com.anisync.android.presentation.discover.components.titleRes
 import com.anisync.android.presentation.discover.components.DiscoverShimmer
 import com.anisync.android.presentation.discover.components.HorizontalMediaList
+import com.anisync.android.presentation.navigation.coverViewport
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.discover.components.RecentReviewsRow
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
@@ -136,7 +135,6 @@ private const val TAG = "DiscoverScreen"
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class,
     FlowPreview::class
 )
@@ -158,8 +156,8 @@ fun DiscoverScreen(
     onNavigateToSettings: () -> Unit = {},
     onSearchAction: (DiscoverSearchAction) -> Unit,
     viewModel: DiscoverViewModel = hiltViewModel(),
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     DisposableEffect(Unit) {
         val startTime = System.currentTimeMillis()
@@ -184,77 +182,6 @@ fun DiscoverScreen(
 
     ScrollToTopOnRequest(uiState.scrollToTopRequest, mainListState)
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedDiscoverReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToMediaDetails: (Int, String) -> Unit = remember(onMediaClick) {
-        { mediaId, sourceSection ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedDiscoverReEnter = false
-            onMediaClick(mediaId, sourceSection)
-        }
-    }
-
-    val isDiscoverEnteringFromBackStack by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDiscoverTargetingVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isDiscoverFullyVisible by remember {
-        derivedStateOf {
-            animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember {
-        derivedStateOf { sharedTransitionScope.isTransitionActive }
-    }
-    // Never while the search is open: the overlay layer would draw the bar over the results.
-    val shouldRenderTopBarInOverlay by remember {
-        derivedStateOf {
-            shouldKeepTopBarOverlayForReturn &&
-                isDiscoverTargetingVisible &&
-                searchBarState.currentValue == SearchBarValue.Collapsed &&
-                searchBarState.targetValue == SearchBarValue.Collapsed &&
-                (
-                    isDiscoverEnteringFromBackStack ||
-                        (hasObservedDiscoverReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha by animatedVisibilityScope.transition.animateFloat(label = "DiscoverTopBarOverlayAlpha") { state ->
-        if (state == EnterExitState.Visible) 1f else 0f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isDiscoverEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isDiscoverEnteringFromBackStack) {
-            hasObservedDiscoverReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedDiscoverReEnter,
-        isDiscoverFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedDiscoverReEnter &&
-            isDiscoverFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedDiscoverReEnter = false
-        }
-    }
-
     var showOverflow by remember { mutableStateOf(false) }
     var showReorderSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -268,41 +195,31 @@ fun DiscoverScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            with(sharedTransitionScope) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .renderInSharedTransitionScopeOverlay(
-                            zIndexInOverlay = 1f,
-                            renderInOverlay = { shouldRenderTopBarInOverlay }
-                        )
-                        .graphicsLayer {
-                            alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                        },
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    DiscoverTopBar(
-                        scrollBehavior = scrollBehavior,
-                        searchBarState = searchBarState,
-                        searchAnchor = searchAnchor,
-                        textFieldState = textFieldState,
-                        mediaType = currentMediaType,
-                        coroutineScope = coroutineScope,
-                        overflowExpanded = showOverflow,
-                        onSearch = { onSearchAction(DiscoverSearchAction.OnSearch(textFieldState.text.toString())) },
-                        onMediaTypeChange = { viewModel.onAction(DiscoverAction.OnMediaTypeChange(it)) },
-                        onOverflowClick = { showOverflow = true },
-                        onOverflowDismiss = { showOverflow = false },
-                        onReorderSections = { showReorderSheet = true },
-                        onOpenCalendar = onNavigateToCalendar,
-                        onRefresh = onRefresh,
-                        onOpenSettings = onNavigateToSettings,
-                        onBrowseChip = { chip ->
-                            if (chip == BrowseChip.SCHEDULE) onNavigateToCalendar()
-                            else onSearchAction(DiscoverSearchAction.OnBrowseChip(chip, currentMediaType))
-                        }
-                    )
-                }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                DiscoverTopBar(
+                    scrollBehavior = scrollBehavior,
+                    searchBarState = searchBarState,
+                    searchAnchor = searchAnchor,
+                    textFieldState = textFieldState,
+                    mediaType = currentMediaType,
+                    coroutineScope = coroutineScope,
+                    overflowExpanded = showOverflow,
+                    onSearch = { onSearchAction(DiscoverSearchAction.OnSearch(textFieldState.text.toString())) },
+                    onMediaTypeChange = { viewModel.onAction(DiscoverAction.OnMediaTypeChange(it)) },
+                    onOverflowClick = { showOverflow = true },
+                    onOverflowDismiss = { showOverflow = false },
+                    onReorderSections = { showReorderSheet = true },
+                    onOpenCalendar = onNavigateToCalendar,
+                    onRefresh = onRefresh,
+                    onOpenSettings = onNavigateToSettings,
+                    onBrowseChip = { chip ->
+                        if (chip == BrowseChip.SCHEDULE) onNavigateToCalendar()
+                        else onSearchAction(DiscoverSearchAction.OnBrowseChip(chip, currentMediaType))
+                    }
+                )
             }
         }
     ) { paddingValues ->
@@ -312,7 +229,7 @@ fun DiscoverScreen(
             mainListState = mainListState,
             paddingValues = PaddingValues(top = paddingValues.calculateTopPadding()),
             onRefresh = onRefresh,
-            onMediaClick = navigateToMediaDetails,
+            onMediaClick = onMediaClick,
             onSectionSeeAllClick = onSectionSeeAllClick,
             onReviewClick = onReviewClick,
             onRecentReviewsSeeAllClick = onRecentReviewsSeeAllClick,
@@ -346,7 +263,6 @@ fun DiscoverScreen(
  *
  * A search that is a page of its own has no [searchAnchor], and its arrow leaves through [onBack].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DiscoverSearch(
     viewModel: DiscoverSearchViewModel,
@@ -411,7 +327,6 @@ internal fun DiscoverSearch(
  * expand animation can be cancelled while a tab switch settles, so it keeps asking until the bar
  * reports Expanded.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OpenSearchOnRequest(
     request: Long,
@@ -432,7 +347,7 @@ private fun OpenSearchOnRequest(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DiscoverTopBar(
     scrollBehavior: SearchBarScrollBehavior?,
@@ -474,6 +389,7 @@ private fun DiscoverTopBar(
                     propagateMinConstraints = true
                 ) {
                     SearchInputField(
+                        isExpanded = false,
                         searchBarState = searchBarState,
                         textFieldState = textFieldState,
                         mediaType = mediaType,
@@ -481,11 +397,11 @@ private fun DiscoverTopBar(
                         onSearch = onSearch,
                         collapsedTrailing = {
                             Box {
-                                IconButton(onClick = onOverflowClick) {
-                                    Icon(
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = stringResource(R.string.more)
-                                    )
+                                val moreLabel = stringResource(R.string.more)
+                                IconTooltip(moreLabel) {
+                                    IconButton(onClick = onOverflowClick) {
+                                        Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreLabel)
+                                    }
                                 }
                                 DiscoverOverflowMenu(
                                     expanded = overflowExpanded,
@@ -518,9 +434,9 @@ private fun DiscoverTopBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SearchInputField(
+    isExpanded: Boolean,
     searchBarState: SearchBarState,
     textFieldState: TextFieldState,
     mediaType: MediaType,
@@ -530,21 +446,16 @@ private fun SearchInputField(
     onBack: (() -> Unit)? = null,
     collapsedTrailing: (@Composable () -> Unit)? = null
 ) {
-    val isExpanded = searchBarState.currentValue == SearchBarValue.Expanded
     val hasText by remember { derivedStateOf { textFieldState.text.isNotEmpty() } }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     // The overlay searches characters, staff and users too, so the placeholder says so rather
     // than promising only titles. Studios are an anime-side entity, so the manga wording drops them.
-    val placeholderTextRes by remember(mediaType) {
-        derivedStateOf {
-            if (mediaType == MediaType.ANIME) {
-                R.string.discover_search_placeholder_anime
-            } else {
-                R.string.discover_search_placeholder_manga
-            }
-        }
+    val placeholderTextRes = if (mediaType == MediaType.ANIME) {
+        R.string.discover_search_placeholder_anime
+    } else {
+        R.string.discover_search_placeholder_manga
     }
 
     SearchBarDefaults.InputField(
@@ -615,16 +526,16 @@ private fun SearchTrailingIcons(
     onClearText: () -> Unit
 ) {
     if (hasText) {
-        IconButton(onClick = onClearText) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = stringResource(R.string.clear)
-            )
+        val clearLabel = stringResource(R.string.clear)
+        IconTooltip(clearLabel) {
+            IconButton(onClick = onClearText) {
+                Icon(Icons.Default.Close, contentDescription = clearLabel)
+            }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun DiscoverContent(
     state: DiscoverUiState,
@@ -640,8 +551,8 @@ private fun DiscoverContent(
     onAddToPlanning: (Int) -> Unit,
     onRetrySection: (DiscoverSection) -> Unit,
     onReorderSections: () -> Unit,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
     AppPullToRefreshBox(
         isRefreshing = state.isRefreshing,
@@ -649,6 +560,7 @@ private fun DiscoverContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
+            .coverViewport { 0f }
     ) {
         LazyColumn(
             state = mainListState,
@@ -718,8 +630,8 @@ private fun LazyListScope.discoverSection(
     onOpenCalendar: () -> Unit,
     onAddToPlanning: (Int) -> Unit,
     onRetrySection: (DiscoverSection) -> Unit,
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
     val feeds = state.feeds
     val mediaType = state.mediaType
@@ -932,7 +844,6 @@ private fun LibraryEntry.catalogueMarker(): String? {
     return listOfNotNull(format, detail).joinToString(" · ").ifEmpty { null }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DiscoverSearchOverlay(
     state: DiscoverSearchUiState,
@@ -964,14 +875,15 @@ private fun DiscoverSearchOverlay(
     EmbeddedFullScreenSearchBar(
         state = searchBarState,
         anchor = searchAnchor,
+        fieldModifier = fieldCollapse.field,
         inputField = {
             SearchInputField(
+                isExpanded = true,
                 searchBarState = searchBarState,
                 textFieldState = textFieldState,
                 mediaType = mediaType,
                 coroutineScope = coroutineScope,
                 onSearch = { onAction(DiscoverSearchAction.OnSearch(textFieldState.text.toString())) },
-                modifier = fieldCollapse.field,
                 onBack = onBack
             )
         }
@@ -981,7 +893,7 @@ private fun DiscoverSearchOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .then(fieldCollapse.content(topInset, SearchBarDefaults.colors().containerColor))
+                .then(fieldCollapse.content(topInset, SearchPageColor))
         ) {
             // Characters, staff, users and studios are found by name alone, so the media
             // filters would have nothing to narrow there.

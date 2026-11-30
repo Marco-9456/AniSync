@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.anisync.android.R
 import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.components.rememberControlledSliderState
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.ui.theme.paletteRoles
 import com.materialkolor.PaletteStyle
 import kotlinx.coroutines.launch
@@ -163,10 +164,9 @@ fun ColorPickerSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
             TextField(
-                value = hexText,
-                onValueChange = { pickHex(it.take(7)) },
+                state = rememberSyncedTextFieldState(hexText) { pickHex(it.take(7)) },
                 label = { Text(stringResource(R.string.hex_code)) },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 isError = parseHex(hexText) == null,
                 leadingIcon = {
                     Box(
@@ -192,7 +192,7 @@ fun ColorPickerSheet(
                     capitalization = KeyboardCapitalization.Characters,
                     imeAction = ImeAction.Done
                 ),
-                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                onKeyboardAction = { focusManager.clearFocus() },
                 shape = RoundedCornerShape(16.dp),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

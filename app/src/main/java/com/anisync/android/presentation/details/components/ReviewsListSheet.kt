@@ -10,16 +10,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.SheetValue
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -29,12 +27,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.anisync.android.presentation.components.AppModalBottomSheet
-import com.anisync.android.ui.theme.emphasis
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.domain.MediaReview
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
+import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.components.ReviewCard
 import com.anisync.android.presentation.details.ReviewsViewModel
+import com.anisync.android.ui.theme.emphasis
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,8 +46,8 @@ fun ReviewsListSheet(
     sheetState: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
     viewModel: ReviewsViewModel = hiltViewModel()
 ) {
-    val reviews by viewModel.reviews.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
+    val reviews by viewModel.reviews.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
     LaunchedEffect(mediaId) {

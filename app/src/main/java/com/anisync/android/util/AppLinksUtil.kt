@@ -29,9 +29,14 @@ object AppLinksUtil {
 
         val probe = Intent(Intent.ACTION_VIEW, "https://www.example.com".toUri())
             .addCategory(Intent.CATEGORY_BROWSABLE)
-        val browserPackage = pm.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY)
-            .map { it.activityInfo.packageName }
-            .firstOrNull { !it.startsWith("com.anisync.android") }
+        val defaultBrowser = pm.resolveActivity(probe, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo
+            ?.packageName
+            ?.takeIf { it != "android" && !it.startsWith("com.anisync.android") }
+        val browserPackage = defaultBrowser
+            ?: pm.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY)
+                .map { it.activityInfo.packageName }
+                .firstOrNull { !it.startsWith("com.anisync.android") }
 
         val view = Intent(Intent.ACTION_VIEW, uri)
             .addCategory(Intent.CATEGORY_BROWSABLE)

@@ -35,8 +35,22 @@ fun CountedFlowRow(
         val maxWidth = constraints.maxWidth
         val loose = Constraints(maxWidth = maxWidth)
 
-        val items = (0 until itemCount).map { index ->
-            subcompose(index) { Box { item(index) } }.first().measure(loose)
+        // Items are composed one at a time and only until one would open a line past maxLines, so a
+        // long list behind a "+N" chip never composes the part nobody sees.
+        val items = ArrayList<Placeable>()
+        var lineCount = 0
+        var lineWidth = 0
+        for (index in 0 until itemCount) {
+            val placeable = subcompose(index) { Box { item(index) } }.first().measure(loose)
+            val opensLine = items.isEmpty() || lineWidth + gapX + placeable.width > maxWidth
+            if (opensLine && lineCount == maxLines) break
+            if (opensLine) {
+                lineCount++
+                lineWidth = placeable.width
+            } else {
+                lineWidth += gapX + placeable.width
+            }
+            items += placeable
         }
 
         // Greedy line breaking over the given placeables, returning the index at which each line starts.
@@ -54,12 +68,11 @@ fun CountedFlowRow(
             return starts
         }
 
-        var shown = items
-        val all = lineStarts(items)
-        if (all.size > maxLines) {
-            val fitting = all[maxLines]
+        var shown: List<Placeable> = items
+        if (items.size < itemCount) {
+            val fitting = items.size
             shown = if (overflowIndicator == null) {
-                items.take(fitting)
+                items
             } else {
                 // Drop items from the end until they and the indicator share maxLines. The indicator
                 // is measured per hidden count, since "+9" and "+10" are not the same width.

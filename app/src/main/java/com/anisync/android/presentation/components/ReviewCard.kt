@@ -38,7 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.anisync.android.domain.MediaReview
-import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
+import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.review.ReviewHandoffs
 import com.anisync.android.presentation.util.TransitionKeys
 
 /**
@@ -81,12 +87,29 @@ fun ReviewCard(
         review.mediaBannerUrl ?: review.mediaCoverUrl
     }
 
+    PrepareArtworkPalette(review.mediaCoverColor)
+
+    val morphSource = rememberMorphSource(
+        Morphs.REVIEW, review.id, transitionPrefix,
+        enabled = sharedTransitionScope != null && animatedVisibilityScope != null,
+    )
+    val morph = if (morphSource != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) { coverMorphCard(morphSource.key, animatedVisibilityScope, RoundedCornerShape(16.dp)) }
+    } else {
+        Modifier
+    }
+
+    MorphCardHost(modifier = modifier) {
     Card(
-        modifier = modifier.then(
-            if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier.fillMaxWidth()
-        ),
+        modifier = Modifier
+            .then(if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier.fillMaxWidth())
+            .then(morph),
         shape = RoundedCornerShape(16.dp),
-        onClick = onClick,
+        onClick = {
+            ReviewHandoffs.offer(review)
+            morphSource?.offer()
+            onClick()
+        },
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
@@ -104,17 +127,7 @@ fun ReviewCard(
                 val bannerShape = RoundedCornerShape(16.dp)
                 val bannerModifier =
                     if (sharedTransitionScope != null && animatedVisibilityScope != null && transitionPrefix != null) {
-                        val spatialSpec = AppMotion.rememberSpatialSpec()
-                        with(sharedTransitionScope) {
-                            Modifier.sharedBounds(
-                                sharedContentState = rememberSharedContentState(
-                                    key = TransitionKeys.reviewBanner(transitionPrefix, review.id)
-                                ),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ -> spatialSpec },
-                                clipInOverlayDuringTransition = OverlayClip(bannerShape)
-                            )
-                        }
+                        Modifier.coverFlight(TransitionKeys.reviewBanner(transitionPrefix, review.id), sharedTransitionScope, animatedVisibilityScope, bannerShape)
                     } else {
                         Modifier
                     }
@@ -193,7 +206,7 @@ fun ReviewCard(
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onUserClick(review.userName) }
+                            .clickable { onUserClick(ProfileHandoffs.offered(review.userName, review.userAvatarUrl)) }
                             .padding(vertical = 2.dp)
                     ) {
                         UserAvatar(
@@ -228,6 +241,7 @@ fun ReviewCard(
                 }
             }
         }
+    }
     }
 }
 

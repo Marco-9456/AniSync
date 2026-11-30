@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -64,10 +66,15 @@ import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.CoverBadgeRibbon
 import com.anisync.android.presentation.components.coverBadges
+import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.bouncyCombinedClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.type.MediaType
@@ -75,10 +82,15 @@ import com.anisync.android.ui.theme.ListIndicatorKind
 import com.anisync.android.ui.theme.listIndicatorColor
 import com.anisync.android.util.getTitle
 
-/** Card height. Fixed so the right-hand action column lines up down the whole list. */
-private val RowHeight = 112.dp
+/**
+ * Card height. Fixed so the right-hand action column lines up down the whole list, and shared with
+ * the loading row so the list does not jump when it arrives.
+ */
+internal val RowHeight = 112.dp
 private val CoverWidth = 70.dp
 private val ActionSize = 56.dp
+private val QueueCardShape = RoundedCornerShape(16.dp)
+private val QueueCoverShape = RoundedCornerShape(12.dp)
 
 /**
  * Above this many episodes a tick per episode is thinner than the gaps between them, so the bar
@@ -113,7 +125,6 @@ fun LibraryQueueRow(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
     val effectsSpec = AppMotion.rememberSlowEffectsSpec()
     val haptic = rememberHapticFeedback()
 
@@ -126,10 +137,15 @@ fun LibraryQueueRow(
         label = "QueueProgress"
     )
 
-    val shape = RoundedCornerShape(16.dp)
+    val shape = QueueCardShape
+    val coverKey = coverCacheKey(TransitionKeys.LIBRARY, entry.mediaId, entry.cover.url() ?: entry.coverUrl)
+    val open = {
+        MediaHandoffs.offerCoverKey(entry.mediaId, coverKey)
+        onClick()
+    }
     val clickModifier = if (onLongPress != null) {
         Modifier.bouncyCombinedClickable(
-            onClick = onClick,
+            onClick = open,
             onLongClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onLongPress()
@@ -141,7 +157,7 @@ fun LibraryQueueRow(
         )
     } else {
         Modifier.bouncyClickable(
-            onClick = onClick,
+            onClick = open,
             role = Role.Button,
             onClickLabel = stringResource(R.string.a11y_action_open_details, title),
             clipShape = shape
@@ -150,19 +166,17 @@ fun LibraryQueueRow(
 
     val sharedModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
+            coverMorphCard(
+                key = TransitionKeys.container(TransitionKeys.LIBRARY, entry.mediaId),
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
+                shape = shape
             )
         }
     } else {
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
@@ -173,7 +187,8 @@ fun LibraryQueueRow(
             }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
+        modifier = Modifier
+            .testTag("library_card")
             .fillMaxWidth()
             .height(RowHeight)
             .then(clickModifier)
@@ -246,6 +261,7 @@ fun LibraryQueueRow(
             }
         }
     }
+    }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -256,27 +272,28 @@ internal fun QueueCover(
     dimmed: Boolean,
     priority: LibraryPriority?,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?
+    animatedVisibilityScope: AnimatedVisibilityScope?,
+    /** The source the cover flies from, which its image is also cached under for the page. */
+    transitionPrefix: String = TransitionKeys.LIBRARY
 ) {
-    val spatialSpec = AppMotion.rememberSpatialSpec()
+    val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
     // radius: 18 on a 70dp-wide cover eats a quarter of its width.
-    val shape = RoundedCornerShape(12.dp)
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.LIBRARY, entry.mediaId) +
-        "-" + com.anisync.android.domain.LocalCoverQuality.current.name +
-        TransitionKeys.coverVersion(entry.cover.url() ?: entry.coverUrl)
+    val shape = QueueCoverShape
+    val coverData = entry.cover.url() ?: entry.coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, entry.mediaId, coverData)
+    val context = LocalContext.current
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(true)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.LIBRARY, entry.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
-        }
+        Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, entry.mediaId), sharedTransitionScope, animatedVisibilityScope, shape, spec = spatialSpec)
     } else {
         Modifier
     }
@@ -289,13 +306,9 @@ internal fun QueueCover(
             .clip(shape)
     ) {
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(entry.cover.url() ?: entry.coverUrl)
-                .crossfade(true)
-                .placeholderMemoryCacheKey(cacheKey)
-                .memoryCacheKey(cacheKey)
-                .build(),
+            model = imageRequest,
             contentDescription = stringResource(R.string.a11y_media_poster, title),
+            onState = rememberCoverDrawnReport(cacheKey),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()

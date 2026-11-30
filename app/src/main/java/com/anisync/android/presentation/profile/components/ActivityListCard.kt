@@ -48,6 +48,8 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.util.selectedPaneItem
 
 /**
@@ -73,7 +75,8 @@ internal fun ActivityListCard(
     onLastReplyClick: (activityId: Int, replyId: Int) -> Unit = { _, _ -> },
     onLikeClick: (() -> Unit)? = null,
     onSubscribeClick: (() -> Unit)? = null,
-    onDeleteClick: (() -> Unit)? = null
+    onDeleteClick: (() -> Unit)? = null,
+    morphKey: String? = null
 ) {
     val shape = RoundedCornerShape(16.dp)
 
@@ -81,7 +84,8 @@ internal fun ActivityListCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, shape),
+            .selectedPaneItem(selected, shape)
+            .morphCard(morphKey, shape),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -167,7 +171,14 @@ private fun ActivityCover(activity: UserActivity, onMediaClick: (Int) -> Unit) {
         .clip(RoundedCornerShape(12.dp))
         .let { base ->
             val mediaId = activity.mediaId
-            if (mediaId != null) base.clickable { onMediaClick(mediaId) } else base
+            if (mediaId != null) {
+                base.clickable {
+                    activity.offerAsHandoff()
+                    onMediaClick(mediaId)
+                }
+            } else {
+                base
+            }
         }
         .background(MaterialTheme.colorScheme.surfaceVariant)
 

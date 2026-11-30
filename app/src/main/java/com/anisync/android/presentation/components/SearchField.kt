@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.anisync.android.R
+import com.anisync.android.presentation.util.AppMotion
 
 /**
  * The app's filled pill search field, with a clear button once something is typed. A field on a
@@ -32,9 +35,9 @@ fun SearchField(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest
 ) {
+    val state = rememberSyncedTextFieldState(query, onQueryChange)
     TextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = state,
         placeholder = {
             Text(
                 placeholder,
@@ -51,11 +54,11 @@ fun SearchField(
         },
         trailingIcon = {
             AnimatedVisibility(
-                visible = query.isNotEmpty(),
-                enter = fadeIn(),
-                exit = fadeOut()
+                visible = state.text.isNotEmpty(),
+                enter = fadeIn(AppMotion.rememberFastEffectsSpec()),
+                exit = fadeOut(AppMotion.rememberFastEffectsSpec())
             ) {
-                IconButton(onClick = { onQueryChange("") }) {
+                IconButton(onClick = { state.clearText() }) {
                     Icon(
                         Icons.Default.Close,
                         contentDescription = stringResource(R.string.cd_clear_search),
@@ -64,7 +67,7 @@ fun SearchField(
                 }
             }
         },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         shape = RoundedCornerShape(50),
         colors = TextFieldDefaults.colors(
             unfocusedContainerColor = containerColor,

@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,6 +33,7 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.SearchResult
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 
 /**
  * Shared building blocks for the media/author picker filter sheets. Used by both
@@ -42,7 +43,6 @@ import com.anisync.android.presentation.components.UserAvatar
  */
 
 /** Rounded search field with a leading magnifier and trailing progress spinner. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PickerSearchField(
     query: String,
@@ -52,12 +52,11 @@ fun PickerSearchField(
     modifier: Modifier = Modifier
 ) {
     TextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = rememberSyncedTextFieldState(query, onQueryChange),
         placeholder = { Text(placeholder) },
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = if (isSearching) {
             { AppCircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) }

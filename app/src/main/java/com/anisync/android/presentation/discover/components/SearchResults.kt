@@ -43,7 +43,6 @@ import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.OnSearchSurface
 import com.anisync.android.presentation.components.PinnedRail
 import com.anisync.android.presentation.components.RailChip
-import com.anisync.android.presentation.components.revealChip
 import com.anisync.android.presentation.components.ViewModeToggle
 import com.anisync.android.presentation.components.result.DiscoverResultPoster
 import com.anisync.android.presentation.components.result.DiscoverResultRow
@@ -54,8 +53,13 @@ import com.anisync.android.presentation.components.result.StudioResultCard
 import com.anisync.android.presentation.components.result.StudioResultRow
 import com.anisync.android.presentation.components.result.UserResultCard
 import com.anisync.android.presentation.components.result.UserResultRow
+import com.anisync.android.presentation.components.revealChip
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.discover.SearchPaging
 import com.anisync.android.presentation.discover.SearchTarget
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.canMorphHere
+import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.posterGridColumns
 
 /** How many of each kind the All list previews before its See all. */
@@ -185,8 +189,39 @@ private class SearchResultSet(
         else -> item.hashCode().toString()
     }
 
+    /** The page kind a person, user or studio result opens, and the id that page goes by. */
+    private fun SearchResult.page(): Pair<String, Any>? = when (this) {
+        is SearchResult.CharacterResult -> Morphs.CHARACTER to id
+        is SearchResult.StaffResult -> Morphs.STAFF to id
+        is SearchResult.UserResult -> Morphs.USER to displayName
+        is SearchResult.StudioResult -> Morphs.STUDIO to id
+        is SearchResult.MediaResult -> null
+    }
+
+    private fun morphKey(item: SearchResult): String? =
+        item.page()?.let { (kind, id) -> Morphs.pageKey(Morphs.SEARCH, kind, id) }
+
+    /** Opens a result's page, which grows out of the result and starts from its name and picture. */
+    private fun open(item: SearchResult, canMorph: Boolean) {
+        if (canMorph) item.page()?.let { (kind, id) -> Morphs.offer(kind, id, Morphs.SEARCH) }
+        when (item) {
+            is SearchResult.CharacterResult -> {
+                item.offerAsHandoff()
+                actions.onCharacter(item.id)
+            }
+            is SearchResult.StaffResult -> {
+                item.offerAsHandoff()
+                actions.onStaff(item.id)
+            }
+            is SearchResult.UserResult -> actions.onUser(ProfileHandoffs.offered(item.displayName, item.imageUrl))
+            is SearchResult.StudioResult -> actions.onStudio(item.id)
+            is SearchResult.MediaResult -> Unit
+        }
+    }
+
     @Composable
     fun ResultRow(item: Any, modifier: Modifier = Modifier) {
+        val canMorph = canMorphHere()
         when (item) {
             is LibraryEntry -> DiscoverResultRow(
                 entry = item,
@@ -201,39 +236,44 @@ private class SearchResultSet(
                 detail = item.nativeName,
                 imageUrl = item.imageUrl,
                 favourites = item.favourites,
-                onClick = { actions.onCharacter(item.id) },
+                onClick = { open(item, canMorph) },
                 selected = selected == SearchTarget.Character(item.id),
-                modifier = modifier
+                modifier = modifier,
+                morphKey = morphKey(item)
             )
             is SearchResult.StaffResult -> PersonResultRow(
                 name = item.displayName,
                 detail = item.primaryOccupations.firstOrNull() ?: item.nativeName,
                 imageUrl = item.imageUrl,
                 favourites = item.favourites,
-                onClick = { actions.onStaff(item.id) },
+                onClick = { open(item, canMorph) },
                 selected = selected == SearchTarget.Staff(item.id),
-                modifier = modifier
+                modifier = modifier,
+                morphKey = morphKey(item)
             )
             is SearchResult.UserResult -> UserResultRow(
                 name = item.displayName,
                 avatarUrl = item.imageUrl,
                 donatorTier = item.searchDonatorTier(),
                 donatorBadge = item.donatorBadge,
-                onClick = { actions.onUser(item.displayName) },
-                modifier = modifier
+                onClick = { open(item, canMorph) },
+                modifier = modifier,
+                morphKey = morphKey(item)
             )
             is SearchResult.StudioResult -> StudioResultRow(
                 name = item.displayName,
                 favourites = item.favourites,
-                onClick = { actions.onStudio(item.id) },
+                onClick = { open(item, canMorph) },
                 selected = selected == SearchTarget.Studio(item.id),
-                modifier = modifier
+                modifier = modifier,
+                morphKey = morphKey(item)
             )
         }
     }
 
     @Composable
     fun ResultPoster(item: Any, modifier: Modifier = Modifier) {
+        val canMorph = canMorphHere()
         when (item) {
             is LibraryEntry -> DiscoverResultPoster(
                 entry = item,
@@ -248,33 +288,37 @@ private class SearchResultSet(
                 detail = item.nativeName,
                 imageUrl = item.imageUrl,
                 favourites = item.favourites,
-                onClick = { actions.onCharacter(item.id) },
+                onClick = { open(item, canMorph) },
                 selected = selected == SearchTarget.Character(item.id),
-                modifier = modifier
+                modifier = modifier,
+                morphKey = morphKey(item)
             )
             is SearchResult.StaffResult -> PersonResultPoster(
                 name = item.displayName,
                 detail = item.primaryOccupations.firstOrNull() ?: item.nativeName,
                 imageUrl = item.imageUrl,
                 favourites = item.favourites,
-                onClick = { actions.onStaff(item.id) },
+                onClick = { open(item, canMorph) },
                 selected = selected == SearchTarget.Staff(item.id),
-                modifier = modifier
+                modifier = modifier,
+                morphKey = morphKey(item)
             )
             is SearchResult.UserResult -> UserResultCard(
                 name = item.displayName,
                 avatarUrl = item.imageUrl,
                 donatorTier = item.searchDonatorTier(),
                 donatorBadge = item.donatorBadge,
-                onClick = { actions.onUser(item.displayName) },
-                modifier = modifier
+                onClick = { open(item, canMorph) },
+                modifier = modifier,
+                morphKey = morphKey(item)
             )
             is SearchResult.StudioResult -> StudioResultCard(
                 name = item.displayName,
                 favourites = item.favourites,
-                onClick = { actions.onStudio(item.id) },
+                onClick = { open(item, canMorph) },
                 selected = selected == SearchTarget.Studio(item.id),
-                modifier = modifier
+                modifier = modifier,
+                morphKey = morphKey(item)
             )
         }
     }

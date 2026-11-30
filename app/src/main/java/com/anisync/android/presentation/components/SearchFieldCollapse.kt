@@ -2,7 +2,6 @@ package com.anisync.android.presentation.components
 
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarScrollState
 import androidx.compose.material3.SearchBarState
@@ -32,7 +31,6 @@ import kotlin.math.roundToInt
  * The content grows upward over it instead: [content] measures taller by however far it has
  * travelled and slides up on an opaque background, and [field] rides up with it and fades.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Stable
 class SearchFieldCollapse internal constructor(
     private val scrollState: SearchBarScrollState,
@@ -78,7 +76,6 @@ class SearchFieldCollapse internal constructor(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberSearchFieldCollapse(searchBarState: SearchBarState): SearchFieldCollapse {
     // Fresh on every opening, so the bar never reopens with its field away.

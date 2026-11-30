@@ -17,6 +17,7 @@ import com.anisync.android.data.mapper.toDomainStatus
 import com.anisync.android.data.mapper.toFuzzyDateInput
 import com.anisync.android.data.mapper.toScoreMap
 import com.anisync.android.data.mapper.todayUtcMillis
+import com.anisync.android.data.mapper.withHeader
 import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.LibraryEntry
@@ -30,18 +31,19 @@ import com.anisync.android.type.MediaType
 import com.anisync.android.widget.core.WidgetRefresh
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
-import kotlinx.coroutines.ensureActive
-import kotlin.coroutines.coroutineContext
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 
 /** Owner id that matches no rows — used when there is no active account. */
 private const val NO_OWNER = -1
@@ -58,7 +60,7 @@ internal fun mapScoreFormat(name: String?): com.anisync.android.domain.ScoreForm
     name?.let { SCORE_FORMAT_BY_NAME[it] } ?: com.anisync.android.domain.ScoreFormat.POINT_100
 
 class LibraryRepositoryImpl @Inject constructor(
-    private val apolloClient: ApolloClient,
+    private val apolloClientLazy: Lazy<ApolloClient>,
     private val libraryDao: LibraryDao,
     private val mediaTagsDao: MediaTagsDao,
     private val appSettings: AppSettings,
@@ -67,6 +69,7 @@ class LibraryRepositoryImpl @Inject constructor(
     private val listSaves: ListSaves,
     @param:ApplicationContext private val context: Context
 ) : LibraryRepository {
+    private val apolloClient: ApolloClient get() = apolloClientLazy.get()
 
     private fun currentOwnerId(): Int = accountStore.activeAccount.value?.id ?: NO_OWNER
 
@@ -220,8 +223,9 @@ class LibraryRepositoryImpl @Inject constructor(
                         genres = media?.genres?.filterNotNull() ?: emptyList(),
                         customLists = if (isCustom) listOf(listName) else emptyList(),
                         isPrivate = entry.`private` ?: false,
-                        hiddenFromStatusLists = entry.hiddenFromStatusLists ?: false
-                    )
+                        hiddenFromStatusLists = entry.hiddenFromStatusLists ?: false,
+                        averageScore = media?.averageScore
+                    ).let { built -> media?.mediaHeaderFields?.let(built::withHeader) ?: built }
                 } else if (isCustom && !existing.customLists.contains(listName)) {
                     entryMap[entryId] = existing.copy(customLists = existing.customLists + listName)
                 }

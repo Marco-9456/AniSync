@@ -1,24 +1,25 @@
 package com.anisync.android.data
 
-import com.anisync.android.data.util.InflightTracker
 import com.anisync.android.GetSearchTaxonomyQuery
 import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.SearchMediaQuery
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toMediaSort
+import com.anisync.android.data.mapper.withHeader
+import com.anisync.android.data.util.InflightTracker
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.GroupedSearchResults
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MediaTag
 import com.anisync.android.domain.Result
-import com.anisync.android.domain.map
 import com.anisync.android.domain.SearchEverythingResult
 import com.anisync.android.domain.SearchFilters
 import com.anisync.android.domain.SearchPage
 import com.anisync.android.domain.SearchRepository
 import com.anisync.android.domain.SearchResult
+import com.anisync.android.domain.map
 import com.anisync.android.fragment.MediaCardFields
 import com.anisync.android.type.MediaSort
 import com.anisync.android.type.MediaType
@@ -141,6 +142,7 @@ class SearchRepositoryImpl @Inject constructor(
                 SearchResult.CharacterResult(
                     id = c.id,
                     displayName = c.name?.userPreferred ?: c.name?.full ?: "Unknown",
+                    fullName = c.name?.full,
                     nativeName = c.name?.native,
                     imageUrl = c.image?.medium,
                     favourites = c.favourites
@@ -151,6 +153,7 @@ class SearchRepositoryImpl @Inject constructor(
                 SearchResult.StaffResult(
                     id = s.id,
                     displayName = s.name?.userPreferred ?: s.name?.full ?: "Unknown",
+                    fullName = s.name?.full,
                     nativeName = s.name?.native,
                     imageUrl = s.image?.medium,
                     primaryOccupations = s.primaryOccupations?.filterNotNull() ?: emptyList(),
@@ -250,6 +253,7 @@ class SearchRepositoryImpl @Inject constructor(
                     SearchResult.CharacterResult(
                         id = c.id,
                         displayName = c.name?.userPreferred ?: c.name?.full ?: "Unknown",
+                        fullName = c.name?.full,
                         nativeName = c.name?.native,
                         imageUrl = c.image?.medium,
                         favourites = c.favourites
@@ -260,6 +264,7 @@ class SearchRepositoryImpl @Inject constructor(
                     SearchResult.StaffResult(
                         id = s.id,
                         displayName = s.name?.userPreferred ?: s.name?.full ?: "Unknown",
+                        fullName = s.name?.full,
                         nativeName = s.name?.native,
                         imageUrl = s.image?.medium,
                         primaryOccupations = s.primaryOccupations?.filterNotNull() ?: emptyList(),
@@ -367,7 +372,7 @@ class SearchRepositoryImpl @Inject constructor(
         nextAiringEpisode = nextAiringEpisode?.episode,
         timeUntilAiring = nextAiringEpisode?.timeUntilAiring,
         nextAiringEpisodeTime = nextAiringEpisode?.airingAt?.toLong()
-    )
+    ).withHeader(mediaHeaderFields)
 
     private fun SearchMediaQuery.Medium.toLibraryEntry(): LibraryEntry = LibraryEntry(
         id = 0,

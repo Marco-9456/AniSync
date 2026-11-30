@@ -1,10 +1,8 @@
 package com.anisync.android.presentation.details
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,9 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import com.anisync.android.presentation.util.posterGridColumns
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -23,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SwapVert
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -32,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,7 +43,10 @@ import com.anisync.android.R
 import com.anisync.android.domain.CharacterMedia
 import com.anisync.android.domain.StaffProductionMedia
 import com.anisync.android.domain.StudioMediaEntry
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
+import com.anisync.android.presentation.components.IconTooltip
+import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.components.CharacterItem
 import com.anisync.android.presentation.details.components.FeaturedMediaItem
 import com.anisync.android.presentation.details.components.MediaSort
@@ -58,6 +54,8 @@ import com.anisync.android.presentation.details.components.MediaSortBottomSheet
 import com.anisync.android.presentation.details.components.RelationItem
 import com.anisync.android.presentation.details.components.VoicedCharacterItem
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.LocalLibraryStatuses
+import com.anisync.android.presentation.util.posterGridColumns
 import com.anisync.android.util.getTitle
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
@@ -79,100 +77,7 @@ fun CharacterMediaGridScreen(
     var isSortAscending by rememberSaveable { mutableStateOf(false) }
     var onlyOnList by rememberSaveable { mutableStateOf(false) }
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedGridReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToMediaDetails: (Int) -> Unit = remember(onMediaClick) {
-        { mediaId ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedGridReEnter = false
-            onMediaClick(mediaId)
-        }
-    }
-
     val listState = rememberLazyGridState()
-
-    val isGridEnteringFromBackStack by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridTargetingVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridFullyVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember(sharedTransitionScope) {
-        derivedStateOf { sharedTransitionScope?.isTransitionActive == true }
-    }
-    val shouldRenderTopBarInOverlay by remember(
-        sharedTransitionScope,
-        animatedVisibilityScope
-    ) {
-        derivedStateOf {
-            sharedTransitionScope != null &&
-                animatedVisibilityScope != null &&
-                shouldKeepTopBarOverlayForReturn &&
-                isGridTargetingVisible &&
-                (
-                    isGridEnteringFromBackStack ||
-                        (hasObservedGridReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha = if (animatedVisibilityScope != null) {
-        val alpha by animatedVisibilityScope.transition.animateFloat(label = "CharacterMediaGridTopBarOverlayAlpha") { state ->
-            if (state == EnterExitState.Visible) 1f else 0f
-        }
-        alpha
-    } else {
-        1f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isGridEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isGridEnteringFromBackStack) {
-            hasObservedGridReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedGridReEnter,
-        isGridFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedGridReEnter &&
-            isGridFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedGridReEnter = false
-        }
-    }
-
-    val topBarOverlayModifier = if (sharedTransitionScope != null) {
-        with(sharedTransitionScope) {
-            Modifier
-                .renderInSharedTransitionScopeOverlay(
-                    zIndexInOverlay = 1f,
-                    renderInOverlay = { shouldRenderTopBarInOverlay }
-                )
-                .graphicsLayer {
-                    alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                }
-        }
-    } else {
-        Modifier
-    }
 
     // Key on the raw loaded count so paging walks forward when the "On my list" filter yields a page
     // with no matching items: the visible grid doesn't grow, so a layout-only trigger would stall with
@@ -195,20 +100,21 @@ fun CharacterMediaGridScreen(
         title = stringResource(R.string.featured_media),
         onBackClick = onBackClick,
         scrollableState = listState,
-        topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
-            IconButton(onClick = { showSortSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.SwapVert,
-                    contentDescription = stringResource(R.string.sort)
-                )
+            IconTooltip(stringResource(R.string.sort)) {
+                IconButton(onClick = { showSortSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.sort)
+                    )
+                }
             }
         }
     ) { topContentPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
-                is CharacterDetailsUiState.Loading -> {
+                is CharacterDetailsUiState.Loading, is CharacterDetailsUiState.Partial -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -281,6 +187,8 @@ fun CharacterMediaGridScreen(
                                 sortedMedia,
                                 key = { mediaItem -> mediaItem.id }
                             ) { mediaItem ->
+                                PrepareArtworkPalette(mediaItem.header?.coverColor)
+                                val listStatus = LocalLibraryStatuses.current[mediaItem.id]
                                 FeaturedMediaItem(
                                     mediaId = mediaItem.id,
                                     coverUrl = mediaItem.coverUrl,
@@ -288,7 +196,10 @@ fun CharacterMediaGridScreen(
                                     type = mediaItem.type?.name,
                                     role = mediaItem.characterRole,
                                     year = mediaItem.startYear,
-                                    onClick = { navigateToMediaDetails(mediaItem.id) },
+                                    onClick = {
+                                        mediaItem.offerAsHandoff(onList = listStatus)
+                                        onMediaClick(mediaItem.id)
+                                    },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.CHARACTER_GRID,
                                     sharedTransitionScope = sharedTransitionScope,
@@ -357,107 +268,7 @@ fun StaffMediaGridScreen(
     var isSortAscending by rememberSaveable { mutableStateOf(false) }
     var onlyOnList by rememberSaveable { mutableStateOf(false) }
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedGridReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToMediaDetails: (Int) -> Unit = remember(onMediaClick) {
-        { mediaId ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedGridReEnter = false
-            onMediaClick(mediaId)
-        }
-    }
-    val navigateToCharacterDetails: (Int) -> Unit = remember(onCharacterClick) {
-        { characterId ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedGridReEnter = false
-            onCharacterClick(characterId)
-        }
-    }
-
     val listState = rememberLazyListState()
-
-    val isGridEnteringFromBackStack by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridTargetingVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridFullyVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember(sharedTransitionScope) {
-        derivedStateOf { sharedTransitionScope?.isTransitionActive == true }
-    }
-    val shouldRenderTopBarInOverlay by remember(
-        sharedTransitionScope,
-        animatedVisibilityScope
-    ) {
-        derivedStateOf {
-            sharedTransitionScope != null &&
-                animatedVisibilityScope != null &&
-                shouldKeepTopBarOverlayForReturn &&
-                isGridTargetingVisible &&
-                (
-                    isGridEnteringFromBackStack ||
-                        (hasObservedGridReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha = if (animatedVisibilityScope != null) {
-        val alpha by animatedVisibilityScope.transition.animateFloat(label = "StaffMediaGridTopBarOverlayAlpha") { state ->
-            if (state == EnterExitState.Visible) 1f else 0f
-        }
-        alpha
-    } else {
-        1f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isGridEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isGridEnteringFromBackStack) {
-            hasObservedGridReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedGridReEnter,
-        isGridFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedGridReEnter &&
-            isGridFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedGridReEnter = false
-        }
-    }
-
-    val topBarOverlayModifier = if (sharedTransitionScope != null) {
-        with(sharedTransitionScope) {
-            Modifier
-                .renderInSharedTransitionScopeOverlay(
-                    zIndexInOverlay = 1f,
-                    renderInOverlay = { shouldRenderTopBarInOverlay }
-                )
-                .graphicsLayer {
-                    alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                }
-        }
-    } else {
-        Modifier
-    }
 
     // Key on the raw loaded count so paging walks forward under the "On my list" filter (#89).
     val loadedMediaCount = (uiState as? StaffDetailsUiState.Success)?.details?.voicedCharacters?.size ?: 0
@@ -479,20 +290,21 @@ fun StaffMediaGridScreen(
         title = stringResource(R.string.voiced_characters),
         onBackClick = onBackClick,
         scrollableState = listState,
-        topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
-            IconButton(onClick = { showSortSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.SwapVert,
-                    contentDescription = stringResource(R.string.sort)
-                )
+            IconTooltip(stringResource(R.string.sort)) {
+                IconButton(onClick = { showSortSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.sort)
+                    )
+                }
             }
         }
     ) { topContentPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
-                is StaffDetailsUiState.Loading -> {
+                is StaffDetailsUiState.Loading, is StaffDetailsUiState.Partial -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -573,8 +385,8 @@ fun StaffMediaGridScreen(
                                 VoicedCharacterItem(
                                     voicedCharacter = vc,
                                     titleLanguage = titleLanguage,
-                                    onCharacterClick = { navigateToCharacterDetails(vc.characterId) },
-                                    onMediaClick = navigateToMediaDetails,
+                                    onCharacterClick = { onCharacterClick(vc.characterId) },
+                                    onMediaClick = onMediaClick,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.STAFF_GRID,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope,
@@ -625,7 +437,7 @@ private fun sortVoicedCharacters(
     return if (ascending) sorted else sorted.reversed()
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun MediaRelationsGridScreen(
     mediaId: Int,
@@ -640,109 +452,15 @@ fun MediaRelationsGridScreen(
 
     val listState = rememberLazyGridState()
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedGridReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToRelationDetails: (Int) -> Unit = remember(onRelationClick) {
-        { relationMediaId ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedGridReEnter = false
-            onRelationClick(relationMediaId)
-        }
-    }
-
-    val isGridEnteringFromBackStack by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridTargetingVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridFullyVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember(sharedTransitionScope) {
-        derivedStateOf { sharedTransitionScope?.isTransitionActive == true }
-    }
-    val shouldRenderTopBarInOverlay by remember(
-        sharedTransitionScope,
-        animatedVisibilityScope
-    ) {
-        derivedStateOf {
-            sharedTransitionScope != null &&
-                animatedVisibilityScope != null &&
-                shouldKeepTopBarOverlayForReturn &&
-                isGridTargetingVisible &&
-                (
-                    isGridEnteringFromBackStack ||
-                        (hasObservedGridReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha = if (animatedVisibilityScope != null) {
-        val alpha by animatedVisibilityScope.transition.animateFloat(label = "MediaRelationsGridTopBarOverlayAlpha") { state ->
-            if (state == EnterExitState.Visible) 1f else 0f
-        }
-        alpha
-    } else {
-        1f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isGridEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isGridEnteringFromBackStack) {
-            hasObservedGridReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedGridReEnter,
-        isGridFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedGridReEnter &&
-            isGridFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedGridReEnter = false
-        }
-    }
-
-    val topBarOverlayModifier = if (sharedTransitionScope != null) {
-        with(sharedTransitionScope) {
-            Modifier
-                .renderInSharedTransitionScopeOverlay(
-                    zIndexInOverlay = 1f,
-                    renderInOverlay = { shouldRenderTopBarInOverlay }
-                )
-                .graphicsLayer {
-                    alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                }
-        }
-    } else {
-        Modifier
-    }
-
     CollapsingTopBarScaffold(
         title = stringResource(R.string.section_related),
         onBackClick = onBackClick,
         scrollableState = listState,
-        topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background
     ) { topContentPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
-                is DetailsUiState.Loading -> {
+                is DetailsUiState.Loading, is DetailsUiState.Partial -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -798,7 +516,7 @@ fun MediaRelationsGridScreen(
                             items(relations, key = { "${it.id}_${it.relationType}" }) { relation ->
                                 RelationItem(
                                     relation = relation,
-                                    onClick = { navigateToRelationDetails(relation.id) },
+                                    onClick = { onRelationClick(relation.id) },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.RELATIONS_GRID,
                                     modifier = Modifier.animateItem(
@@ -838,100 +556,7 @@ fun StudioMediaGridScreen(
     var onlyOnList by rememberSaveable { mutableStateOf(false) }
     var onlyMainStudio by rememberSaveable { mutableStateOf(false) }
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedGridReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToMediaDetails: (Int) -> Unit = remember(onMediaClick) {
-        { mediaId ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedGridReEnter = false
-            onMediaClick(mediaId)
-        }
-    }
-
     val listState = rememberLazyGridState()
-
-    val isGridEnteringFromBackStack by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridTargetingVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridFullyVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember(sharedTransitionScope) {
-        derivedStateOf { sharedTransitionScope?.isTransitionActive == true }
-    }
-    val shouldRenderTopBarInOverlay by remember(
-        sharedTransitionScope,
-        animatedVisibilityScope
-    ) {
-        derivedStateOf {
-            sharedTransitionScope != null &&
-                animatedVisibilityScope != null &&
-                shouldKeepTopBarOverlayForReturn &&
-                isGridTargetingVisible &&
-                (
-                    isGridEnteringFromBackStack ||
-                        (hasObservedGridReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha = if (animatedVisibilityScope != null) {
-        val alpha by animatedVisibilityScope.transition.animateFloat(label = "StudioMediaGridTopBarOverlayAlpha") { state ->
-            if (state == EnterExitState.Visible) 1f else 0f
-        }
-        alpha
-    } else {
-        1f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isGridEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isGridEnteringFromBackStack) {
-            hasObservedGridReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedGridReEnter,
-        isGridFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedGridReEnter &&
-            isGridFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedGridReEnter = false
-        }
-    }
-
-    val topBarOverlayModifier = if (sharedTransitionScope != null) {
-        with(sharedTransitionScope) {
-            Modifier
-                .renderInSharedTransitionScopeOverlay(
-                    zIndexInOverlay = 1f,
-                    renderInOverlay = { shouldRenderTopBarInOverlay }
-                )
-                .graphicsLayer {
-                    alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                }
-        }
-    } else {
-        Modifier
-    }
 
     // Key on the raw loaded count so paging walks forward under the "On my list" / "Main studio" filters (#89).
     val loadedMediaCount = (uiState as? StudioDetailsUiState.Success)?.details?.media?.size ?: 0
@@ -952,14 +577,15 @@ fun StudioMediaGridScreen(
         title = stringResource(R.string.studio_label_works),
         onBackClick = onBackClick,
         scrollableState = listState,
-        topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
-            IconButton(onClick = { showSortSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.SwapVert,
-                    contentDescription = stringResource(R.string.sort)
-                )
+            IconTooltip(stringResource(R.string.sort)) {
+                IconButton(onClick = { showSortSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.sort)
+                    )
+                }
             }
         }
     ) { topContentPadding ->
@@ -1045,6 +671,8 @@ fun StudioMediaGridScreen(
                                 sortedMedia,
                                 key = { media -> media.mediaId }
                             ) { media ->
+                                PrepareArtworkPalette(media.header?.coverColor)
+                                val listStatus = LocalLibraryStatuses.current[media.mediaId]
                                 FeaturedMediaItem(
                                     mediaId = media.mediaId,
                                     coverUrl = media.coverUrl,
@@ -1053,7 +681,10 @@ fun StudioMediaGridScreen(
                                     type = media.type?.name,
                                     role = if (media.isMainStudio) mainStudioChipLabel else null,
                                     year = media.year,
-                                    onClick = { navigateToMediaDetails(media.mediaId) },
+                                    onClick = {
+                                        media.offerAsHandoff(onList = listStatus)
+                                        onMediaClick(media.mediaId)
+                                    },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.STUDIO_GRID,
                                     sharedTransitionScope = sharedTransitionScope,
@@ -1121,100 +752,7 @@ fun StaffProductionMediaGridScreen(
     var isSortAscending by rememberSaveable { mutableStateOf(false) }
     var onlyOnList by rememberSaveable { mutableStateOf(false) }
 
-    var shouldKeepTopBarOverlayForReturn by rememberSaveable { mutableStateOf(false) }
-    var hasObservedGridReEnter by rememberSaveable { mutableStateOf(false) }
-
-    val navigateToMediaDetails: (Int) -> Unit = remember(onMediaClick) {
-        { mediaId ->
-            shouldKeepTopBarOverlayForReturn = true
-            hasObservedGridReEnter = false
-            onMediaClick(mediaId)
-        }
-    }
-
     val listState = rememberLazyGridState()
-
-    val isGridEnteringFromBackStack by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.PreEnter &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridTargetingVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.targetState == EnterExitState.Visible
-        }
-    }
-    val isGridFullyVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.currentState == EnterExitState.Visible &&
-                animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-    val isSharedTransitionRunning by remember(sharedTransitionScope) {
-        derivedStateOf { sharedTransitionScope?.isTransitionActive == true }
-    }
-    val shouldRenderTopBarInOverlay by remember(
-        sharedTransitionScope,
-        animatedVisibilityScope
-    ) {
-        derivedStateOf {
-            sharedTransitionScope != null &&
-                animatedVisibilityScope != null &&
-                shouldKeepTopBarOverlayForReturn &&
-                isGridTargetingVisible &&
-                (
-                    isGridEnteringFromBackStack ||
-                        (hasObservedGridReEnter && isSharedTransitionRunning)
-                    )
-        }
-    }
-    val topBarOverlayAlpha = if (animatedVisibilityScope != null) {
-        val alpha by animatedVisibilityScope.transition.animateFloat(label = "StaffProductionGridTopBarOverlayAlpha") { state ->
-            if (state == EnterExitState.Visible) 1f else 0f
-        }
-        alpha
-    } else {
-        1f
-    }
-
-    LaunchedEffect(shouldKeepTopBarOverlayForReturn, isGridEnteringFromBackStack) {
-        if (shouldKeepTopBarOverlayForReturn && isGridEnteringFromBackStack) {
-            hasObservedGridReEnter = true
-        }
-    }
-
-    LaunchedEffect(
-        shouldKeepTopBarOverlayForReturn,
-        hasObservedGridReEnter,
-        isGridFullyVisible,
-        isSharedTransitionRunning
-    ) {
-        if (
-            shouldKeepTopBarOverlayForReturn &&
-            hasObservedGridReEnter &&
-            isGridFullyVisible &&
-            !isSharedTransitionRunning
-        ) {
-            shouldKeepTopBarOverlayForReturn = false
-            hasObservedGridReEnter = false
-        }
-    }
-
-    val topBarOverlayModifier = if (sharedTransitionScope != null) {
-        with(sharedTransitionScope) {
-            Modifier
-                .renderInSharedTransitionScopeOverlay(
-                    zIndexInOverlay = 1f,
-                    renderInOverlay = { shouldRenderTopBarInOverlay }
-                )
-                .graphicsLayer {
-                    alpha = if (shouldRenderTopBarInOverlay) topBarOverlayAlpha else 1f
-                }
-        }
-    } else {
-        Modifier
-    }
 
     // Key on the raw loaded count so paging walks forward under the "On my list" filter (#89).
     val loadedProductionCount = (uiState as? StaffDetailsUiState.Success)?.details?.productionMedia?.size ?: 0
@@ -1235,20 +773,21 @@ fun StaffProductionMediaGridScreen(
         title = stringResource(R.string.production_roles),
         onBackClick = onBackClick,
         scrollableState = listState,
-        topBarModifier = topBarOverlayModifier,
         scrolledContainerColor = MaterialTheme.colorScheme.background,
         actions = {
-            IconButton(onClick = { showSortSheet = true }) {
-                Icon(
-                    imageVector = Icons.Default.SwapVert,
-                    contentDescription = stringResource(R.string.sort)
-                )
+            IconTooltip(stringResource(R.string.sort)) {
+                IconButton(onClick = { showSortSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Default.SwapVert,
+                        contentDescription = stringResource(R.string.sort)
+                    )
+                }
             }
         }
     ) { topContentPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (val state = uiState) {
-                is StaffDetailsUiState.Loading -> {
+                is StaffDetailsUiState.Loading, is StaffDetailsUiState.Partial -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1321,6 +860,8 @@ fun StaffProductionMediaGridScreen(
                                 sortedMedia,
                                 key = { media -> "${media.mediaId}_${media.staffRole.orEmpty()}" }
                             ) { media ->
+                                PrepareArtworkPalette(media.header?.coverColor)
+                                val listStatus = LocalLibraryStatuses.current[media.mediaId]
                                 FeaturedMediaItem(
                                     mediaId = media.mediaId,
                                     coverUrl = media.coverUrl,
@@ -1329,7 +870,10 @@ fun StaffProductionMediaGridScreen(
                                     type = media.type?.name,
                                     role = media.staffRole,
                                     year = media.startYear,
-                                    onClick = { navigateToMediaDetails(media.mediaId) },
+                                    onClick = {
+                                        media.offerAsHandoff(onList = listStatus)
+                                        onMediaClick(media.mediaId)
+                                    },
                                     fillCell = true,
                                     transitionPrefix = com.anisync.android.presentation.util.TransitionKeys.STAFF_PRODUCTION_GRID,
                                     sharedTransitionScope = sharedTransitionScope,

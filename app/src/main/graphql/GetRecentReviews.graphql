@@ -29,6 +29,7 @@ query GetRecentReviews(
           medium
           large
           extraLarge
+          color
         }
         type
         bannerImage

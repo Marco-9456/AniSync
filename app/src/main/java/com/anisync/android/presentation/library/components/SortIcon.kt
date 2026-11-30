@@ -1,13 +1,54 @@
 package com.anisync.android.presentation.library.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.anisync.android.presentation.components.IconTooltip
+
+/**
+ * A search bar's sort action: the arrows show the direction, and a tertiary disc behind them shows
+ * the ordering is no longer the screen's own when [highlighted].
+ */
+@Composable
+fun SortActionButton(label: String, isAscending: Boolean, highlighted: Boolean, onClick: () -> Unit) {
+    IconTooltip(label) {
+        IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(32.dp)
+                    .then(
+                        if (highlighted) {
+                            Modifier.background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                SortIcon(
+                    isAscending = isAscending,
+                    activeColor = if (highlighted) {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun SortIcon(

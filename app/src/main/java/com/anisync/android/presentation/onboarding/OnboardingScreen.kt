@@ -9,7 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -131,6 +130,8 @@ fun OnboardingScreen(
         // from the trailing edge, back reverses it, so a back press never reads as another advance.
         // The offset spring is the app's shared spatial spec, the same motion the tab transitions use.
         val stepMotion = AppMotion.rememberOffsetSpatialSpec()
+        val stepFadeIn = AppMotion.rememberEffectsSpec()
+        val stepFadeOut = AppMotion.rememberFastEffectsSpec()
         AnimatedContent(
             targetState = uiState.step,
             transitionSpec = {
@@ -138,10 +139,10 @@ fun OnboardingScreen(
                 val direction = if (forward) 1 else -1
                 (
                     slideInHorizontally(stepMotion) { width -> direction * width / 4 } +
-                        fadeIn(tween(200, delayMillis = 40))
+                        fadeIn(stepFadeIn)
                     ).togetherWith(
                     slideOutHorizontally(stepMotion) { width -> -direction * width / 4 } +
-                        fadeOut(tween(140))
+                        fadeOut(stepFadeOut)
                 ).using(SizeTransform(clip = false))
             },
             label = "OnboardingStep"

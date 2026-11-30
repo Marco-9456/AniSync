@@ -2,6 +2,7 @@ package com.anisync.android.presentation.review
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
@@ -10,12 +11,12 @@ import com.anisync.android.data.util.AppLocale
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.Result
+import com.anisync.android.type.ReviewRating
+import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
-import com.anisync.android.type.ReviewRating
-import com.anisync.android.ui.theme.MediaArtworkSchemes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,11 +39,34 @@ class ReviewDetailViewModel @Inject constructor(
     private val apolloClient: ApolloClient,
     private val detailsRepository: DetailsRepository,
     private val artworkSchemes: MediaArtworkSchemes,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ReviewDetailUiState())
+    /** The review the card that opened the page showed, drawn while the page asks for it again. */
+    private val handoff: MediaReview? = savedStateHandle.get<Int>("reviewId")?.let(ReviewHandoffs::take)
+
+    private val _uiState = MutableStateFlow(
+        handoff?.let {
+            ReviewDetailUiState(
+                review = it,
+                mediaId = it.mediaId,
+                // Its palette joins once built, so the first frame never builds one.
+                mediaCoverColor = it.mediaCoverColor?.takeIf(artworkSchemes::isReady)
+            )
+        } ?: ReviewDetailUiState()
+    )
     val uiState: StateFlow<ReviewDetailUiState> = _uiState.asStateFlow()
+
+    init {
+        val color = handoff?.mediaCoverColor
+        if (color != null && _uiState.value.mediaCoverColor == null) {
+            viewModelScope.launch {
+                artworkSchemes.prepare(color)
+                _uiState.update { it.copy(mediaCoverColor = it.mediaCoverColor ?: color) }
+            }
+        }
+    }
 
     // Through AppLocale, since the application context keeps the system language.
     private fun string(@StringRes id: Int): String = AppLocale.wrap(context).getString(id)
@@ -72,6 +96,8 @@ class ReviewDetailViewModel @Inject constructor(
                     return@launch
                 }
 
+                // Pictures already drawn stay, or a larger copy would load into an empty slot.
+                val shown = _uiState.value.review
                 val review = MediaReview(
                     id = data.id,
                     summary = data.summary.orEmpty(),
@@ -81,12 +107,13 @@ class ReviewDetailViewModel @Inject constructor(
                     ratingAmount = data.ratingAmount ?: 0,
                     userRating = data.userRating?.name,
                     userName = data.user?.name.orEmpty(),
-                    userAvatarUrl = data.user?.avatar?.large ?: data.user?.avatar?.medium,
+                    userAvatarUrl = shown?.userAvatarUrl ?: data.user?.avatar?.large ?: data.user?.avatar?.medium,
                     createdAt = data.createdAt.toLong(),
                     mediaId = data.media?.id,
                     mediaTitle = data.media?.title?.userPreferred,
-                    mediaCoverUrl = data.media?.coverImage?.large,
-                    mediaBannerUrl = data.media?.bannerImage
+                    mediaCoverUrl = shown?.mediaCoverUrl ?: data.media?.coverImage?.large,
+                    mediaCover = shown?.mediaCover,
+                    mediaBannerUrl = shown?.mediaBannerUrl ?: data.media?.bannerImage
                 )
                 val coverColor = data.media?.coverImage?.color
                 // Ready before the review shows, so its first themed frame doesn't stall on it.

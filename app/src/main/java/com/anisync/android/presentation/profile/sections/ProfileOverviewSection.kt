@@ -14,12 +14,14 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.ActivityHistoryDay
 import com.anisync.android.domain.ActivityType
-import com.anisync.android.domain.canDelete
-import com.anisync.android.domain.canEdit
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.domain.canDelete
+import com.anisync.android.domain.canEdit
 import com.anisync.android.presentation.components.ReviewCard
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.ProfileFavoritesFilter
 import com.anisync.android.presentation.profile.components.ActivityCard
 import com.anisync.android.presentation.profile.components.PlaceholderTabContent
@@ -145,7 +147,8 @@ private fun OverviewPinned(blocks: OverviewBlocks) {
         onEditClick = if (canEdit) blocks.onEditActivity?.let { { it(pinned.id) } } else null,
         maxBodyLines = 10,
         showAuthor = true,
-        pinnedLabel = true
+        pinnedLabel = true,
+        morphSource = "profile_overview"
     )
 }
 
@@ -201,8 +204,12 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                 FavouriteKindLabel(stringResource(R.string.profile_cast_characters))
                 FavouritePortraitRow(
                     items = profile.favoriteCharactersOverview.take(FAVOURITES_PER_KIND).map {
-                        FavouritePortrait(it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage))
+                        FavouritePortrait(
+                            it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage),
+                            offer = it::offerAsHandoff
+                        )
                     },
+                    kind = Morphs.CHARACTER,
                     onClick = blocks.onCharacterClick
                 )
             }
@@ -210,8 +217,12 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                 FavouriteKindLabel(stringResource(R.string.profile_cast_staff))
                 FavouritePortraitRow(
                     items = profile.favoriteStaffOverview.take(FAVOURITES_PER_KIND).map {
-                        FavouritePortrait(it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull())
+                        FavouritePortrait(
+                            it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull(),
+                            offer = it::offerAsHandoff
+                        )
                     },
+                    kind = Morphs.STAFF,
                     onClick = blocks.onStaffClick
                 )
             }

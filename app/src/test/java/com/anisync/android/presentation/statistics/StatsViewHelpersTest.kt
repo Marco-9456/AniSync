@@ -40,6 +40,22 @@ class StatsViewHelpersTest {
     }
 
     @Test
+    fun `a few year bars keep the full gap`() {
+        val slots = barSlots(width = 154f, count = 4, maxGap = 8f)
+        assertEquals(8f, slots.gap, 0.0001f)
+        assertEquals(32.5f, slots.bar, 0.0001f)
+        assertEquals(154f, slots.start(3) + slots.bar, 0.001f)
+    }
+
+    @Test
+    fun `three decades of year bars narrow the gap and still fill the width`() {
+        val slots = barSlots(width = 154f, count = 32, maxGap = 8f)
+        assertEquals(2 * slots.gap, slots.bar, 0.0001f)
+        assertTrue(slots.bar > 3f)
+        assertEquals(154f, slots.start(31) + slots.bar, 0.001f)
+    }
+
+    @Test
     fun `the teaser keeps the top ten steps, scaled to their own tallest`() {
         val scores = (1..20).map { step ->
             val score = step * 5

@@ -1,19 +1,17 @@
 package com.anisync.android.presentation.details
 
-import com.anisync.android.R
-import com.anisync.android.data.network.RequestPriority
-import com.anisync.android.data.network.withRequestPriority
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.entity.LibraryEntryEntity
+import com.anisync.android.data.network.RequestPriority
+import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.ForumRepository
-import com.anisync.android.presentation.components.alert.ToastType
-import com.anisync.android.presentation.library.progressChangedElsewhere
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.GetMediaDetailsUseCase
 import com.anisync.android.domain.LibraryEntry
@@ -25,12 +23,15 @@ import com.anisync.android.domain.Result
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.shouldAskForScore
 import com.anisync.android.domain.withCompletionScore
+import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.library.progressChangedElsewhere
+import com.anisync.android.presentation.util.RecentPages
+import com.anisync.android.presentation.util.retryRateLimited
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.anisync.android.util.ShareUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,7 @@ class MediaDetailsViewModel @Inject constructor(
     private val toastManager: com.anisync.android.presentation.components.alert.ToastManager,
     private val forumRepository: ForumRepository,
     private val artworkSchemes: MediaArtworkSchemes,
+    private val recentPages: RecentPages,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -146,6 +148,37 @@ class MediaDetailsViewModel @Inject constructor(
         "Media ID is required for MediaDetailsViewModel"
     }
 
+    private fun ownerId(): Int = accountStore.activeOwnerId()
+
+    /** What the card that opened the page knew, drawn until the page itself is known. */
+    private val handoff: MediaHandoff? = MediaHandoffs.take(mediaId)
+
+    /** The opening card's cover in memory, which the header draws until its own copy loads. */
+    val handoffCoverKey: String? = MediaHandoffs.takeCoverKey(mediaId)
+
+    /**
+     * The card's cover colour joins the page once its scheme is built, so the first frame never
+     * builds one on the main thread. A card left on screen for a moment usually built it already.
+     */
+    private val handoffPaletteReady = MutableStateFlow(artworkSchemes.isReady(handoff?.details?.coverColor))
+
+    private fun MediaHandoff.asState(libraryEntry: LibraryEntryEntity?, entryChecked: Boolean): DetailsUiState {
+        val withEntry = if (libraryEntry != null) details.withListEntry(libraryEntry) else details
+        val palette = if (handoffPaletteReady.value) withEntry else withEntry.copy(coverColor = null)
+        return DetailsUiState.Partial(palette, known.copy(entry = known.entry || entryChecked))
+    }
+
+    /**
+     * The page as it was last drawn, so a revisit is complete from its first frame, with the entry the
+     * opening card holds now. Otherwise the card's part of it, or nothing.
+     */
+    private val initialState: DetailsUiState =
+        recentPages.media.get(ownerId(), mediaId)
+            ?.takeIf { artworkSchemes.isReady(it.coverColor) }
+            ?.let { DetailsUiState.Success(it.withEntryFrom(handoff?.details)) }
+            ?: handoff?.asState(libraryEntry = null, entryChecked = false)
+            ?: DetailsUiState.Loading
+
     /**
      * Observe media details from local cache, with the viewer's entry overlaid from their library.
      * The library row is what the edit sheet opens on and what every write lands in first, and each
@@ -158,10 +191,13 @@ class MediaDetailsViewModel @Inject constructor(
         getMediaDetailsUseCase(mediaId),
         accountStore.activeAccount.flatMapLatest { account ->
             libraryDao.observeEntry(account?.id ?: -1, mediaId)
-        }
-    ) { details, libraryEntry ->
+        },
+        handoffPaletteReady
+    ) { details, libraryEntry, _ ->
         when {
-            details == null -> DetailsUiState.Loading // No cached data yet, still loading
+            // Not cached yet. The card's part stays up, and the library has now said whether the
+            // viewer tracks the title.
+            details == null -> handoff?.asState(libraryEntry, entryChecked = true) ?: DetailsUiState.Loading
             // Only fall back to the media_details copy when the entry isn't cached for this account.
             libraryEntry != null -> DetailsUiState.Success(details.withListEntry(libraryEntry))
             else -> DetailsUiState.Success(details)
@@ -170,7 +206,10 @@ class MediaDetailsViewModel @Inject constructor(
         // Holds the page back until its artwork palette is built off the main thread, so the first
         // themed frame doesn't stall on it.
         .onEach { state ->
-            if (state is DetailsUiState.Success) artworkSchemes.prepare(state.details.coverColor)
+            if (state is DetailsUiState.Success) {
+                artworkSchemes.prepare(state.details.coverColor)
+                recentPages.media.put(ownerId(), mediaId, state.details)
+            }
         }
         .catch { e -> emit(DetailsUiState.Error(e.message ?: "Unknown error")) }
         // Coming back after five seconds away restarts the flow. The page it already holds stays up
@@ -178,7 +217,7 @@ class MediaDetailsViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = DetailsUiState.Loading
+            initialValue = initialState
         )
 
     init {
@@ -190,6 +229,22 @@ class MediaDetailsViewModel @Inject constructor(
         refreshIfStale()
         loadFollowingPreview()
         loadDiscussionsPreview()
+        if (!handoffPaletteReady.value) {
+            viewModelScope.launch {
+                artworkSchemes.prepare(handoff?.details?.coverColor)
+                handoffPaletteReady.value = true
+            }
+        }
+    }
+
+    /**
+     * The details on screen, complete or the opening card's part of them. Actions that only need the
+     * title, its totals or the viewer's entry work on either.
+     */
+    private fun shownDetails(): MediaDetails? = when (val state = uiState.value) {
+        is DetailsUiState.Success -> state.details
+        is DetailsUiState.Partial -> state.details.takeIf { state.known.header }
+        else -> null
     }
 
     /**
@@ -206,20 +261,10 @@ class MediaDetailsViewModel @Inject constructor(
         }
     }
 
+    // Any other failure is left alone, and anything already cached is on screen regardless. The
+    // skeleton is the honest state while AniList refuses requests, but not once the wait is over.
     private suspend fun refreshMediaIfStale() {
-        var attempts = 0
-        while (true) {
-            val result = detailsRepository.refreshMediaDetailsIfStale(mediaId)
-            // Only a rate limit says when it will be worth asking again. Anything else is left
-            // alone, and anything already cached is on screen regardless.
-            val waitSeconds = (result as? Result.Error)?.countdownSeconds
-            if (waitSeconds == null || waitSeconds <= 0) return
-            if (++attempts > MAX_RATE_LIMIT_RETRIES) return
-            // The skeleton is the honest state while AniList is refusing requests. What it must
-            // not do is stay there once the wait is over, which is what happened when this
-            // dropped the failure and nobody ever asked again.
-            delay(waitSeconds * 1_000 + RETRY_GRACE_MS)
-        }
+        retryRateLimited { detailsRepository.refreshMediaDetailsIfStale(mediaId) }
     }
 
     /**
@@ -339,7 +384,7 @@ class MediaDetailsViewModel @Inject constructor(
             if (row == null) {
                 // Not in the local library yet (that list was never fetched), so there is no row
                 // for the library path to update. Same rule as that path: the last one completes it.
-                val details = (uiState.value as? DetailsUiState.Success)?.details
+                val details = shownDetails()
                 val total = if (details?.type == MediaType.MANGA) details.chapters else details?.episodes
                 val finished = total != null && total > 0 && progress >= total
                 saveMediaListEntry(
@@ -361,7 +406,7 @@ class MediaDetailsViewModel @Inject constructor(
     }
 
     private fun currentListStatus(): LibraryStatus? =
-        (uiState.value as? DetailsUiState.Success)?.details?.listStatus
+        shownDetails()?.listStatus
 
     private suspend fun askForScoreIfFinished(statusBefore: LibraryStatus?) {
         if (!appSettings.scoreOnComplete.value || _scorePromptEntry.value != null) return
@@ -387,7 +432,7 @@ class MediaDetailsViewModel @Inject constructor(
 
     fun openEditSheet() {
         viewModelScope.launch {
-            val details = (uiState.value as? DetailsUiState.Success)?.details ?: return@launch
+            val details = shownDetails() ?: return@launch
 
             var existingEntry = libraryRepository.getEntry(mediaId)
             if (existingEntry == null) {
@@ -456,7 +501,7 @@ class MediaDetailsViewModel @Inject constructor(
 
     fun deleteMediaListEntry() {
         viewModelScope.launch {
-            val details = (uiState.value as? DetailsUiState.Success)?.details ?: return@launch
+            val details = shownDetails() ?: return@launch
             val listEntryId = details.listEntryId ?: return@launch
 
             _isSaving.value = true
@@ -523,7 +568,7 @@ class MediaDetailsViewModel @Inject constructor(
      * @param context The context required to start the share activity
      */
     fun shareMedia(context: Context) {
-        val details = (uiState.value as? DetailsUiState.Success)?.details ?: return
+        val details = shownDetails() ?: return
 
         ShareUtils.shareMedia(
             context = context,
@@ -546,12 +591,6 @@ class MediaDetailsViewModel @Inject constructor(
 
         // AniList caps nested character/staff connections at 25 per page.
         private const val PEOPLE_PAGE_SIZE = 25
-
-        /** Enough to sit out a couple of windows. Past that something else is wrong. */
-        private const val MAX_RATE_LIMIT_RETRIES = 3
-
-        /** Asking on the exact instant the window turns over tends to land just before it. */
-        private const val RETRY_GRACE_MS = 1_000L
 
         private const val EDITOR_CHECK_TIMEOUT_MS = 2_000L
     }

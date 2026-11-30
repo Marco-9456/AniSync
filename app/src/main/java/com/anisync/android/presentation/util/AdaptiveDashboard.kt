@@ -12,5 +12,5 @@ fun dashboardColumns(): Int = when (LocalAdaptiveInfo.current.widthClass) {
     WidthSizeClass.COMPACT -> 1
     WidthSizeClass.MEDIUM -> 2
     WidthSizeClass.EXPANDED -> 2
-    WidthSizeClass.LARGE -> 3
+    WidthSizeClass.LARGE, WidthSizeClass.EXTRA_LARGE -> 3
 }

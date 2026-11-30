@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import com.anisync.android.presentation.components.AppAlertDialog
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.domain.ContentLimits
 import com.anisync.android.presentation.components.rememberControlledSliderState
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.components.richtext.RichTextScaffold
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
@@ -58,7 +58,6 @@ private val BodyBounds = ContentLimits.ReviewBody
  * creating a forum thread) with a header carrying the review summary, score, and
  * private toggle, plus a delete action when editing the viewer's existing review.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WriteReviewScreen(
     onBackClick: () -> Unit,
@@ -162,7 +161,6 @@ fun WriteReviewScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReviewMetaHeader(
     summary: String,
@@ -179,8 +177,7 @@ private fun ReviewMetaHeader(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         TextField(
-            value = summary,
-            onValueChange = { new ->
+            state = rememberSyncedTextFieldState(summary) { new ->
                 onSummaryChange(ContentLimits.cap(new, SummaryBounds.max))
             },
             placeholder = { Text(stringResource(R.string.review_summary_hint)) },

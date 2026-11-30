@@ -1,19 +1,22 @@
 package com.anisync.android.presentation.profile.components
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,9 +24,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,6 +37,12 @@ import com.anisync.android.domain.UserProfile
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.hiddenWhilePulled
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.navigation.CoverMorph
+import com.anisync.android.presentation.navigation.LocalAppTransitions
+import com.anisync.android.presentation.navigation.LocalCoverMorph
+import com.anisync.android.presentation.navigation.LocalNavEntryId
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.profile.ProfileSocialTab
 import com.anisync.android.presentation.profile.ProfileTab
 import com.anisync.android.presentation.profile.ProfileTabsButtonGroup
@@ -46,6 +58,7 @@ private val BannerHeight = 196.dp
  * on its lower edge and the action buttons opposite it. The banner /
  * identity info / action buttons are shared with the expanded two-pane layout via ProfileIdentity.kt.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun ProfileTopSection(
     profile: UserProfile,
@@ -68,6 +81,11 @@ fun ProfileTopSection(
     onMangaClick: (() -> Unit)? = null,
     onStatsClick: (() -> Unit)? = null,
     onPeopleClick: ((ProfileSocialTab?) -> Unit)? = null,
+    bannerPainter: Painter? = null,
+    aboutSharedTransitionScope: SharedTransitionScope? = null,
+    aboutAnimatedVisibilityScope: AnimatedVisibilityScope? = null,
+    aboutMorph: CoverMorph? = null,
+    aboutMorphKey: String? = null,
     modifier: Modifier = Modifier
 ) {
     val band = profile.bannerUrl == null
@@ -82,6 +100,7 @@ fun ProfileTopSection(
             isOwnProfile = isOwnProfile,
             onSettingsClick = onSettingsClick,
             onBackClick = onBackClick,
+            bannerPainter = bannerPainter,
             modifier = Modifier.hiddenWhilePulled()
         )
 
@@ -109,11 +128,29 @@ fun ProfileTopSection(
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            BioPreview(
-                about = profile.about,
-                previousNamesCount = profile.previousNames.size,
-                onOpen = onShowBiography
-            )
+            var morphModifier: Modifier = Modifier
+            if (aboutSharedTransitionScope != null && aboutAnimatedVisibilityScope != null && aboutMorph != null && aboutMorphKey != null) {
+                CompositionLocalProvider(
+                    LocalCoverMorph provides aboutMorph,
+                    LocalAppTransitions provides null,
+                    LocalNavEntryId provides null,
+                ) {
+                    morphModifier = with(aboutSharedTransitionScope) {
+                        coverMorphCard(
+                            key = aboutMorphKey,
+                            animatedVisibilityScope = aboutAnimatedVisibilityScope,
+                            shape = RoundedCornerShape(20.dp),
+                        )
+                    }
+                }
+            }
+            Box(modifier = Modifier.fillMaxWidth().then(morphModifier)) {
+                BioPreview(
+                    about = profile.about,
+                    previousNamesCount = profile.previousNames.size,
+                    onOpen = onShowBiography,
+                )
+            }
         }
 
         ProfileHeaderAvatar(
@@ -151,7 +188,8 @@ internal fun ProfileBackdrop(
     isOwnProfile: Boolean,
     onSettingsClick: () -> Unit,
     onBackClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bannerPainter: Painter? = null
 ) {
     val band = profile.bannerUrl == null
     val height = profileBackdropHeight(band)
@@ -197,6 +235,7 @@ internal fun ProfileBackdrop(
                     ProfileMenuButton(name = profile.name, colors = bannerChromeColors())
                 }
             },
+            painter = bannerPainter,
             modifier = modifier
         )
     }
@@ -249,6 +288,7 @@ fun ProfileLoadingSkeleton(name: String?, onBackClick: (() -> Unit)?, modifier: 
             }
         }
         AvatarPlaceholder(
+            name = name,
             modifier = Modifier
                 .padding(start = 16.dp)
                 .offset(y = headerHeight - ProfileAvatarHalfSize)
@@ -299,9 +339,17 @@ internal fun IdentityPlaceholder(name: String?, lineFractions: List<Float>, modi
     }
 }
 
-/** The avatar's place while the profile loads, ringed in the page colour like the real one. */
+/**
+ * The avatar's place while the profile loads, ringed in the page colour like the real one. When the
+ * row that opened the profile drew the avatar, it shows here already.
+ */
 @Composable
-internal fun AvatarPlaceholder(modifier: Modifier = Modifier) {
+internal fun AvatarPlaceholder(name: String?, modifier: Modifier = Modifier) {
+    val avatarUrl = remember(name) { name?.let(ProfileHandoffs::avatarFor) }
+    if (avatarUrl != null) {
+        ProfileHeaderAvatar(url = avatarUrl, modifier = modifier)
+        return
+    }
     Box(
         modifier = modifier
             .size(ProfileAvatarSize)

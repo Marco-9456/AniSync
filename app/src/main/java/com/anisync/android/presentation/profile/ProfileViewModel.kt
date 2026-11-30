@@ -11,34 +11,47 @@ import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.NotificationBadgeStore
+import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.filterAdultActivities
 import com.anisync.android.data.util.AppLocale
+import com.anisync.android.domain.ADULT_GENRES
 import com.anisync.android.domain.ActivityRepository
 import com.anisync.android.domain.AnimeStatistics
-import com.anisync.android.domain.stats.activityInsights
-import com.anisync.android.domain.stats.ScoreBucket
-import com.anisync.android.domain.stats.eras
-import com.anisync.android.domain.stats.scoreBuckets
-import com.anisync.android.domain.stats.summarizeScores
-import com.anisync.android.domain.stats.uncountedChanges
-import com.anisync.android.presentation.statistics.bucketActivityDays
 import com.anisync.android.domain.CachePolicy
 import com.anisync.android.domain.FavoriteKind
 import com.anisync.android.domain.FavoriteKindItems
 import com.anisync.android.domain.GenreStat
+import com.anisync.android.domain.GetProfileUseCase
+import com.anisync.android.domain.LibraryEntry
+import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.MainTab
+import com.anisync.android.domain.MangaStatistics
 import com.anisync.android.domain.PeopleList
 import com.anisync.android.domain.PeopleSort
 import com.anisync.android.domain.PersonStat
-import com.anisync.android.domain.GetProfileUseCase
-import com.anisync.android.domain.ADULT_GENRES
-import com.anisync.android.domain.LibraryEntry
-import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.domain.MangaStatistics
 import com.anisync.android.domain.ProfileRepository
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.StatisticsRepository
+import com.anisync.android.domain.TabReselectBus
+import com.anisync.android.domain.UserProfile
+import com.anisync.android.domain.observeTab
+import com.anisync.android.domain.stats.ScoreBucket
+import com.anisync.android.domain.stats.activityInsights
+import com.anisync.android.domain.stats.eras
+import com.anisync.android.domain.stats.scoreBuckets
+import com.anisync.android.domain.stats.summarizeScores
+import com.anisync.android.domain.stats.uncountedChanges
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.profile.lists.ProfileListDeriver
+import com.anisync.android.presentation.profile.lists.ProfileListFilters
+import com.anisync.android.presentation.profile.lists.ProfileListSheet
+import com.anisync.android.presentation.profile.lists.ProfileListTools
+import com.anisync.android.presentation.profile.lists.ProfileListView
+import com.anisync.android.presentation.profile.lists.ProfileListsDerived
+import com.anisync.android.presentation.statistics.bucketActivityDays
+import com.anisync.android.presentation.util.RecentPages
+import com.anisync.android.type.MediaType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -48,12 +61,15 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -62,19 +78,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import javax.inject.Inject
-import com.anisync.android.domain.MainTab
-import com.anisync.android.domain.TabReselectBus
-import com.anisync.android.domain.observeTab
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
-import com.anisync.android.presentation.profile.lists.ProfileListDeriver
-import com.anisync.android.presentation.profile.lists.ProfileListFilters
-import com.anisync.android.presentation.profile.lists.ProfileListsDerived
-import com.anisync.android.presentation.profile.lists.ProfileListSheet
-import com.anisync.android.presentation.profile.lists.ProfileListTools
-import com.anisync.android.presentation.profile.lists.ProfileListView
-import com.anisync.android.type.MediaType
 
 private val LIBRARY_STATUS_DISPLAY_ORDER = arrayOf(
     LibraryStatus.CURRENT,
@@ -100,6 +103,8 @@ class ProfileViewModel @Inject constructor(
     private val toastManager: ToastManager,
     private val recapEntries: com.anisync.android.presentation.recap.RecapEntries,
     private val statsLauncher: com.anisync.android.domain.ProfileStatsLauncher,
+    private val accountStore: AccountStore,
+    private val recentPages: RecentPages,
     @ApplicationContext private val context: Context,
     tabReselectBus: TabReselectBus,
     savedStateHandle: SavedStateHandle
@@ -351,6 +356,12 @@ class ProfileViewModel @Inject constructor(
         ?.trim()
         ?.removePrefix("@")
         ?.takeIf { it.isNotBlank() }
+
+    private fun ownerId(): Int = accountStore.activeOwnerId()
+    private val profileKey = targetUsername?.lowercase().orEmpty()
+
+    /** The profile as it was last drawn, so opening it again draws it on the first frame. */
+    private val rememberedProfile = recentPages.profiles.get(ownerId(), profileKey)
     // Payload `forceNetwork` controls Apollo fetch policy for the target-profile
     // path (other users). `false` is used by the cold-open auto-refresh so the
     // normalized cache renders instantly; `true` is used by pull-to-refresh.
@@ -361,7 +372,7 @@ class ProfileViewModel @Inject constructor(
      * re-fetch) skip the Loading skeleton, so the content stays mounted and the
      * scroll position / selected tab survive re-entry instead of being reset.
      */
-    private var lastLoadedTargetProfile: com.anisync.android.domain.UserProfile? = null
+    private var lastLoadedTargetProfile: UserProfile? = rememberedProfile
 
     /**
      * Own-profile load failure, set only once the retries below are spent and Room still holds
@@ -386,21 +397,26 @@ class ProfileViewModel @Inject constructor(
             // the freshly-loaded own profile, so a picture changed on AniList shows up here too.
             .onEach { state ->
                 hasCachedOwnProfile = state.profile != null
-                state.profile?.let { accountManager.updateActiveDetails(it.name, it.avatarUrl) }
+                state.profile?.let {
+                    accountManager.updateActiveDetails(it.name, it.avatarUrl)
+                    recentPages.profiles.put(ownerId(), profileKey, it)
+                }
             }
-            .onStart { emit(ProfileUiState(isLoading = true)) }
+            .onStart {
+                emit(
+                    rememberedProfile?.let { ProfileUiState(isLoading = false, profile = it) }
+                        ?: ProfileUiState(isLoading = true)
+                )
+            }
             .catch { e -> emit(ProfileUiState(isLoading = false, errorMessage = e.message ?: "Unknown error")) }
     } else {
         targetRefreshSignal
             .onStart { emit(false) }
             .flatMapLatest { forceNetwork ->
                 kotlinx.coroutines.flow.flow {
-                    // Skeleton only on the first load. On a refresh keep the loaded
-                    // profile on screen so ProfileContent stays mounted and scroll /
-                    // tab state are preserved (don't flash a Loading state on enter).
-                    if (lastLoadedTargetProfile == null) {
-                        emit(ProfileUiState(isLoading = true))
-                    }
+                    // Skeleton only on the first load. A refresh leaves the page as it is, saved copy
+                    // notice included, so ProfileContent stays mounted and scroll and tab survive.
+                    if (lastLoadedTargetProfile == null) emit(ProfileUiState(isLoading = true))
                     // A rate limit on the first visit keeps the loader up and asks again once it is over.
                     val fetched = retryAfterRateLimit(shouldWait = { lastLoadedTargetProfile == null }) {
                         profileRepository.fetchUserProfile(targetUsername, forceNetwork)
@@ -408,6 +424,7 @@ class ProfileViewModel @Inject constructor(
                     when (val result = fetched) {
                         is Result.Success -> {
                             lastLoadedTargetProfile = result.data.profile
+                            recentPages.profiles.put(ownerId(), profileKey, result.data.profile)
                             localState.update { it.copy(activitiesFailed = result.data.activitiesFailed) }
                             emit(ProfileUiState(isLoading = false, profile = result.data.profile))
                         }
@@ -429,6 +446,7 @@ class ProfileViewModel @Inject constructor(
                     }
                 }
             }
+            .onStart { lastLoadedTargetProfile?.let { emit(ProfileUiState(isLoading = false, profile = it)) } }
     }
 
     private val _scrollToTopRequest = MutableStateFlow(0L)
@@ -787,7 +805,11 @@ class ProfileViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Lazily,
-        initialValue = ProfileUiState(isLoading = true, targetName = targetUsername)
+        initialValue = ProfileUiState(
+            isLoading = rememberedProfile == null,
+            profile = rememberedProfile,
+            targetName = targetUsername
+        )
     )
 
     init {

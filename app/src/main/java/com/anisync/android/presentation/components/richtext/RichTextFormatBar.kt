@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.FormatBold
@@ -22,7 +24,6 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.AppBarScope
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -53,8 +54,9 @@ import com.anisync.android.R
 import com.anisync.android.presentation.components.menu.Menu
 
 /**
- * Row of formatting buttons (bold, italic, strike, code, link, spoiler). Buttons that don't fit
- * the width move into an overflow [Menu]. Pure content — caller owns insets, surface, layout.
+ * Row of editor actions: undo and redo, attach when [onAttachClick] is given, then the formatting
+ * buttons (bold, italic, strike, code, link, spoiler). Buttons that don't fit the width move into
+ * an overflow [Menu]. Pure content, the caller owns insets, surface and layout.
  */
 @Composable
 fun RichTextFormatBar(
@@ -65,7 +67,14 @@ fun RichTextFormatBar(
     onAttachClick: (() -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
+    val undoState = textFieldState.undoState
     val actions = buildList {
+        add(FormatAction(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.richtext_undo), undoState.canUndo) {
+            undoState.undo()
+        })
+        add(FormatAction(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.richtext_redo), undoState.canRedo) {
+            undoState.redo()
+        })
         if (onAttachClick != null) {
             add(FormatAction(Icons.Outlined.AttachFile, stringResource(R.string.media_attach)) { onAttachClick() })
         }
@@ -100,7 +109,7 @@ fun RichTextFormatBar(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             actions.take(visibleCount).forEach { action ->
-                FormatButton(action.icon, action.label, buttonSize, iconSize) {
+                FormatButton(action.icon, action.label, buttonSize, iconSize, action.enabled) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     action.onClick()
                 }
@@ -115,6 +124,7 @@ fun RichTextFormatBar(
                             item(
                                 text = action.label,
                                 leadingIcon = action.icon,
+                                enabled = action.enabled,
                                 onClick = {
                                     menuExpanded = false
                                     action.onClick()
@@ -128,7 +138,12 @@ fun RichTextFormatBar(
     }
 }
 
-private class FormatAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+private class FormatAction(
+    val icon: ImageVector,
+    val label: String,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit
+)
 
 private val FormatButtonGap = 4.dp
 
@@ -141,7 +156,6 @@ private val FormatButtonGap = 4.dp
  * pill never overflows a narrow phone (a plain [HorizontalFloatingToolbar] does not scroll its
  * content).
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditorFormatToolbar(
     textFieldState: TextFieldState,
@@ -158,6 +172,12 @@ fun EditorFormatToolbar(
     val codeLabel = stringResource(R.string.richtext_format_code)
     val linkLabel = stringResource(R.string.richtext_format_link)
     val spoilerLabel = stringResource(R.string.richtext_format_spoiler)
+    val undoLabel = stringResource(R.string.richtext_undo)
+    val redoLabel = stringResource(R.string.richtext_redo)
+    // Read here rather than in the builder, so a change in history recomposes the row.
+    val undoState = textFieldState.undoState
+    val canUndo = undoState.canUndo
+    val canRedo = undoState.canRedo
 
     HorizontalFloatingToolbar(
         expanded = true,
@@ -165,6 +185,14 @@ fun EditorFormatToolbar(
         modifier = modifier
     ) {
         AppBarRow {
+            formatItem(Icons.AutoMirrored.Filled.Undo, undoLabel, enabled = canUndo) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                undoState.undo()
+            }
+            formatItem(Icons.AutoMirrored.Filled.Redo, redoLabel, enabled = canRedo) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                undoState.redo()
+            }
             if (onAttachClick != null) {
                 formatItem(Icons.Outlined.AttachFile, attachLabel) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -204,12 +232,14 @@ fun EditorFormatToolbar(
 private fun AppBarScope.formatItem(
     icon: ImageVector,
     label: String,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     clickableItem(
         onClick = onClick,
         icon = { Icon(imageVector = icon, contentDescription = label) },
-        label = label
+        label = label,
+        enabled = enabled
     )
 }
 
@@ -236,7 +266,6 @@ fun RichTextCharCounter(
  * upload is in flight. Sheet-source uploads use the full [MediaAttachSheet] UI
  * instead, so this is only ever shown for [MediaAttachState.Source.Ime].
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ImeUploadStrip(
     state: MediaAttachState.Uploading,
@@ -294,10 +323,12 @@ private fun FormatButton(
     contentDescription: String,
     buttonSize: Dp,
     iconSize: Dp,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     FilledTonalIconButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier
             .padding(horizontal = FormatButtonGap / 2)
             .size(buttonSize),

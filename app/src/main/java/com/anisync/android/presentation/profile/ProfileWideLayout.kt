@@ -1,18 +1,11 @@
 package com.anisync.android.presentation.profile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import com.anisync.android.presentation.profile.lists.ProfileListSheet
-import com.anisync.android.presentation.profile.lists.ProfileListFilterPanel
-import com.anisync.android.presentation.profile.components.ProfileRails
-import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.width
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,65 +13,90 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.PaneExpansionAnchor
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
+import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import com.anisync.android.R
+import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AsyncRichTextRenderer
 import com.anisync.android.presentation.components.navigation.BackTrailButton
-import com.anisync.android.presentation.profile.components.ProfileAccounts
+import com.anisync.android.presentation.navigation.AdaptivePaneDragHandle
+import com.anisync.android.presentation.navigation.COLLAPSED_PANE_ANCHOR
+import com.anisync.android.presentation.navigation.LIST_EXPANSION_ANCHORS
+import com.anisync.android.presentation.navigation.LIST_OPEN_ANCHORS
+import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
+import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.PaneDetailHost
+import com.anisync.android.presentation.navigation.closestOpenAnchorIndex
+import com.anisync.android.presentation.navigation.rememberAniSyncPaneDirective
 import com.anisync.android.presentation.profile.components.AvatarPlaceholder
 import com.anisync.android.presentation.profile.components.IdentityPlaceholder
-import com.anisync.android.presentation.profile.components.ProfileHeaderAvatar
-import com.anisync.android.presentation.profile.components.bandChromeColors
+import com.anisync.android.presentation.profile.components.ProfileAccounts
 import com.anisync.android.presentation.profile.components.ProfileActionButtons
 import com.anisync.android.presentation.profile.components.ProfileAvatarHalfSize
 import com.anisync.android.presentation.profile.components.ProfileBannerSurface
 import com.anisync.android.presentation.profile.components.ProfileCardSettingsButton
-import com.anisync.android.presentation.profile.components.bannerChromeColors
+import com.anisync.android.presentation.profile.components.ProfileHeaderAvatar
 import com.anisync.android.presentation.profile.components.ProfileIdentityInfo
 import com.anisync.android.presentation.profile.components.ProfileMenuButton
+import com.anisync.android.presentation.profile.components.ProfileRails
 import com.anisync.android.presentation.profile.components.ProfileSettingsButton
+import com.anisync.android.presentation.profile.components.bandChromeColors
+import com.anisync.android.presentation.profile.components.bannerChromeColors
+import com.anisync.android.presentation.profile.lists.ProfileListFilterPanel
+import com.anisync.android.presentation.profile.lists.ProfileListSheet
 import com.anisync.android.presentation.profile.sections.ProfileAboutExtras
+import com.anisync.android.presentation.util.ContainerAdaptiveScope
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalAppSettings
-import com.anisync.android.presentation.util.PaneDragHandle
+import com.anisync.android.presentation.util.PaneSheetHost
 import com.anisync.android.presentation.util.TwoPaneDefaults
 import com.anisync.android.presentation.util.TwoPaneRow
 import com.anisync.android.presentation.util.profileGridColumns
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 private val WideBannerHeight = 168.dp
 
@@ -110,17 +128,19 @@ private val ListFilterPanelMinWidth = 720.dp
 private val OverviewColumnsMinWidth = 720.dp
 
 private val PROFILE_FRACTION_ANCHORS = listOf(0.26f, 0.32f, 0.40f)
-private const val PROFILE_MIN_FRACTION = 0.24f
 private const val PROFILE_MAX_FRACTION = 0.46f
-
-private fun nextProfileAnchor(fraction: Float): Float =
-    PROFILE_FRACTION_ANCHORS.firstOrNull { it > fraction + 0.01f } ?: PROFILE_FRACTION_ANCHORS.first()
+private const val DEFAULT_LIST_FRACTION = 1f / 3f
+private const val COLLAPSE_THRESHOLD = 0.04f
 
 /**
- * The profile on a wide window: the identity column on the left, which scrolls on its own, and the
- * tabs with the open tab's content on the right. The two are resizable, the split kept in settings.
+ * Wide profile layout built on M3 Adaptive [ListDetailPaneScaffold].
+ *
+ * Panes sit in canonical order: Identity (leading), Tabs (primary), Detail (trailing).
+ * - Idle on Medium through Extra-Large: Identity + Tabs (resizable via saved profile split).
+ * - Item selected on Expanded / Large (2 panes): Tabs + Detail, with Identity smoothly sliding out.
+ * - Item selected on Extra-Large (3 panes): Identity + Tabs + Detail side by side.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun ProfileWideLayout(
     profile: UserProfile,
@@ -142,90 +162,247 @@ fun ProfileWideLayout(
     onCommentClick: (threadId: Int, commentId: Int, threadTitle: String) -> Unit,
     onActivityClick: (Int) -> Unit,
     onLastReplyClick: (activityId: Int, replyId: Int) -> Unit,
+    onReviewClick: (MediaReview) -> Unit,
     accounts: ProfileAccounts?,
     onShareStats: () -> Unit,
     onShareFavourites: () -> Unit,
     statsColumns: Int,
     onOpenRecap: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onBackClick: (() -> Unit)? = null
+    onBackClick: (() -> Unit)? = null,
+    navController: NavHostController? = null,
+    selectedTarget: ProfileTarget? = null,
+    onSelectTarget: (ProfileTarget?) -> Unit = {},
 ) {
+    val adaptive = LocalAdaptiveInfo.current
     val appSettings = LocalAppSettings.current
-    var leadingFraction by rememberSaveable { mutableFloatStateOf(appSettings.paneProfileFraction.value) }
-    val density = LocalDensity.current
-    var rowWidthPx by remember { mutableIntStateOf(0) }
+    val canOpenDetailPane = adaptive.supportsTwoPane && navController != null
+    val detailOpen = canOpenDetailPane && selectedTarget != null
+    val showThreePanes = detailOpen && adaptive.supportsThreePane
+    val showIdentityPane = !detailOpen || showThreePanes
 
-    val scope = rememberCoroutineScope()
-    var settleJob by remember { mutableStateOf<Job?>(null) }
-    fun settleTo(target: Float) {
-        appSettings.setPaneProfileFraction(target)
-        settleJob?.cancel()
-        settleJob = scope.launch {
-            animate(initialValue = leadingFraction, targetValue = target) { value, _ -> leadingFraction = value }
-        }
-    }
+    // Retain the last non-null target while AnimatedPane runs its exit transition.
+    var lastTarget by remember { mutableStateOf(selectedTarget) }
+    if (selectedTarget != null) lastTarget = selectedTarget
 
-    val cycleLabel = stringResource(R.string.pane_resize_cycle)
-    val resizeLabel = stringResource(R.string.pane_resize_handle)
-
-    ProfileTwoPaneRow(
-        leadingWeight = leadingFraction,
-        modifier = modifier.onSizeChanged { rowWidthPx = it.width },
-        handle = {
-            PaneDragHandle(
-                modifier = Modifier.fillMaxHeight(),
-                onDelta = { delta ->
-                    if (rowWidthPx > 0) {
-                        val narrowest = identityMinFraction(with(density) { rowWidthPx.toDp() })
-                        leadingFraction = (leadingFraction + delta / rowWidthPx)
-                            .coerceIn(maxOf(PROFILE_MIN_FRACTION, narrowest), PROFILE_MAX_FRACTION)
-                    }
-                },
-                onDragStarted = { settleJob?.cancel() },
-                onDragStopped = { settleTo(PROFILE_FRACTION_ANCHORS.minBy { abs(it - leadingFraction) }) },
-                onClick = { settleTo(nextProfileAnchor(leadingFraction)) },
-                clickLabel = cycleLabel,
-                resizeLabel = resizeLabel
-            )
-        },
-        leading = {
-            ProfileIdentityColumn(
-                profile = profile,
-                uiState = uiState,
-                isOwnProfile = isOwnProfile,
-                onAction = onAction,
-                onNotificationsClick = onNotificationsClick,
-                unreadNotificationCount = unreadNotificationCount,
-                accounts = accounts,
-                onSettingsClick = onSettingsClick,
-                onBackClick = onBackClick
-            )
-        },
-        trailing = {
-            ProfileTabPane(
-                profile = profile,
-                uiState = uiState,
-                isOwnProfile = isOwnProfile,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-                onAction = onAction,
-                onMediaClick = onMediaClick,
-                onCharacterClick = onCharacterClick,
-                onStaffClick = onStaffClick,
-                onVoiceActorClick = onVoiceActorClick,
-                onStudioClick = onStudioClick,
-                onUserClick = onUserClick,
-                onThreadClick = onThreadClick,
-                onCommentClick = onCommentClick,
-                onActivityClick = onActivityClick,
-                onLastReplyClick = onLastReplyClick,
-                onShareStats = onShareStats,
-                onShareFavourites = onShareFavourites,
-                statsColumns = statsColumns,
-                onOpenRecap = onOpenRecap
-            )
-        }
+    val directive = rememberAniSyncPaneDirective(
+        maxHorizontalPartitions = if (adaptive.supportsThreePane) 3 else 2,
     )
+
+    val scaffoldValue = ThreePaneScaffoldValue(
+        primary = PaneAdaptedValue.Expanded,
+        secondary = if (showIdentityPane) PaneAdaptedValue.Expanded else PaneAdaptedValue.Hidden,
+        tertiary = if (detailOpen) PaneAdaptedValue.Expanded else PaneAdaptedValue.Hidden,
+    )
+
+    val gutterPadding = if (isOwnProfile) TwoPaneDefaults.GutterPadding else PaddingValues(16.dp)
+    val paneCorner by animateDpAsState(
+        targetValue = if (detailOpen) 24.dp else 0.dp,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "ProfilePaneCorner",
+    )
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .then(
+                if (detailOpen) {
+                    Modifier
+                        .background(TwoPaneDefaults.gutterColor)
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(gutterPadding)
+                } else {
+                    Modifier
+                        .background(MaterialTheme.colorScheme.background)
+                        .statusBarsPadding()
+                        .padding(start = WideGutterStart, top = 12.dp, end = 16.dp, bottom = 16.dp)
+                }
+            ),
+    ) {
+        val availableWidth = maxWidth
+        val profileOpenAnchors = remember(availableWidth) {
+            val minFraction = identityMinFraction(availableWidth)
+            PROFILE_FRACTION_ANCHORS
+                .map { it.coerceAtLeast(minFraction) }
+                .distinct()
+                .map { PaneExpansionAnchor.Proportion(it) }
+        }
+        val activeAnchors = if (detailOpen) LIST_EXPANSION_ANCHORS else profileOpenAnchors
+        val activeInitialIndex = remember(detailOpen, profileOpenAnchors, directive.excludedBounds) {
+            if (directive.excludedBounds.isNotEmpty()) {
+                -1
+            } else if (detailOpen) {
+                1 + closestOpenAnchorIndex(appSettings.paneListFraction.value, LIST_OPEN_ANCHORS)
+            } else {
+                closestOpenAnchorIndex(appSettings.paneProfileFraction.value, profileOpenAnchors)
+            }
+        }
+        val paneExpansionState = rememberPaneExpansionState(
+            keyProvider = scaffoldValue,
+            anchors = activeAnchors,
+            initialAnchoredIndex = activeInitialIndex,
+            anchoringAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        )
+
+        LaunchedEffect(paneExpansionState, detailOpen, showThreePanes, directive.excludedBounds) {
+            if (showThreePanes) return@LaunchedEffect
+            if (directive.excludedBounds.isEmpty() && paneExpansionState.isUnspecified()) {
+                val saved = if (detailOpen) {
+                    appSettings.paneListFraction.value.takeIf { it > COLLAPSE_THRESHOLD } ?: DEFAULT_LIST_FRACTION
+                } else {
+                    appSettings.paneProfileFraction.value.coerceAtLeast(identityMinFraction(availableWidth))
+                }
+                paneExpansionState.setFirstPaneProportion(saved)
+            }
+            snapshotFlow { paneExpansionState.currentAnchor }
+                .collect { anchor ->
+                    val proportion = (anchor as? PaneExpansionAnchor.Proportion)?.proportion
+                        ?: return@collect
+                    if (detailOpen) {
+                        if (proportion > COLLAPSE_THRESHOLD) appSettings.setPaneListFraction(proportion)
+                    } else {
+                        appSettings.setPaneProfileFraction(proportion)
+                    }
+                }
+        }
+
+        fun closeDetail() {
+            if (paneExpansionState.currentAnchor == COLLAPSED_PANE_ANCHOR) {
+                val saved = appSettings.paneListFraction.value
+                val restored = if (saved > COLLAPSE_THRESHOLD) saved else DEFAULT_LIST_FRACTION
+                paneExpansionState.setFirstPaneProportion(restored)
+            }
+            onSelectTarget(null)
+        }
+
+        BackHandler(enabled = detailOpen) { closeDetail() }
+
+        val paneSurfaceColor = if (detailOpen) {
+            TwoPaneDefaults.paneColor
+        } else {
+            MaterialTheme.colorScheme.background
+        }
+
+        ListDetailPaneScaffold(
+            directive = directive,
+            value = scaffoldValue,
+            paneExpansionState = paneExpansionState,
+            paneExpansionDragHandle = if (showThreePanes) {
+                null
+            } else {
+                { state ->
+                    if (detailOpen) {
+                        AdaptivePaneDragHandle(
+                            state = state,
+                            openAnchors = LIST_OPEN_ANCHORS,
+                            savedFraction = { appSettings.paneListFraction.value },
+                            allowCollapse = true,
+                        )
+                    } else {
+                        AdaptivePaneDragHandle(
+                            state = state,
+                            openAnchors = profileOpenAnchors,
+                            savedFraction = { appSettings.paneProfileFraction.value },
+                            allowCollapse = false,
+                        )
+                    }
+                }
+            },
+            listPane = {
+                AnimatedPane(modifier = Modifier.preferredWidth(360.dp)) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(paneCorner.coerceAtLeast(0.dp)),
+                        color = paneSurfaceColor,
+                    ) {
+                        PaneSheetHost {
+                            ProfileIdentityColumn(
+                                profile = profile,
+                                uiState = uiState,
+                                isOwnProfile = isOwnProfile,
+                                onAction = onAction,
+                                onNotificationsClick = onNotificationsClick,
+                                unreadNotificationCount = unreadNotificationCount,
+                                accounts = accounts,
+                                onSettingsClick = onSettingsClick,
+                                onBackClick = onBackClick,
+                                modifier = if (detailOpen) Modifier.padding(horizontal = 8.dp, vertical = 8.dp) else Modifier,
+                            )
+                        }
+                    }
+                }
+            },
+            detailPane = {
+                AnimatedPane(modifier = Modifier.preferredWidth(0.35f)) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(paneCorner.coerceAtLeast(0.dp)),
+                        color = paneSurfaceColor,
+                    ) {
+                        PaneSheetHost {
+                            val listSharedScope = if (canOpenDetailPane) null else sharedTransitionScope
+                            val listAnimatedScope = if (canOpenDetailPane) null else animatedVisibilityScope
+                            CompositionLocalProvider(
+                                LocalNavSharedScope provides if (canOpenDetailPane) null else LocalNavSharedScope.current,
+                                LocalNavAnimatedScope provides if (canOpenDetailPane) null else LocalNavAnimatedScope.current,
+                            ) {
+                                ProfileTabPane(
+                                    profile = profile,
+                                    uiState = uiState,
+                                    isOwnProfile = isOwnProfile,
+                                    sharedTransitionScope = listSharedScope,
+                                    animatedVisibilityScope = listAnimatedScope,
+                                    onAction = onAction,
+                                    onMediaClick = onMediaClick,
+                                    onCharacterClick = onCharacterClick,
+                                    onStaffClick = onStaffClick,
+                                    onVoiceActorClick = onVoiceActorClick,
+                                    onStudioClick = onStudioClick,
+                                    onUserClick = onUserClick,
+                                    onThreadClick = onThreadClick,
+                                    onCommentClick = onCommentClick,
+                                    onActivityClick = onActivityClick,
+                                    onLastReplyClick = onLastReplyClick,
+                                    onReviewClick = onReviewClick,
+                                    accounts = accounts,
+                                    onShareStats = onShareStats,
+                                    onShareFavourites = onShareFavourites,
+                                    statsColumns = statsColumns,
+                                    onOpenRecap = onOpenRecap,
+                                    selectedTarget = if (canOpenDetailPane) selectedTarget else null,
+                                    detailPaneOpen = detailOpen,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            extraPane = {
+                AnimatedPane(modifier = Modifier.preferredWidth(0.40f)) {
+                    val activeTarget = selectedTarget ?: lastTarget
+                    if (navController != null && activeTarget != null) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            shape = TwoPaneDefaults.PaneShape,
+                            color = TwoPaneDefaults.paneColor,
+                        ) {
+                            PaneSheetHost {
+                                ContainerAdaptiveScope {
+                                    PaneDetailHost(
+                                        startRoute = activeTarget.toPaneRoute(),
+                                        navController = navController,
+                                        onClose = { closeDetail() },
+                                        listIcon = Icons.Outlined.Person,
+                                        listLabel = R.string.nav_profile,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        )
+    }
 }
 
 /** The profile's panes sit flat on the page background, the identity column and the tabs without cards around them. */
@@ -257,7 +434,8 @@ private fun ProfileTwoPaneRow(
 
 /** On an upright tablet or a phone on its side the saved split would squeeze the identity column. */
 private fun identityMinFraction(rowWidth: Dp): Float =
-    (IdentityPaneMinWidth / (rowWidth - WideGutterStart - 32.dp)).coerceIn(0f, PROFILE_MAX_FRACTION)
+    (IdentityPaneMinWidth / (rowWidth - WideGutterStart - 32.dp).coerceAtLeast(1.dp))
+        .coerceIn(0f, PROFILE_MAX_FRACTION)
 
 /**
  * T1's identity column: the banner card, the avatar on its lower edge with the actions beside it,
@@ -280,7 +458,6 @@ private fun ProfileIdentityColumn(
     val hasBanner = profile.bannerUrl != null
     val compactHeight = LocalAdaptiveInfo.current.isCompactHeight
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        // T1's card shrinks with a narrower column as T4's does, and a short window takes T5's.
         val bannerHeight = if (compactHeight) {
             WideBannerMinHeight
         } else {
@@ -362,8 +539,6 @@ private fun ProfileIdentityColumn(
                             accounts = accounts,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        // The column scrolls on its own, so the bio is there in full rather than cut
-                        // short, with what the phone's About sheet keeps under it.
                         val about = profile.about
                         if (!about.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(16.dp))
@@ -390,7 +565,6 @@ private fun ProfileIdentityColumn(
             val actionsEnd = WideContentInset.roundToPx()
             val avatarTop = if (hasBanner) header - ProfileAvatarHalfSize.roundToPx() else header + 8.dp.roundToPx()
             val avatarBottom = avatarTop + avatarPlaceable.height
-            // T1 sets the actions beside the avatar, T4 and T5 under it once the column is too narrow for both.
             val beside = avatarStart + avatarPlaceable.width + WideActionsGap.roundToPx() + actionsPlaceable.width + actionsEnd <= width
             val actionsTop = when {
                 !beside -> avatarBottom + 12.dp.roundToPx()
@@ -502,6 +676,7 @@ internal fun ProfileWideLoadingSkeleton(name: String?, onBackClick: (() -> Unit)
                         .padding(horizontal = WideContentInset)
                 )
                 AvatarPlaceholder(
+                    name = name,
                     modifier = Modifier
                         .padding(start = WideBannerInset + 16.dp)
                         .offset(y = WideBannerHeight - ProfileAvatarHalfSize)
@@ -545,11 +720,11 @@ internal fun ProfileWideLoadingSkeleton(name: String?, onBackClick: (() -> Unit)
 }
 
 /**
- * Right pane: the profile tab group on top (controls the pane), then the selected tab's content in
- * its own pull-to-refreshable [LazyColumn], reusing [profileSelectedTabContent], the same per-tab
- * sections the compact profile uses. Pages open on the app's collapsing bar instead.
+ * Primary tab pane: profile tabs on top with pull-to-refresh content reusing
+ * [profileSelectedTabContent]. Automatically adapts columns and folds away the filter panel when
+ * a detail pane is open alongside it.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ProfileTabPane(
     profile: UserProfile,
@@ -568,16 +743,17 @@ private fun ProfileTabPane(
     onCommentClick: (threadId: Int, commentId: Int, threadTitle: String) -> Unit,
     onActivityClick: (Int) -> Unit,
     onLastReplyClick: (activityId: Int, replyId: Int) -> Unit,
+    onReviewClick: (MediaReview) -> Unit,
+    accounts: ProfileAccounts?,
     onShareStats: () -> Unit,
     onShareFavourites: () -> Unit,
     statsColumns: Int,
     onOpenRecap: (String) -> Unit,
+    selectedTarget: ProfileTarget? = null,
+    detailPaneOpen: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    // Column counts come from the pane, not the window: this pane is a fraction of the window wide,
-    // and a window-derived count budgets for space it does not have, squeezing every cell.
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        // The tabs never scroll here, so every tab and chip keeps its own place.
         val listStates = rememberProfileListStates()
         val listState = listStates.of(uiState.contentKey)
         ProfileListPlacement(uiState, listState, keepsPlace = { true })
@@ -587,16 +763,26 @@ private fun ProfileTabPane(
             compactColumns = 2,
             availableWidth = maxWidth
         )
+        val listRowColumns = if (detailPaneOpen || maxWidth < 680.dp) 1 else statsColumns.coerceAtMost(2)
 
         val showShareFab = uiState.showsShareFab(profile)
-        val overviewColumns = maxWidth >= OverviewColumnsMinWidth
+        val overviewColumns = !detailPaneOpen && maxWidth >= OverviewColumnsMinWidth
         val bottomPadding = profileBottomPadding(showShareFab)
         val overviewBlocks = rememberOverviewBlocks(
-            profile, uiState, onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick
+            profile = profile,
+            uiState = uiState,
+            onAction = onAction,
+            onMediaClick = onMediaClick,
+            onCharacterClick = onCharacterClick,
+            onStaffClick = onStaffClick,
+            onUserClick = onUserClick,
+            onActivityClick = onActivityClick,
+            onLastReplyClick = onLastReplyClick,
+            onReviewClick = onReviewClick,
         )
         fun LazyListScope.tabContent(
             gridColumns: Int = studioColumns,
-            rowColumns: Int = statsColumns,
+            rowColumns: Int = listRowColumns,
             twoColumnOverview: Boolean = overviewColumns
         ) = profileSelectedTabContent(
             profile = profile,
@@ -615,12 +801,14 @@ private fun ProfileTabPane(
             onCommentClick = onCommentClick,
             onActivityClick = onActivityClick,
             onLastReplyClick = onLastReplyClick,
+            onReviewClick = onReviewClick,
             portraitColumns = portraitColumns,
             studioColumns = gridColumns,
             statsColumns = rowColumns,
             onOpenRecap = onOpenRecap,
             overviewBlocks = overviewBlocks,
-            overviewColumns = twoColumnOverview
+            overviewColumns = twoColumnOverview,
+            selectedTarget = selectedTarget,
         )
         val content: LazyListScope.() -> Unit = { tabContent() }
         if (uiState.selectedTab.isPage) {
@@ -632,14 +820,13 @@ private fun ProfileTabPane(
                 topInset = 0.dp,
                 content = content
             )
-        } else if (uiState.selectedTab.isList && maxWidth >= ListFilterPanelMinWidth) {
+        } else if (uiState.selectedTab.isList && !detailPaneOpen && maxWidth >= ListFilterPanelMinWidth) {
             ProfileListsWithPanel(
                 uiState = uiState,
                 isOwnProfile = isOwnProfile,
                 listState = listState,
                 bottomPadding = bottomPadding,
                 onAction = onAction,
-                // One row of titles beside the panel, as in T2.
                 rowsContent = { gridColumns -> tabContent(gridColumns, rowColumns = 1, twoColumnOverview = false) }
             )
         } else {
@@ -655,7 +842,6 @@ private fun ProfileTabPane(
                 ProfileRefreshList(uiState, listState, bottomPadding, onAction, content = content)
             }
         }
-        // Kept out of the pull box, which carries everything inside it down with the finger.
         if (showShareFab) ProfileShareFab(uiState, onShareStats = onShareStats, onShareFavourites = onShareFavourites)
     }
 }

@@ -8,9 +8,11 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -96,11 +98,17 @@ class TrailSnapshot internal constructor(
 internal fun rememberBackTrail(host: BackTrailHost?, entry: NavBackStackEntry?): TrailSnapshot? {
     if (host == null || entry == null) return null
     val stack by host.backStack.collectAsState()
-    return remember(stack, entry, host) {
+    // Only a long press shows the trail, so it is worked out a frame after the page's first one,
+    // which is the frame a push or a morph starts on.
+    return produceState<TrailSnapshot?>(null, stack, entry, host) {
+        withFrameNanos { }
         val index = stack.indexOfFirst { it.id == entry.id }
-        if (index < 0) return@remember null
+        if (index < 0) {
+            value = null
+            return@produceState
+        }
         val below = stack.subList(0, index + 1)
-        backTrailOf(below.map { it.toTrailNode() }, endsOnList = host.list != null)
+        value = backTrailOf(below.map { it.toTrailNode() }, endsOnList = host.list != null)
             ?.let { TrailSnapshot(it, below.associateBy { page -> page.id }) }
-    }
+    }.value
 }

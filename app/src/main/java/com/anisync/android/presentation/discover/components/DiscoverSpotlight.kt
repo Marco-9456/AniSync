@@ -47,15 +47,21 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
-import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.communityScoreLabel
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -105,36 +111,65 @@ fun DiscoverSpotlight(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    PrepareArtworkPalette(item.coverColor)
     val shape = ExpressiveShapes.mediaCover
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
     val coverData = item.cover.url() ?: item.coverUrl
     val artData = item.bannerUrl ?: coverData
-    val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId) +
-        "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(artData)
+    val cacheKey = coverCacheKey(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId, artData)
 
     val formattedScore = remember(item.averageScore) { item.communityScoreLabel() }
     val lengthLabel = remember(item) { item.lengthLabel() }
     val genreLabel = remember(item.genres) { item.genres.take(3).joinToString(" · ") }
 
-    val rootModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        val spec = AppMotion.rememberSpatialSpec()
+    val morph = rememberMorphSource(
+        Morphs.TITLE,
+        item.mediaId,
+        TransitionKeys.DISCOVER_SPOTLIGHT,
+        enabled = sharedTransitionScope != null && animatedVisibilityScope != null,
+    )
+    val listStatus = LocalLibraryStatuses.current[item.mediaId]
+    val morphModifier = if (morph != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(
-                    key = TransitionKeys.cover(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spec },
-                clipInOverlayDuringTransition = OverlayClip(shape)
-            )
+            coverMorphCard(morph.key, animatedVisibilityScope, shape)
         }
     } else {
-        modifier
+        Modifier
+    }
+
+    // Only real banner artwork flies into the details header banner. A title without a banner
+    // falls back to its cover here, which must not fly into a trailer thumbnail or cover slot.
+    val backdropFlightModifier = if (
+        item.bannerUrl != null &&
+        sharedTransitionScope != null &&
+        animatedVisibilityScope != null
+    ) {
+        Modifier.coverFlight(
+            key = TransitionKeys.banner(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId),
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+            shape = shape,
+            renderInOverlayDuringTransition = false,
+        )
+    } else {
+        Modifier
+    }
+
+    val context = LocalContext.current
+    val imageRequest = remember(context, artData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(artData)
+            .crossfade(200)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
     }
 
     val isCompact = LocalAdaptiveInfo.current.isCompact
+    MorphCardHost(modifier = modifier) {
     Box(
-        modifier = rootModifier
+        modifier = morphModifier
             .fillMaxWidth()
             .then(
                 if (isCompact) Modifier.aspectRatio(SpotlightAspect)
@@ -143,7 +178,11 @@ fun DiscoverSpotlight(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
-                onClick = onClick,
+                onClick = {
+                    item.offerAsHandoff(onList = listStatus)
+                    morph?.offer()
+                    onClick()
+                },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title)
             )
@@ -152,16 +191,12 @@ fun DiscoverSpotlight(
             }
     ) {
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(artData)
-                .crossfade(200)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .placeholderMemoryCacheKey(cacheKey)
-                .memoryCacheKey(cacheKey)
-                .build(),
+            model = imageRequest,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .then(backdropFlightModifier)
         )
         Box(Modifier.fillMaxSize().background(SpotlightScrim))
 
@@ -181,7 +216,6 @@ fun DiscoverSpotlight(
             )
         }
 
-        val listStatus = LocalLibraryStatuses.current[item.mediaId]
         listStatus?.let { status ->
             ListIndicator(
                 status = status,
@@ -279,6 +313,7 @@ fun DiscoverSpotlight(
                 modifier = Modifier.size(22.dp)
             )
         }
+    }
     }
 }
 

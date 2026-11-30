@@ -20,12 +20,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -53,8 +53,17 @@ import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
+import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.forum.components.shared.formatCount
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
+import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.selectedPaneItem
+
+private val ThreadCardShape = RoundedCornerShape(16.dp)
+private val ThreadCoverShape = RoundedCornerShape(8.dp)
 
 /**
  * A thread as four bands, each owning the full width of the card.
@@ -82,14 +91,23 @@ fun ForumThreadCard(
     onSaveClick: (() -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null,
     onUserClick: (String) -> Unit = {},
-    onLastReplyClick: (threadId: Int, commentId: Int) -> Unit = { _, _ -> }
+    onLastReplyClick: (threadId: Int, commentId: Int) -> Unit = { _, _ -> },
+    /** Where the card sits, so the thread page grows out of it, see [Morphs]. Null slides it in. */
+    morphSource: String? = null
 ) {
+    val morph = rememberMorphSource(Morphs.THREAD, thread.id, morphSource)
+    MorphCardHost(modifier = modifier) {
     Card(
-        onClick = onClick,
-        modifier = modifier
+        onClick = {
+            ThreadHandoffs.offer(thread)
+            morph?.offer()
+            onClick()
+        },
+        modifier = Modifier
             .fillMaxWidth()
-            .selectedPaneItem(selected, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
+            .selectedPaneItem(selected, ThreadCardShape)
+            .morphCard(morph?.key, ThreadCardShape),
+        shape = ThreadCardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
@@ -132,12 +150,12 @@ fun ForumThreadCard(
                         modifier = Modifier
                             .width(40.dp)
                             .aspectRatio(3f / 4f)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(ThreadCoverShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .border(
                                 width = 1.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = ThreadCoverShape
                             ),
                         contentScale = ContentScale.Crop
                     )
@@ -148,6 +166,7 @@ fun ForumThreadCard(
 
             ActivityBand(thread = thread, onLastReplyClick = onLastReplyClick)
         }
+    }
     }
 }
 
@@ -184,7 +203,7 @@ private fun AuthorBand(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable { onUserClick(thread.authorName) }
+                    .clickable { onUserClick(ProfileHandoffs.offered(thread.authorName, thread.authorAvatarUrl)) }
                     .padding(horizontal = 2.dp, vertical = 2.dp)
             )
             if (thread.isSticky) {

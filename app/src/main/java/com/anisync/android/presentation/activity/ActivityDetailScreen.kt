@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
@@ -32,8 +32,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.NotificationsNone
-import com.anisync.android.presentation.components.AppAlertDialog
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -57,23 +55,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.domain.canDelete
 import com.anisync.android.domain.canEdit
+import com.anisync.android.presentation.components.AppAlertDialog
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
+import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.DonatorBadge
 import com.anisync.android.presentation.components.DonatorBadgePlacement
-import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.HeaderLevel
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
@@ -86,6 +89,8 @@ import com.anisync.android.presentation.forum.components.ThreadBodyItem
 import com.anisync.android.presentation.forum.components.ThreadCommentItem
 import com.anisync.android.presentation.forum.components.shared.AuthorRow
 import com.anisync.android.presentation.forum.flattenComments
+import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.ui.theme.LocalAvatarShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -152,11 +157,10 @@ fun ActivityDetailScreen(
         }
     }
 
-    var flatComments by remember { mutableStateOf(emptyList<FlatComment>()) }
-    LaunchedEffect(uiState.replyNodes) {
-        withContext(Dispatchers.Default) {
-            flatComments = flattenComments(uiState.replyNodes)
-        }
+    // Flatten synchronously so returning from a pushed detail screen keeps the saved scroll position
+    // and inline cards mounted on frame 0 for shared-element return morphs.
+    val flatComments = remember(uiState.replyNodes) {
+        flattenComments(uiState.replyNodes)
     }
 
     val focusRootId = drillDownStack.lastOrNull()
@@ -172,7 +176,7 @@ fun ActivityDetailScreen(
         }
     }
 
-    val visibleComments by remember {
+    val visibleComments by remember(flatComments) {
         derivedStateOf {
             val collapsed = collapsedIds
             val focusId = drillDownStack.lastOrNull()
@@ -233,7 +237,6 @@ fun ActivityDetailScreen(
         navigationIcon = navigationIcon,
         scrollableState = listState,
         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-        enableEnterAnimation = true,
         actions = {
             uiState.activity?.let { act ->
                 IconButton(onClick = { viewModel.onAction(ActivityDetailAction.ToggleSubscription) }) {
@@ -269,12 +272,14 @@ fun ActivityDetailScreen(
                     val canDelete = activity?.canDelete(uiState.viewerId) == true
                     if (canDelete || canEdit) {
                         Box {
-                            IconButton(onClick = { showOverflow = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.more_options),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            IconTooltip(stringResource(R.string.more_options)) {
+                                IconButton(onClick = { showOverflow = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = stringResource(R.string.more_options),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             Menu(
                                 expanded = showOverflow,
@@ -352,10 +357,17 @@ fun ActivityDetailScreen(
                 }
                 uiState.activity != null -> {
                     val activity = uiState.activity!!
+                    val adaptive = LocalAdaptiveInfo.current
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val sideInset = if (!adaptive.isPaneScoped && adaptive.contentMaxWidth != Dp.Unspecified) {
+                            ((maxWidth - adaptive.contentMaxWidth) / 2).coerceAtLeast(0.dp)
+                        } else {
+                            0.dp
+                        }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = topContentPadding),
+                        contentPadding = PaddingValues(start = sideInset, end = sideInset, top = topContentPadding),
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         item(key = "activity_header_top") {
@@ -425,7 +437,17 @@ fun ActivityDetailScreen(
                             }
                         }
 
-                        if (visibleComments.isEmpty()) {
+                        if (visibleComments.isEmpty() && uiState.isLoading && activity.replyCount > 0) {
+                            // Opened on the card's post: its replies are still on their way.
+                            item(key = "loading_replies") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 48.dp),
+                                    contentAlignment = Alignment.Center
+                                ) { AppCircularProgressIndicator() }
+                            }
+                        } else if (visibleComments.isEmpty()) {
                             item(key = "empty_replies") {
                                 Box(
                                     modifier = Modifier
@@ -513,6 +535,7 @@ fun ActivityDetailScreen(
                         item(key = "bottom_spacer") {
                             Spacer(modifier = Modifier.height(96.dp))
                         }
+                    }
                     }
                 }
             }
@@ -647,7 +670,7 @@ private fun MessageActivityHeader(
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HeaderAvatar(url = authorAvatarUrl, name = authorName, onClick = { onUserClick(authorName) })
+            HeaderAvatar(url = authorAvatarUrl, name = authorName, onClick = { onUserClick(ProfileHandoffs.offered(authorName, authorAvatarUrl)) })
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
@@ -656,7 +679,7 @@ private fun MessageActivityHeader(
                     .size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            HeaderAvatar(url = recipientAvatarUrl, name = recipientName, onClick = { onUserClick(recipientName) })
+            HeaderAvatar(url = recipientAvatarUrl, name = recipientName, onClick = { onUserClick(ProfileHandoffs.offered(recipientName, recipientAvatarUrl)) })
             if (isPrivate) {
                 Spacer(Modifier.size(8.dp))
                 Icon(

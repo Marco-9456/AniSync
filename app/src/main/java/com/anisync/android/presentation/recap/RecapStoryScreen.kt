@@ -124,9 +124,11 @@ import com.anisync.android.presentation.share.cards.cardText
 import com.anisync.android.presentation.share.studio.ShareCaptureArea
 import com.anisync.android.presentation.share.studio.ShareStudioSubject
 import com.anisync.android.presentation.share.toShareBitmap
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.data.CardSize
 import com.anisync.android.presentation.util.LocalAppSettings
+import com.anisync.android.presentation.util.isTouchExploring
 import com.anisync.android.presentation.util.rememberAnimationsEnabled
 import com.anisync.android.ui.theme.resolveDarkTheme
 import com.anisync.android.ui.theme.shareCardColorScheme
@@ -528,9 +530,10 @@ private fun StoryCanvas(
                     drawLayer(pageLayer)
                 }
         ) {
+            val pageFade = AppMotion.rememberEffectsSpec()
             AnimatedContent(
                 targetState = state.page,
-                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+                transitionSpec = { fadeIn(pageFade) togetherWith fadeOut(pageFade) },
                 label = "recap_page",
             ) { index ->
                 val shown = story.pages[index]
@@ -667,7 +670,7 @@ private fun ChromeButton(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 @Composable
 private fun rememberAutoAdvance(): Boolean {
     val context = LocalContext.current
-    var exploring by remember { mutableStateOf(touchExploration(context)) }
+    var exploring by remember { mutableStateOf(context.isTouchExploring()) }
     DisposableEffect(context) {
         val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
         val listener = AccessibilityManager.TouchExplorationStateChangeListener { exploring = it }
@@ -676,9 +679,6 @@ private fun rememberAutoAdvance(): Boolean {
     }
     return !exploring && rememberAnimationsEnabled()
 }
-
-private fun touchExploration(context: Context): Boolean =
-    (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
 
 /**
  * A 9:16 picture of a page: the middle of the 448 by 997 frame, where every page keeps its content,

@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
@@ -29,7 +32,6 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,8 +57,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.domain.media.MediaHost
 import com.anisync.android.presentation.components.AppAlertDialog
+import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MediaUploadSettingsScreen(
     onBackClick: () -> Unit,
@@ -234,7 +237,7 @@ private fun HostRow(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LitterboxDurationRow(
     selected: String,
@@ -259,7 +262,6 @@ private fun LitterboxDurationRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DurationChip(
     value: String,
@@ -386,7 +388,8 @@ private fun CatboxUserHashDialog(
     onSave: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var draft by remember(initial) { mutableStateOf(initial) }
+    val draftState = remember(initial) { TextFieldState(initial) }
+    val draft = draftState.text.toString()
     AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
@@ -394,15 +397,14 @@ private fun CatboxUserHashDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
+                    state = draftState,
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     label = { Text(stringResource(R.string.media_upload_catbox_userhash)) },
                     placeholder = { Text(stringResource(R.string.media_upload_catbox_userhash_hint)) },
                     trailingIcon = {
                         if (draft.isNotEmpty()) {
-                            IconButton(onClick = { draft = "" }) {
+                            IconButton(onClick = { draftState.clearText() }) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
                                     contentDescription = stringResource(R.string.clear)
@@ -455,10 +457,9 @@ private fun LabeledField(
             )
         }
         OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = rememberSyncedTextFieldState(value, onValueChange),
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             placeholder = { Text(placeholder) }
         )
     }

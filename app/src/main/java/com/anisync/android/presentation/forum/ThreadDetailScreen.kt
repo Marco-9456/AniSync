@@ -11,24 +11,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.SheetValue
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -38,24 +34,22 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import com.anisync.android.presentation.components.AppAlertDialog
-import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.anisync.android.presentation.components.menu.Menu
-import com.anisync.android.presentation.components.richtext.RichTextInputSheet
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -72,9 +66,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -85,29 +80,35 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.domain.CommentNode
 import com.anisync.android.domain.ForumComment
+import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.toCommentNode
-import com.anisync.android.presentation.components.CollapsingTopBarScaffold
-import com.anisync.android.presentation.navigation.TrailKind
-import com.anisync.android.presentation.navigation.TrailLabel
-import com.anisync.android.presentation.components.EmptyState
-import com.anisync.android.presentation.util.adaptiveReadingWidth
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.components.AppAlertDialog
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppPullToRefreshBox
+import com.anisync.android.presentation.components.CollapsingTopBarScaffold
+import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.EmptyStateConfigs
-import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.HeaderLevel
+import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.LocalExoPlayerCache
 import com.anisync.android.presentation.components.SectionHeader
+import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
+import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.components.rememberExoPlayerCache
+import com.anisync.android.presentation.components.richtext.RichTextInputSheet
 import com.anisync.android.presentation.forum.components.FoldedAncestorStrip
 import com.anisync.android.presentation.forum.components.PageJumperBottomSheet
-import com.anisync.android.presentation.forum.components.ThreadCommentsBar
 import com.anisync.android.presentation.forum.components.SkeletonLine
 import com.anisync.android.presentation.forum.components.ThreadBodyItem
 import com.anisync.android.presentation.forum.components.ThreadCommentItem
+import com.anisync.android.presentation.forum.components.ThreadCommentsBar
 import com.anisync.android.presentation.forum.components.ThreadHeaderStats
 import com.anisync.android.presentation.forum.components.ThreadHeaderTop
+import com.anisync.android.presentation.navigation.TrailKind
+import com.anisync.android.presentation.navigation.TrailLabel
+import com.anisync.android.presentation.util.adaptiveReadingWidth
+import com.anisync.android.presentation.util.bouncyClickable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
@@ -121,6 +122,13 @@ private const val MAX_VISUAL_DEPTH = 3
 
 /** Reading column cap inside a two-pane detail, where the window class is not the measure. */
 private val PaneReadingWidth = 640.dp
+
+/**
+ * The thread's column. In a resizable pane the window's width class is the wrong measure: the
+ * EXPANDED cap is 840dp, which is wider than the pane itself, so the body ran the full width.
+ */
+private fun Modifier.threadReadingWidth(capContentWidth: Boolean): Modifier =
+    if (capContentWidth) adaptiveReadingWidth() else widthIn(max = PaneReadingWidth)
 
 internal data class FlatComment(
     val comment: CommentNode,
@@ -155,6 +163,7 @@ fun ThreadDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    val known = remember(threadId) { ThreadHandoffs.peek(threadId) }
 
     val loadedTitle = uiState.thread?.title
     LaunchedEffect(loadedTitle) {
@@ -229,12 +238,10 @@ fun ThreadDetailScreen(
         }
     }
 
-    var flatComments by remember { mutableStateOf(emptyList<FlatComment>()) }
-
-    LaunchedEffect(uiState.comments) {
-        withContext(Dispatchers.Default) {
-            flatComments = flattenComments(uiState.comments.map { it.toCommentNode() })
-        }
+    // Flatten synchronously so returning from a pushed detail screen keeps the saved scroll position
+    // and inline cards mounted on frame 0 for shared-element return morphs.
+    val flatComments = remember(uiState.comments) {
+        flattenComments(uiState.comments.map { it.toCommentNode() })
     }
 
     val focusRootId = drillDownStack.lastOrNull()
@@ -250,7 +257,7 @@ fun ThreadDetailScreen(
         }
     }
 
-    val visibleComments by remember {
+    val visibleComments by remember(flatComments) {
         derivedStateOf {
             val collapsed = collapsedIds
             val focusId = drillDownStack.lastOrNull()
@@ -349,49 +356,57 @@ fun ThreadDetailScreen(
         // FR2's bar is flat. With no hero to collapse there is no state change to signal, and the
         // bar's own background already occludes whatever scrolls under it.
         scrolledContainerColor = MaterialTheme.colorScheme.background,
-        enableEnterAnimation = true,
         actions = {
                     val siteUrl = uiState.thread?.siteUrl
+                    val shareChooserTitle = stringResource(R.string.forum_share_thread_chooser)
                     if (siteUrl != null) {
-                        IconButton(onClick = {
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, siteUrl)
-                                putExtra(Intent.EXTRA_SUBJECT, uiState.thread?.title ?: "")
+                        IconTooltip(stringResource(R.string.cd_share)) {
+                            IconButton(onClick = {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, siteUrl)
+                                    putExtra(Intent.EXTRA_SUBJECT, uiState.thread?.title ?: "")
+                                }
+                                context.startActivity(Intent.createChooser(intent, shareChooserTitle))
+                            }) {
+                                Icon(
+                                    Icons.Default.Share,
+                                    contentDescription = stringResource(R.string.cd_share),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                            context.startActivity(Intent.createChooser(intent, "Share thread"))
-                        }) {
+                        }
+                    }
+                    IconTooltip(stringResource(R.string.cd_toggle_subscription)) {
+                        IconButton(onClick = { viewModel.onAction(ThreadDetailAction.ToggleSubscribe) }) {
                             Icon(
-                                Icons.Default.Share,
-                                contentDescription = stringResource(R.string.cd_share),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                imageVector = if (uiState.thread?.isSubscribed == true) Icons.Filled.Notifications else Icons.Outlined.NotificationsNone,
+                                contentDescription = stringResource(R.string.cd_toggle_subscription),
+                                tint = if (uiState.thread?.isSubscribed == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    IconButton(onClick = { viewModel.onAction(ThreadDetailAction.ToggleSubscribe) }) {
-                        Icon(
-                            imageVector = if (uiState.thread?.isSubscribed == true) Icons.Filled.Notifications else Icons.Outlined.NotificationsNone,
-                            contentDescription = stringResource(R.string.cd_toggle_subscription),
-                            tint = if (uiState.thread?.isSubscribed == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = { viewModel.onAction(ThreadDetailAction.ToggleSave) }) {
-                        Icon(
-                            imageVector = if (uiState.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                            contentDescription = stringResource(R.string.cd_toggle_save),
-                            tint = if (uiState.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    IconTooltip(stringResource(R.string.cd_toggle_save)) {
+                        IconButton(onClick = { viewModel.onAction(ThreadDetailAction.ToggleSave) }) {
+                            Icon(
+                                imageVector = if (uiState.isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = stringResource(R.string.cd_toggle_save),
+                                tint = if (uiState.isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     val isOwnThread = uiState.thread != null && uiState.viewerId != null &&
                         uiState.thread!!.authorId == uiState.viewerId
                     if (isOwnThread) {
                         Box {
-                            IconButton(onClick = { threadOverflow = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(R.string.more_options),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            IconTooltip(stringResource(R.string.more_options)) {
+                                IconButton(onClick = { threadOverflow = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = stringResource(R.string.more_options),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             Menu(
                                 expanded = threadOverflow,
@@ -455,7 +470,14 @@ fun ThreadDetailScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = topContentPadding)
-                    ) { ThreadDetailSkeleton() }
+                    ) {
+                        ThreadDetailSkeleton(
+                            title = threadTitle,
+                            known = known,
+                            capContentWidth = capContentWidth,
+                            onUserClick = onUserClick
+                        )
+                    }
 
                     uiState.errorMessage != null -> Box(
                         modifier = Modifier
@@ -475,16 +497,7 @@ fun ThreadDetailScreen(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .then(
-                                    if (capContentWidth) {
-                                        Modifier.adaptiveReadingWidth()
-                                    } else {
-                                        // In a resizable pane the window's width class is the wrong
-                                        // measure: the EXPANDED cap is 840dp, which is wider than
-                                        // the pane itself, so the body ran the full width.
-                                        Modifier.widthIn(max = PaneReadingWidth)
-                                    }
-                                ),
+                                .threadReadingWidth(capContentWidth),
                             contentPadding = PaddingValues(top = topContentPadding),
                             verticalArrangement = Arrangement.spacedBy(8.dp) // Expressive vertical spacing
                         ) {
@@ -967,33 +980,73 @@ private fun computeHeaderItemCount(
     return n
 }
 
+/**
+ * The thread while it loads, laid out like its header so the title the row already knew sits where
+ * the loaded one will, and the author, body and replies fill in under it.
+ */
 @Composable
-private fun ThreadDetailSkeleton() {
+private fun ThreadDetailSkeleton(
+    title: String,
+    known: ForumThread?,
+    capContentWidth: Boolean,
+    onUserClick: (String) -> Unit
+) {
+    if (known != null) {
+        // The card's thread draws the real header where the loaded one will sit, so only the body
+        // and the replies wait.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .threadReadingWidth(capContentWidth),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ThreadHeaderTop(thread = known, onUserClick = onUserClick, modifier = Modifier.fillMaxWidth())
+            Column(modifier = Modifier.padding(horizontal = 20.dp)) { ThreadBodyAndRepliesSkeleton() }
+        }
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .threadReadingWidth(capContentWidth)
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp)
     ) {
+        if (title.isNotBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        } else {
+            SkeletonLine(fraction = 0.9f, height = 32.dp)
+            Spacer(Modifier.height(12.dp))
+            SkeletonLine(fraction = 0.65f, height = 32.dp)
+        }
+        Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SkeletonLine(
                 fraction = 0f,
-                height = 48.dp,
+                height = 36.dp,
                 modifier = Modifier
-                    .width(48.dp)
-                    .height(48.dp)
+                    .width(36.dp)
+                    .height(36.dp)
             )
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(12.dp))
             Column {
-                SkeletonLine(fraction = 0.5f, height = 16.dp)
-                Spacer(Modifier.height(8.dp))
-                SkeletonLine(fraction = 0.3f, height = 14.dp)
+                SkeletonLine(fraction = 0.4f, height = 14.dp)
+                Spacer(Modifier.height(6.dp))
+                SkeletonLine(fraction = 0.25f, height = 12.dp)
             }
         }
-        Spacer(Modifier.height(32.dp))
-        SkeletonLine(fraction = 0.9f, height = 32.dp)
-        Spacer(Modifier.height(12.dp))
-        SkeletonLine(fraction = 0.65f, height = 32.dp)
         Spacer(Modifier.height(28.dp))
+        ThreadBodyAndRepliesSkeleton()
+    }
+}
+
+@Composable
+private fun ThreadBodyAndRepliesSkeleton() {
+    Column {
         SkeletonLine(fraction = 1f, height = 16.dp)
         Spacer(Modifier.height(8.dp))
         SkeletonLine(fraction = 0.95f, height = 16.dp)

@@ -2,7 +2,6 @@ package com.anisync.android.presentation.components
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.runtime.Composable
@@ -61,7 +60,6 @@ fun ScrollToTopOnRequest(requestId: Long, gridState: LazyGridState) {
  * back expanded. An existing query is left alone rather than cleared, since on Library and Forum
  * the query is the screen's live filter and throwing it away would change what is on screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExpandSearchOnRequest(requestId: Long, searchBarState: SearchBarState) {
     TabRequestEffect(requestId) {
