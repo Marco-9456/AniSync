@@ -1,7 +1,7 @@
 package com.anisync.android.presentation.components
 
-import android.content.Context
 import android.app.Activity
+import android.content.Context
 import android.content.pm.ActivityInfo
 import androidx.compose.material.icons.filled.Brightness6
 import android.provider.Settings as AndroidSettings
@@ -123,7 +123,7 @@ import com.anisync.android.presentation.util.shimmerEffect
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 
-/** Visual state of the video player. Shared with [FullscreenPlayerActivity]. */
+/** Visual state shared by the inline player and its fullscreen overlay. */
 internal enum class PlayerState { Loading, Ready, Buffering, Error }
 
 /**
@@ -163,10 +163,8 @@ private val WIDE_CONTROLS_MIN_WIDTH = 600.dp
  *   last interaction while playing; they stay put while paused. A single tap toggles them; the
  *   centre button (not the whole surface) controls playback, so there are no accidental pauses.
  * - **Real scrubber** — current/total time with drag-to-seek.
- * - **Fullscreen** — hands the *same* player to a dedicated [FullscreenPlayerActivity] (own
- *   lifecycle + orientation), which auto-rotates to landscape for wide clips. Using a separate
- *   activity rather than an in-list dialog is what makes rotation robust: a dialog hosted inside a
- *   `LazyColumn` item is torn down the moment a rotation relayouts (and disposes) that item.
+ * - **Fullscreen** — keeps the same player and composition in a fullscreen overlay on the
+ *   existing Activity; the host handles orientation changes without launching another page.
  * - **Robust states** — loading skeleton, mid-playback buffering spinner, and a friendly retry card.
  *
  * @param url The URL of the video to play.
@@ -299,8 +297,8 @@ fun VideoPlayer(
             .build()
     }
 
-    // Keep one player instance for the lifetime of this episode panel. Auto Next replaces its
-    // media item in-place, so the fullscreen Activity keeps rendering the same player/surface.
+    // Keep one player instance for the lifetime of this episode panel. When Auto Next changes
+    // the source, the fullscreen overlay follows the replacement player without an Activity handoff.
     LaunchedEffect(exoPlayer, url, mimeType) {
         val currentUri = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
         if (currentUri != url) {
@@ -328,7 +326,7 @@ fun VideoPlayer(
             val previousPlayer = FullscreenVideoBridge.player
             exoPlayer.playWhenReady = true
             FullscreenVideoBridge.player = exoPlayer
-            // Give the fullscreen Activity time to attach the replacement surface before
+            // Give the fullscreen overlay time to attach the replacement surface before
             // disposing the previous decoder. Cached players remain owned by their cache.
             delay(150L)
             if (previousPlayer != null && previousPlayer !== exoPlayer &&
@@ -477,8 +475,8 @@ fun VideoPlayer(
         }
     }
 
-    // Pause on background, resume on foreground (only if it was playing). Skipped while handed off
-    // to fullscreen — that activity owns playback then, and pausing here would stop it.
+    // Pause on background, resume on foreground (only if it was playing). Skipped while the
+    // fullscreen overlay is active; its playback observer owns foreground/background handling.
     DisposableEffect(lifecycleOwner, exoPlayer) {
         var resumeAfterLifecyclePause = false
         val observer = LifecycleEventObserver { _, event ->
@@ -502,8 +500,7 @@ fun VideoPlayer(
 
     DisposableEffect(exoPlayer) {
         FullscreenVideoBridge.onPlaybackEnded = {
-            // Auto Next changes the media item on this same player. Do not close the Activity:
-            // doing so briefly reveals the portrait panel before fullscreen is launched again.
+            // Auto Next changes the media item while the fullscreen overlay remains mounted.
             currentOnPlaybackEnded()
         }
         FullscreenVideoBridge.onAutoNextChange = { currentOnAutoNextChange(it) }
