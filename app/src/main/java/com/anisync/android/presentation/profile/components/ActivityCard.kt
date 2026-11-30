@@ -232,13 +232,13 @@ fun ActivityCard(
                     CollapsibleActivityBody(
                         collapsedMaxHeight = ACTIVITY_BODY_COLLAPSED_MAX,
                         fadeColor = containerColor,
-                        // While collapsed, the visible preview is a teaser: a tap anywhere in it
-                        // (including on a peeking image or embedded link) opens the activity rather
-                        // than firing the image viewer / following the link.
-                        onBodyClick = onClick,
+                        // While collapsed, every tap inside the visible body (including photos,
+                        // video previews and embedded links) expands the post first. Once expanded,
+                        // the original media/link interactions are restored.
+                        onBodyClick = cardClick,
                         expanded = if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) statusExpanded else null,
                         onExpandedChange = { statusExpanded = it },
-                        preserveEmbeddedClicks = expandStatusOnCardClick && activity.type == ActivityType.TEXT
+                        preserveEmbeddedClicks = false
                     ) {
                         ActivityCardBody(
                             activity = activity,
