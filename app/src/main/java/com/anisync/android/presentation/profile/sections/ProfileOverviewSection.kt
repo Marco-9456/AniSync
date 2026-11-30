@@ -20,6 +20,7 @@ import com.anisync.android.domain.UserProfile
 import com.anisync.android.domain.canDelete
 import com.anisync.android.domain.canEdit
 import com.anisync.android.presentation.components.ReviewCard
+import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.profile.ProfileFavoritesFilter
 import com.anisync.android.presentation.profile.components.ActivityCard
@@ -205,7 +206,7 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                     items = profile.favoriteCharactersOverview.take(FAVOURITES_PER_KIND).map {
                         FavouritePortrait(
                             it.id, it.imageUrl, it.nameUserPreferred, it.series?.getTitle(blocks.titleLanguage),
-                            fullName = it.nameFull, nativeName = it.nameNative
+                            offer = it::offerAsHandoff
                         )
                     },
                     kind = Morphs.CHARACTER,
@@ -218,7 +219,7 @@ private fun OverviewFavouriteKind(blocks: OverviewBlocks, kind: ProfileFavorites
                     items = profile.favoriteStaffOverview.take(FAVOURITES_PER_KIND).map {
                         FavouritePortrait(
                             it.id, it.imageUrl, it.nameUserPreferred, it.primaryOccupations.firstOrNull(),
-                            fullName = it.name, nativeName = it.nativeName
+                            offer = it::offerAsHandoff
                         )
                     },
                     kind = Morphs.STAFF,
