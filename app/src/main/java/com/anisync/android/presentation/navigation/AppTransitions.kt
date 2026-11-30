@@ -96,6 +96,15 @@ class AppTransitions(
     /** The page a turned around push is taking back off the stack, see [rememberPushBack]. */
     internal var turningAway by mutableStateOf<String?>(null)
 
+    /**
+     * Set by the landing page's first scroll during a move, and cleared when the next move starts:
+     * every cover then leaves its flight. A flight aims at its card's bounds, which a scrolling list
+     * keeps moving, so the spring chases the card a frame behind. Out of the flight, each cover draws
+     * in its card and scrolls exactly with the list. Kept per host, so a move in a detail pane and a
+     * move of the pages around it do not land each other's covers.
+     */
+    internal var landed by mutableStateOf(false)
+
     /** The keys of the covers, titles and banners each page's header flies, see [rememberCoverState]. */
     private val headerKeys = HashMap<String, HashSet<Any>>()
 
@@ -137,7 +146,7 @@ class AppTransitions(
         move = started
         if (deeper) lastPush = started
         if (turningAway != null && turningAway != initialState.id) turningAway = null
-        CoverFlights.landed = false
+        landed = false
     }
 
     /** Whether the back stack has moved past [entryId], so its page is on its way out or covered. */
@@ -324,7 +333,7 @@ fun AnimatedVisibilityScope.DepthScrim(
                 if (source == NestedScrollSource.UserInput && transition.isRunning &&
                     transition.targetState == EnterExitState.Visible
                 ) {
-                    CoverFlights.landed = true
+                    transitions.landed = true
                 }
                 return Offset.Zero
             }

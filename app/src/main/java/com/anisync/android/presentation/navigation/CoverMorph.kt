@@ -270,7 +270,7 @@ fun SharedTransitionScope.coverMorphPage(
                 state.isMatchFound -> alpha = pageAlpha(track.openness.floatValue)
                 !morphing -> Unit
                 // Out of the morph on the way back: its exit was the morph, so it leaves at once.
-                CoverFlights.landed && leaving -> alpha = 0f
+                transitions?.landed == true && leaving -> alpha = 0f
                 else -> translationX = direction * fallback * size.width
             }
         }
@@ -298,7 +298,7 @@ private class MorphConfig(
 ) : SharedTransitionScope.SharedContentConfig {
     override val SharedTransitionScope.SharedContentState.isEnabled: Boolean
         get() {
-            if (CoverFlights.landed) return false
+            if (transitions?.landed == true) return false
             if (transitions == null || entryId == null) return true
             val move = transitions.move ?: return false
             return entryId == if (page) move.morphingPage else move.cardPage
