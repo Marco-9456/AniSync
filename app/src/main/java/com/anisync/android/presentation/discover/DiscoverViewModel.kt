@@ -64,6 +64,7 @@ class DiscoverViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         DiscoverUiState(
             mediaType = appSettings.discoverMediaType.value,
+            searchFilters = appSettings.getDiscoverSearchFilters(),
             viewModes = ResultCategory.entries.associateWith(appSettings::getDiscoverSearchViewMode)
         )
     )
@@ -129,6 +130,7 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun openPresetSearch(filters: SearchFilters, category: ResultCategory, query: String = "") {
+        appSettings.setDiscoverSearchFilters(filters)
         _uiState.update {
             it.copy(
                 searchQuery = query,
@@ -231,6 +233,9 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun refresh() {
+        // A deliberate page refresh is also the explicit way to discard saved search filters.
+        appSettings.setDiscoverSearchFilters(SearchFilters())
+        _uiState.update { it.copy(searchFilters = SearchFilters()) }
         loadDiscoveryData(isRefresh = true)
     }
 
@@ -379,6 +384,7 @@ class DiscoverViewModel @Inject constructor(
     private fun updateFilters(filters: SearchFilters) {
         val currentState = _uiState.value
         _uiState.update { currentState.copy(searchFilters = filters) }
+        appSettings.setDiscoverSearchFilters(filters)
         searchTrigger.value = SearchTriggerState(currentState.searchQuery, filters.hashCode())
     }
 
