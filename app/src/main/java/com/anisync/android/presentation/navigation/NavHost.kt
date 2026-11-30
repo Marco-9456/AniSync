@@ -92,17 +92,17 @@ fun AniSyncNavHost(
 ) {
     val navigateToUserProfile: (String) -> Unit = { username ->
         username.trim().takeIf { it.isNotEmpty() }?.let { nonEmptyUsername ->
-            navController.navigate(UserProfile(nonEmptyUsername, from = Morphs.take(Morphs.USER, nonEmptyUsername)))
+            navController.navigate(Morphs.claim(UserProfile(nonEmptyUsername)))
         }
     }
 
     val navigateToActivity: (Int) -> Unit = { activityId ->
-        navController.navigate(ActivityDetail(activityId, from = Morphs.take(Morphs.ACTIVITY, activityId)))
+        navController.navigate(Morphs.claim(ActivityDetail(activityId)))
     }
 
     val navigateToProfileActivity: (Int, String?) -> Unit = { activityId, profileColor ->
         navController.navigate(
-            ActivityDetail(activityId, profileColor = profileColor, from = Morphs.take(Morphs.ACTIVITY, activityId))
+            Morphs.claim(ActivityDetail(activityId, profileColor = profileColor))
         )
     }
 
@@ -155,10 +155,10 @@ fun AniSyncNavHost(
                     )
                 },
                 onCharacterClick = { characterId ->
-                    navController.navigateSafely(CharacterDetails(characterId, Morphs.take(Morphs.CHARACTER, characterId)))
+                    navController.navigateSafely(Morphs.claim(CharacterDetails(characterId)))
                 },
                 onStaffClick = { staffId ->
-                    navController.navigateSafely(StaffDetails(staffId, Morphs.take(Morphs.STAFF, staffId)))
+                    navController.navigateSafely(Morphs.claim(StaffDetails(staffId)))
                 },
                 onUserClick = { username ->
                     navController.navigateSafely(UserProfile(username))
@@ -274,26 +274,25 @@ fun AniSyncNavHost(
                 ProfileScreen(
                     onMediaClick = onProfileMediaClick,
                     onCharacterClick = { characterId ->
-                        navController.navigate(CharacterDetails(characterId, Morphs.take(Morphs.CHARACTER, characterId)))
+                        navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                     },
                     onStaffClick = { staffId ->
-                        navController.navigate(StaffDetails(staffId, Morphs.take(Morphs.STAFF, staffId)))
+                        navController.navigate(Morphs.claim(StaffDetails(staffId)))
                     },
                     onVoiceActorClick = { staffId ->
-                        navController.navigate(StaffDetails(staffId, Morphs.take(Morphs.STAFF, staffId)))
+                        navController.navigate(Morphs.claim(StaffDetails(staffId)))
                     },
                     onStudioClick = { studioId ->
-                        navController.navigate(StudioDetails(studioId, Morphs.take(Morphs.STUDIO, studioId)))
+                        navController.navigate(Morphs.claim(StudioDetails(studioId)))
                     },
                     onUserClick = navigateToUserProfile,
                     onThreadClick = { threadId, threadTitle, profileColor ->
                         navController.navigate(
-                            ForumThreadDetail(
+                            Morphs.claim(ForumThreadDetail(
                                 threadId,
                                 threadTitle,
-                                profileColor = profileColor,
-                                from = Morphs.take(Morphs.THREAD, threadId)
-                            )
+                                profileColor = profileColor
+                            ))
                         )
                     },
                     onCommentClick = { threadId, commentId, threadTitle, profileColor ->
@@ -336,26 +335,25 @@ fun AniSyncNavHost(
                     ProfileScreen(
                         onMediaClick = onProfileMediaClick,
                         onCharacterClick = { characterId ->
-                            navController.navigate(CharacterDetails(characterId, Morphs.take(Morphs.CHARACTER, characterId)))
+                            navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                         },
                         onStaffClick = { staffId ->
-                            navController.navigate(StaffDetails(staffId, Morphs.take(Morphs.STAFF, staffId)))
+                            navController.navigate(Morphs.claim(StaffDetails(staffId)))
                         },
                         onVoiceActorClick = { staffId ->
-                            navController.navigate(StaffDetails(staffId, Morphs.take(Morphs.STAFF, staffId)))
+                            navController.navigate(Morphs.claim(StaffDetails(staffId)))
                         },
                         onStudioClick = { studioId ->
-                            navController.navigate(StudioDetails(studioId, Morphs.take(Morphs.STUDIO, studioId)))
+                            navController.navigate(Morphs.claim(StudioDetails(studioId)))
                         },
                         onUserClick = navigateToUserProfile,
                         onThreadClick = { threadId, threadTitle, profileColor ->
                             navController.navigate(
-                                ForumThreadDetail(
+                                Morphs.claim(ForumThreadDetail(
                                     threadId,
                                     threadTitle,
-                                    profileColor = profileColor,
-                                    from = Morphs.take(Morphs.THREAD, threadId)
-                                )
+                                    profileColor = profileColor
+                                ))
                             )
                         },
                         onCommentClick = { threadId, commentId, threadTitle, profileColor ->
@@ -383,7 +381,7 @@ fun AniSyncNavHost(
                 val onThreadClick = remember(navController) {
                     { threadId: Int, threadTitle: String ->
                         navController.navigate(
-                            ForumThreadDetail(threadId, threadTitle, from = Morphs.take(Morphs.THREAD, threadId))
+                            Morphs.claim(ForumThreadDetail(threadId, threadTitle))
                         )
                     }
                 }
@@ -423,13 +421,13 @@ fun AniSyncNavHost(
                         navController.navigate(MediaDetails(recommendedMediaId, TransitionKeys.RECOMMENDATIONS))
                     },
                     onCharacterClick = { characterId ->
-                        navController.navigate(CharacterDetails(characterId, Morphs.take(Morphs.CHARACTER, characterId)))
+                        navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                     },
                     onStaffClick = { staffId ->
-                        navController.navigate(StaffDetails(staffId, Morphs.take(Morphs.STAFF, staffId)))
+                        navController.navigate(Morphs.claim(StaffDetails(staffId)))
                     },
                     onStudioClick = { studioId ->
-                        navController.navigate(StudioDetails(studioId, Morphs.take(Morphs.STUDIO, studioId)))
+                        navController.navigate(Morphs.claim(StudioDetails(studioId)))
                     },
                     onRelatedSeeAllClick = { mediaId, mediaTitle, coverColor ->
                         navController.navigate(MediaRelationsGrid(mediaId, mediaTitle, coverColor))
@@ -447,22 +445,20 @@ fun AniSyncNavHost(
                     },
                     onReviewClick = { reviewId, coverColor ->
                         navController.navigate(
-                            ReviewDetail(
+                            Morphs.claim(ReviewDetail(
                                 reviewId,
                                 sourceScreen = "media_details",
-                                coverColor = coverColor,
-                                from = Morphs.take(Morphs.REVIEW, reviewId)
-                            )
+                                coverColor = coverColor
+                            ))
                         )
                     },
                     onDiscussionClick = { threadId, threadTitle, coverColor ->
                         navController.navigate(
-                            ForumThreadDetail(
+                            Morphs.claim(ForumThreadDetail(
                                 threadId,
                                 threadTitle,
-                                coverColor = coverColor,
-                                from = Morphs.take(Morphs.THREAD, threadId)
-                            )
+                                coverColor = coverColor
+                            ))
                         )
                     },
                     onViewAllDiscussions = { mediaId, mediaTitle, coverColor ->
@@ -592,7 +588,7 @@ fun AniSyncNavHost(
                     onBackClick = popBack,
                     onReviewClick = { reviewId ->
                         navController.navigate(
-                            ReviewDetail(reviewId, sourceScreen = "recent_reviews", from = Morphs.take(Morphs.REVIEW, reviewId))
+                            Morphs.claim(ReviewDetail(reviewId, sourceScreen = "recent_reviews"))
                         )
                     },
                     onUserClick = navigateToUserProfile,
@@ -621,7 +617,7 @@ fun AniSyncNavHost(
                         navController.navigate(MediaDetails(mediaId, com.anisync.android.presentation.util.TransitionKeys.CHARACTER))
                     },
                     onStaffClick = { staffId ->
-                        navController.navigate(StaffDetails(staffId, Morphs.take(Morphs.STAFF, staffId)))
+                        navController.navigate(Morphs.claim(StaffDetails(staffId)))
                     },
                     onTrailLabel = backStackEntry::recordTrailLabel,
                     sharedTransitionScope = this@SharedTransitionLayout,
@@ -644,10 +640,10 @@ fun AniSyncNavHost(
                     onBackClick = popBack,
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.STAFF.name, id)) },
                     onMediaClick = { mediaId ->
-                        navController.navigate(MediaDetails(mediaId, Morphs.take(Morphs.TITLE, mediaId) ?: "staff"))
+                        navController.navigate(Morphs.claim(MediaDetails(mediaId, "staff")))
                     },
                     onCharacterClick = { characterId ->
-                        navController.navigate(CharacterDetails(characterId, Morphs.take(Morphs.CHARACTER, characterId)))
+                        navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                     },
                     onTrailLabel = backStackEntry::recordTrailLabel,
                     sharedTransitionScope = this@SharedTransitionLayout,
@@ -703,7 +699,7 @@ fun AniSyncNavHost(
                         navController.navigate(MediaDetails(mediaId, "staff_grid"))
                     },
                     onCharacterClick = { characterId ->
-                        navController.navigate(CharacterDetails(characterId, Morphs.take(Morphs.CHARACTER, characterId)))
+                        navController.navigate(Morphs.claim(CharacterDetails(characterId)))
                     },
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this
@@ -760,9 +756,9 @@ fun AniSyncNavHost(
                     navController = navController,
                     onBackClick = popBack,
                     onMediaClick = { onMediaClick(it, TransitionKeys.DISCOVER) },
-                    onCharacterClick = { navController.navigate(CharacterDetails(it, Morphs.take(Morphs.CHARACTER, it))) },
-                    onStaffClick = { navController.navigate(StaffDetails(it, Morphs.take(Morphs.STAFF, it))) },
-                    onStudioClick = { navController.navigate(StudioDetails(it, Morphs.take(Morphs.STUDIO, it))) },
+                    onCharacterClick = { navController.navigate(Morphs.claim(CharacterDetails(it))) },
+                    onStaffClick = { navController.navigate(Morphs.claim(StaffDetails(it))) },
+                    onStudioClick = { navController.navigate(Morphs.claim(StudioDetails(it))) },
                     onUserClick = navigateToUserProfile
                 )
             }
@@ -821,7 +817,7 @@ fun AniSyncNavHost(
                     onBackClick = popBack,
                     onThreadClick = { threadId, threadTitle ->
                         navController.navigate(
-                            ForumThreadDetail(threadId, threadTitle, from = Morphs.take(Morphs.THREAD, threadId))
+                            Morphs.claim(ForumThreadDetail(threadId, threadTitle))
                         )
                     },
                     onThreadCommentClick = { threadId, commentId ->
@@ -982,12 +978,11 @@ fun AniSyncNavHost(
                         onBackClick = popBack,
                         onThreadClick = { threadId, threadTitle ->
                             navController.navigate(
-                                ForumThreadDetail(
+                                Morphs.claim(ForumThreadDetail(
                                     threadId,
                                     threadTitle,
-                                    coverColor = route.coverColor,
-                                    from = Morphs.take(Morphs.THREAD, threadId)
-                                )
+                                    coverColor = route.coverColor
+                                ))
                             )
                         },
                         onThreadCommentClick = { threadId, commentId ->
