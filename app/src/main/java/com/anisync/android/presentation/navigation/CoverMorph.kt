@@ -25,6 +25,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
@@ -37,10 +38,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.toSize
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.settlingAt
 import kotlinx.coroutines.flow.first
-import kotlin.math.abs
 
 /**
  * A card growing into the page it opens and shrinking back into it.
@@ -82,25 +83,28 @@ class CoverMorph {
 }
 
 /** How far one card and page pair is between the two, and the sizes that measures it. */
-internal class MorphTrack {
+internal class MorphTrack : CornerBlend {
     val openness = mutableFloatStateOf(0f)
     var cardSize = IntSize.Zero
     var pageSize = IntSize.Zero
+    var cardShape: Shape? = null
+    var pageShape: Shape = RectangleShape
+
+    /** The container's clip: the card's corners blended into the page's as the morph opens. */
+    override fun roundRect(size: Size, layoutDirection: LayoutDirection, density: Density): RoundRect? {
+        val card = cardShape ?: return null
+        if (cardSize == IntSize.Zero || pageSize == IntSize.Zero) return null
+        val from = card.cornerRadii(cardSize.toSize(), layoutDirection, density) ?: return null
+        val to = pageShape.cornerRadii(pageSize.toSize(), layoutDirection, density) ?: return null
+        return blendCorners(size, from, to, openness.floatValue)
+    }
 
     /**
      * Follows the container's bounds. The side that changes most measures it: a poster grows wider
      * and taller, a row that already spans the page mostly grows taller.
      */
     fun follow(bounds: Rect) {
-        if (cardSize == IntSize.Zero || pageSize == IntSize.Zero) return
-        val dw = (pageSize.width - cardSize.width).toFloat()
-        val dh = (pageSize.height - cardSize.height).toFloat()
-        val progress = when {
-            abs(dh) > abs(dw) && dh != 0f -> (bounds.height - cardSize.height) / dh
-            dw != 0f -> (bounds.width - cardSize.width) / dw
-            else -> return
-        }
-        openness.floatValue = progress.coerceIn(0f, 1f)
+        openness.floatValue = sizeFraction(bounds.size, cardSize.toSize(), pageSize.toSize()) ?: return
     }
 }
 
@@ -127,6 +131,10 @@ fun SharedTransitionScope.coverMorphCard(
     val spec = AppMotion.rememberSlowSpatialSpec()
     val state = rememberMorphState(key, page = false)
     val rest = remember { intArrayOf(0, 0) }
+    // Both sides clip to the same blended corners, so the shape holds as they hand over.
+    val blend = remember(morph, key) {
+        morph?.let { CornerBlend { size, direction, density -> it.track(key)?.roundRect(size, direction, density) } }
+    }
     return Modifier
         .sharedBounds(
             sharedContentState = state,
@@ -134,7 +142,7 @@ fun SharedTransitionScope.coverMorphCard(
             enter = EnterTransition.None,
             exit = ExitTransition.None,
             boundsTransform = { _, _ -> spec },
-            clipInOverlayDuringTransition = rememberCoverClip(shape),
+            clipInOverlayDuringTransition = rememberCoverClip(shape, blend),
         )
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
@@ -144,7 +152,10 @@ fun SharedTransitionScope.coverMorphCard(
                 rest[1] = placeable.height
             }
             if (morph != null && state.isMatchFound) {
-                morph.track(key)?.cardSize = IntSize(rest[0], rest[1])
+                morph.track(key)?.let { track ->
+                    track.cardSize = IntSize(rest[0], rest[1])
+                    track.cardShape = shape
+                }
             }
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         }
@@ -235,6 +246,7 @@ fun SharedTransitionScope.coverMorphPage(
     val fallbackSpec = remember(scheme) { scheme.slowSpatialSpec<Float>().settlingAt(0.001f) }
     val state = rememberMorphState(key, page = true)
     val track = remember(key) { morph.trackFor(key) }
+    track.pageShape = shape
     DisposableEffect(morph, key) { onDispose { morph.release(key) } }
     val transitions = LocalAppTransitions.current
     val entryId = LocalNavEntryId.current
@@ -326,7 +338,12 @@ private class TrackingClip(
     ): Path {
         track.follow(bounds)
         path.reset()
-        path.addOutline(shape.createOutline(bounds.size, layoutDirection, density))
+        val blended = track.roundRect(bounds.size, layoutDirection, density)
+        if (blended != null) {
+            path.addRoundRect(blended)
+        } else {
+            path.addOutline(shape.createOutline(bounds.size, layoutDirection, density))
+        }
         path.translate(bounds.topLeft)
         return path
     }

@@ -103,18 +103,22 @@ private class ViewportBounds {
     }
 }
 
-/** The clip for a flying cover: its own [shape], and the landing page's visible area. */
+/**
+ * The clip for a flying cover: its own [shape], or the corners [blend] gives while it flies, cut to the
+ * landing page's visible area.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun rememberCoverClip(shape: Shape): SharedTransitionScope.OverlayClip {
+internal fun rememberCoverClip(shape: Shape, blend: CornerBlend? = null): SharedTransitionScope.OverlayClip {
     val viewports = LocalCoverViewports.current
-    return remember(shape, viewports) { CoverClip(shape, viewports) }
+    return remember(shape, viewports, blend) { CoverClip(shape, viewports, blend) }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 private class CoverClip(
     private val shape: Shape,
     private val viewports: CoverViewports?,
+    private val blend: CornerBlend?,
 ) : SharedTransitionScope.OverlayClip {
     // Made on first use: most cards carry a clip that never flies.
     private val cover by lazy(LazyThreadSafetyMode.NONE) { Path() }
@@ -127,7 +131,8 @@ private class CoverClip(
         layoutDirection: LayoutDirection,
         density: Density,
     ): Path {
-        val outline = shape.createOutline(bounds.size, layoutDirection, density)
+        val outline = blend?.roundRect(bounds.size, layoutDirection, density)?.let { Outline.Rounded(it) }
+            ?: shape.createOutline(bounds.size, layoutDirection, density)
         val visible = viewports?.landingArea()
         // The GPU clips a rounded rectangle as it is, but the path an intersection makes is drawn
         // into a mask on the CPU and uploaded again on every frame of the flight.
