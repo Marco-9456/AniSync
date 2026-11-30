@@ -438,8 +438,8 @@ private fun CharacterDetailsContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(gutter)
                             .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp)
                     ) {
                         PersonDropdownChip(
                             label = sortOptions[sortIndex],
@@ -510,8 +510,8 @@ private fun CharacterDetailsContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(gutter)
                             .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp)
                     ) {
                         PersonDropdownChip(
                             label = actorSortOptions[actorSortIndex],
