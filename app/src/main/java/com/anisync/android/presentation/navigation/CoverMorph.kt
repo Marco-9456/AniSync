@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
@@ -207,14 +208,24 @@ fun Modifier.coverFlight(
     spec: FiniteAnimationSpec<Rect> = AppMotion.rememberSlowSpatialSpec(),
 ): Modifier {
     if (header && !animatedVisibilityScope.rememberJoinsMove()) return this
+    val end = rememberFlightEnd(key, shape)
     return with(sharedTransitionScope) {
-        this@coverFlight.sharedBounds(
-            sharedContentState = rememberCoverState(key, header = header),
-            animatedVisibilityScope = animatedVisibilityScope,
-            boundsTransform = { _, _ -> spec },
-            clipInOverlayDuringTransition = rememberCoverClip(shape),
-        )
+        this@coverFlight
+            .sharedBounds(
+                sharedContentState = rememberCoverState(key, header = header),
+                animatedVisibilityScope = animatedVisibilityScope,
+                boundsTransform = { _, _ -> spec },
+                clipInOverlayDuringTransition = rememberCoverClip(shape, end?.blend),
+            )
+            .then(if (end != null) Modifier.restSize(end) else Modifier)
     }
+}
+
+/** Records the size [end] rests at, which the lookahead pass lays out even while it flies. */
+private fun Modifier.restSize(end: FlightEnd): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    if (isLookingAhead) end.size = Size(placeable.width.toFloat(), placeable.height.toFloat())
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /** [coverFlight] for a card that does not hold the navigation scopes itself. */

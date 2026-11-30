@@ -118,6 +118,25 @@ class AppTransitions(
         if (keys.isEmpty()) headerKeys.remove(entryId)
     }
 
+    /** Each page's flight ends by key. */
+    private val flightEnds = HashMap<String, HashMap<Any, FlightEnd>>()
+
+    internal fun addFlightEnd(entryId: String, key: Any, end: FlightEnd) {
+        flightEnds.getOrPut(entryId) { HashMap() }[key] = end
+    }
+
+    internal fun removeFlightEnd(entryId: String, key: Any, end: FlightEnd) {
+        val ends = flightEnds[entryId] ?: return
+        if (ends[key] === end) ends.remove(key)
+        if (ends.isEmpty()) flightEnds.remove(entryId)
+    }
+
+    /** The card end of [key]'s flight in the move in progress, or with [header] the header end. */
+    internal fun flightEnd(key: Any, header: Boolean): FlightEnd? {
+        val move = move ?: return null
+        return flightEnds[if (header) move.openedPage else move.underPage]?.get(key)
+    }
+
     /**
      * Whether an element with [key] on [entryId]'s page flies in the move in progress. A page's header
      * flies while its page opens or closes, and a card only toward that header, never toward a card
