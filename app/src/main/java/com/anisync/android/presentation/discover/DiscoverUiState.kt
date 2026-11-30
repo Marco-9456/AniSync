@@ -135,7 +135,7 @@ data class DiscoverUiState(
     val isSearching: Boolean = false,
     val searchFilters: SearchFilters = SearchFilters(),
     val searchError: String? = null,
-    val viewMode: DiscoverViewMode = DiscoverViewMode.LIST,
+    val viewModes: Map<ResultCategory, DiscoverViewMode> = emptyMap(),
     val activeCategory: ResultCategory = ResultCategory.ALL,
     val searchPaging: SearchPaging = SearchPaging(),
     val recentSearches: List<String> = emptyList(),
@@ -160,6 +160,10 @@ data class DiscoverUiState(
 
     val hasSearchResults: Boolean
         get() = searchAnime.isNotEmpty() || searchManga.isNotEmpty() || !groupedResults.isEmpty
+
+    /** The current category's own presentation preference. */
+    val viewMode: DiscoverViewMode
+        get() = viewModes[activeCategory] ?: DiscoverViewMode.LIST
 
     /**
      * The rail's categories: All, every category with results, and the one a preset opened on even
