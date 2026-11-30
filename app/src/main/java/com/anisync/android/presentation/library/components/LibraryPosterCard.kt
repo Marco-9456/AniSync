@@ -65,6 +65,7 @@ import com.anisync.android.presentation.components.ListIndicatorCorner
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.coverBadges
 import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.TransitionKeys
@@ -163,6 +164,7 @@ fun LibraryPosterCard(
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = cardShape,
         colors = CardDefaults.cardColors(
@@ -173,7 +175,7 @@ fun LibraryPosterCard(
             }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
+        modifier = Modifier
             .testTag("library_card")
             .fillMaxWidth()
             .then(clickModifier)
@@ -218,6 +220,7 @@ fun LibraryPosterCard(
                 )
             }
         }
+    }
     }
 }
 

@@ -55,6 +55,7 @@ import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.forum.components.shared.formatCount
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
@@ -95,13 +96,14 @@ fun ForumThreadCard(
     morphSource: String? = null
 ) {
     val morph = rememberMorphSource(Morphs.THREAD, thread.id, morphSource)
+    MorphCardHost(modifier = modifier) {
     Card(
         onClick = {
             ThreadHandoffs.offer(thread)
             morph?.offer()
             onClick()
         },
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .selectedPaneItem(selected, ThreadCardShape)
             .morphCard(morph?.key, ThreadCardShape),
@@ -164,6 +166,7 @@ fun ForumThreadCard(
 
             ActivityBand(thread = thread, onLastReplyClick = onLastReplyClick)
         }
+    }
     }
 }
 

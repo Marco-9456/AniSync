@@ -56,6 +56,7 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.TranslateIconButton
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
@@ -321,14 +322,14 @@ fun FeaturedMediaItem(
     val shared = sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
     val cardModifier = if (shared) {
         with(sharedTransitionScope!!) {
-            modifier
+            Modifier
                 .then(widthModifier)
                 .clip(cardShape)
                 .clickable(onClick = onClick)
                 .then(coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope!!, cardShape))
         }
     } else {
-        modifier
+        Modifier
             .then(widthModifier)
             .clip(cardShape)
             .clickable(onClick = onClick)
@@ -356,6 +357,7 @@ fun FeaturedMediaItem(
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Column(
         modifier = cardModifier
     ) {
@@ -412,6 +414,7 @@ fun FeaturedMediaItem(
                 fontSize = 10.sp
             )
         }
+    }
     }
 }
 

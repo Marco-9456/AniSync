@@ -43,6 +43,7 @@ import com.anisync.android.presentation.components.MediaPosterCardDefaults
 import com.anisync.android.presentation.components.NoteBottomSheet
 import com.anisync.android.presentation.components.NotePreview
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
@@ -97,10 +98,11 @@ fun ProfileListRow(
     val cacheKey = transitionPrefix?.let { coverCacheKey(it, entry.mediaId, coverUrl) }
     val morph = rememberMorphSource(Morphs.TITLE, entry.mediaId, transitionPrefix)
     var noteOpen by remember(entry.id) { mutableStateOf(false) }
+    MorphCardHost(modifier = modifier) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = shape,
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .bouncyCombinedClickable(
@@ -181,6 +183,7 @@ fun ProfileListRow(
                 }
             }
         }
+    }
     }
     if (noteOpen) {
         entry.notes?.let { NoteBottomSheet(note = it, heading = title, onDismiss = { noteOpen = false }) }

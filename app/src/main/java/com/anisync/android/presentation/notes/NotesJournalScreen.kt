@@ -65,6 +65,7 @@ import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.DetailPanePlaceholder
 import com.anisync.android.presentation.navigation.MediaListDetailScaffold
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.profile.util.formatProfileRelativeTime
@@ -252,11 +253,12 @@ private fun NoteJournalCard(
     val edited = entry.updatedAt?.takeIf { it > 0L }?.let { formatProfileRelativeTime(it) }
     val coverShape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp)
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .wrapContentHeight()
             .selectedPaneItem(selected = selected)
@@ -347,5 +349,6 @@ private fun NoteJournalCard(
                 }
             }
         }
+    }
     }
 }

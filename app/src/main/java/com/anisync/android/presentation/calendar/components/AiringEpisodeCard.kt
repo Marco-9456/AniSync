@@ -39,6 +39,7 @@ import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.components.ScoreBadge
 import com.anisync.android.presentation.components.StatusBadge
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
@@ -86,12 +87,13 @@ fun AiringEpisodeCard(
     // The page opens from the card, its cover flying to the header, see Morphs.
     val cacheKey = coverCacheKey(TransitionKeys.CALENDAR, episode.mediaId, episode.coverImageUrl)
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = containerColor
         ),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .bouncyClickable(
                 onClick = {
@@ -192,5 +194,6 @@ fun AiringEpisodeCard(
                 )
             }
         }
+    }
     }
 }

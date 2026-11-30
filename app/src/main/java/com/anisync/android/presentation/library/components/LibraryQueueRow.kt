@@ -67,6 +67,7 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.CoverBadgeRibbon
 import com.anisync.android.presentation.components.coverBadges
 import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
@@ -175,6 +176,7 @@ fun LibraryQueueRow(
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
@@ -185,7 +187,7 @@ fun LibraryQueueRow(
             }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
+        modifier = Modifier
             .testTag("library_card")
             .fillMaxWidth()
             .height(RowHeight)
@@ -258,6 +260,7 @@ fun LibraryQueueRow(
                 }
             }
         }
+    }
     }
 }
 

@@ -191,6 +191,7 @@ import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.library.components.ScoreOnCompleteSheet
 import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.PresetSearch
 import com.anisync.android.presentation.navigation.TrailKind
@@ -842,13 +843,14 @@ private fun DiscussionPreviewRow(
     modifier: Modifier = Modifier
 ) {
     val morph = rememberMorphSource(Morphs.THREAD, thread.id, DiscussionsSource)
+    MorphCardHost(modifier = modifier) {
     Card(
         onClick = {
             ThreadHandoffs.offer(thread)
             morph?.offer()
             onClick()
         },
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .morphCard(morph?.key, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
@@ -905,6 +907,7 @@ private fun DiscussionPreviewRow(
                 }
             }
         }
+    }
     }
 }
 

@@ -57,6 +57,7 @@ import com.anisync.android.presentation.components.NameWithDonatorBadge
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
@@ -109,111 +110,113 @@ fun ActivityCard(
         morph?.offer()
         onClick()
     }
-    if (activity.type == ActivityType.MEDIA_LIST) {
-        ActivityListCard(
-            activity = activity,
-            onClick = open,
-            morphKey = morphKey,
-            modifier = modifier,
-            showAuthor = showAuthor,
-            selected = selected,
-            onUserClick = onUserClick,
-            onMediaClick = onMediaClick,
-            onLastReplyClick = onLastReplyClick,
-            onLikeClick = onLikeClick,
-            onSubscribeClick = onSubscribeClick,
-            onDeleteClick = onDeleteClick
-        )
-        return
-    }
-
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-
-    Card(
-        onClick = open,
-        modifier = modifier
-            .fillMaxWidth()
-            .selectedPaneItem(selected, ActivityCardShape)
-            .morphCard(morphKey, ActivityCardShape),
-        shape = ActivityCardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp,
-            pressedElevation = 4.dp
-        )
-    ) {
-        // Smoothly animate any height change — an embedded image/video finishing load, or an
-        // expand/collapse — so the card grows/shrinks gracefully instead of snapping, which is what
-        // made the lazy list lurch between posts mid-scroll. Collapsed cards are already a fixed
-        // height, so this only animates the residual (sub-cap images, the Read more toggle).
-        Column(modifier = Modifier
-            .animateContentSize()
-            .padding(16.dp)
-        ) {
-            val labelled = pinnedLabel && activity.isPinned
-            if (labelled) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PushPin,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.pinned),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            ActivityCardHeader(
+    MorphCardHost(modifier = modifier.fillMaxWidth()) {
+        if (activity.type == ActivityType.MEDIA_LIST) {
+            ActivityListCard(
                 activity = activity,
-                onSubscribeClick = onSubscribeClick,
+                onClick = open,
+                morphKey = morphKey,
+                modifier = Modifier.fillMaxWidth(),
+                showAuthor = showAuthor,
+                selected = selected,
                 onUserClick = onUserClick,
-                onEditClick = onEditClick,
-                onDeleteClick = onDeleteClick,
-                showPinIcon = !labelled,
-                timeText = timeText
-            )
-
-            val isTextual = activity.type == ActivityType.TEXT || activity.type == ActivityType.MESSAGE
-            when {
-                // Overview teaser: a fixed line cap that opens the full activity on tap (non-interactive).
-                maxBodyLines != null -> {
-                    ClampedActivityBody(maxLines = maxBodyLines, fadeColor = containerColor) {
-                        ActivityCardBody(activity = activity)
-                    }
-                }
-                // Full feed: cap long status/message bodies to a readable height with inline expand.
-                // Bounding the height also keeps the card from re-growing as embedded images/videos
-                // load, which is what made the list snap between posts mid-scroll.
-                isTextual -> {
-                    CollapsibleActivityBody(
-                        collapsedMaxHeight = ACTIVITY_BODY_COLLAPSED_MAX,
-                        fadeColor = containerColor,
-                        // While collapsed, the visible preview is a teaser: a tap anywhere in it
-                        // (including on a peeking image or embedded link) opens the activity rather
-                        // than firing the image viewer / following the link.
-                        onBodyClick = open
-                    ) {
-                        ActivityCardBody(activity = activity)
-                    }
-                }
-                else -> ActivityCardBody(activity = activity)
-            }
-
-            ActivityCardFooter(
-                activity = activity,
+                onMediaClick = onMediaClick,
                 onLastReplyClick = onLastReplyClick,
-                onCommentClick = open,
-                onLikeClick = onLikeClick
+                onLikeClick = onLikeClick,
+                onSubscribeClick = onSubscribeClick,
+                onDeleteClick = onDeleteClick
             )
+            return@MorphCardHost
+        }
+
+        val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+
+        Card(
+            onClick = open,
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectedPaneItem(selected, ActivityCardShape)
+                .morphCard(morphKey, ActivityCardShape),
+            shape = ActivityCardShape,
+            colors = CardDefaults.cardColors(
+                containerColor = containerColor,
+            ),
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 2.dp,
+                pressedElevation = 4.dp
+            )
+        ) {
+            // Smoothly animate any height change — an embedded image/video finishing load, or an
+            // expand/collapse — so the card grows/shrinks gracefully instead of snapping, which is what
+            // made the lazy list lurch between posts mid-scroll. Collapsed cards are already a fixed
+            // height, so this only animates the residual (sub-cap images, the Read more toggle).
+            Column(modifier = Modifier
+                .animateContentSize()
+                .padding(16.dp)
+            ) {
+                val labelled = pinnedLabel && activity.isPinned
+                if (labelled) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PushPin,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.pinned),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                ActivityCardHeader(
+                    activity = activity,
+                    onSubscribeClick = onSubscribeClick,
+                    onUserClick = onUserClick,
+                    onEditClick = onEditClick,
+                    onDeleteClick = onDeleteClick,
+                    showPinIcon = !labelled,
+                    timeText = timeText
+                )
+
+                val isTextual = activity.type == ActivityType.TEXT || activity.type == ActivityType.MESSAGE
+                when {
+                    // Overview teaser: a fixed line cap that opens the full activity on tap (non-interactive).
+                    maxBodyLines != null -> {
+                        ClampedActivityBody(maxLines = maxBodyLines, fadeColor = containerColor) {
+                            ActivityCardBody(activity = activity)
+                        }
+                    }
+                    // Full feed: cap long status/message bodies to a readable height with inline expand.
+                    // Bounding the height also keeps the card from re-growing as embedded images/videos
+                    // load, which is what made the list snap between posts mid-scroll.
+                    isTextual -> {
+                        CollapsibleActivityBody(
+                            collapsedMaxHeight = ACTIVITY_BODY_COLLAPSED_MAX,
+                            fadeColor = containerColor,
+                            // While collapsed, the visible preview is a teaser: a tap anywhere in it
+                            // (including on a peeking image or embedded link) opens the activity rather
+                            // than firing the image viewer / following the link.
+                            onBodyClick = open
+                        ) {
+                            ActivityCardBody(activity = activity)
+                        }
+                    }
+                    else -> ActivityCardBody(activity = activity)
+                }
+
+                ActivityCardFooter(
+                    activity = activity,
+                    onLastReplyClick = onLastReplyClick,
+                    onCommentClick = open,
+                    onLikeClick = onLikeClick
+                )
+            }
         }
     }
 }

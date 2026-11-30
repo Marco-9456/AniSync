@@ -8,6 +8,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -179,8 +180,7 @@ fun SharedTransitionScope.coverMorphCard(
             if (isLookingAhead) {
                 rest[0] = placeable.width
                 rest[1] = placeable.height
-            }
-            if (morph != null && state.isMatchFound) {
+            } else if (morph != null && state.isMatchFound) {
                 morph.track(key)?.let { track ->
                     if (rest[0] > 0 && rest[1] > 0) track.cardSize = IntSize(rest[0], rest[1])
                     track.cardShape = shape
@@ -425,4 +425,30 @@ fun AnimatedVisibilityScope.rememberJoinsMove(): Boolean {
         }
     }
     return joins
+}
+
+/**
+ * Isolates a lazy list item carrying [morphCard] or [coverMorphCard] behind a stateless wrapper
+ * node so the lazy layout's direct child never reads snapshot state during lookahead measurement.
+ *
+ * Compose 1.13's `Modifier.sharedBounds` attaches `EnterExitTransitionModifierNode`, which reads
+ * `transition.currentState` and `transition.targetState` before checking `isLookingAhead`, and
+ * `SkipToLookaheadSizeNode` reads its enabled lambda during lookahead measurement as well. When a
+ * lazy layout inside `SharedTransitionLayout` subcomposes an item only during the approach pass
+ * (for example while an earlier card's `animateContentSize` is growing) and later deactivates it
+ * into the reuse pool, `LayoutNodeSubcompositionsState.resetLayoutState` resets the virtual slot
+ * wrapper instead of its unfolded child, leaving `measuredByParentInLookahead == InMeasureBlock`.
+ * When the transition settles, the deactivated node becomes pending for lookahead remeasure and
+ * crashes on the next lazy layout lookahead relayout in `LookaheadPassDelegate.onBeforeLayoutChildren`.
+ * Putting a plain `Box` as the lazy item's direct child prevents lookahead measure invalidations on
+ * the inner card from propagating while deactivated.
+ */
+@Composable
+fun MorphCardHost(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = modifier, propagateMinConstraints = true) {
+        content()
+    }
 }

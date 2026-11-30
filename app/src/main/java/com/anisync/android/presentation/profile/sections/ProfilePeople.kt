@@ -43,6 +43,7 @@ import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.SegmentedTabGroup
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
@@ -161,10 +162,11 @@ internal fun PersonRow(
     var confirmUnfollow by remember { mutableStateOf(false) }
     val morph = rememberMorphSource(Morphs.USER, user.name, PeopleSource)
 
+    MorphCardHost(modifier = modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .morphCard(morph?.key, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
@@ -224,6 +226,7 @@ internal fun PersonRow(
                 }
             }
         }
+    }
     }
 
     if (confirmUnfollow) {
