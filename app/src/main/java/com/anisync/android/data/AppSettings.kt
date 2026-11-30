@@ -1772,5 +1772,6 @@ enum class AppLocale(val tag: String, val displayName: String) {
     TAMIL("ta", "தமிழ்"),
     INDONESIAN("id", "Bahasa Indonesia"),
     POLISH("pl", "Polski"),
-    CHINESE_TRADITIONAL("zh-TW", "繁體中文")
+    CHINESE_TRADITIONAL("zh-TW", "繁體中文"),
+    UKRAINIAN("uk", "Українська")
 }
