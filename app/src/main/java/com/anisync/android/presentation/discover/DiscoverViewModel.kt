@@ -62,7 +62,10 @@ class DiscoverViewModel @Inject constructor(
     val showAdultContent = appSettings.showAdultContent
 
     private val _uiState = MutableStateFlow(
-        DiscoverUiState(mediaType = appSettings.discoverMediaType.value)
+        DiscoverUiState(
+            mediaType = appSettings.discoverMediaType.value,
+            viewModes = ResultCategory.entries.associateWith(appSettings::getDiscoverSearchViewMode)
+        )
     )
     val uiState: StateFlow<DiscoverUiState> = _uiState.asStateFlow()
 
@@ -94,7 +97,6 @@ class DiscoverViewModel @Inject constructor(
         loadDiscoveryData()
         observeSearchQuery()
         observeAdultContent()
-        observeViewMode()
         observeTabReselect()
         observeRecentSearches()
     }
@@ -171,14 +173,6 @@ class DiscoverViewModel @Inject constructor(
         }
     }
 
-    private fun observeViewMode() {
-        viewModelScope.launch {
-            appSettings.discoverSearchViewMode.collect { mode ->
-                _uiState.update { it.copy(viewMode = mode) }
-            }
-        }
-    }
-
     fun onAction(action: DiscoverAction) {
         when (action) {
             is DiscoverAction.OnMediaTypeChange -> onMediaTypeChange(action.type)
@@ -191,8 +185,11 @@ class DiscoverViewModel @Inject constructor(
             is DiscoverAction.ClearFilters -> clearFilters()
             is DiscoverAction.LoadTaxonomy -> loadTaxonomyIfNeeded()
             is DiscoverAction.OnViewModeChange -> {
-                _uiState.update { it.copy(viewMode = action.mode) }
-                appSettings.setDiscoverSearchViewMode(action.mode)
+                val category = _uiState.value.activeCategory
+                _uiState.update { current ->
+                    current.copy(viewModes = current.viewModes + (category to action.mode))
+                }
+                appSettings.setDiscoverSearchViewMode(category, action.mode)
             }
             is DiscoverAction.OnCategoryChange -> onCategoryChange(action.category)
             is DiscoverAction.SaveRecentSearch ->
@@ -294,7 +291,7 @@ class DiscoverViewModel @Inject constructor(
         val wantAnime = category == ResultCategory.ANIME
         val wantManga = category == ResultCategory.MANGA
         val browsingStudios = currentState.isBrowsingStudios()
-        val wantEntities = !wantAnime && !wantManga && !browsingStudios
+        val wantEntities = !wantAnime && !wantManga
         val wantStudios = wantEntities || browsingStudios
         val nextPage = when {
             wantAnime -> paging.animePage + 1
@@ -442,10 +439,12 @@ class DiscoverViewModel @Inject constructor(
                         query = query,
                         filters = effectiveFilters,
                         perPage = 50,
-                        wantAnime = !browsingStudios,
-                        wantManga = !browsingStudios,
-                        wantEntities = query.isNotBlank() || defaultBrowse,
-                        wantStudios = query.isNotBlank() || browsingStudios || defaultBrowse
+                        // Always populate every category. Preset searches may open on
+                        // Studios or Anime, but switching tabs must still have results.
+                        wantAnime = true,
+                        wantManga = true,
+                        wantEntities = true,
+                        wantStudios = true
                     )
 
                     val data = (result as? Result.Success)?.data
