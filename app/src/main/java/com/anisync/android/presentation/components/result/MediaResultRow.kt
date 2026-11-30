@@ -53,6 +53,7 @@ import com.anisync.android.presentation.library.components.airedCount
 import com.anisync.android.presentation.library.components.progressLabel
 import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -311,46 +312,48 @@ private fun ResultRowFrame(
     trailing: (@Composable () -> Unit)? = null,
     band: @Composable () -> Unit
 ) {
-    Card(
-        shape = RowShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(RowHeight)
-            .selectedPaneItem(selected, RowShape)
-            .bouncyClickable(
-                onClick = onClick,
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                clipShape = RowShape
-            )
-            .morphCard(morphKey, RowShape)
-    ) {
-        Row(modifier = Modifier.fillMaxSize().padding(10.dp)) {
-            cover()
-            Spacer(Modifier.width(12.dp))
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .padding(top = 2.dp, bottom = 4.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 20.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+    MorphCardHost(modifier = modifier) {
+        Card(
+            shape = RowShape,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(RowHeight)
+                .selectedPaneItem(selected, RowShape)
+                .bouncyClickable(
+                    onClick = onClick,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                    clipShape = RowShape
                 )
-                band()
-            }
-            if (trailing != null) {
+                .morphCard(morphKey, RowShape)
+        ) {
+            Row(modifier = Modifier.fillMaxSize().padding(10.dp)) {
+                cover()
                 Spacer(Modifier.width(12.dp))
-                Box(modifier = Modifier.align(Alignment.CenterVertically)) { trailing() }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .padding(top = 2.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    band()
+                }
+                if (trailing != null) {
+                    Spacer(Modifier.width(12.dp))
+                    Box(modifier = Modifier.align(Alignment.CenterVertically)) { trailing() }
+                }
             }
         }
     }
@@ -366,39 +369,41 @@ private fun CompactRowFrame(
     thumb: @Composable () -> Unit,
     detail: (@Composable () -> Unit)? = null
 ) {
-    Card(
-        shape = RowShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(CompactRowHeight)
-            .selectedPaneItem(selected, RowShape)
-            .bouncyClickable(
-                onClick = onClick,
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                clipShape = RowShape
-            )
-            .morphCard(morphKey, RowShape)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            thumb()
-            Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 20.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+    MorphCardHost(modifier = modifier) {
+        Card(
+            shape = RowShape,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(CompactRowHeight)
+                .selectedPaneItem(selected, RowShape)
+                .bouncyClickable(
+                    onClick = onClick,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                    clipShape = RowShape
                 )
-                detail?.invoke()
+                .morphCard(morphKey, RowShape)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                thumb()
+                Spacer(Modifier.width(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    detail?.invoke()
+                }
             }
         }
     }

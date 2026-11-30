@@ -91,6 +91,7 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.SteadyAsyncImage
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
@@ -913,8 +914,9 @@ fun AppearanceRow(
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Surface(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(PersonRowHeight)
             .then(morphModifier),
@@ -988,6 +990,7 @@ fun AppearanceRow(
                 }
             }
         }
+    }
     }
 }
 

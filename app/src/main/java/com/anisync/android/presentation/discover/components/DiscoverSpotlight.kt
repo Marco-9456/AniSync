@@ -52,6 +52,7 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
@@ -127,12 +128,13 @@ fun DiscoverSpotlight(
         TransitionKeys.DISCOVER_SPOTLIGHT,
         enabled = sharedTransitionScope != null && animatedVisibilityScope != null,
     )
-    val rootModifier = if (morph != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val listStatus = LocalLibraryStatuses.current[item.mediaId]
+    val morphModifier = if (morph != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
-            modifier.then(coverMorphCard(morph.key, animatedVisibilityScope, shape))
+            coverMorphCard(morph.key, animatedVisibilityScope, shape)
         }
     } else {
-        modifier
+        Modifier
     }
 
     // Only real banner artwork flies into the details header banner. A title without a banner
@@ -165,8 +167,9 @@ fun DiscoverSpotlight(
     }
 
     val isCompact = LocalAdaptiveInfo.current.isCompact
+    MorphCardHost(modifier = modifier) {
     Box(
-        modifier = rootModifier
+        modifier = morphModifier
             .fillMaxWidth()
             .then(
                 if (isCompact) Modifier.aspectRatio(SpotlightAspect)
@@ -176,7 +179,7 @@ fun DiscoverSpotlight(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
                 onClick = {
-                    item.offerAsHandoff()
+                    item.offerAsHandoff(onList = listStatus)
                     morph?.offer()
                     onClick()
                 },
@@ -213,7 +216,6 @@ fun DiscoverSpotlight(
             )
         }
 
-        val listStatus = LocalLibraryStatuses.current[item.mediaId]
         listStatus?.let { status ->
             ListIndicator(
                 status = status,
@@ -311,6 +313,7 @@ fun DiscoverSpotlight(
                 modifier = Modifier.size(22.dp)
             )
         }
+    }
     }
 }
 

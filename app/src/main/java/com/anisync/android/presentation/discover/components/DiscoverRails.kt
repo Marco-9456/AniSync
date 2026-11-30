@@ -49,7 +49,9 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
@@ -228,12 +230,15 @@ private fun MarkerCard(
         Modifier
     }
 
+    val listStatus = LocalLibraryStatuses.current[item.mediaId]
+    MorphCardHost(modifier = modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .width(cardWidth)
             .bouncyClickable(
                 onClick = {
-                    item.offerAsHandoff()
+                    item.offerAsHandoff(onList = listStatus)
+                    MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
                     onClick()
                 },
                 role = Role.Button,
@@ -305,7 +310,7 @@ private fun MarkerCard(
                 }
             }
 
-            LocalLibraryStatuses.current[item.mediaId]?.let { status ->
+            listStatus?.let { status ->
                 ListIndicator(
                     status = status,
                     type = item.type,
@@ -324,6 +329,7 @@ private fun MarkerCard(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
+    }
     }
 }
 

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.anisync.android.domain.MediaReview
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
@@ -98,8 +99,9 @@ fun ReviewCard(
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Card(
-        modifier = modifier
+        modifier = Modifier
             .then(if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier.fillMaxWidth())
             .then(morph),
         shape = RoundedCornerShape(16.dp),
@@ -239,6 +241,7 @@ fun ReviewCard(
                 }
             }
         }
+    }
     }
 }
 

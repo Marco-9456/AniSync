@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -49,6 +51,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
@@ -56,14 +60,15 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.TranslateIconButton
+import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
@@ -303,7 +308,21 @@ fun FeaturedMediaItem(
         null
     }
     val coverKey = TransitionKeys.cover(transitionPrefix, mediaId)
-    val titleKey = TransitionKeys.title(transitionPrefix, mediaId)
+    val coverData = cover.url() ?: coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, mediaId, coverData)
+    val context = LocalContext.current
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(true)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
+    val open = {
+        MediaHandoffs.offerCoverKey(mediaId, cacheKey)
+        onClick()
+    }
 
     // Fill the grid cell at a uniform 3:4 cover ratio in a See-all grid; keep the natural
     // fixed width in the horizontal preview rail so cards scroll side by side.
@@ -325,34 +344,17 @@ fun FeaturedMediaItem(
             Modifier
                 .then(widthModifier)
                 .clip(cardShape)
-                .clickable(onClick = onClick)
+                .clickable(onClick = open)
                 .then(coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope!!, cardShape))
         }
     } else {
         Modifier
             .then(widthModifier)
             .clip(cardShape)
-            .clickable(onClick = onClick)
+            .clickable(onClick = open)
     }
     val coverModifier = if (shared) {
         Modifier.coverFlight(coverKey, sharedTransitionScope!!, animatedVisibilityScope!!, cardShape, spec = spatialSpec!!)
-    } else {
-        Modifier
-    }
-
-    val titleModifier = if (
-        sharedTransitionScope != null &&
-        animatedVisibilityScope != null &&
-        spatialSpec != null
-    ) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(key = titleKey),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-            )
-        }
     } else {
         Modifier
     }
@@ -361,15 +363,17 @@ fun FeaturedMediaItem(
     Column(
         modifier = cardModifier
     ) {
-        Box(modifier = Modifier.clip(cardShape)) {
+        Box(
+            modifier = coverSizeModifier
+                .then(coverModifier)
+                .clip(cardShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
             AsyncImage(
-                model = cover.url() ?: coverUrl,
+                model = imageRequest,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = coverSizeModifier
-                    .then(coverModifier)
-                    .clip(cardShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                modifier = Modifier.fillMaxSize()
             )
 
             LocalLibraryStatuses.current[mediaId]?.let { status ->
@@ -403,8 +407,7 @@ fun FeaturedMediaItem(
             style = MaterialTheme.typography.labelMedium.emphasis(),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = titleModifier
+            overflow = TextOverflow.Ellipsis
         )
         if (type != null) {
             Text(

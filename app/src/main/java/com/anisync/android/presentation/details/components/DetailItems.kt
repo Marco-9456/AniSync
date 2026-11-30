@@ -39,12 +39,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.domain.CharacterInfo
 import com.anisync.android.domain.CharacterMedia
@@ -65,7 +69,9 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
+import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
@@ -76,6 +82,7 @@ import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.bouncyCombinedClickable
+import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -359,6 +366,18 @@ fun RelationItem(
 ) {
     PrepareArtworkPalette(relation.header?.coverColor)
     val imageShape = ExpressiveShapes.mediaCover
+    val listStatus = LocalLibraryStatuses.current[relation.id]
+    val coverData = relation.cover.url() ?: relation.coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, relation.id, coverData)
+    val context = LocalContext.current
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(true)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
 
     val widthModifier = if (fillCell) {
         Modifier.fillMaxWidth()
@@ -383,60 +402,66 @@ fun RelationItem(
         Modifier
     }
 
-    Column(
-        modifier = modifier
-            .then(widthModifier)
-            .clip(imageShape)
-            .clickable {
-                relation.offerAsHandoff()
-                onClick()
+    MorphCardHost(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .then(widthModifier)
+                .clip(imageShape)
+                .clickable {
+                    relation.offerAsHandoff(onList = listStatus)
+                    MediaHandoffs.offerCoverKey(relation.id, cacheKey)
+                    onClick()
+                }
+                .then(morphModifier)
+                .padding(bottom = dimensionResource(R.dimen.spacing_small))
+        ) {
+            val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+                Modifier.coverFlight(
+                    TransitionKeys.cover(transitionPrefix, relation.id),
+                    sharedTransitionScope,
+                    animatedVisibilityScope,
+                    imageShape
+                )
+            } else {
+                Modifier
             }
-            .then(morphModifier)
-            .padding(bottom = dimensionResource(R.dimen.spacing_small))
-    ) {
-        val imageModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            with(sharedTransitionScope) {
-                imageSizeModifier
-                    .coverFlight(TransitionKeys.cover(transitionPrefix, relation.id), sharedTransitionScope, animatedVisibilityScope, imageShape)
+
+            Box(
+                modifier = imageSizeModifier
+                    .then(coverModifier)
                     .clip(imageShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-            }
-        } else {
-            imageSizeModifier
-                .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        }
-
-        Box(modifier = Modifier.clip(imageShape)) {
-            AsyncImage(
-                model = relation.cover.url() ?: relation.coverUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = imageModifier
-            )
-
-            LocalLibraryStatuses.current[relation.id]?.let { status ->
-                ListIndicator(
-                    status = status,
-                    type = null,
-                    style = ListIndicatorStyle.Corner,
-                    modifier = Modifier.align(Alignment.BottomEnd)
+            ) {
+                AsyncImage(
+                    model = imageRequest,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
+
+                listStatus?.let { status ->
+                    ListIndicator(
+                        status = status,
+                        type = null,
+                        style = ListIndicatorStyle.Corner,
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                    )
+                }
             }
+            Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
+            Text(
+                text = relation.relationType.formatAsTitle() ?: relation.relationType,
+                style = MaterialTheme.typography.labelSmall.emphasis(),
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = relation.titleUserPreferred,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
-        Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
-        Text(
-            text = relation.relationType.formatAsTitle() ?: relation.relationType,
-            style = MaterialTheme.typography.labelSmall.emphasis(),
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = relation.titleUserPreferred,
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }
 
@@ -452,6 +477,18 @@ fun RecommendationItem(
 ) {
     PrepareArtworkPalette(recommendation.header?.coverColor)
     val imageShape = ExpressiveShapes.mediaCover
+    val listStatus = LocalLibraryStatuses.current[recommendation.id]
+    val coverData = recommendation.cover.url() ?: recommendation.coverUrl
+    val cacheKey = coverCacheKey(transitionPrefix, recommendation.id, coverData)
+    val context = LocalContext.current
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(true)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
     val isUpvoted = recommendation.userRating == "RATE_UP"
     val isDownvoted = recommendation.userRating == "RATE_DOWN"
 
@@ -470,100 +507,103 @@ fun RecommendationItem(
             .fillMaxWidth()
     }
 
-    Column(
-        modifier = modifier
-            .then(widthModifier)
-            .clip(imageShape)
-            .bouncyClickable(
-                onClick = {
-                    recommendation.offerAsHandoff()
-                    onClick()
-                },
-                role = Role.Button,
-                onClickLabel = recommendation.titleUserPreferred
-            )
-            .morphCard(Morphs.titleKey(transitionPrefix, recommendation.id), imageShape)
-            .padding(bottom = dimensionResource(R.dimen.spacing_small))
-    ) {
-        Box(
-            modifier = imageSizeModifier
-                .coverFlight(TransitionKeys.cover(transitionPrefix, recommendation.id), imageShape)
+    MorphCardHost(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .then(widthModifier)
                 .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .bouncyClickable(
+                    onClick = {
+                        recommendation.offerAsHandoff(onList = listStatus)
+                        MediaHandoffs.offerCoverKey(recommendation.id, cacheKey)
+                        onClick()
+                    },
+                    role = Role.Button,
+                    onClickLabel = recommendation.titleUserPreferred
+                )
+                .morphCard(Morphs.titleKey(transitionPrefix, recommendation.id), imageShape)
+                .padding(bottom = dimensionResource(R.dimen.spacing_small))
         ) {
-            AsyncImage(
-                model = recommendation.cover.url() ?: recommendation.coverUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            Box(
+                modifier = imageSizeModifier
+                    .coverFlight(TransitionKeys.cover(transitionPrefix, recommendation.id), imageShape)
+                    .clip(imageShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                AsyncImage(
+                    model = imageRequest,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
 
-            LocalLibraryStatuses.current[recommendation.id]?.let { status ->
-                ListIndicator(
-                    status = status,
-                    type = null,
-                    style = ListIndicatorStyle.Corner,
-                    modifier = Modifier.align(Alignment.BottomEnd)
-                )
-            }
-        }
-        Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
-        Text(
-            text = recommendation.format?.formatAsTitle() ?: "",
-            style = MaterialTheme.typography.labelSmall.emphasis(),
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = recommendation.titleUserPreferred,
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = { onRate(true) },
-                modifier = Modifier.size(28.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = if (isUpvoted) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ThumbUp,
-                    contentDescription = stringResource(R.string.cd_like),
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-            Text(
-                text = "${recommendation.rating}",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp
-                ),
-                color = when {
-                    recommendation.rating > 0 -> MaterialTheme.colorScheme.primary
-                    recommendation.rating < 0 -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                listStatus?.let { status ->
+                    ListIndicator(
+                        status = status,
+                        type = null,
+                        style = ListIndicatorStyle.Corner,
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                    )
                 }
+            }
+            Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
+            Text(
+                text = recommendation.format?.formatAsTitle() ?: "",
+                style = MaterialTheme.typography.labelSmall.emphasis(),
+                color = MaterialTheme.colorScheme.primary
             )
-            IconButton(
-                onClick = { onRate(false) },
-                modifier = Modifier.size(28.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = if (isDownvoted) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                )
+            Text(
+                text = recommendation.titleUserPreferred,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.ThumbDown,
-                    contentDescription = stringResource(R.string.cd_dislike),
-                    modifier = Modifier.size(14.dp)
+                IconButton(
+                    onClick = { onRate(true) },
+                    modifier = Modifier.size(28.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = if (isUpvoted) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ThumbUp,
+                        contentDescription = stringResource(R.string.cd_like),
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+                Text(
+                    text = "${recommendation.rating}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    ),
+                    color = when {
+                        recommendation.rating > 0 -> MaterialTheme.colorScheme.primary
+                        recommendation.rating < 0 -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
+                IconButton(
+                    onClick = { onRate(false) },
+                    modifier = Modifier.size(28.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = if (isDownvoted) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ThumbDown,
+                        contentDescription = stringResource(R.string.cd_dislike),
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
         }
     }

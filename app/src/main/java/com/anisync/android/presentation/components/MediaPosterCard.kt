@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,13 +41,14 @@ import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import com.anisync.android.presentation.navigation.LocalNavSharedScope
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
-import com.anisync.android.presentation.navigation.rememberCoverState
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
@@ -137,28 +139,21 @@ fun MediaPosterCard(
 
     val coverData = item.cover.url() ?: item.coverUrl
     val cacheKey = coverCacheKey(transitionPrefix, item.mediaId, coverData)
+    val context = LocalContext.current
+    val imageRequest = remember(context, coverData, cacheKey) {
+        ImageRequest.Builder(context)
+            .data(coverData)
+            .crossfade(200)
+            .memoryCachePolicy(CachePolicy.ENABLED)
+            .placeholderMemoryCacheKey(cacheKey)
+            .memoryCacheKey(cacheKey)
+            .build()
+    }
 
     val coverModifier = if (
         sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
     ) {
         Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, item.mediaId), sharedTransitionScope, animatedVisibilityScope, CoverShape, spec = spatialSpec)
-    } else {
-        Modifier
-    }
-
-    val titleModifier = if (
-        sharedTransitionScope != null && animatedVisibilityScope != null && spatialSpec != null
-    ) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberCoverState(
-                    key = TransitionKeys.title(transitionPrefix, item.mediaId)
-                ),
-                animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spatialSpec },
-                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
-            )
-        }
     } else {
         Modifier
     }
@@ -173,11 +168,13 @@ fun MediaPosterCard(
         Modifier
     }
 
+    MorphCardHost(modifier = modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .bouncyClickable(
                 onClick = {
                     item.offerAsHandoff(onList = listStatus)
+                    MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
                     morph?.offer()
                     onClick()
                 },
@@ -194,13 +191,7 @@ fun MediaPosterCard(
                 .clip(CoverShape)
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(coverData)
-                    .crossfade(200)
-                    .memoryCachePolicy(CachePolicy.ENABLED)
-                    .placeholderMemoryCacheKey(cacheKey)
-                    .memoryCacheKey(cacheKey)
-                    .build(),
+                model = imageRequest,
                 contentDescription = stringResource(R.string.a11y_media_poster, title),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth()
@@ -229,8 +220,7 @@ fun MediaPosterCard(
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = titleModifier
+                overflow = TextOverflow.Ellipsis
             )
 
             if (meta != null) {
@@ -267,5 +257,6 @@ fun MediaPosterCard(
                 }
             }
         }
+    }
     }
 }

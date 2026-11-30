@@ -109,32 +109,34 @@ fun LibraryEntry.toHandoff(isViewerEntry: Boolean, onList: LibraryStatus? = null
     )
 }
 
-fun RelatedMedia.offerAsHandoff() = offerCard(
-    id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, status, null, header
+fun RelatedMedia.offerAsHandoff(onList: LibraryStatus? = null) = offerCard(
+    id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, status, null, header,
+    onList = onList
 )
 
-fun RecommendedMedia.offerAsHandoff() = offerCard(
-    id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, null, score, header
+fun RecommendedMedia.offerAsHandoff(onList: LibraryStatus? = null) = offerCard(
+    id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, null, score, header,
+    onList = onList
 )
 
-fun CharacterMedia.offerAsHandoff() = offerCard(
+fun CharacterMedia.offerAsHandoff(onList: LibraryStatus? = null) = offerCard(
     id, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, header?.format, null,
-    averageScore, header
+    averageScore, header, onList = onList
 )
 
-fun CharacterMediaAppearance.offerAsHandoff() = offerCard(
+fun CharacterMediaAppearance.offerAsHandoff(onList: LibraryStatus? = null) = offerCard(
     mediaId, mediaTitleRomaji, mediaTitleEnglish, mediaTitleNative, mediaTitle, coverUrl, cover, header?.format,
-    null, averageScore, header
+    null, averageScore, header, onList = onList
 )
 
-fun StaffProductionMedia.offerAsHandoff() = offerCard(
+fun StaffProductionMedia.offerAsHandoff(onList: LibraryStatus? = null) = offerCard(
     mediaId, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, header?.format, null,
-    averageScore, header
+    averageScore, header, onList = onList
 )
 
-fun StudioMediaEntry.offerAsHandoff() = offerCard(
+fun StudioMediaEntry.offerAsHandoff(onList: LibraryStatus? = null) = offerCard(
     mediaId, titleRomaji, titleEnglish, titleNative, titleUserPreferred, coverUrl, cover, format, status,
-    averageScore, header
+    averageScore, header, onList = onList
 )
 
 fun AiringEpisode.offerAsHandoff() = offerCard(

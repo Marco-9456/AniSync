@@ -50,6 +50,7 @@ import com.anisync.android.presentation.library.components.PosterFacts
 import com.anisync.android.presentation.library.components.PosterStateChip
 import com.anisync.android.presentation.library.components.PosterTitle
 import com.anisync.android.presentation.library.components.PosterValueText
+import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
@@ -244,22 +245,24 @@ private fun PosterFrame(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = ExpressiveShapes.mediaCover
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .selectedPaneItem(selected, shape)
-            .bouncyClickable(
-                onClick = onClick,
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                clipShape = shape
-            )
-            .morphCard(morphKey, shape)
-    ) {
-        Column(content = content)
+    MorphCardHost(modifier = modifier) {
+        Card(
+            shape = shape,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectedPaneItem(selected, shape)
+                .bouncyClickable(
+                    onClick = onClick,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                    clipShape = shape
+                )
+                .morphCard(morphKey, shape)
+        ) {
+            Column(content = content)
+        }
     }
 }
 
