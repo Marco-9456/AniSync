@@ -363,8 +363,8 @@ private fun StudioDetailsContent(
             }
             .filter { !onListOnly || listStatuses.containsKey(it.mediaId) }
             .filter { formatIndex == 0 || it.format == formats.getOrNull(formatIndex - 1) }
-        // Popularity is the order the API paged in, so leaving it alone is what keeps a later
-        // page from landing above the viewport. Every other order re-sorts what is loaded.
+        // The API pages studio works by popularity. Keep that order for the default
+        // Popularity option; alternate sorts are applied to the loaded catalogue.
         when (sortIndex) {
             1 -> filtered.sortedByDescending { it.year ?: 0 }
             2 -> filtered.sortedByDescending { it.averageScore ?: 0 }
