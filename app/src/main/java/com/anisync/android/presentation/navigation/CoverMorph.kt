@@ -214,6 +214,9 @@ fun Modifier.coverFlight(
             .sharedBounds(
                 sharedContentState = rememberCoverState(key, header = header),
                 animatedVisibilityScope = animatedVisibilityScope,
+                // Both ends show the same picture. The one leaving stays whole under the one fading
+                // in, where two copies fading against each other let the page show through.
+                exit = ExitTransition.None,
                 boundsTransform = { _, _ -> spec },
                 clipInOverlayDuringTransition = rememberCoverClip(shape, end?.blend),
             )
