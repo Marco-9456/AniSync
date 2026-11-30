@@ -1917,13 +1917,15 @@ fun PageHeaderSection(
             bannerKnown = bannerKnown,
             modifier = Modifier.hiddenWhilePulled(),
             bannerModifier = if (joinsMove && bannerFlies) {
-                with(sharedTransitionScope) {
-                    Modifier.sharedBounds(
-                        sharedContentState = bannerState,
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                    )
-                }
+                Modifier.coverFlight(
+                    key = bannerState.key,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    shape = RectangleShape,
+                    header = true,
+                    spec = spatialSpec,
+                    state = bannerState,
+                )
             } else {
                 Modifier
             },
