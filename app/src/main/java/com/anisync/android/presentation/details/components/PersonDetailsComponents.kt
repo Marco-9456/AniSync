@@ -100,7 +100,6 @@ import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
-import com.anisync.android.presentation.util.shimmerEffect
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.ui.theme.emphasis
 import java.text.NumberFormat
@@ -342,13 +341,7 @@ fun PersonHero(
 internal fun PendingLine(width: Dp, style: TextStyle, modifier: Modifier = Modifier) {
     Box(modifier = modifier.width(width)) {
         Text(text = " ", style = style, modifier = Modifier.alpha(0f))
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .padding(vertical = 2.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .shimmerEffect()
-        )
+        PlaceholderBlock(Modifier.matchParentSize().padding(vertical = 2.dp))
     }
 }
 
@@ -356,21 +349,9 @@ internal fun PendingLine(width: Dp, style: TextStyle, modifier: Modifier = Modif
 @Composable
 internal fun PersonSidebarPlaceholder(modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(132.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .shimmerEffect()
-        )
+        PlaceholderBlock(Modifier.fillMaxWidth().height(132.dp), RoundedCornerShape(16.dp))
         Spacer(Modifier.height(16.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(FoldedBiographyHeight)
-                .clip(RoundedCornerShape(16.dp))
-                .shimmerEffect()
-        )
+        PlaceholderBlock(Modifier.fillMaxWidth().height(FoldedBiographyHeight), RoundedCornerShape(16.dp))
     }
 }
 
@@ -385,13 +366,7 @@ private val FoldedBiographyHeight = 228.dp
 internal fun PersonRowsPlaceholder(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(5) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(PersonRowHeight)
-                    .clip(RowShape)
-                    .shimmerEffect()
-            )
+            PlaceholderBlock(Modifier.fillMaxWidth().height(PersonRowHeight), RowShape)
         }
     }
 }
