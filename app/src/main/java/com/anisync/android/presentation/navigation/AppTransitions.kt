@@ -68,8 +68,11 @@ class AppTransitions(
     scheme: MotionScheme,
     /** The entry on top of the back stack, read when a page is touched. */
     private val currentEntryId: () -> String? = { null },
-    /** Whether an entry grows out of the card that opened it instead of sliding in. */
-    private val morphs: (NavBackStackEntry) -> Boolean = { false },
+    /**
+     * The key an entry's page shares with the card that opened it, or null when it slides in instead
+     * of growing out of the card.
+     */
+    private val morphKey: (NavBackStackEntry) -> String? = { null },
     /** Told as the morph of an entry's page starts, opening or closing. */
     private val onMorph: (entry: NavBackStackEntry, opening: Boolean) -> Unit = { _, _ -> },
 ) {
@@ -167,6 +170,11 @@ class AppTransitions(
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.predictivePopExit(swipeEdge: Int): ExitTransition =
         leaving(back = true, swipeEdge = swipeEdge)
+
+    /** The key [entry]'s page grows out of its card with, see [Morphs]. */
+    internal fun morphKeyOf(entry: NavBackStackEntry): String? = morphKey(entry)
+
+    private fun morphs(entry: NavBackStackEntry): Boolean = morphKey(entry) != null
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.entering(back: Boolean, swipeEdge: Int): EnterTransition =
         when {
@@ -362,8 +370,16 @@ fun AnimatedVisibilityScope.DepthScrim(
             LocalNavEntryId provides entry.id,
             LocalAppTransitions provides transitions,
             LocalNavAnimatedScope provides this@DepthScrim,
-            content = content,
-        )
+        ) {
+            // A page that grows out of a card does so whole, app bar and status bar scrim included.
+            // An entry's key never changes, so a page keeps one shape for its whole life.
+            val morphKey = transitions.morphKeyOf(entry)
+            if (morphKey == null) {
+                content()
+            } else {
+                Box(Modifier.fillMaxSize().morphPage(morphKey)) { content() }
+            }
+        }
     }
 }
 

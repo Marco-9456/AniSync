@@ -105,10 +105,8 @@ import com.anisync.android.presentation.forum.components.ThreadCommentItem
 import com.anisync.android.presentation.forum.components.ThreadCommentsBar
 import com.anisync.android.presentation.forum.components.ThreadHeaderStats
 import com.anisync.android.presentation.forum.components.ThreadHeaderTop
-import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
-import com.anisync.android.presentation.navigation.morphPage
 import com.anisync.android.presentation.util.adaptiveReadingWidth
 import com.anisync.android.presentation.util.bouncyClickable
 import kotlinx.coroutines.Dispatchers
@@ -161,8 +159,6 @@ fun ThreadDetailScreen(
     // detail the pane width is already the constraint, so the caller passes false to let the thread
     // fill the pane (and use the room gained by collapsing the list) instead of staying centered.
     capContentWidth: Boolean = true,
-    /** The key the page shares with the card it grows out of, see [Morphs]. */
-    morphKey: String? = null,
     viewModel: ThreadDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -357,7 +353,6 @@ fun ThreadDetailScreen(
         title = if (showBarTitle) uiState.thread?.title ?: threadTitle else "",
         heroTitle = false,
         onBackClick = onBackClick,
-        modifier = Modifier.morphPage(morphKey),
         navigationIcon = navigationIcon,
         scrollableState = listState,
         // FR2's bar is flat. With no hero to collapse there is no state change to signal, and the

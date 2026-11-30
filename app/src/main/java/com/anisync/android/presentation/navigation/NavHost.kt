@@ -128,7 +128,7 @@ fun AniSyncNavHost(
             AppTransitions(
                 scheme = motionScheme,
                 currentEntryId = { navController.currentBackStackEntry?.id },
-                morphs = { morphKeys.of(it) != null },
+                morphKey = { morphKeys.of(it) },
                 // A morph turned around mid move keeps the openness it has tracked.
                 onMorph = { entry, opening ->
                     morphKeys.of(entry)?.let { coverMorph.start(it, opening, turning = sharedScope.isTransitionActive) }
@@ -367,7 +367,6 @@ fun AniSyncNavHost(
                         onNavigateToSettings = { }, // Not used for other users
                         isOwnProfile = false,
                         onBackClick = popBack,
-                        morphKey = morphKeys.of(backStackEntry),
                         onShareCard = { navController.navigate(it) },
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = this
@@ -527,7 +526,6 @@ fun AniSyncNavHost(
                     reviewId = route.reviewId,
                     sourceScreen = route.sourceScreen,
                     coverColor = route.coverColor,
-                    morphKey = morphKeys.of(backStackEntry),
                     onBackClick = popBack,
                     onUserClick = navigateToUserProfile,
                     onMediaClick = { mediaId ->
@@ -610,7 +608,6 @@ fun AniSyncNavHost(
                 val character: CharacterDetails = backStackEntry.toRoute()
                 CharacterDetailsScreen(
                     characterId = character.characterId,
-                    morphKey = morphKeys.of(backStackEntry),
                     onBackClick = popBack,
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.CHARACTER.name, id)) },
                     onMediaClick = { mediaId ->
@@ -636,7 +633,6 @@ fun AniSyncNavHost(
                 val staff: StaffDetails = backStackEntry.toRoute()
                 StaffDetailsScreen(
                     staffId = staff.staffId,
-                    morphKey = morphKeys.of(backStackEntry),
                     onBackClick = popBack,
                     onShareCard = { id -> navController.navigate(ShareStudio(ShareStudioSubject.STAFF.name, id)) },
                     onMediaClick = { mediaId ->
@@ -662,7 +658,6 @@ fun AniSyncNavHost(
                 val studio: StudioDetails = backStackEntry.toRoute()
                 StudioDetailsScreen(
                     studioId = studio.studioId,
-                    morphKey = morphKeys.of(backStackEntry),
                     onBackClick = popBack,
                     onMediaClick = { mediaId ->
                         navController.navigate(MediaDetails(mediaId, "studio"))
@@ -857,7 +852,6 @@ fun AniSyncNavHost(
                                 )
                             },
                             onTrailLabel = backStackEntry::recordTrailLabel,
-                            morphKey = morphKeys.of(backStackEntry)
                         )
                     }
                 }
@@ -882,7 +876,6 @@ fun AniSyncNavHost(
                         onEditActivity = {
                             navController.navigate(EditActivity(it, profileColor = route.profileColor))
                         },
-                        morphKey = morphKeys.of(backStackEntry)
                     )
                 }
             }
