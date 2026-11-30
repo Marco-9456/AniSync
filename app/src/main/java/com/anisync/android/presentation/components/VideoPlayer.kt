@@ -2,6 +2,7 @@ package com.anisync.android.presentation.components
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import androidx.compose.material.icons.filled.Brightness6
 import android.provider.Settings as AndroidSettings
