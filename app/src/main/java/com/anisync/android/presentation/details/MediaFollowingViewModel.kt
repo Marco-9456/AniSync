@@ -53,7 +53,12 @@ class MediaFollowingViewModel @Inject constructor(
                     val (newEntries, hasNext) = result.data
                     // Dedupe by userId so a user already shown on an earlier page doesn't reappear
                     // and crash LazyColumn with a duplicate key.
-                    _entries.value = (_entries.value + newEntries).distinctBy { it.userId }
+                    // Keep the API's existing order within each group, but prioritize users
+                    // who have written a note for this media. This is a local sort over data
+                    // already returned by GetMediaFollowing, so it adds no API requests.
+                    _entries.value = (_entries.value + newEntries)
+                        .distinctBy { it.userId }
+                        .sortedByDescending { !it.notes.isNullOrBlank() }
                     hasNextPage = hasNext
                     if (hasNext) currentPage++
                 }
