@@ -1,8 +1,10 @@
 package com.anisync.android.domain
 
+import androidx.compose.runtime.Immutable
 import com.anisync.android.type.MediaType
 import kotlinx.serialization.Serializable
 
+@Immutable
 @Serializable
 data class CharacterDetails(
     val id: Int,
@@ -25,6 +27,7 @@ data class CharacterDetails(
     val mediaTotal: Int? = null
 )
 
+@Immutable
 @Serializable
 data class CharacterMedia(
     val id: Int,
@@ -47,6 +50,7 @@ data class CharacterMedia(
     val header: CardHeader? = null
 )
 
+@Immutable
 @Serializable
 data class VoiceActor(
     val id: Int,

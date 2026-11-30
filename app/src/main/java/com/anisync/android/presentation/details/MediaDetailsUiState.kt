@@ -1,8 +1,10 @@
 package com.anisync.android.presentation.details
 
+import androidx.compose.runtime.Immutable
 import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaTheme
 
+@Immutable
 sealed interface DetailsUiState {
     /** Nothing is known yet, as when the page opens from a link. */
     data object Loading : DetailsUiState
@@ -26,6 +28,7 @@ sealed interface DetailsUiState {
  * @param facts the native title, format line and score. A screen that only showed a title's name
  * and cover leaves them out, and the header holds their lines until the page loads.
  */
+@Immutable
 data class KnownParts(
     val header: Boolean,
     val banner: Boolean,
@@ -79,6 +82,7 @@ internal fun blankMediaDetails(id: Int) = MediaDetails(
  * [hasLoaded] tells an empty list from one that has not arrived yet, which is what decides
  * between drawing the skeleton rail and drawing no section at all.
  */
+@Immutable
 data class MediaThemesState(
     val animeSlug: String? = null,
     val themes: List<MediaTheme> = emptyList(),

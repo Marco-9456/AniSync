@@ -1,10 +1,13 @@
 package com.anisync.android.domain
 
+import androidx.compose.runtime.Immutable
+
 /**
  * Represents a comment on a forum thread.
  * [childComments] is a raw JSON string from AniList (they return it as serialized JSON),
  * parsed at the repository level into a nested list of comments.
  */
+@Immutable
 data class ForumComment(
     val id: Int,
     val body: String,

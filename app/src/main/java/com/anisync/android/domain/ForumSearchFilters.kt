@@ -1,5 +1,6 @@
 package com.anisync.android.domain
 
+import androidx.compose.runtime.Immutable
 import com.anisync.android.domain.ThreadSortOption.Companion.Default
 import com.anisync.android.type.ThreadSort
 
@@ -72,6 +73,7 @@ enum class ThreadSortField(
  * same media-search path feeds the chip; [author] reuses
  * [SearchResult.UserResult] from the shared user search.
  */
+@Immutable
 data class ForumSearchFilters(
     val query: String = "",
     val category: ForumCategory? = null,

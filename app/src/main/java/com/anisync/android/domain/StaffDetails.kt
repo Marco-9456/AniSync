@@ -1,8 +1,10 @@
 package com.anisync.android.domain
 
+import androidx.compose.runtime.Immutable
 import com.anisync.android.type.MediaType
 import kotlinx.serialization.Serializable
 
+@Immutable
 @Serializable
 data class StaffDetails(
     val id: Int,
@@ -33,6 +35,7 @@ data class StaffDetails(
 )
 
 /** One page of a staff member's voiced characters, fetched without the rest of the Staff object. */
+@Immutable
 @Serializable
 data class StaffVoicedCharactersPage(
     val characters: List<VoicedCharacter>,
@@ -40,12 +43,14 @@ data class StaffVoicedCharactersPage(
 )
 
 /** One page of a staff member's production credits. */
+@Immutable
 @Serializable
 data class StaffProductionMediaPage(
     val media: List<StaffProductionMedia>,
     val hasNextPage: Boolean
 )
 
+@Immutable
 @Serializable
 data class StaffProductionMedia(
     val mediaId: Int,
@@ -67,6 +72,7 @@ data class StaffProductionMedia(
     val header: CardHeader? = null
 )
 
+@Immutable
 @Serializable
 data class VoicedCharacter(
     val characterId: Int,
@@ -77,6 +83,7 @@ data class VoicedCharacter(
     val mediaAppearances: List<CharacterMediaAppearance>
 )
 
+@Immutable
 @Serializable
 data class CharacterMediaAppearance(
     val mediaId: Int,

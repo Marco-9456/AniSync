@@ -1,5 +1,6 @@
 package com.anisync.android.domain
 
+import androidx.compose.runtime.Immutable
 import com.anisync.android.type.MediaType
 import kotlinx.serialization.Serializable
 
@@ -15,6 +16,7 @@ enum class ExternalLinkType {
 /**
  * Represents an external link to a streaming service or other resource.
  */
+@Immutable
 @Serializable
 data class ExternalLink(
     val id: Int,
@@ -30,6 +32,7 @@ data class ExternalLink(
 /**
  * Represents a content tag for themes, warnings, etc.
  */
+@Immutable
 @Serializable
 data class Tag(
     val name: String,
@@ -44,6 +47,7 @@ data class Tag(
 /**
  * Represents a media trailer (typically from YouTube).
  */
+@Immutable
 @Serializable
 data class Trailer(
     val id: String?,
@@ -57,6 +61,7 @@ data class Trailer(
     }
 }
 
+@Immutable
 data class MediaDetails(
     val id: Int,
     val titleRomaji: String?,
@@ -127,12 +132,14 @@ data class MediaDetails(
     val isReviewBlocked: Boolean? = null
 )
 
+@Immutable
 @Serializable
 data class StudioRef(
     val id: Int,
     val name: String
 )
 
+@Immutable
 @Serializable
 data class CharacterInfo(
     val id: Int,
@@ -151,6 +158,7 @@ data class CharacterInfo(
     val series: TitleSet? = null
 )
 
+@Immutable
 @Serializable
 data class TitleSet(
     val romaji: String? = null,
@@ -159,6 +167,7 @@ data class TitleSet(
     val userPreferred: String? = null
 )
 
+@Immutable
 @Serializable
 data class NextAiringEpisode(
     val episode: Int,
@@ -181,6 +190,7 @@ val MediaDetails.coverageEpisodeCount: Int?
 fun coverageEpisodeCount(episodes: Int?, nextAiringEpisode: Int?): Int? =
     episodes ?: nextAiringEpisode?.minus(1)?.takeIf { it > 0 }
 
+@Immutable
 @Serializable
 data class StaffInfo(
     val id: Int,
@@ -192,6 +202,7 @@ data class StaffInfo(
     val primaryOccupations: List<String> = emptyList()
 )
 
+@Immutable
 @Serializable
 data class RelatedMedia(
     val id: Int,
@@ -210,6 +221,7 @@ data class RelatedMedia(
 /**
  * Represents a recommended media item from the AniList recommendations system.
  */
+@Immutable
 @Serializable
 data class RecommendedMedia(
     val id: Int,
@@ -230,6 +242,7 @@ data class RecommendedMedia(
  * What a title page draws above its tabs, carried by a related or recommended title so the page it
  * opens starts from it. Null on rows cached before it was fetched.
  */
+@Immutable
 @Serializable
 data class CardHeader(
     val type: MediaType? = null,
@@ -249,6 +262,7 @@ data class CardHeader(
 /**
  * Represents a followed user's list entry for a given media.
  */
+@Immutable
 @Serializable
 data class MediaFollowingEntry(
     val userId: Int,
@@ -265,6 +279,7 @@ data class MediaFollowingEntry(
 /**
  * Represents a user review for a media.
  */
+@Immutable
 @Serializable
 data class MediaReview(
     val id: Int,

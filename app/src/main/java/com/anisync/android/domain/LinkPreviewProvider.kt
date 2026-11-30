@@ -1,8 +1,10 @@
 package com.anisync.android.domain
 
+import androidx.compose.runtime.Immutable
 import com.anisync.android.domain.parser.LinkPreviewKey
 import com.anisync.android.domain.parser.RichTextBlock
 
+@Immutable
 data class LinkPreview(
     val title: String,
     val imageUrl: String?,
