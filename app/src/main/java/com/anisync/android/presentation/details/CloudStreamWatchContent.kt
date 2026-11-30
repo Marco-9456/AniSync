@@ -315,12 +315,17 @@ internal fun CloudStreamWatchContent(
         preferredServerName: String? = selectedStream?.get("name")?.toString()
     ): Map<String, Any?>? {
         val hit = selected ?: return null
-        val number = (chosen["episode"] as? Number)?.toInt()
+        val number = episodeNumber(chosen)?.toInt()
         val detail = anime ?: return null
         val eps = (detail["episodes"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
         val match = eps.firstOrNull { item ->
-            val n = (item["episode"] as? Number)?.toInt()
-            if (number != null && n != null) n == number else item["name"]?.toString() == chosen["name"]?.toString()
+            val candidateNumber = episodeNumber(item)
+            val targetNumber = episodeNumber(chosen)
+            if (candidateNumber != null && targetNumber != null) {
+                candidateNumber == targetNumber
+            } else {
+                item["name"]?.toString() == chosen["name"]?.toString()
+            }
         } ?: return null
         val data = match["data"]?.toString().orEmpty()
         if (data.isBlank()) return null
@@ -399,7 +404,7 @@ internal fun CloudStreamWatchContent(
         resolving = true
         status = "Mencari sumber video…"
         scope.launch {
-            val number = (chosen["episode"] as? Number)?.toInt()
+            val number = episodeNumber(chosen)?.toInt()
             val activeHit = selected
             val cacheKey = "${activeHit?.provider}:${activeHit?.item?.get("url")}:$mediaId:${number ?: chosen["data"] ?: chosen["name"]}"
             val cachedStreams = CloudStreamWatchCache.streams[cacheKey]
@@ -426,8 +431,13 @@ internal fun CloudStreamWatchContent(
                     if (resolveRequestId != episodeResolveRequestId) return@launch
                     val eps = (detail?.get("episodes") as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                     val match = eps.firstOrNull { e ->
-                        val n = (e["episode"] as? Number)?.toInt()
-                        if (number != null && n != null) n == number else e["name"]?.toString() == chosen["name"]?.toString()
+                        val candidateNumber = episodeNumber(e)
+                        val targetNumber = episodeNumber(chosen)
+                        if (candidateNumber != null && targetNumber != null) {
+                            candidateNumber == targetNumber
+                        } else {
+                            e["name"]?.toString() == chosen["name"]?.toString()
+                        }
                     } ?: continue
                     val data = match["data"]?.toString().orEmpty()
                     if (data.isBlank()) continue
