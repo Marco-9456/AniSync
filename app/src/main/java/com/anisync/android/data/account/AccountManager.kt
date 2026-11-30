@@ -15,6 +15,7 @@ import com.anisync.android.domain.PreferencesRepository
 import com.anisync.android.widget.core.WidgetRefresh
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.apolloStore
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,20 +46,20 @@ import javax.inject.Singleton
 class AccountManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val accountStore: AccountStore,
-    private val apolloClient: ApolloClient,
-    private val libraryDao: LibraryDao,
-    private val mediaDetailsDao: MediaDetailsDao,
-    private val airingScheduleDao: AiringScheduleDao,
-    private val savedForumThreadDao: SavedForumThreadDao,
-    private val recapRepository: com.anisync.android.domain.RecapRepository,
-    private val recapNotices: com.anisync.android.data.RecapNotices,
-    private val preferencesRepository: PreferencesRepository,
+    private val apolloClient: Lazy<ApolloClient>,
+    private val libraryDao: Lazy<LibraryDao>,
+    private val mediaDetailsDao: Lazy<MediaDetailsDao>,
+    private val airingScheduleDao: Lazy<AiringScheduleDao>,
+    private val savedForumThreadDao: Lazy<SavedForumThreadDao>,
+    private val recapRepository: Lazy<com.anisync.android.domain.RecapRepository>,
+    private val recapNotices: Lazy<com.anisync.android.data.RecapNotices>,
+    private val preferencesRepository: Lazy<PreferencesRepository>,
     private val appSettings: AppSettings,
-    private val notificationBadgeStore: NotificationBadgeStore,
-    private val notificationReadStore: com.anisync.android.data.NotificationReadStore,
-    private val activityRepository: ActivityRepository,
-    private val tokenedClientFactory: TokenedApolloClientFactory,
-    private val accountMemory: AccountMemory,
+    private val notificationBadgeStore: Lazy<NotificationBadgeStore>,
+    private val notificationReadStore: Lazy<com.anisync.android.data.NotificationReadStore>,
+    private val activityRepository: Lazy<ActivityRepository>,
+    private val tokenedClientFactory: Lazy<TokenedApolloClientFactory>,
+    private val accountMemory: Lazy<AccountMemory>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -123,7 +124,7 @@ class AccountManager @Inject constructor(
     fun removeAccount(id: Int) {
         scope.launch {
             busy {
-                val token = accountStore.accounts.value.firstOrNull { it.id == id }?.token
+                val token = accountStore.tokenFor(id)
                 if (accountStore.activeAccount.value?.id == id) {
                     val next = accountStore.accounts.value.firstOrNull { it.id != id }
                     clearLocalState()
@@ -135,13 +136,13 @@ class AccountManager @Inject constructor(
                     accountStore.remove(id)
                 }
                 // Drop the removed account's notification dedup state and cached token client.
-                preferencesRepository.clearForAccount(id)
-                accountMemory.forget(id)
+                preferencesRepository.get().clearForAccount(id)
+                accountMemory.get().forget(id)
                 // Recaps hold the account's whole list history, so they leave with it.
-                runCatching { recapRepository.clearOwner(id) }
-                recapNotices.clear(id)
+                runCatching { recapRepository.get().clearOwner(id) }
+                recapNotices.get().clear(id)
                 cancelNotifications(id)
-                token?.let(tokenedClientFactory::evict)
+                token?.let(tokenedClientFactory.get()::evict)
             }
         }
     }
@@ -193,15 +194,16 @@ class AccountManager @Inject constructor(
     suspend fun reconcileActiveAccount() {
         val active = accountStore.activeAccount.value ?: return
         val realId = if (active.isProvisional) {
-            val resolved = resolveAccount(active.token, expiresInSeconds = 0L) ?: return
+            val token = accountStore.tokenFor(active.id) ?: return
+            val resolved = resolveAccount(token, expiresInSeconds = 0L) ?: return
             accountStore.reconcileProvisional(resolved)
             resolved.id
         } else {
             active.id
         }
         if (realId > 0) {
-            runCatching { libraryDao.reassignOwner(Account.PROVISIONAL_ID, realId) }
-            runCatching { airingScheduleDao.reassignOwner(NO_OWNER, realId) }
+            runCatching { libraryDao.get().reassignOwner(Account.PROVISIONAL_ID, realId) }
+            runCatching { airingScheduleDao.get().reassignOwner(NO_OWNER, realId) }
             // The widgets read the schedule straight from Room, so they only see the re-tagged rows
             // if something tells them to look again.
             runCatching { WidgetRefresh.all(context) }
@@ -211,9 +213,9 @@ class AccountManager @Inject constructor(
     private fun bumpEpoch() {
         // Runs after the switch, so the badge picks up the account we are moving to rather than
         // the one whose state was just cleared.
-        notificationReadStore.syncBadge()
+        notificationReadStore.get().syncBadge()
         // Last, so a card tapped while the switch ran cannot hand its account's data to the next.
-        accountMemory.clearHandoffs()
+        accountMemory.get().clearHandoffs()
         _sessionEpoch.value += 1
     }
 
@@ -232,7 +234,7 @@ class AccountManager @Inject constructor(
      * of the active account's cache).
      */
     private suspend fun resolveAccount(token: String, expiresInSeconds: Long): Account? {
-        val client = tokenedClientFactory.create(token)
+        val client = tokenedClientFactory.get().create(token)
         return try {
             val viewer = client.query(GetViewerQuery()).execute().data?.Viewer ?: return null
             Account(
@@ -253,22 +255,22 @@ class AccountManager @Inject constructor(
 
     /**
      * Clears the cross-account caches on switch. Library, own-profile and airing schedule are NOT
-     * wiped — they are account-scoped in Room (by ownerId / user id) so each account's data
+     * wiped, they are account-scoped in Room (by ownerId / user id) so each account's data
      * persists and shows instantly on switch-back. The Apollo cache is cleared to avoid the
-     * no-variable `GetViewer` entry bleeding the wrong identity; those tables read from Room so
+     * no-variable `GetViewer` entry bleeding the wrong identity, those tables read from Room so
      * that's harmless.
      */
     private suspend fun clearLocalState() {
         withContext(Dispatchers.IO) {
-            runCatching { apolloClient.apolloStore.clearAll() }
+            runCatching { apolloClient.get().apolloStore.clearAll() }
             // Cached title pages are shared by every account, and a page falls back to the entry
             // on its row when the library has none for the title.
-            mediaDetailsDao.clearListEntries()
-            savedForumThreadDao.deleteAll()
-            // Notification dedup is per-account now (kept across switches) — not wiped here.
+            mediaDetailsDao.get().clearListEntries()
+            savedForumThreadDao.get().deleteAll()
+            // Notification dedup is per-account now (kept across switches) and not wiped here.
             appSettings.clearAccountScoped()
-            activityRepository.clearViewerCache()
-            notificationBadgeStore.reset()
+            activityRepository.get().clearViewerCache()
+            notificationBadgeStore.get().reset()
         }
     }
 

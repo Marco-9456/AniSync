@@ -134,8 +134,10 @@ class AddToWatchingReceiver : BroadcastReceiver() {
     private suspend fun addForAccount(accountId: Int, mediaId: Int): Result<Unit> {
         val account = accountStore.accounts.value.firstOrNull { it.id == accountId && !it.isExpired }
             ?: throw IllegalStateException("Account $accountId is signed out")
+        val token = accountStore.tokenFor(account.id)
+            ?: throw IllegalStateException("Account $accountId is signed out")
         return safeApiCall {
-            val response = tokenedClients.create(account.token)
+            val response = tokenedClients.create(token)
                 .mutation(listStatusMutation(mediaId, LibraryStatus.CURRENT, progress = null))
                 .execute()
             if (response.data?.SaveMediaListEntry == null || response.hasErrors()) {
