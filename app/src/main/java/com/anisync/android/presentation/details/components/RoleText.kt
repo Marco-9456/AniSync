@@ -51,6 +51,8 @@ internal fun RoleText(
             }
         },
         state = state,
+        // Focusable, so the tap that closes it does not also open the card beneath.
+        focusable = true,
         enableUserInput = false,
         modifier = modifier
     ) {
