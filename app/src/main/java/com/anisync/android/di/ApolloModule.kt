@@ -6,6 +6,7 @@ import com.anisync.android.data.network.AniListErrorInterceptor
 import com.anisync.android.data.network.AniListHttpInterceptor
 import com.anisync.android.data.network.AniListIdentity
 import com.anisync.android.data.network.RequestCoalescer
+import com.anisync.android.data.network.RequestCostInterceptor
 import com.anisync.android.data.network.SessionTokens
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.interceptor.ApolloInterceptor
@@ -73,6 +74,8 @@ object ApolloModule {
             // request, one classification and one retry.
             .addInterceptor(RequestCoalescer(session), ApolloInterceptor.InsertionPoint.BeforeNetwork)
             .addInterceptor(errorInterceptor, ApolloInterceptor.InsertionPoint.BeforeNetwork)
+            // Last, so every retry is priced again on its way out.
+            .addInterceptor(RequestCostInterceptor(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
             .cache(cacheFactory, defaultMaxAge = DEFAULT_MAX_AGE)
             // Stamps each field with when it arrived, which is what lets
             // [com.anisync.android.worker.CacheMaintenanceWorker] tell stale from fresh. Without it

@@ -42,7 +42,8 @@ class AniListHttpInterceptor @Inject constructor(
         // account that replaced it while it queued.
         val token = if (request.headers.has(AniListIdentity.HEADER_AUTHORIZATION)) null else session.getToken()
         val priority = resolveRequestPriority()
-        gate.acquire(priority)
+        val cost = request.headers.intValue(RequestCost.HEADER)?.coerceAtLeast(1) ?: 1
+        gate.acquire(priority, cost)
         try {
             val response = chain.proceed(identify(request, token))
             gate.onResponse(
@@ -50,6 +51,7 @@ class AniListHttpInterceptor @Inject constructor(
                 limit = response.headers.intValue(AniListIdentity.HEADER_RATE_LIMIT),
                 remaining = response.headers.intValue(AniListIdentity.HEADER_RATE_REMAINING),
                 retryAfterSeconds = response.headers.longValue(AniListIdentity.HEADER_RETRY_AFTER),
+                cost = cost,
             )
             if (token != null && token != session.getToken()) {
                 // Thrown here, below the normalized cache, so an answer about the previous account
@@ -66,6 +68,7 @@ class AniListHttpInterceptor @Inject constructor(
 
     private fun identify(request: HttpRequest, token: String?): HttpRequest {
         val builder = request.newBuilder()
+            .headers(request.headers.filterNot { it.name.equals(RequestCost.HEADER, ignoreCase = true) })
             .addHeader(AniListIdentity.HEADER_USER_AGENT, AniListIdentity.USER_AGENT)
             .addHeader(AniListIdentity.HEADER_REFERER, AniListIdentity.REFERER)
 

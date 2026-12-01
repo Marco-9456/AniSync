@@ -5,6 +5,7 @@ import com.anisync.android.data.network.AniListErrorInterceptor
 import com.anisync.android.data.network.AniListHttpInterceptor
 import com.anisync.android.data.network.AniListIdentity
 import com.anisync.android.data.network.RequestCoalescer
+import com.anisync.android.data.network.RequestCostInterceptor
 import com.anisync.android.data.network.TokenScopedContext
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.interceptor.ApolloInterceptor
@@ -42,6 +43,7 @@ class TokenedApolloClientFactory @Inject constructor(
             // same and hand one account the other's viewer.
             .addInterceptor(RequestCoalescer(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
             .addInterceptor(errorInterceptor, ApolloInterceptor.InsertionPoint.BeforeNetwork)
+            .addInterceptor(RequestCostInterceptor(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
             .addHttpHeader(AniListIdentity.HEADER_AUTHORIZATION, "Bearer $token")
             .addExecutionContext(TokenScopedContext)
             .cache(MemoryCacheFactory(maxSizeBytes = MEMORY_CACHE_SIZE))
