@@ -22,6 +22,8 @@ import com.anisync.android.R
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.ReviewSortOption
 import com.anisync.android.domain.SearchResult
+import com.anisync.android.presentation.util.LocalTitleLanguage
+import com.anisync.android.util.getTitle
 
 /** Identifies which review filter sheet the user opened from the chip bar. */
 enum class ReviewFilterId { SORT, MEDIA, AUTHOR }
@@ -60,7 +62,7 @@ fun ReviewSearchFilterChipBar(
             onClick = { onChipTap(ReviewFilterId.SORT) }
         )
         SheetChip(
-            label = media?.titleUserPreferred?.let { "Media · $it" } ?: "Media",
+            label = media?.getTitle(LocalTitleLanguage.current)?.let { "Media · $it" } ?: "Media",
             active = media != null,
             onClick = { onChipTap(ReviewFilterId.MEDIA) }
         )

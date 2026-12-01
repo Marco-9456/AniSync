@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material3.SheetValue
 import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.components.rememberSyncedTextFieldState
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.domain.url
 
@@ -72,6 +73,7 @@ import com.anisync.android.presentation.components.richtext.RichTextScaffold
 import com.anisync.android.presentation.components.richtext.rememberRichTextInsertController
 import com.anisync.android.presentation.forum.components.ForumCategoryChip
 import com.anisync.android.type.MediaType
+import com.anisync.android.util.getTitle
 import kotlinx.coroutines.flow.collectLatest
 
 private val TitleBounds = ContentLimits.ThreadTitle
@@ -500,7 +502,7 @@ private fun MediaResultRow(entry: LibraryEntry, isSelected: Boolean, onClick: ()
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = entry.titleUserPreferred,
+                    text = entry.getTitle(LocalTitleLanguage.current),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 2
@@ -541,7 +543,7 @@ private fun MediaCategoryChip(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = entry.titleUserPreferred,
+                text = entry.getTitle(LocalTitleLanguage.current),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,

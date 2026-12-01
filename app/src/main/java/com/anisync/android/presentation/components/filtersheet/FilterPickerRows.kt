@@ -34,6 +34,8 @@ import com.anisync.android.domain.SearchResult
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.rememberSyncedTextFieldState
+import com.anisync.android.presentation.util.LocalTitleLanguage
+import com.anisync.android.util.getTitle
 
 /**
  * Shared building blocks for the media/author picker filter sheets. Used by both
@@ -130,7 +132,7 @@ fun MediaPickerRow(
             )
             Spacer(Modifier.width(12.dp))
             Text(
-                text = entry.titleUserPreferred,
+                text = entry.getTitle(LocalTitleLanguage.current),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,

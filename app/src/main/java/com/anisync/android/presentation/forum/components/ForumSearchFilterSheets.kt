@@ -45,7 +45,9 @@ import com.anisync.android.presentation.components.filtersheet.OptionPillGrid
 import com.anisync.android.presentation.components.filtersheet.PickerResults
 import com.anisync.android.presentation.components.filtersheet.PickerSearchField
 import com.anisync.android.presentation.forum.defaultCategories
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.type.MediaType
+import com.anisync.android.util.getTitle
 
 /**
  * Hosts the advanced forum search filter sheets. Only one is shown at a time,
@@ -251,7 +253,7 @@ fun ForumMediaFilterHeader(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = media.titleUserPreferred,
+                        text = media.getTitle(LocalTitleLanguage.current),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 2

@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.domain.ForumSearchFilters
 import com.anisync.android.domain.ThreadSortOption
+import com.anisync.android.presentation.util.LocalTitleLanguage
+import com.anisync.android.util.getTitle
 
 /** Identifies which forum filter sheet the user opened from the chip bar. */
 enum class ForumFilterId { SORT, CATEGORY, MEDIA, AUTHOR }
@@ -53,7 +55,7 @@ fun ForumSearchFilterChipBar(
             onClick = { onChipTap(ForumFilterId.CATEGORY) }
         )
         SheetChip(
-            label = filters.media?.titleUserPreferred?.let { "Media · $it" } ?: "Media",
+            label = filters.media?.getTitle(LocalTitleLanguage.current)?.let { "Media · $it" } ?: "Media",
             active = filters.media != null,
             onClick = { onChipTap(ForumFilterId.MEDIA) }
         )

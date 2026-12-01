@@ -123,9 +123,11 @@ import com.anisync.android.presentation.forum.components.ThreadActionsSheet
 import com.anisync.android.presentation.library.components.SortActionButton
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.LocalRailFabState
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.SearchShortcutTarget
 import com.anisync.android.presentation.util.SetRailFab
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.util.getTitle
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -581,12 +583,13 @@ fun ForumScreen(
             )
 
             searchFilters.media?.let { media ->
+                val mediaTitle = media.getTitle(LocalTitleLanguage.current)
                 ForumMediaFilterHeader(
                     media = media,
                     onCreateThread = {
                         onSearchCreateForMedia(
                             media.mediaId,
-                            media.titleUserPreferred,
+                            mediaTitle,
                             media.coverUrl
                         )
                     },
