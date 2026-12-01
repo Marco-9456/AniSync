@@ -73,7 +73,10 @@ class LinkPreviewProviderImpl @Inject constructor(
                     GetLinkPreviewsQuery(
                         mediaIds = Optional.presentIfNotNull(uncachedMediaIds.takeIf { it.isNotEmpty() }),
                         characterIds = Optional.presentIfNotNull(characterIds.takeIf { it.isNotEmpty() }),
-                        staffIds = Optional.presentIfNotNull(staffIds.takeIf { it.isNotEmpty() })
+                        staffIds = Optional.presentIfNotNull(staffIds.takeIf { it.isNotEmpty() }),
+                        wantMedia = uncachedMediaIds.isNotEmpty(),
+                        wantCharacters = characterIds.isNotEmpty(),
+                        wantStaff = staffIds.isNotEmpty()
                     )
                 ).execute()
 

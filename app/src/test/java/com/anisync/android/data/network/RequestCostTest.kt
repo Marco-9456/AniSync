@@ -1,5 +1,6 @@
 package com.anisync.android.data.network
 
+import com.anisync.android.GetLinkPreviewsQuery
 import com.anisync.android.GetMediaCharactersQuery
 import com.anisync.android.GetSearchTaxonomyQuery
 import com.anisync.android.GetUserActivitiesQuery
@@ -48,6 +49,21 @@ class RequestCostTest {
         assertEquals(
             4,
             cost(GetUserActivitiesQuery(userId = Optional.present(1), isViewer = Optional.present(true))),
+        )
+    }
+
+    @Test
+    fun `link previews pay only for the kinds a post links to`() {
+        assertEquals(
+            1,
+            cost(
+                GetLinkPreviewsQuery(
+                    mediaIds = Optional.present(listOf(1, 2)),
+                    wantMedia = true,
+                    wantCharacters = false,
+                    wantStaff = false,
+                ),
+            ),
         )
     }
 

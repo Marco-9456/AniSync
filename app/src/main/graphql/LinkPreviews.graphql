@@ -1,5 +1,14 @@
-query GetLinkPreviews($mediaIds: [Int], $characterIds: [Int], $staffIds: [Int]) {
-    mediaPage: Page(perPage: 25) {
+# AniList charges each page on its own, and a page whose id list is absent returns 25 unrelated
+# rows, so a kind with nothing to look up is left out.
+query GetLinkPreviews(
+    $mediaIds: [Int],
+    $characterIds: [Int],
+    $staffIds: [Int],
+    $wantMedia: Boolean!,
+    $wantCharacters: Boolean!,
+    $wantStaff: Boolean!
+) {
+    mediaPage: Page(perPage: 25) @include(if: $wantMedia) {
         media(id_in: $mediaIds) {
             id
             title {
@@ -17,7 +26,7 @@ query GetLinkPreviews($mediaIds: [Int], $characterIds: [Int], $staffIds: [Int]) 
             bannerImage
         }
     }
-    characterPage: Page(perPage: 25) {
+    characterPage: Page(perPage: 25) @include(if: $wantCharacters) {
         characters(id_in: $characterIds) {
             id
             name {
@@ -30,7 +39,7 @@ query GetLinkPreviews($mediaIds: [Int], $characterIds: [Int], $staffIds: [Int]) 
             }
         }
     }
-    staffPage: Page(perPage: 25) {
+    staffPage: Page(perPage: 25) @include(if: $wantStaff) {
         staff(id_in: $staffIds) {
             id
             name {
