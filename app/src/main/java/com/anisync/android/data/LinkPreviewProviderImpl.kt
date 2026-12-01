@@ -5,6 +5,7 @@ import com.anisync.android.GetUserPreviewQuery
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.domain.LinkPreview
 import com.anisync.android.domain.LinkPreviewProvider
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.parser.LinkPreviewKey
 import com.anisync.android.domain.parser.RichTextBlock
 import com.apollographql.apollo.ApolloClient
@@ -42,6 +43,7 @@ class LinkPreviewProviderImpl @Inject constructor(
                 result[link.previewKey] = LinkPreview(
                     title = entity.titleUserPreferred,
                     imageUrl = entity.coverUrl,
+                    titles = TitleSet(entity.titleRomaji, entity.titleEnglish, entity.titleNative, entity.titleUserPreferred),
                     coverColor = entity.coverColor,
                     subtitle = buildMediaSubtitle(entity.format, entity.seasonYear ?: entity.year),
                     bannerUrl = entity.bannerUrl,
@@ -86,6 +88,7 @@ class LinkPreviewProviderImpl @Inject constructor(
                     result[LinkPreviewKey(type, id)] = LinkPreview(
                         title = media.title?.userPreferred ?: return@forEach,
                         imageUrl = media.coverImage?.large,
+                        titles = TitleSet(media.title.romaji, media.title.english, media.title.native, media.title.userPreferred),
                         coverColor = media.coverImage?.color,
                         subtitle = buildMediaSubtitle(media.format?.rawValue, media.seasonYear),
                         bannerUrl = media.bannerImage,

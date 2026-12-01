@@ -17,7 +17,9 @@ data class LinkPreview(
     val bannerKnown: Boolean = false,
     /** A character's or staff member's full and native names, for the page the card opens. */
     val fullName: String? = null,
-    val nativeName: String? = null
+    val nativeName: String? = null,
+    /** A title's name in every language (media only), so the card follows the title language. */
+    val titles: TitleSet? = null
 )
 
 interface LinkPreviewProvider {

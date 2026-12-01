@@ -58,11 +58,13 @@ import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
+import com.anisync.android.util.getTitle
 
 // Bounded so the card never stretches edge-to-edge on wide screens; on a phone it is ~full width.
 private val MediaCardMaxWidth = 420.dp
@@ -141,7 +143,7 @@ private fun MediaLinkCard(
     modifier: Modifier = Modifier
 ) {
     val accent = typeColor(block.type)
-    val title = preview?.title ?: block.displayTitle
+    val title = preview?.titles?.getTitle(LocalTitleLanguage.current) ?: preview?.title ?: block.displayTitle
     val coverColor = preview?.coverColor?.parseHexColor()
     val container = coverColor
         ?.copy(alpha = 0.22f)
@@ -168,7 +170,7 @@ private fun MediaLinkCard(
                 morph?.offer()
                 preview?.let {
                     offerTitleHandoff(
-                        block.id, it.title, it.imageUrl, coverColor = it.coverColor, bannerUrl = it.bannerUrl,
+                        block.id, title, it.imageUrl, coverColor = it.coverColor, bannerUrl = it.bannerUrl,
                         type = block.mediaType(), bannerKnown = it.bannerKnown
                     )
                 }

@@ -13,6 +13,9 @@ query GetLinkPreviews(
             id
             title {
                 userPreferred
+                romaji
+                english
+                native
             }
             coverImage {
               medium
