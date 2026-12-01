@@ -50,6 +50,11 @@ data class ProfileUiState(
     /** Whether the viewed user follows the authenticated viewer back (drives the Follows you / Mutual chip). */
     val isFollowerOfViewer: Boolean = false,
     val isFollowLoading: Boolean = false,
+    /** The viewer asked to follow this user and is waiting for an answer. */
+    val isFollowRequested: Boolean = false,
+    /** This user only lets in followers they approve, so following them means asking. */
+    val takesFollowRequests: Boolean = false,
+    val isCancelRequestConfirmVisible: Boolean = false,
     val selectedTab: ProfileTab = ProfileTab.OVERVIEW,
     val lastListTab: ProfileTab = ProfileTab.ANIME,
     val selectedActivityFilter: ProfileActivityFilter = ProfileActivityFilter.ALL,
@@ -159,6 +164,17 @@ enum class ProfileLoadFailure {
 
 /** The viewer is on their own profile, also when they reached it through a link rather than the tab. */
 val ProfileUiState.viewerOwnsProfile: Boolean get() = viewerId != null && viewerId == profile?.id
+
+/** What the follow button on someone else's profile offers, the way the website words it. */
+enum class FollowButton { FOLLOW, REQUEST, REQUESTED, FOLLOWING }
+
+val ProfileUiState.followButton: FollowButton
+    get() = when {
+        isFollowingUser -> FollowButton.FOLLOWING
+        isFollowRequested -> FollowButton.REQUESTED
+        takesFollowRequests || profile?.takesFollowRequests == true -> FollowButton.REQUEST
+        else -> FollowButton.FOLLOW
+    }
 
 val ProfileUiState.selectedListEntries: List<LibraryEntry>
     get() = if (selectedTab == ProfileTab.MANGA) userMangaList else userAnimeList
@@ -348,6 +364,8 @@ sealed interface ProfileAction {
     data object ToggleFollow : ProfileAction
     data object ConfirmUnfollow : ProfileAction
     data object DismissUnfollow : ProfileAction
+    data object ConfirmCancelFollowRequest : ProfileAction
+    data object DismissCancelFollowRequest : ProfileAction
     data class UpdateAbout(val about: String) : ProfileAction
     data class SelectTab(val tab: ProfileTab) : ProfileAction
     data object ClosePage : ProfileAction

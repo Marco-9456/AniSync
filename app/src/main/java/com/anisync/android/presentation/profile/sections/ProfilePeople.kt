@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -50,6 +51,7 @@ import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.PeopleOrder
 import com.anisync.android.presentation.profile.ProfileSocialTab
 import com.anisync.android.presentation.profile.ProfileUiState
+import com.anisync.android.presentation.profile.components.CancelFollowRequestDialog
 import com.anisync.android.presentation.profile.components.UnfollowDialog
 import com.anisync.android.presentation.profile.components.UserLinkItems
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
@@ -160,6 +162,7 @@ internal fun PersonRow(
     val unfollowLabel = stringResource(R.string.profile_unfollow_confirm)
     var menuOpen by remember { mutableStateOf(false) }
     var confirmUnfollow by remember { mutableStateOf(false) }
+    var confirmCancelRequest by remember { mutableStateOf(false) }
     val morph = rememberMorphSource(Morphs.USER, user.name, PeopleSource)
 
     MorphCardHost(modifier = modifier) {
@@ -187,12 +190,29 @@ internal fun PersonRow(
         )
         if (showFollow && !user.isFollowing) {
             FilledTonalButton(
-                onClick = onToggleFollow,
+                onClick = if (user.isFollowRequested) {
+                    { confirmCancelRequest = true }
+                } else {
+                    onToggleFollow
+                },
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding
             ) {
-                Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(
+                    if (user.isFollowRequested) Icons.Default.Schedule else Icons.Default.PersonAdd,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.profile_follow), maxLines = 1)
+                Text(
+                    stringResource(
+                        when {
+                            user.isFollowRequested -> R.string.profile_follow_requested
+                            user.takesFollowRequests -> R.string.profile_person_request
+                            else -> R.string.profile_follow
+                        }
+                    ),
+                    maxLines = 1
+                )
             }
         }
         Box {
@@ -236,7 +256,19 @@ internal fun PersonRow(
                 confirmUnfollow = false
                 onToggleFollow()
             },
-            onDismiss = { confirmUnfollow = false }
+            onDismiss = { confirmUnfollow = false },
+            takesRequests = user.takesFollowRequests
+        )
+    }
+
+    if (confirmCancelRequest) {
+        CancelFollowRequestDialog(
+            name = user.name,
+            onConfirm = {
+                confirmCancelRequest = false
+                onToggleFollow()
+            },
+            onDismiss = { confirmCancelRequest = false }
         )
     }
 }

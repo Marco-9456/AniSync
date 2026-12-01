@@ -1430,6 +1430,16 @@
     <string name="profile_unfollow_title">Unfollow %1$s?</string>
     <string name="profile_unfollow_body">%1$s\'s activity leaves your Following feed. You can follow again from this page at any time.</string>
     <string name="profile_unfollow_confirm">Unfollow</string>
+    <string name="profile_unfollow_body_requests">Only followers %1$s approves can see their profile, so following again means sending a new request.</string>
+    <string name="profile_request_follow">Request to follow</string>
+    <string name="profile_follow_requested">Requested</string>
+    <string name="profile_person_request">Request</string>
+    <string name="profile_follow_request_sent">Follow request sent</string>
+    <string name="profile_follow_request_cancelled">Follow request cancelled</string>
+    <string name="profile_cancel_follow_request_title">Cancel follow request?</string>
+    <string name="profile_cancel_follow_request_body">%1$s will no longer see your request to follow them.</string>
+    <string name="profile_cancel_follow_request_confirm">Cancel request</string>
+    <string name="profile_cancel_follow_request_keep">Keep request</string>
     <string name="profile_list_you">You</string>
     <string name="profile_list_sort_updated">Last updated</string>
     <string name="profile_list_sort_their_score">Their score</string>

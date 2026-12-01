@@ -422,6 +422,7 @@ fun ProfileContent(
                         setAboutVisible(true)
                     },
                     isFollowing = uiState.isFollowingUser,
+                    followButton = uiState.followButton,
                     isFollowerOfViewer = uiState.isFollowerOfViewer,
                     isFollowLoading = uiState.isFollowLoading,
                     onFollowClick = { onAction(ProfileAction.ToggleFollow) },
@@ -514,7 +515,7 @@ fun ProfileContent(
                         name = profile.name,
                         avatarUrl = profile.avatarUrl,
                         onBackClick = onBackClick,
-                        isFollowing = uiState.isFollowingUser,
+                        followButton = uiState.followButton,
                         isFollowLoading = uiState.isFollowLoading,
                         onFollowClick = { onAction(ProfileAction.ToggleFollow) }
                     )

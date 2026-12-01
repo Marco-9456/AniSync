@@ -34,6 +34,7 @@ import com.anisync.android.domain.Result
 import com.anisync.android.domain.StatisticsRepository
 import com.anisync.android.domain.TabReselectBus
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.domain.map
 import com.anisync.android.domain.observeTab
 import com.anisync.android.domain.stats.ScoreBucket
 import com.anisync.android.domain.stats.activityInsights
@@ -105,6 +106,7 @@ class ProfileViewModel @Inject constructor(
     private val statsLauncher: com.anisync.android.domain.ProfileStatsLauncher,
     private val accountStore: AccountStore,
     private val recentPages: RecentPages,
+    private val followRequests: com.anisync.android.domain.FollowRequestRepository,
     @ApplicationContext private val context: Context,
     tabReselectBus: TabReselectBus,
     savedStateHandle: SavedStateHandle
@@ -201,6 +203,9 @@ class ProfileViewModel @Inject constructor(
         val isFollowingUser: Boolean = false,
         val isFollowerOfViewer: Boolean = false,
         val isFollowLoading: Boolean = false,
+        val isFollowRequested: Boolean = false,
+        val takesFollowRequests: Boolean = false,
+        val isCancelRequestConfirmVisible: Boolean = false,
         val editingActivity: com.anisync.android.domain.UserActivity? = null,
         val isSavingActivityEdit: Boolean = false,
         val followerToRemove: com.anisync.android.domain.SocialUser? = null,
@@ -719,6 +724,9 @@ class ProfileViewModel @Inject constructor(
             isFollowingUser = local.isFollowingUser,
             isFollowerOfViewer = local.isFollowerOfViewer,
             isFollowLoading = local.isFollowLoading,
+            isFollowRequested = local.isFollowRequested,
+            takesFollowRequests = local.takesFollowRequests,
+            isCancelRequestConfirmVisible = local.isCancelRequestConfirmVisible,
             selectedTab = local.selectedTab,
             lastListTab = local.lastListTab,
             selectedActivityFilter = local.selectedActivityFilter,
@@ -891,11 +899,17 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.Refresh -> refresh(forceNetwork = action.forceNetwork)
             ProfileAction.RetryStats -> fetchStats(forceRefresh = true)
             ProfileAction.RetryRecaps -> loadRecaps(refresh = false, force = true)
-            is ProfileAction.ToggleFollow -> if (localState.value.isFollowingUser) {
-                localState.update { it.copy(isUnfollowConfirmVisible = true) }
-            } else {
-                toggleFollow()
+            is ProfileAction.ToggleFollow -> when {
+                localState.value.isFollowingUser -> localState.update { it.copy(isUnfollowConfirmVisible = true) }
+                localState.value.isFollowRequested -> localState.update { it.copy(isCancelRequestConfirmVisible = true) }
+                else -> toggleFollow()
             }
+            ProfileAction.ConfirmCancelFollowRequest -> {
+                localState.update { it.copy(isCancelRequestConfirmVisible = false) }
+                cancelFollowRequest()
+            }
+            ProfileAction.DismissCancelFollowRequest ->
+                localState.update { it.copy(isCancelRequestConfirmVisible = false) }
             ProfileAction.ConfirmUnfollow -> {
                 localState.update { it.copy(isUnfollowConfirmVisible = false) }
                 toggleFollow()
@@ -1452,6 +1466,8 @@ class ProfileViewModel @Inject constructor(
                         it.copy(
                             isFollowingUser = result.data.isFollowing,
                             isFollowerOfViewer = result.data.isFollower,
+                            isFollowRequested = result.data.isRequested,
+                            takesFollowRequests = result.data.takesRequests,
                             isFollowLoading = false
                         )
                     }
@@ -1475,11 +1491,32 @@ class ProfileViewModel @Inject constructor(
                     localState.update {
                         it.copy(
                             isFollowingUser = result.data.isFollowing,
+                            isFollowRequested = result.data.isRequested,
                             isFollowLoading = false
                         )
                     }
+                    if (result.data.isRequested && !result.data.isFollowing) {
+                        toastManager.showToast(ToastType.SUCCESS, R.string.profile_follow_request_sent)
+                    }
                 }
 
+                is Result.Error -> {
+                    localState.update { it.copy(isFollowLoading = false) }
+                    toastManager.showResultError(result)
+                }
+            }
+        }
+    }
+
+    private fun cancelFollowRequest() {
+        viewModelScope.launch {
+            val userId = uiState.value.profile?.id ?: return@launch
+            localState.update { it.copy(isFollowLoading = true) }
+            when (val result = followRequests.cancel(userId)) {
+                is Result.Success -> {
+                    localState.update { it.copy(isFollowRequested = false, isFollowLoading = false) }
+                    toastManager.showToast(ToastType.SUCCESS, R.string.profile_follow_request_cancelled)
+                }
                 is Result.Error -> {
                     localState.update { it.copy(isFollowLoading = false) }
                     toastManager.showResultError(result)
@@ -2204,11 +2241,23 @@ class ProfileViewModel @Inject constructor(
 
     private fun togglePersonFollow(user: com.anisync.android.domain.SocialUser) {
         viewModelScope.launch {
-            when (val result = profileRepository.toggleFollow(user.id)) {
+            val result = if (user.isFollowRequested) {
+                followRequests.cancel(user.id).map { com.anisync.android.domain.FollowChange(isFollowing = false, isRequested = false) }
+            } else {
+                profileRepository.toggleFollow(user.id)
+            }
+            when (result) {
                 is Result.Success -> {
-                    val following = result.data.isFollowing
-                    fun List<com.anisync.android.domain.SocialUser>.flipped() =
-                        map { if (it.id == user.id) it.copy(isFollowing = following) else it }
+                    val change = result.data
+                    fun List<com.anisync.android.domain.SocialUser>.flipped() = map {
+                        if (it.id == user.id) it.copy(isFollowing = change.isFollowing, isFollowRequested = change.isRequested) else it
+                    }
+                    when {
+                        user.isFollowRequested ->
+                            toastManager.showToast(ToastType.SUCCESS, R.string.profile_follow_request_cancelled)
+                        change.isRequested && !change.isFollowing ->
+                            toastManager.showToast(ToastType.SUCCESS, R.string.profile_follow_request_sent)
+                    }
                     socialState.update {
                         it.copy(
                             socialFollowing = it.socialFollowing.flipped(),

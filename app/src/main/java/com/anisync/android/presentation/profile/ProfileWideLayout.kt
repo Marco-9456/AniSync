@@ -506,7 +506,7 @@ private fun ProfileIdentityColumn(
                 {
                     ProfileActionButtons(
                         isOwnProfile = isOwnProfile,
-                        isFollowing = uiState.isFollowingUser,
+                        followButton = uiState.followButton,
                         isFollowLoading = uiState.isFollowLoading,
                         onFollowClick = { onAction(ProfileAction.ToggleFollow) },
                         onMessageClick = { onAction(ProfileAction.ShowMessageComposer) },

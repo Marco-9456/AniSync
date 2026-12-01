@@ -53,6 +53,7 @@ import com.anisync.android.presentation.navigation.ShareStudio
 import com.anisync.android.presentation.profile.components.EditProfileSheet
 import com.anisync.android.presentation.profile.components.ProfileAccounts
 import com.anisync.android.presentation.profile.components.ProfileLoadingSkeleton
+import com.anisync.android.presentation.profile.components.CancelFollowRequestDialog
 import com.anisync.android.presentation.profile.components.UnfollowDialog
 import com.anisync.android.presentation.review.ReviewHandoffs
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
@@ -293,7 +294,16 @@ fun ProfileScreen(
         UnfollowDialog(
             name = profile.name,
             onConfirm = { viewModel.onAction(ProfileAction.ConfirmUnfollow) },
-            onDismiss = { viewModel.onAction(ProfileAction.DismissUnfollow) }
+            onDismiss = { viewModel.onAction(ProfileAction.DismissUnfollow) },
+            takesRequests = uiState.takesFollowRequests || profile.takesFollowRequests
+        )
+    }
+
+    if (uiState.isCancelRequestConfirmVisible && profile != null) {
+        CancelFollowRequestDialog(
+            name = profile.name,
+            onConfirm = { viewModel.onAction(ProfileAction.ConfirmCancelFollowRequest) },
+            onDismiss = { viewModel.onAction(ProfileAction.DismissCancelFollowRequest) }
         )
     }
 

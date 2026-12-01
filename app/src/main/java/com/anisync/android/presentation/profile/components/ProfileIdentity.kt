@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Flag
@@ -103,6 +104,7 @@ import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.components.menu.MenuScope
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
+import com.anisync.android.presentation.profile.FollowButton
 import com.anisync.android.presentation.profile.ProfileSocialTab
 import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.presentation.util.formatMonthYear
@@ -742,7 +744,7 @@ private fun ProfileMetricTile(
 @Composable
 fun ProfileActionButtons(
     isOwnProfile: Boolean,
-    isFollowing: Boolean,
+    followButton: FollowButton,
     isFollowLoading: Boolean,
     onFollowClick: () -> Unit,
     onMessageClick: () -> Unit,
@@ -765,13 +767,13 @@ fun ProfileActionButtons(
                 onClick = onNotificationsClick
             )
         } else {
-            if (isFollowing) {
+            if (followButton.isSettled) {
                 FilledTonalButton(
                     onClick = onFollowClick,
                     enabled = !isFollowLoading,
                     contentPadding = LabelledButtonPadding
                 ) {
-                    ButtonContent(Icons.Default.Check, stringResource(R.string.profile_following))
+                    ButtonContent(followButton.icon, stringResource(followButton.labelRes))
                 }
             } else {
                 Button(
@@ -779,7 +781,7 @@ fun ProfileActionButtons(
                     enabled = !isFollowLoading,
                     contentPadding = LabelledButtonPadding
                 ) {
-                    ButtonContent(Icons.Default.PersonAdd, stringResource(R.string.profile_follow))
+                    ButtonContent(followButton.icon, stringResource(followButton.labelRes))
                 }
             }
             FilledTonalButton(onClick = onMessageClick, contentPadding = LabelledButtonPadding) {
@@ -788,6 +790,25 @@ fun ProfileActionButtons(
         }
     }
 }
+
+/** Following and a pending request are states the viewer is in, the other two are offers. */
+private val FollowButton.isSettled: Boolean
+    get() = this == FollowButton.FOLLOWING || this == FollowButton.REQUESTED
+
+private val FollowButton.icon: ImageVector
+    get() = when (this) {
+        FollowButton.FOLLOWING -> Icons.Default.Check
+        FollowButton.REQUESTED -> Icons.Default.Schedule
+        FollowButton.REQUEST, FollowButton.FOLLOW -> Icons.Default.PersonAdd
+    }
+
+private val FollowButton.labelRes: Int
+    get() = when (this) {
+        FollowButton.FOLLOWING -> R.string.profile_following
+        FollowButton.REQUESTED -> R.string.profile_follow_requested
+        FollowButton.REQUEST -> R.string.profile_request_follow
+        FollowButton.FOLLOW -> R.string.profile_follow
+    }
 
 /**
  * The bell button with its unread badge placed outside the circular clip so multi-digit counts
@@ -1030,7 +1051,7 @@ internal fun ProfileVisitBar(
     name: String,
     avatarUrl: String?,
     onBackClick: (() -> Unit)?,
-    isFollowing: Boolean,
+    followButton: FollowButton,
     isFollowLoading: Boolean,
     onFollowClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -1065,8 +1086,8 @@ internal fun ProfileVisitBar(
             contentPadding = LabelledButtonPadding
         ) {
             ButtonContent(
-                icon = if (isFollowing) Icons.Default.Check else Icons.Default.PersonAdd,
-                text = stringResource(if (isFollowing) R.string.profile_following else R.string.profile_follow)
+                icon = followButton.icon,
+                text = stringResource(followButton.labelRes)
             )
         }
         ProfileMenuButton(
