@@ -97,6 +97,16 @@ type Query {
   MutualFollower("User id to fetch mutual followers for" userId: Int!, "The order the results will be returned in" sort: [UserSort]): User
 
   """
+  Follow request query
+  """
+  FollowRequest: User
+
+  """
+  Follow requests sent by the authenticated user
+  """
+  SentFollowRequest: User
+
+  """
   Thread query
   """
   Thread("Filter by the thread id" id: Int, "Filter by the user id of the thread's creator" userId: Int, "Filter by the user id of the last user to comment on the thread" replyUserId: Int, "Filter by if the currently authenticated user's subscribed threads" subscribed: Boolean, "Filter by thread category id" categoryId: Int, "Filter by thread media id category" mediaCategoryId: Int, "Filter by search query" search: String, "Filter by the thread id (max 10,000 items)" id_in: [Int], "The order the results will be returned in" sort: [ThreadSort]): Thread
@@ -119,7 +129,7 @@ type Query {
   """
   Provide AniList markdown to be converted to html (Requires auth)
   """
-  Markdown("The markdown to be parsed to html" markdown: String!): ParsedMarkdown
+  Markdown("The markdown to be parsed to html" markdown: String!, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): ParsedMarkdown
 
   AniChartUser: AniChartUser
 
@@ -170,6 +180,10 @@ type Page {
   followers("User id of the follower/followed" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
 
   following("User id of the follower/followed" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
+
+  followRequests: [User]
+
+  sentFollowRequests: [User]
 
   mutualFollowers("User id to fetch mutual followers for" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
 
@@ -267,7 +281,7 @@ type User {
   """
   The bio written by user (Markdown)
   """
-  about("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  about("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   The user's avatar images
@@ -283,6 +297,16 @@ type User {
   If the authenticated user if following this user
   """
   isFollowing: Boolean
+
+  """
+  If the authenticated user has a pending request to follow this user
+  """
+  isFollowRequested: Boolean
+
+  """
+  If the user's privacy setting hides their profile from the authenticated user
+  """
+  isLocked: Boolean
 
   """
   If this user if following the authenticated user
@@ -616,6 +640,16 @@ enum NotificationType {
   A user's character submission has been accepted, partially accepted, or rejected
   """
   CHARACTER_SUBMISSION_UPDATE
+
+  """
+  A user has asked to follow you
+  """
+  FOLLOW_REQUEST
+
+  """
+  A user has accepted your request to follow them
+  """
+  FOLLOW_REQUEST_ACCEPTED
 }
 
 """
@@ -1634,7 +1668,7 @@ type Character {
   """
   A general description of the character
   """
-  description("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  description("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   The character's gender. Usually Male, Female, or Non-binary but can be any string.
@@ -1655,6 +1689,11 @@ type Character {
   The characters blood type
   """
   bloodType: String
+
+  """
+  The characters height
+  """
+  height: Height
 
   """
   If the character is marked as favourite by the currently authenticated user
@@ -1745,6 +1784,48 @@ type CharacterImage {
   """
   medium: String
 }
+
+"""
+A height, height range, or initial height. A single height has equal min and max.
+"""
+type Height {
+  """
+  The height when first introduced, if it changes later. Min and max are null when this is set.
+  """
+  initial: HeightValue
+
+  """
+  The lowest height in the range
+  """
+  min: HeightValue
+
+  """
+  The highest height in the range
+  """
+  max: HeightValue
+}
+
+"""
+A height in metric and imperial units
+"""
+type HeightValue {
+  """
+  Height in centimetres (169.5)
+  """
+  metric: Float
+
+  """
+  Height in feet and inches, rounded to the nearest inch (5'7")
+  """
+  imperial: String
+}
+
+"""
+The `Float` scalar type represents signed double-precision fractional
+values as specified by
+[IEEE 754](http://en.wikipedia.org/wiki/IEEE_floating_point). 
+"""
+scalar Float
 
 """
 Media sort enums
@@ -1940,7 +2021,7 @@ type Staff {
   """
   A general description of the staff member
   """
-  description("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  description("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   The person's primary occupations
@@ -1975,6 +2056,11 @@ type Staff {
   The persons blood type
   """
   bloodType: String
+
+  """
+  The persons height
+  """
+  height: Height
 
   """
   If the staff member is marked as favourite by the currently authenticated user
@@ -2109,6 +2195,11 @@ type StaffRoleType {
   Used for grouping roles where multiple dubs exist for the same language. Either dubbing company name or language variant.
   """
   dubGroup: String
+
+  """
+  Media specific character name for this voice actor role
+  """
+  characterName: String
 }
 
 type StaffConnection {
@@ -2636,13 +2727,6 @@ type MediaList {
 }
 
 """
-The `Float` scalar type represents signed double-precision fractional
-values as specified by
-[IEEE 754](http://en.wikipedia.org/wiki/IEEE_floating_point). 
-"""
-scalar Float
-
-"""
 Review sort enums
 """
 enum ReviewSort {
@@ -2717,7 +2801,7 @@ type Review {
   """
   The main review body text
   """
-  body("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  body("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   The total user rating of the review
@@ -3246,6 +3330,11 @@ enum UserPrivacy {
   Private user
   """
   PRIVATE
+
+  """
+  Only visible to followers the user has approved
+  """
+  FOLLOWER_REQUESTS
 }
 
 """
@@ -3600,7 +3689,7 @@ enum AiringSort {
 """
 Notification union type
 """
-union NotificationUnion = AiringNotification|FollowingNotification|ActivityMessageNotification|ActivityMentionNotification|ActivityReplyNotification|ActivityReplySubscribedNotification|ActivityLikeNotification|ActivityReplyLikeNotification|ThreadCommentMentionNotification|ThreadCommentReplyNotification|ThreadCommentSubscribedNotification|ThreadCommentLikeNotification|ThreadLikeNotification|RelatedMediaAdditionNotification|MediaDataChangeNotification|MediaMergeNotification|MediaDeletionNotification|MediaSubmissionUpdateNotification|StaffSubmissionUpdateNotification|CharacterSubmissionUpdateNotification
+union NotificationUnion = AiringNotification|FollowingNotification|ActivityMessageNotification|ActivityMentionNotification|ActivityReplyNotification|ActivityReplySubscribedNotification|ActivityLikeNotification|ActivityReplyLikeNotification|ThreadCommentMentionNotification|ThreadCommentReplyNotification|ThreadCommentSubscribedNotification|ThreadCommentLikeNotification|ThreadLikeNotification|RelatedMediaAdditionNotification|MediaDataChangeNotification|MediaMergeNotification|MediaDeletionNotification|MediaSubmissionUpdateNotification|StaffSubmissionUpdateNotification|CharacterSubmissionUpdateNotification|FollowRequestNotification|FollowRequestAcceptedNotification
 
 """
 Notification for when an episode of anime airs
@@ -3754,7 +3843,7 @@ type MessageActivity {
   """
   The message text (Markdown)
   """
-  message("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  message("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   If the activity is locked and can receive replies
@@ -3869,7 +3958,7 @@ type ActivityReply {
   """
   The reply text
   """
-  text("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  text("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   The amount of likes the reply has
@@ -3974,7 +4063,7 @@ type TextActivity {
   """
   The status text (Markdown)
   """
-  text("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  text("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   The url for the activity page on the AniList website
@@ -4364,7 +4453,7 @@ type Thread {
   """
   The text body of the thread (Markdown)
   """
-  body("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  body("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   The id of the thread owner user
@@ -4499,7 +4588,7 @@ type ThreadComment {
   """
   The text content of the comment (Markdown)
   """
-  comment("Return the string in pre-parsed html instead of markdown" asHtml: Boolean): String
+  comment("Return the string in pre-parsed html instead of markdown" asHtml: Boolean, "Provide 2 to use the new pre-sanitized HTML with advanced spoilers (labels, inline & nested spoilers)" htmlVersion: Int): String
 
   """
   The amount of likes the comment has
@@ -5033,6 +5122,81 @@ type CharacterSubmissionUpdateNotification {
 }
 
 """
+Notification for when a user asks to follow the authenticated user
+"""
+type FollowRequestNotification {
+  """
+  The id of the Notification
+  """
+  id: Int!
+
+  """
+  The id of the user who sent the request
+  """
+  userId: Int!
+
+  """
+  The type of notification
+  """
+  type: NotificationType
+
+  """
+  The notification context text
+  """
+  context: String
+
+  """
+  If the request is still waiting for an answer
+  """
+  pending: Boolean
+
+  """
+  The time the notification was created at
+  """
+  createdAt: Int
+
+  """
+  The user who sent the request
+  """
+  user: User
+}
+
+"""
+Notification for when a user accepts the authenticated user's request to follow them
+"""
+type FollowRequestAcceptedNotification {
+  """
+  The id of the Notification
+  """
+  id: Int!
+
+  """
+  The id of the user who accepted the request
+  """
+  userId: Int!
+
+  """
+  The type of notification
+  """
+  type: NotificationType
+
+  """
+  The notification context text
+  """
+  context: String
+
+  """
+  The time the notification was created at
+  """
+  createdAt: Int
+
+  """
+  The user who accepted the request
+  """
+  user: User
+}
+
+"""
 Activity sort enums
 """
 enum ActivitySort {
@@ -5329,6 +5493,21 @@ type Mutation {
   DeleteFollower("The id of the user to remove the follower status of" userId: Int): User
 
   """
+  Withdraw the authenticated user's pending request to follow a user
+  """
+  CancelFollowRequest("The id of the user the request was sent to" userId: Int): User
+
+  """
+  Let a user who asked to follow the authenticated user follow them
+  """
+  ApproveFollowRequest("The id of the user who sent the request" userId: Int): User
+
+  """
+  Turn down a user's request to follow the authenticated user. They are not told.
+  """
+  DeclineFollowRequest("The id of the user who sent the request" userId: Int): User
+
+  """
   Favourite or unfavourite an anime, manga, character, staff member, or studio
   """
   ToggleFavourite("The id of the anime to un/favourite" animeId: Int, "The id of the manga to un/favourite" mangaId: Int, "The id of the character to un/favourite" characterId: Int, "The id of the staff to un/favourite" staffId: Int, "The id of the studio to un/favourite" studioId: Int): Favourites
@@ -5483,615 +5662,6 @@ input AniChartHighlightInput {
   mediaId: Int
 
   highlight: String
-}
-
-"""
-Page of data. Limited to a max depth of 5000 entries. This is calculated as the page parameter multiplied by the perPage parameter.
-"""
-type InternalPage {
-  mediaSubmissions(mediaId: Int, submissionId: Int, userId: Int, assigneeId: Int, status: SubmissionStatus, "Filter by the media's type" type: MediaType, "The order the results will be returned in" sort: [SubmissionSort]): [MediaSubmission]
-
-  characterSubmissions(characterId: Int, "Filter by the submitter of the submission" userId: Int, assigneeId: Int, "Filter by the status of the submission" status: SubmissionStatus, "The order the results will be returned in" sort: [SubmissionSort]): [CharacterSubmission]
-
-  staffSubmissions(staffId: Int, "Filter by the submitter of the submission" userId: Int, assigneeId: Int, "Filter by the status of the submission" status: SubmissionStatus, "The order the results will be returned in" sort: [SubmissionSort]): [StaffSubmission]
-
-  revisionHistory("Filter by the user id" userId: Int, "Filter by the media id" mediaId: Int, "Filter by the character id" characterId: Int, "Filter by the staff id" staffId: Int, "Filter by the studio id" studioId: Int): [RevisionHistory]
-
-  reports(reporterId: Int, reportedId: Int): [Report]
-
-  modActions(userId: Int, modId: Int, modId_not: Int, "(max 10,000 items)" modId_in: [Int], "(max 10,000 items)" modId_not_in: [Int]): [ModAction]
-
-  userBlockSearch("Filter by search query" search: String): [User]
-
-  recentlyRepliedActivities("Filter by the owner user id" userId: Int): [ActivityUnion]
-
-  """
-  The pagination information
-  """
-  pageInfo: PageInfo
-
-  users("Filter by the user id" id: Int, "Filter by the name of the user" name: String, "Filter to moderators only if true" isModerator: Boolean, "Filter by search query" search: String, "The order the results will be returned in" sort: [UserSort]): [User]
-
-  media("Filter by the media id" id: Int, "Filter by the media's MyAnimeList id" idMal: Int, "Filter by the start date of the media" startDate: FuzzyDateInt, "Filter by the end date of the media" endDate: FuzzyDateInt, "Filter by the season the media was released in" season: MediaSeason, "The year of the season (Winter 2017 would also include December 2016 releases). Requires season argument" seasonYear: Int, "Filter by the media's type" type: MediaType, "Filter by the media's format" format: MediaFormat, "Filter by the media's current release status" status: MediaStatus, "Filter by amount of episodes the media has" episodes: Int, "Filter by the media's episode length" duration: Int, "Filter by the media's chapter count" chapters: Int, "Filter by the media's volume count" volumes: Int, "Filter by if the media's intended for 18+ adult audiences" isAdult: Boolean, "Filter by the media's genres" genre: String, "Filter by the media's tags" tag: String, "Only apply the tags filter argument to tags above this rank. Default: 18" minimumTagRank: Int, "Filter by the media's tags with in a tag category" tagCategory: String, "Filter by the media on the authenticated user's lists" onList: Boolean, "Filter media by sites name with a online streaming or reading license" licensedBy: String, "Filter media by sites id with a online streaming or reading license" licensedById: Int, "Filter by the media's average score" averageScore: Int, "Filter by the media's average score" weightedScore: Int, "Filter by the number of users with this media on their list" popularity: Int, "Filter by the source type of the media" source: MediaSource, "Filter by the media's country of origin" countryOfOrigin: CountryCode, "If the media is officially licensed or a self-published doujin release" isLicensed: Boolean, "Filter by search query" search: String, "Filter by the media id" id_not: Int, "Filter by the media id (max 10,000 items)" id_in: [Int], "Filter by the media id (max 10,000 items)" id_not_in: [Int], "Filter by the media's MyAnimeList id" idMal_not: Int, "Filter by the media's MyAnimeList id (max 10,000 items)" idMal_in: [Int], "Filter by the media's MyAnimeList id (max 10,000 items)" idMal_not_in: [Int], "Filter by the start date of the media" startDate_greater: FuzzyDateInt, "Filter by the start date of the media" startDate_lesser: FuzzyDateInt, "Filter by the start date of the media" startDate_like: String, "Filter by the end date of the media" endDate_greater: FuzzyDateInt, "Filter by the end date of the media" endDate_lesser: FuzzyDateInt, "Filter by the end date of the media" endDate_like: String, "Filter by the media's format (max 10,000 items)" format_in: [MediaFormat], "Filter by the media's format" format_not: MediaFormat, "Filter by the media's format (max 10,000 items)" format_not_in: [MediaFormat], "Filter by the media's current release status (max 10,000 items)" status_in: [MediaStatus], "Filter by the media's current release status" status_not: MediaStatus, "Filter by the media's current release status (max 10,000 items)" status_not_in: [MediaStatus], "Filter by amount of episodes the media has" episodes_greater: Int, "Filter by amount of episodes the media has" episodes_lesser: Int, "Filter by the media's episode length" duration_greater: Int, "Filter by the media's episode length" duration_lesser: Int, "Filter by the media's chapter count" chapters_greater: Int, "Filter by the media's chapter count" chapters_lesser: Int, "Filter by the media's volume count" volumes_greater: Int, "Filter by the media's volume count" volumes_lesser: Int, "Filter by the media's genres (max 10,000 items)" genre_in: [String], "Filter by the media's genres (max 10,000 items)" genre_not_in: [String], "Filter by the media's tags (max 10,000 items)" tag_in: [String], "Filter by the media's tags (max 10,000 items)" tag_not_in: [String], "Filter by the media's tags with in a tag category (max 10,000 items)" tagCategory_in: [String], "Filter by the media's tags with in a tag category (max 10,000 items)" tagCategory_not_in: [String], "Filter media by sites name with a online streaming or reading license (max 10,000 items)" licensedBy_in: [String], "Filter media by sites id with a online streaming or reading license (max 10,000 items)" licensedById_in: [Int], "Filter by the media's average score" averageScore_not: Int, "Filter by the media's average score" averageScore_greater: Int, "Filter by the media's average score" averageScore_lesser: Int, "Filter by the media's average score" weightedScore_not: Int, "Filter by the media's average score" weightedScore_greater: Int, "Filter by the media's average score" weightedScore_lesser: Int, "Filter by the number of users with this media on their list" popularity_not: Int, "Filter by the number of users with this media on their list" popularity_greater: Int, "Filter by the number of users with this media on their list" popularity_lesser: Int, "Filter by the source type of the media (max 10,000 items)" source_in: [MediaSource], "Filter by the media's country of origin (max 10,000 items)" countryOfOrigin_in: [CountryCode], "Filter by the media's country of origin (max 10,000 items)" countryOfOrigin_not_in: [CountryCode], "The order the results will be returned in" sort: [MediaSort]): [Media]
-
-  characters("Filter by character id" id: Int, "Filter by character by if its their birthday today" isBirthday: Boolean, "Filter by search query" search: String, "Filter by character id" id_not: Int, "Filter by character id (max 10,000 items)" id_in: [Int], "Filter by character id (max 10,000 items)" id_not_in: [Int], "The order the results will be returned in" sort: [CharacterSort]): [Character]
-
-  staff("Filter by the staff id" id: Int, "Filter by staff by if its their birthday today" isBirthday: Boolean, "Filter by search query" search: String, "Filter by the staff id" id_not: Int, "Filter by the staff id (max 10,000 items)" id_in: [Int], "Filter by the staff id (max 10,000 items)" id_not_in: [Int], "The order the results will be returned in" sort: [StaffSort]): [Staff]
-
-  studios("Filter by the studio id" id: Int, "Filter by search query" search: String, "Filter by the studio id" id_not: Int, "Filter by the studio id (max 10,000 items)" id_in: [Int], "Filter by the studio id (max 10,000 items)" id_not_in: [Int], "The order the results will be returned in" sort: [StudioSort]): [Studio]
-
-  mediaList("Filter by a list entry's id" id: Int, "Filter by a user's id" userId: Int, "Filter by a user's name" userName: String, "Filter by the list entries media type" type: MediaType, "Filter by the watching/reading status" status: MediaListStatus, "Filter by the media id of the list entry" mediaId: Int, "Filter list entries to users who are being followed by the authenticated user" isFollowing: Boolean, "Filter by note words and #tags" notes: String, "Filter by the date the user started the media" startedAt: FuzzyDateInt, "Filter by the date the user completed the media" completedAt: FuzzyDateInt, "Limit to only entries also on the auth user's list. Requires user id or name arguments." compareWithAuthList: Boolean, "Filter by a user's id (max 10,000 items)" userId_in: [Int], "Filter by the watching/reading status (max 10,000 items)" status_in: [MediaListStatus], "Filter by the watching/reading status (max 10,000 items)" status_not_in: [MediaListStatus], "Filter by the watching/reading status" status_not: MediaListStatus, "Filter by the media id of the list entry (max 10,000 items)" mediaId_in: [Int], "Filter by the media id of the list entry (max 10,000 items)" mediaId_not_in: [Int], "Filter by note words and #tags" notes_like: String, "Filter by the date the user started the media" startedAt_greater: FuzzyDateInt, "Filter by the date the user started the media" startedAt_lesser: FuzzyDateInt, "Filter by the date the user started the media" startedAt_like: String, "Filter by the date the user completed the media" completedAt_greater: FuzzyDateInt, "Filter by the date the user completed the media" completedAt_lesser: FuzzyDateInt, "Filter by the date the user completed the media" completedAt_like: String, "The order the results will be returned in" sort: [MediaListSort]): [MediaList]
-
-  airingSchedules("Filter by the id of the airing schedule item" id: Int, "Filter by the id of associated media" mediaId: Int, "Filter by the airing episode number" episode: Int, "Filter by the time of airing" airingAt: Int, "Filter to episodes that haven't yet aired" notYetAired: Boolean, "Filter by the id of the airing schedule item" id_not: Int, "Filter by the id of the airing schedule item (max 10,000 items)" id_in: [Int], "Filter by the id of the airing schedule item (max 10,000 items)" id_not_in: [Int], "Filter by the id of associated media" mediaId_not: Int, "Filter by the id of associated media (max 10,000 items)" mediaId_in: [Int], "Filter by the id of associated media (max 10,000 items)" mediaId_not_in: [Int], "Filter by the airing episode number" episode_not: Int, "Filter by the airing episode number (max 10,000 items)" episode_in: [Int], "Filter by the airing episode number (max 10,000 items)" episode_not_in: [Int], "Filter by the airing episode number" episode_greater: Int, "Filter by the airing episode number" episode_lesser: Int, "Filter by the time of airing" airingAt_greater: Int, "Filter by the time of airing" airingAt_lesser: Int, "The order the results will be returned in" sort: [AiringSort]): [AiringSchedule]
-
-  mediaTrends("Filter by the media id" mediaId: Int, "Filter by date" date: Int, "Filter by trending amount" trending: Int, "Filter by score" averageScore: Int, "Filter by weighted scores" weightedScore: Int, "Filter by popularity" popularity: Int, "Filter by episode number" episode: Int, "Filter to stats recorded while the media was releasing" releasing: Boolean, "Filter by the media id" mediaId_not: Int, "Filter by the media id (max 10,000 items)" mediaId_in: [Int], "Filter by the media id (max 10,000 items)" mediaId_not_in: [Int], "Filter by date" date_greater: Int, "Filter by date" date_lesser: Int, "Filter by trending amount" trending_greater: Int, "Filter by trending amount" trending_lesser: Int, "Filter by trending amount" trending_not: Int, "Filter by score" averageScore_greater: Int, "Filter by score" averageScore_lesser: Int, "Filter by score" averageScore_not: Int, "Filter by weighted scores" weightedScore_greater: Int, "Filter by weighted scores" weightedScore_lesser: Int, "Filter by weighted scores" weightedScore_not: Int, "Filter by popularity" popularity_greater: Int, "Filter by popularity" popularity_lesser: Int, "Filter by popularity" popularity_not: Int, "Filter by episode number" episode_greater: Int, "Filter by episode number" episode_lesser: Int, "Filter by episode number" episode_not: Int, "The order the results will be returned in" sort: [MediaTrendSort]): [MediaTrend]
-
-  notifications("Filter by the type of notifications" type: NotificationType, "Reset the unread notification count to 0 on load" resetNotificationCount: Boolean, "Filter by the type of notifications (max 10,000 items)" type_in: [NotificationType]): [NotificationUnion]
-
-  followers("User id of the follower/followed" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
-
-  following("User id of the follower/followed" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
-
-  mutualFollowers("User id to fetch mutual followers for" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
-
-  activities("Filter by the activity id" id: Int, "Filter by the owner user id" userId: Int, "Filter by the id of the user who sent a message" messengerId: Int, "Filter by the associated media id of the activity" mediaId: Int, "Filter by the type of activity" type: ActivityType, "Filter activity to users who are being followed by the authenticated user" isFollowing: Boolean, "Filter activity to only activity with replies" hasReplies: Boolean, "Filter activity to only activity with replies or is of type text" hasRepliesOrTypeText: Boolean, "Filter by the time the activity was created" createdAt: Int, "Filter by the activity id" id_not: Int, "Filter by the activity id (max 10,000 items)" id_in: [Int], "Filter by the activity id (max 10,000 items)" id_not_in: [Int], "Filter by the owner user id" userId_not: Int, "Filter by the owner user id (max 10,000 items)" userId_in: [Int], "Filter by the owner user id (max 10,000 items)" userId_not_in: [Int], "Filter by the id of the user who sent a message" messengerId_not: Int, "Filter by the id of the user who sent a message (max 10,000 items)" messengerId_in: [Int], "Filter by the id of the user who sent a message (max 10,000 items)" messengerId_not_in: [Int], "Filter by the associated media id of the activity" mediaId_not: Int, "Filter by the associated media id of the activity (max 10,000 items)" mediaId_in: [Int], "Filter by the associated media id of the activity (max 10,000 items)" mediaId_not_in: [Int], "Filter by the type of activity" type_not: ActivityType, "Filter by the type of activity (max 10,000 items)" type_in: [ActivityType], "Filter by the type of activity (max 10,000 items)" type_not_in: [ActivityType], "Filter by the time the activity was created" createdAt_greater: Int, "Filter by the time the activity was created" createdAt_lesser: Int, "The order the results will be returned in" sort: [ActivitySort]): [ActivityUnion]
-
-  activityReplies("Filter by the reply id" id: Int, "Filter by the parent id" activityId: Int): [ActivityReply]
-
-  threads("Filter by the thread id" id: Int, "Filter by the user id of the thread's creator" userId: Int, "Filter by the user id of the last user to comment on the thread" replyUserId: Int, "Filter by if the currently authenticated user's subscribed threads" subscribed: Boolean, "Filter by thread category id" categoryId: Int, "Filter by thread media id category" mediaCategoryId: Int, "Filter by search query" search: String, "Filter by the thread id (max 10,000 items)" id_in: [Int], "The order the results will be returned in" sort: [ThreadSort]): [Thread]
-
-  threadComments("Filter by the comment id" id: Int, "Filter by the thread id" threadId: Int, "Filter by the user id of the comment's creator" userId: Int, "The order the results will be returned in" sort: [ThreadCommentSort]): [ThreadComment]
-
-  reviews("Filter by Review id" id: Int, "Filter by media id" mediaId: Int, "Filter by user id" userId: Int, "Filter by media type" mediaType: MediaType, "The order the results will be returned in" sort: [ReviewSort]): [Review]
-
-  recommendations("Filter by recommendation id" id: Int, "Filter by media id" mediaId: Int, "Filter by media recommendation id" mediaRecommendationId: Int, "Filter by user who created the recommendation" userId: Int, "Filter by total rating of the recommendation" rating: Int, "Filter by the media on the authenticated user's lists" onList: Boolean, "Filter by total rating of the recommendation" rating_greater: Int, "Filter by total rating of the recommendation" rating_lesser: Int, "The order the results will be returned in" sort: [RecommendationSort]): [Recommendation]
-
-  likes("The id of the likeable type" likeableId: Int, "The type of model the id applies to" type: LikeableType): [User]
-}
-
-"""
-Submission status
-"""
-enum SubmissionStatus {
-  PENDING
-
-  REJECTED
-
-  PARTIALLY_ACCEPTED
-
-  ACCEPTED
-}
-
-"""
-Submission sort enums
-"""
-enum SubmissionSort {
-  ID
-
-  ID_DESC
-}
-
-"""
-Media submission
-"""
-type MediaSubmission {
-  """
-  The id of the submission
-  """
-  id: Int!
-
-  """
-  User submitter of the submission
-  """
-  submitter: User
-
-  """
-  Data Mod assigned to handle the submission
-  """
-  assignee: User
-
-  """
-  Status of the submission
-  """
-  status: SubmissionStatus
-
-  submitterStats: Json
-
-  notes: String
-
-  source: String
-
-  changes: [String]
-
-  """
-  Whether the submission is locked
-  """
-  locked: Boolean
-
-  media: Media
-
-  submission: Media
-
-  characters: [MediaSubmissionComparison]
-
-  staff: [MediaSubmissionComparison]
-
-  studios: [MediaSubmissionComparison]
-
-  relations: [MediaEdge]
-
-  externalLinks: [MediaSubmissionComparison]
-
-  createdAt: Int
-}
-
-"""
-Media submission with comparison to current data
-"""
-type MediaSubmissionComparison {
-  submission: MediaSubmissionEdge
-
-  character: MediaCharacter
-
-  staff: StaffEdge
-
-  studio: StudioEdge
-
-  externalLink: MediaExternalLink
-}
-
-type MediaSubmissionEdge {
-  """
-  The id of the direct submission
-  """
-  id: Int
-
-  characterRole: CharacterRole
-
-  staffRole: String
-
-  roleNotes: String
-
-  dubGroup: String
-
-  characterName: String
-
-  isMain: Boolean
-
-  character: Character
-
-  characterSubmission: Character
-
-  voiceActor: Staff
-
-  voiceActorSubmission: Staff
-
-  staff: Staff
-
-  staffSubmission: Staff
-
-  studio: Studio
-
-  externalLink: MediaExternalLink
-
-  media: Media
-}
-
-"""
-Internal - Media characters separated
-"""
-type MediaCharacter {
-  """
-  The id of the connection
-  """
-  id: Int
-
-  """
-  The characters role in the media
-  """
-  role: CharacterRole
-
-  roleNotes: String
-
-  dubGroup: String
-
-  """
-  Media specific character name
-  """
-  characterName: String
-
-  """
-  The characters in the media voiced by the parent actor
-  """
-  character: Character
-
-  """
-  The voice actor of the character
-  """
-  voiceActor: Staff
-}
-
-"""
-A submission for a character that features in an anime or manga
-"""
-type CharacterSubmission {
-  """
-  The id of the submission
-  """
-  id: Int!
-
-  """
-  Character that the submission is referencing
-  """
-  character: Character
-
-  """
-  The character submission changes
-  """
-  submission: Character
-
-  """
-  Submitter for the submission
-  """
-  submitter: User
-
-  """
-  Data Mod assigned to handle the submission
-  """
-  assignee: User
-
-  """
-  Status of the submission
-  """
-  status: SubmissionStatus
-
-  """
-  Inner details of submission status
-  """
-  notes: String
-
-  source: String
-
-  """
-  Whether the submission is locked
-  """
-  locked: Boolean
-
-  createdAt: Int
-}
-
-"""
-A submission for a staff that features in an anime or manga
-"""
-type StaffSubmission {
-  """
-  The id of the submission
-  """
-  id: Int!
-
-  """
-  Staff that the submission is referencing
-  """
-  staff: Staff
-
-  """
-  The staff submission changes
-  """
-  submission: Staff
-
-  """
-  Submitter for the submission
-  """
-  submitter: User
-
-  """
-  Data Mod assigned to handle the submission
-  """
-  assignee: User
-
-  """
-  Status of the submission
-  """
-  status: SubmissionStatus
-
-  """
-  Inner details of submission status
-  """
-  notes: String
-
-  source: String
-
-  """
-  Whether the submission is locked
-  """
-  locked: Boolean
-
-  createdAt: Int
-}
-
-"""
-Feed of mod edit activity
-"""
-type RevisionHistory {
-  """
-  The id of the media
-  """
-  id: Int!
-
-  """
-  The action taken on the objects
-  """
-  action: RevisionHistoryAction
-
-  """
-  A JSON object of the fields that changed
-  """
-  changes: Json
-
-  """
-  The user who made the edit to the object
-  """
-  user: User
-
-  """
-  The media the mod feed entry references
-  """
-  media: Media
-
-  """
-  The character the mod feed entry references
-  """
-  character: Character
-
-  """
-  The staff member the mod feed entry references
-  """
-  staff: Staff
-
-  """
-  The studio the mod feed entry references
-  """
-  studio: Studio
-
-  """
-  The external link source the mod feed entry references
-  """
-  externalLink: MediaExternalLink
-
-  """
-  When the mod feed entry was created
-  """
-  createdAt: Int
-}
-
-"""
-Revision history actions
-"""
-enum RevisionHistoryAction {
-  CREATE
-
-  EDIT
-}
-
-type Report {
-  id: Int!
-
-  reporter: User
-
-  reported: User
-
-  reason: String
-
-  """
-  When the entry data was created
-  """
-  createdAt: Int
-
-  cleared: Boolean
-
-  assignee: User
-}
-
-type ModAction {
-  """
-  The id of the action
-  """
-  id: Int!
-
-  user: User
-
-  mod: User
-
-  type: ModActionType
-
-  objectId: Int
-
-  objectType: String
-
-  data: String
-
-  createdAt: Int!
-}
-
-enum ModActionType {
-  NOTE
-
-  BAN
-
-  DELETE
-
-  EDIT
-
-  EXPIRE
-
-  REPORT
-
-  RESET
-
-  ANON
-}
-
-"""
-The official titles of the media in various languages
-"""
-input MediaTitleInput {
-  """
-  The romanization of the native language title
-  """
-  romaji: String
-
-  """
-  The official english title
-  """
-  english: String
-
-  """
-  Official title in it's native language
-  """
-  native: String
-}
-
-input AiringScheduleInput {
-  airingAt: Int
-
-  episode: Int
-
-  timeUntilAiring: Int
-}
-
-"""
-An external link to another site related to the media
-"""
-input MediaExternalLinkInput {
-  """
-  The id of the external link
-  """
-  id: Int!
-
-  """
-  The url of the external link
-  """
-  url: String!
-
-  """
-  The site location of the external link
-  """
-  site: String!
-}
-
-"""
-The names of the character
-"""
-input CharacterNameInput {
-  """
-  The character's given name
-  """
-  first: String
-
-  """
-  The character's middle name
-  """
-  middle: String
-
-  """
-  The character's surname
-  """
-  last: String
-
-  """
-  The character's full name in their native language
-  """
-  native: String
-
-  """
-  Other names the character might be referred by
-  """
-  alternative: [String]
-
-  """
-  Other names the character might be referred to as but are spoilers
-  """
-  alternativeSpoiler: [String]
-}
-
-type CharacterSubmissionConnection {
-  edges: [CharacterSubmissionEdge]
-
-  nodes: [CharacterSubmission]
-
-  """
-  The pagination information
-  """
-  pageInfo: PageInfo
-}
-
-"""
-CharacterSubmission connection edge
-"""
-type CharacterSubmissionEdge {
-  node: CharacterSubmission
-
-  """
-  The characters role in the media
-  """
-  role: CharacterRole
-
-  """
-  The voice actors of the character
-  """
-  voiceActors: [Staff]
-
-  """
-  The submitted voice actors of the character
-  """
-  submittedVoiceActors: [StaffSubmission]
-}
-
-"""
-The names of the staff member
-"""
-input StaffNameInput {
-  """
-  The person's given name
-  """
-  first: String
-
-  """
-  The person's middle name
-  """
-  middle: String
-
-  """
-  The person's surname
-  """
-  last: String
-
-  """
-  The person's full name in their native language
-  """
-  native: String
-
-  """
-  Other names the character might be referred by
-  """
-  alternative: [String]
-}
-
-"""
-User data for moderators
-"""
-type UserModData {
-  bans: Json
-
-  browserAlts: [User]
-
-  ip: Json
-
-  ipAlts: [User]
-
-  counts: Json
-
-  email: String
 }
 
 """
@@ -6363,6 +5933,756 @@ enum __DirectiveLocation {
   Location adjacent to an input object field definition.
   """
   INPUT_FIELD_DEFINITION
+}
+
+"""
+Page of data. Limited to a max depth of 5000 entries. This is calculated as the page parameter multiplied by the perPage parameter.
+"""
+type InternalPage {
+  mediaSubmissions(mediaId: Int, submissionId: Int, userId: Int, assigneeId: Int, status: SubmissionStatus, "Filter by the media's type" type: MediaType, "Filter by the kind of changes in the submission" filter: MediaSubmissionCategory, "The order the results will be returned in" sort: [SubmissionSort]): [MediaSubmission]
+
+  characterSubmissions(characterId: Int, "Filter by the submitter of the submission" userId: Int, assigneeId: Int, "Filter by the status of the submission" status: SubmissionStatus, "Filter by the kind of changes in the submission" filter: CharacterStaffSubmissionCategory, "The order the results will be returned in" sort: [SubmissionSort]): [CharacterSubmission]
+
+  staffSubmissions(staffId: Int, "Filter by the submitter of the submission" userId: Int, assigneeId: Int, "Filter by the status of the submission" status: SubmissionStatus, "Filter by the kind of changes in the submission" filter: CharacterStaffSubmissionCategory, "The order the results will be returned in" sort: [SubmissionSort]): [StaffSubmission]
+
+  revisionHistory("Filter by the user id" userId: Int, "Filter by the media id" mediaId: Int, "Filter by the character id" characterId: Int, "Filter by the staff id" staffId: Int, "Filter by the studio id" studioId: Int): [RevisionHistory]
+
+  reports(reporterId: Int, reportedId: Int): [Report]
+
+  modActions(userId: Int, modId: Int, modId_not: Int, "(max 10,000 items)" modId_in: [Int], "(max 10,000 items)" modId_not_in: [Int]): [ModAction]
+
+  userBlockSearch("Filter by search query" search: String): [User]
+
+  recentlyRepliedActivities("Filter by the owner user id" userId: Int): [ActivityUnion]
+
+  """
+  The pagination information
+  """
+  pageInfo: PageInfo
+
+  users("Filter by the user id" id: Int, "Filter by the name of the user" name: String, "Filter to moderators only if true" isModerator: Boolean, "Filter by search query" search: String, "The order the results will be returned in" sort: [UserSort]): [User]
+
+  media("Filter by the media id" id: Int, "Filter by the media's MyAnimeList id" idMal: Int, "Filter by the start date of the media" startDate: FuzzyDateInt, "Filter by the end date of the media" endDate: FuzzyDateInt, "Filter by the season the media was released in" season: MediaSeason, "The year of the season (Winter 2017 would also include December 2016 releases). Requires season argument" seasonYear: Int, "Filter by the media's type" type: MediaType, "Filter by the media's format" format: MediaFormat, "Filter by the media's current release status" status: MediaStatus, "Filter by amount of episodes the media has" episodes: Int, "Filter by the media's episode length" duration: Int, "Filter by the media's chapter count" chapters: Int, "Filter by the media's volume count" volumes: Int, "Filter by if the media's intended for 18+ adult audiences" isAdult: Boolean, "Filter by the media's genres" genre: String, "Filter by the media's tags" tag: String, "Only apply the tags filter argument to tags above this rank. Default: 18" minimumTagRank: Int, "Filter by the media's tags with in a tag category" tagCategory: String, "Filter by the media on the authenticated user's lists" onList: Boolean, "Filter media by sites name with a online streaming or reading license" licensedBy: String, "Filter media by sites id with a online streaming or reading license" licensedById: Int, "Filter by the media's average score" averageScore: Int, "Filter by the media's average score" weightedScore: Int, "Filter by the number of users with this media on their list" popularity: Int, "Filter by the source type of the media" source: MediaSource, "Filter by the media's country of origin" countryOfOrigin: CountryCode, "If the media is officially licensed or a self-published doujin release" isLicensed: Boolean, "Filter by search query" search: String, "Filter by the media id" id_not: Int, "Filter by the media id (max 10,000 items)" id_in: [Int], "Filter by the media id (max 10,000 items)" id_not_in: [Int], "Filter by the media's MyAnimeList id" idMal_not: Int, "Filter by the media's MyAnimeList id (max 10,000 items)" idMal_in: [Int], "Filter by the media's MyAnimeList id (max 10,000 items)" idMal_not_in: [Int], "Filter by the start date of the media" startDate_greater: FuzzyDateInt, "Filter by the start date of the media" startDate_lesser: FuzzyDateInt, "Filter by the start date of the media" startDate_like: String, "Filter by the end date of the media" endDate_greater: FuzzyDateInt, "Filter by the end date of the media" endDate_lesser: FuzzyDateInt, "Filter by the end date of the media" endDate_like: String, "Filter by the media's format (max 10,000 items)" format_in: [MediaFormat], "Filter by the media's format" format_not: MediaFormat, "Filter by the media's format (max 10,000 items)" format_not_in: [MediaFormat], "Filter by the media's current release status (max 10,000 items)" status_in: [MediaStatus], "Filter by the media's current release status" status_not: MediaStatus, "Filter by the media's current release status (max 10,000 items)" status_not_in: [MediaStatus], "Filter by amount of episodes the media has" episodes_greater: Int, "Filter by amount of episodes the media has" episodes_lesser: Int, "Filter by the media's episode length" duration_greater: Int, "Filter by the media's episode length" duration_lesser: Int, "Filter by the media's chapter count" chapters_greater: Int, "Filter by the media's chapter count" chapters_lesser: Int, "Filter by the media's volume count" volumes_greater: Int, "Filter by the media's volume count" volumes_lesser: Int, "Filter by the media's genres (max 10,000 items)" genre_in: [String], "Filter by the media's genres (max 10,000 items)" genre_not_in: [String], "Filter by the media's tags (max 10,000 items)" tag_in: [String], "Filter by the media's tags (max 10,000 items)" tag_not_in: [String], "Filter by the media's tags with in a tag category (max 10,000 items)" tagCategory_in: [String], "Filter by the media's tags with in a tag category (max 10,000 items)" tagCategory_not_in: [String], "Filter media by sites name with a online streaming or reading license (max 10,000 items)" licensedBy_in: [String], "Filter media by sites id with a online streaming or reading license (max 10,000 items)" licensedById_in: [Int], "Filter by the media's average score" averageScore_not: Int, "Filter by the media's average score" averageScore_greater: Int, "Filter by the media's average score" averageScore_lesser: Int, "Filter by the media's average score" weightedScore_not: Int, "Filter by the media's average score" weightedScore_greater: Int, "Filter by the media's average score" weightedScore_lesser: Int, "Filter by the number of users with this media on their list" popularity_not: Int, "Filter by the number of users with this media on their list" popularity_greater: Int, "Filter by the number of users with this media on their list" popularity_lesser: Int, "Filter by the source type of the media (max 10,000 items)" source_in: [MediaSource], "Filter by the media's country of origin (max 10,000 items)" countryOfOrigin_in: [CountryCode], "Filter by the media's country of origin (max 10,000 items)" countryOfOrigin_not_in: [CountryCode], "The order the results will be returned in" sort: [MediaSort]): [Media]
+
+  characters("Filter by character id" id: Int, "Filter by character by if its their birthday today" isBirthday: Boolean, "Filter by search query" search: String, "Filter by character id" id_not: Int, "Filter by character id (max 10,000 items)" id_in: [Int], "Filter by character id (max 10,000 items)" id_not_in: [Int], "The order the results will be returned in" sort: [CharacterSort]): [Character]
+
+  staff("Filter by the staff id" id: Int, "Filter by staff by if its their birthday today" isBirthday: Boolean, "Filter by search query" search: String, "Filter by the staff id" id_not: Int, "Filter by the staff id (max 10,000 items)" id_in: [Int], "Filter by the staff id (max 10,000 items)" id_not_in: [Int], "The order the results will be returned in" sort: [StaffSort]): [Staff]
+
+  studios("Filter by the studio id" id: Int, "Filter by search query" search: String, "Filter by the studio id" id_not: Int, "Filter by the studio id (max 10,000 items)" id_in: [Int], "Filter by the studio id (max 10,000 items)" id_not_in: [Int], "The order the results will be returned in" sort: [StudioSort]): [Studio]
+
+  mediaList("Filter by a list entry's id" id: Int, "Filter by a user's id" userId: Int, "Filter by a user's name" userName: String, "Filter by the list entries media type" type: MediaType, "Filter by the watching/reading status" status: MediaListStatus, "Filter by the media id of the list entry" mediaId: Int, "Filter list entries to users who are being followed by the authenticated user" isFollowing: Boolean, "Filter by note words and #tags" notes: String, "Filter by the date the user started the media" startedAt: FuzzyDateInt, "Filter by the date the user completed the media" completedAt: FuzzyDateInt, "Limit to only entries also on the auth user's list. Requires user id or name arguments." compareWithAuthList: Boolean, "Filter by a user's id (max 10,000 items)" userId_in: [Int], "Filter by the watching/reading status (max 10,000 items)" status_in: [MediaListStatus], "Filter by the watching/reading status (max 10,000 items)" status_not_in: [MediaListStatus], "Filter by the watching/reading status" status_not: MediaListStatus, "Filter by the media id of the list entry (max 10,000 items)" mediaId_in: [Int], "Filter by the media id of the list entry (max 10,000 items)" mediaId_not_in: [Int], "Filter by note words and #tags" notes_like: String, "Filter by the date the user started the media" startedAt_greater: FuzzyDateInt, "Filter by the date the user started the media" startedAt_lesser: FuzzyDateInt, "Filter by the date the user started the media" startedAt_like: String, "Filter by the date the user completed the media" completedAt_greater: FuzzyDateInt, "Filter by the date the user completed the media" completedAt_lesser: FuzzyDateInt, "Filter by the date the user completed the media" completedAt_like: String, "The order the results will be returned in" sort: [MediaListSort]): [MediaList]
+
+  airingSchedules("Filter by the id of the airing schedule item" id: Int, "Filter by the id of associated media" mediaId: Int, "Filter by the airing episode number" episode: Int, "Filter by the time of airing" airingAt: Int, "Filter to episodes that haven't yet aired" notYetAired: Boolean, "Filter by the id of the airing schedule item" id_not: Int, "Filter by the id of the airing schedule item (max 10,000 items)" id_in: [Int], "Filter by the id of the airing schedule item (max 10,000 items)" id_not_in: [Int], "Filter by the id of associated media" mediaId_not: Int, "Filter by the id of associated media (max 10,000 items)" mediaId_in: [Int], "Filter by the id of associated media (max 10,000 items)" mediaId_not_in: [Int], "Filter by the airing episode number" episode_not: Int, "Filter by the airing episode number (max 10,000 items)" episode_in: [Int], "Filter by the airing episode number (max 10,000 items)" episode_not_in: [Int], "Filter by the airing episode number" episode_greater: Int, "Filter by the airing episode number" episode_lesser: Int, "Filter by the time of airing" airingAt_greater: Int, "Filter by the time of airing" airingAt_lesser: Int, "The order the results will be returned in" sort: [AiringSort]): [AiringSchedule]
+
+  mediaTrends("Filter by the media id" mediaId: Int, "Filter by date" date: Int, "Filter by trending amount" trending: Int, "Filter by score" averageScore: Int, "Filter by weighted scores" weightedScore: Int, "Filter by popularity" popularity: Int, "Filter by episode number" episode: Int, "Filter to stats recorded while the media was releasing" releasing: Boolean, "Filter by the media id" mediaId_not: Int, "Filter by the media id (max 10,000 items)" mediaId_in: [Int], "Filter by the media id (max 10,000 items)" mediaId_not_in: [Int], "Filter by date" date_greater: Int, "Filter by date" date_lesser: Int, "Filter by trending amount" trending_greater: Int, "Filter by trending amount" trending_lesser: Int, "Filter by trending amount" trending_not: Int, "Filter by score" averageScore_greater: Int, "Filter by score" averageScore_lesser: Int, "Filter by score" averageScore_not: Int, "Filter by weighted scores" weightedScore_greater: Int, "Filter by weighted scores" weightedScore_lesser: Int, "Filter by weighted scores" weightedScore_not: Int, "Filter by popularity" popularity_greater: Int, "Filter by popularity" popularity_lesser: Int, "Filter by popularity" popularity_not: Int, "Filter by episode number" episode_greater: Int, "Filter by episode number" episode_lesser: Int, "Filter by episode number" episode_not: Int, "The order the results will be returned in" sort: [MediaTrendSort]): [MediaTrend]
+
+  notifications("Filter by the type of notifications" type: NotificationType, "Reset the unread notification count to 0 on load" resetNotificationCount: Boolean, "Filter by the type of notifications (max 10,000 items)" type_in: [NotificationType]): [NotificationUnion]
+
+  followers("User id of the follower/followed" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
+
+  following("User id of the follower/followed" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
+
+  followRequests: [User]
+
+  sentFollowRequests: [User]
+
+  mutualFollowers("User id to fetch mutual followers for" userId: Int!, "The order the results will be returned in" sort: [UserSort]): [User]
+
+  activities("Filter by the activity id" id: Int, "Filter by the owner user id" userId: Int, "Filter by the id of the user who sent a message" messengerId: Int, "Filter by the associated media id of the activity" mediaId: Int, "Filter by the type of activity" type: ActivityType, "Filter activity to users who are being followed by the authenticated user" isFollowing: Boolean, "Filter activity to only activity with replies" hasReplies: Boolean, "Filter activity to only activity with replies or is of type text" hasRepliesOrTypeText: Boolean, "Filter by the time the activity was created" createdAt: Int, "Filter by the activity id" id_not: Int, "Filter by the activity id (max 10,000 items)" id_in: [Int], "Filter by the activity id (max 10,000 items)" id_not_in: [Int], "Filter by the owner user id" userId_not: Int, "Filter by the owner user id (max 10,000 items)" userId_in: [Int], "Filter by the owner user id (max 10,000 items)" userId_not_in: [Int], "Filter by the id of the user who sent a message" messengerId_not: Int, "Filter by the id of the user who sent a message (max 10,000 items)" messengerId_in: [Int], "Filter by the id of the user who sent a message (max 10,000 items)" messengerId_not_in: [Int], "Filter by the associated media id of the activity" mediaId_not: Int, "Filter by the associated media id of the activity (max 10,000 items)" mediaId_in: [Int], "Filter by the associated media id of the activity (max 10,000 items)" mediaId_not_in: [Int], "Filter by the type of activity" type_not: ActivityType, "Filter by the type of activity (max 10,000 items)" type_in: [ActivityType], "Filter by the type of activity (max 10,000 items)" type_not_in: [ActivityType], "Filter by the time the activity was created" createdAt_greater: Int, "Filter by the time the activity was created" createdAt_lesser: Int, "The order the results will be returned in" sort: [ActivitySort]): [ActivityUnion]
+
+  activityReplies("Filter by the reply id" id: Int, "Filter by the parent id" activityId: Int): [ActivityReply]
+
+  threads("Filter by the thread id" id: Int, "Filter by the user id of the thread's creator" userId: Int, "Filter by the user id of the last user to comment on the thread" replyUserId: Int, "Filter by if the currently authenticated user's subscribed threads" subscribed: Boolean, "Filter by thread category id" categoryId: Int, "Filter by thread media id category" mediaCategoryId: Int, "Filter by search query" search: String, "Filter by the thread id (max 10,000 items)" id_in: [Int], "The order the results will be returned in" sort: [ThreadSort]): [Thread]
+
+  threadComments("Filter by the comment id" id: Int, "Filter by the thread id" threadId: Int, "Filter by the user id of the comment's creator" userId: Int, "The order the results will be returned in" sort: [ThreadCommentSort]): [ThreadComment]
+
+  reviews("Filter by Review id" id: Int, "Filter by media id" mediaId: Int, "Filter by user id" userId: Int, "Filter by media type" mediaType: MediaType, "The order the results will be returned in" sort: [ReviewSort]): [Review]
+
+  recommendations("Filter by recommendation id" id: Int, "Filter by media id" mediaId: Int, "Filter by media recommendation id" mediaRecommendationId: Int, "Filter by user who created the recommendation" userId: Int, "Filter by total rating of the recommendation" rating: Int, "Filter by the media on the authenticated user's lists" onList: Boolean, "Filter by total rating of the recommendation" rating_greater: Int, "Filter by total rating of the recommendation" rating_lesser: Int, "The order the results will be returned in" sort: [RecommendationSort]): [Recommendation]
+
+  likes("The id of the likeable type" likeableId: Int, "The type of model the id applies to" type: LikeableType): [User]
+}
+
+"""
+Submission status
+"""
+enum SubmissionStatus {
+  PENDING
+
+  REJECTED
+
+  PARTIALLY_ACCEPTED
+
+  ACCEPTED
+}
+
+"""
+Media submission categories, also used to filter by
+"""
+enum MediaSubmissionCategory {
+  """
+  Submissions for currently releasing media, or current-season media that hasn't started airing
+  """
+  RELEASING
+
+  """
+  Submissions for entries releasing next season
+  """
+  NEXT_SEASON
+
+  """
+  Submissions for media that doesn't exist yet
+  """
+  NEW
+
+  """
+  Submissions adding ADR staff or voice actors not in the anime's original language
+  """
+  DUB
+
+  """
+  Submissions by users with 50+ accepted and a 90%+ acceptance rate
+  """
+  TRUSTED_SUBMITTER
+
+  """
+  Submissions with exactly one change
+  """
+  SINGLE_CHANGE
+
+  """
+  Submissions that only change characters
+  """
+  CHARACTERS_ONLY
+
+  """
+  Submissions that only change staff
+  """
+  STAFF_ONLY
+
+  """
+  Submissions that only change the cover or banner image
+  """
+  IMAGES_ONLY
+
+  """
+  Submissions with a note but no changes
+  """
+  NOTE_ONLY
+}
+
+"""
+Submission sort enums
+"""
+enum SubmissionSort {
+  ID
+
+  ID_DESC
+}
+
+"""
+Media submission
+"""
+type MediaSubmission {
+  """
+  The id of the submission
+  """
+  id: Int!
+
+  """
+  User submitter of the submission
+  """
+  submitter: User
+
+  """
+  Data Mod assigned to handle the submission
+  """
+  assignee: User
+
+  """
+  Status of the submission
+  """
+  status: SubmissionStatus
+
+  submitterStats: Json
+
+  notes: String
+
+  source: String
+
+  changes: [String]
+
+  """
+  Filter categories the submission falls into
+  """
+  categories: [MediaSubmissionCategory]
+
+  """
+  Whether the submission is locked
+  """
+  locked: Boolean
+
+  media: Media
+
+  submission: Media
+
+  characters: [MediaSubmissionComparison]
+
+  staff: [MediaSubmissionComparison]
+
+  studios: [MediaSubmissionComparison]
+
+  relations: [MediaEdge]
+
+  externalLinks: [MediaSubmissionComparison]
+
+  createdAt: Int
+}
+
+"""
+Media submission with comparison to current data
+"""
+type MediaSubmissionComparison {
+  submission: MediaSubmissionEdge
+
+  character: MediaCharacter
+
+  staff: StaffEdge
+
+  studio: StudioEdge
+
+  externalLink: MediaExternalLink
+}
+
+type MediaSubmissionEdge {
+  """
+  The id of the direct submission
+  """
+  id: Int
+
+  characterRole: CharacterRole
+
+  staffRole: String
+
+  roleNotes: String
+
+  dubGroup: String
+
+  characterName: String
+
+  isMain: Boolean
+
+  character: Character
+
+  characterSubmission: Character
+
+  voiceActor: Staff
+
+  voiceActorSubmission: Staff
+
+  staff: Staff
+
+  staffSubmission: Staff
+
+  studio: Studio
+
+  externalLink: MediaExternalLink
+
+  media: Media
+}
+
+"""
+Internal - Media characters separated
+"""
+type MediaCharacter {
+  """
+  The id of the connection
+  """
+  id: Int
+
+  """
+  The characters role in the media
+  """
+  role: CharacterRole
+
+  roleNotes: String
+
+  dubGroup: String
+
+  """
+  Media specific character name
+  """
+  characterName: String
+
+  """
+  The characters in the media voiced by the parent actor
+  """
+  character: Character
+
+  """
+  The voice actor of the character
+  """
+  voiceActor: Staff
+}
+
+"""
+Character and staff submission categories, also used to filter by
+"""
+enum CharacterStaffSubmissionCategory {
+  """
+  Submissions by users with 50+ accepted and a 90%+ acceptance rate
+  """
+  TRUSTED_SUBMITTER
+
+  """
+  Submissions with exactly one change
+  """
+  SINGLE_CHANGE
+
+  """
+  Submissions that only change the image
+  """
+  IMAGES_ONLY
+
+  """
+  Submissions with a note but no changes
+  """
+  NOTE_ONLY
+}
+
+"""
+A submission for a character that features in an anime or manga
+"""
+type CharacterSubmission {
+  """
+  The id of the submission
+  """
+  id: Int!
+
+  """
+  Character that the submission is referencing
+  """
+  character: Character
+
+  """
+  The character submission changes
+  """
+  submission: Character
+
+  """
+  Submitter for the submission
+  """
+  submitter: User
+
+  """
+  Data Mod assigned to handle the submission
+  """
+  assignee: User
+
+  """
+  Status of the submission
+  """
+  status: SubmissionStatus
+
+  """
+  Inner details of submission status
+  """
+  notes: String
+
+  source: String
+
+  """
+  Filter categories the submission falls into
+  """
+  categories: [CharacterStaffSubmissionCategory]
+
+  """
+  Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission.
+  """
+  clearedFields: [String]
+
+  """
+  Whether the submission is locked
+  """
+  locked: Boolean
+
+  createdAt: Int
+}
+
+"""
+A submission for a staff that features in an anime or manga
+"""
+type StaffSubmission {
+  """
+  The id of the submission
+  """
+  id: Int!
+
+  """
+  Staff that the submission is referencing
+  """
+  staff: Staff
+
+  """
+  The staff submission changes
+  """
+  submission: Staff
+
+  """
+  Submitter for the submission
+  """
+  submitter: User
+
+  """
+  Data Mod assigned to handle the submission
+  """
+  assignee: User
+
+  """
+  Status of the submission
+  """
+  status: SubmissionStatus
+
+  """
+  Inner details of submission status
+  """
+  notes: String
+
+  source: String
+
+  """
+  Filter categories the submission falls into
+  """
+  categories: [CharacterStaffSubmissionCategory]
+
+  """
+  Fields the submission removes, as paths such as name.first. A removed field reads as empty on submission.
+  """
+  clearedFields: [String]
+
+  """
+  Whether the submission is locked
+  """
+  locked: Boolean
+
+  createdAt: Int
+}
+
+"""
+Feed of mod edit activity
+"""
+type RevisionHistory {
+  """
+  The id of the media
+  """
+  id: Int!
+
+  """
+  The action taken on the objects
+  """
+  action: RevisionHistoryAction
+
+  """
+  A JSON object of the fields that changed
+  """
+  changes: Json
+
+  """
+  The user who made the edit to the object
+  """
+  user: User
+
+  """
+  The media the mod feed entry references
+  """
+  media: Media
+
+  """
+  The character the mod feed entry references
+  """
+  character: Character
+
+  """
+  The staff member the mod feed entry references
+  """
+  staff: Staff
+
+  """
+  The studio the mod feed entry references
+  """
+  studio: Studio
+
+  """
+  The external link source the mod feed entry references
+  """
+  externalLink: MediaExternalLink
+
+  """
+  When the mod feed entry was created
+  """
+  createdAt: Int
+}
+
+"""
+Revision history actions
+"""
+enum RevisionHistoryAction {
+  CREATE
+
+  EDIT
+}
+
+type Report {
+  id: Int!
+
+  reporter: User
+
+  reported: User
+
+  reason: String
+
+  """
+  When the entry data was created
+  """
+  createdAt: Int
+
+  cleared: Boolean
+
+  assignee: User
+}
+
+type ModAction {
+  """
+  The id of the action
+  """
+  id: Int!
+
+  user: User
+
+  mod: User
+
+  type: ModActionType
+
+  objectId: Int
+
+  objectType: String
+
+  data: String
+
+  createdAt: Int!
+}
+
+enum ModActionType {
+  NOTE
+
+  BAN
+
+  DELETE
+
+  EDIT
+
+  EXPIRE
+
+  REPORT
+
+  RESET
+
+  ANON
+
+  PIN
+}
+
+"""
+The official titles of the media in various languages
+"""
+input MediaTitleInput {
+  """
+  The romanization of the native language title
+  """
+  romaji: String
+
+  """
+  The official english title
+  """
+  english: String
+
+  """
+  Official title in it's native language
+  """
+  native: String
+}
+
+input AiringScheduleInput {
+  airingAt: Int
+
+  episode: Int
+
+  timeUntilAiring: Int
+}
+
+"""
+An external link to another site related to the media
+"""
+input MediaExternalLinkInput {
+  """
+  The id of the external link
+  """
+  id: Int!
+
+  """
+  The url of the external link
+  """
+  url: String!
+
+  """
+  The site location of the external link
+  """
+  site: String!
+}
+
+"""
+The names of the character
+"""
+input CharacterNameInput {
+  """
+  The character's given name
+  """
+  first: String
+
+  """
+  The character's middle name
+  """
+  middle: String
+
+  """
+  The character's surname
+  """
+  last: String
+
+  """
+  The character's full name in their native language
+  """
+  native: String
+
+  """
+  Other names the character might be referred by
+  """
+  alternative: [String]
+
+  """
+  Other names the character might be referred to as but are spoilers
+  """
+  alternativeSpoiler: [String]
+}
+
+type CharacterSubmissionConnection {
+  edges: [CharacterSubmissionEdge]
+
+  nodes: [CharacterSubmission]
+
+  """
+  The pagination information
+  """
+  pageInfo: PageInfo
+}
+
+"""
+CharacterSubmission connection edge
+"""
+type CharacterSubmissionEdge {
+  node: CharacterSubmission
+
+  """
+  The characters role in the media
+  """
+  role: CharacterRole
+
+  """
+  The voice actors of the character
+  """
+  voiceActors: [Staff]
+
+  """
+  The submitted voice actors of the character
+  """
+  submittedVoiceActors: [StaffSubmission]
+}
+
+"""
+The names of the staff member
+"""
+input StaffNameInput {
+  """
+  The person's given name
+  """
+  first: String
+
+  """
+  The person's middle name
+  """
+  middle: String
+
+  """
+  The person's surname
+  """
+  last: String
+
+  """
+  The person's full name in their native language
+  """
+  native: String
+
+  """
+  Other names the character might be referred by
+  """
+  alternative: [String]
+}
+
+"""
+A height (equal min and max), height range, or initial height
+"""
+input HeightInput {
+  """
+  The height when first introduced, if it changes later. Cannot be combined with min and max.
+  """
+  initial: HeightValueInput
+
+  """
+  The lowest height in the range, required with max
+  """
+  min: HeightValueInput
+
+  """
+  The highest height in the range, required with min
+  """
+  max: HeightValueInput
+}
+
+"""
+A height in centimetres
+"""
+input HeightValueInput {
+  """
+  Height in centimetres (169.5)
+  """
+  metric: Float!
+}
+
+"""
+User data for moderators
+"""
+type UserModData {
+  bans: Json
+
+  browserAlts: [User]
+
+  ip: Json
+
+  ipAlts: [User]
+
+  counts: Json
+
+  email: String
 }
 
 """
