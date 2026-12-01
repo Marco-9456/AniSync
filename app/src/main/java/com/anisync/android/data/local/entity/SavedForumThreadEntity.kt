@@ -24,6 +24,7 @@ data class SavedForumThreadEntity(
     val replyUserAvatarUrl: String? = null,
     @ColumnInfo(defaultValue = "[]") val categories: List<com.anisync.android.domain.ForumCategory> = emptyList(),
     val mediaTitle: String? = null,
+    val mediaTitles: com.anisync.android.domain.TitleSet? = null,
     val mediaCoverUrl: String? = null,
     val savedAt: Long = System.currentTimeMillis()
 )

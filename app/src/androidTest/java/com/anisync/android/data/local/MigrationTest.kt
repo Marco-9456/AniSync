@@ -315,6 +315,60 @@ class MigrationTest {
         }
     }
 
+    /**
+     * v31 to v32 added every title variant to the widget caches and saved threads, so they can
+     * follow the title language. Old rows keep their title and read the new columns as null.
+     */
+    @Test
+    fun migrate31To32_addsTitleVariantsWithoutLosingRows() {
+        helper.createDatabase(TEST_DB, 31).apply {
+            execSQL(
+                """
+                INSERT INTO trending_media (id, titleUserPreferred, coverUrl, averageScore, rank)
+                VALUES (98446, 'Shoujo Shuumatsu Ryokou', NULL, 83, 1)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO airing_schedule (
+                    id, ownerId, mediaId, airingAt, episode, titleUserPreferred, isWatching
+                ) VALUES (7, 1, 98446, 1700000000, 3, 'Shoujo Shuumatsu Ryokou', 1)
+                """.trimIndent()
+            )
+            execSQL(
+                """
+                INSERT INTO saved_forum_threads (
+                    threadId, title, authorName, replyCount, viewCount, likeCount, mediaTitle, savedAt
+                ) VALUES (5, 'Episode 3', 'someone', 1, 2, 3, 'Shoujo Shuumatsu Ryokou', 1700000000)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 32, true)
+
+        db.query("SELECT titleUserPreferred, titleEnglish, rank FROM trending_media WHERE id = 98446").use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals("Shoujo Shuumatsu Ryokou", cursor.getString(0))
+            assertEquals(true, cursor.isNull(1))
+            assertEquals(1, cursor.getInt(2))
+        }
+        db.query("SELECT titleUserPreferred, titleRomaji, episode FROM airing_schedule WHERE id = 7").use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals("Shoujo Shuumatsu Ryokou", cursor.getString(0))
+            assertEquals(true, cursor.isNull(1))
+            assertEquals(3, cursor.getInt(2))
+        }
+        db.query("SELECT mediaTitle, mediaTitles FROM saved_forum_threads WHERE threadId = 5").use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals("Shoujo Shuumatsu Ryokou", cursor.getString(0))
+            assertEquals(true, cursor.isNull(1))
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════
     //                         MIGRATION TEST TEMPLATES
     // ═══════════════════════════════════════════════════════════════════════════

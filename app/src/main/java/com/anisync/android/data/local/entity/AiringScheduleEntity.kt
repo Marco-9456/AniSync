@@ -23,6 +23,9 @@ data class AiringScheduleEntity(
     val airingAt: Long, // Unix timestamp in seconds
     val episode: Int,
     val titleUserPreferred: String,
+    val titleRomaji: String? = null,
+    val titleEnglish: String? = null,
+    val titleNative: String? = null,
     val coverUrl: String?,
     val format: String?, // TV, MOVIE, etc.
     /**

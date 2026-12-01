@@ -14,6 +14,7 @@ import com.anisync.android.domain.RelatedMedia
 import com.anisync.android.domain.StudioInfo
 import com.anisync.android.domain.StudioRef
 import com.anisync.android.domain.Tag
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.Trailer
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.type.MediaFormat
@@ -171,6 +172,18 @@ class Converters {
 
     @TypeConverter
     fun toForumCategoryList(list: List<ForumCategory>): String = json.encodeToString(list)
+
+    @TypeConverter
+    fun fromTitleSet(value: String?): TitleSet? = value?.let {
+        try {
+            json.decodeFromString<TitleSet>(it)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    @TypeConverter
+    fun toTitleSet(titles: TitleSet?): String? = titles?.let { json.encodeToString(it) }
 
     // --- RecommendedMedia Converters ---
 
