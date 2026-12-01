@@ -1,8 +1,10 @@
 package com.anisync.android.util
 
 import com.anisync.android.data.TitleLanguage
+import com.anisync.android.data.local.entity.AiringScheduleEntity
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.local.entity.MediaDetailsEntity
+import com.anisync.android.data.local.entity.TrendingEntity
 import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.CharacterMedia
 import com.anisync.android.domain.CharacterMediaAppearance
@@ -66,6 +68,14 @@ fun LibraryEntryEntity.getTitle(language: TitleLanguage): String {
 }
 
 fun MediaDetailsEntity.getTitle(language: TitleLanguage): String {
+    return TitleUtils.getTitle(language, titleRomaji, titleEnglish, titleNative, titleUserPreferred)
+}
+
+fun AiringScheduleEntity.getTitle(language: TitleLanguage): String {
+    return TitleUtils.getTitle(language, titleRomaji, titleEnglish, titleNative, titleUserPreferred)
+}
+
+fun TrendingEntity.getTitle(language: TitleLanguage): String {
     return TitleUtils.getTitle(language, titleRomaji, titleEnglish, titleNative, titleUserPreferred)
 }
 

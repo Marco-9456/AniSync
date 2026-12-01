@@ -7,7 +7,9 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.util.SizeFCompat
 import com.anisync.android.R
+import com.anisync.android.data.TitleLanguage
 import com.anisync.android.data.local.entity.AiringScheduleEntity
+import com.anisync.android.util.getTitle
 import com.anisync.android.widget.core.AniSyncWidgetProvider
 import com.anisync.android.widget.core.WidgetChips
 import com.anisync.android.widget.core.WidgetColors
@@ -33,7 +35,8 @@ class AiringTodayWidgetProvider : AniSyncWidgetProvider<AiringTodayWidgetProvide
     data class Snapshot(
         val episodes: List<AiringScheduleEntity>,
         val myListOnly: Boolean,
-        val nowSeconds: Long
+        val nowSeconds: Long,
+        val titleLanguage: TitleLanguage
     ) {
         /**
          * What the hero shows: the next episode still to air, or the last one once the day is done.
@@ -62,7 +65,12 @@ class AiringTodayWidgetProvider : AniSyncWidgetProvider<AiringTodayWidgetProvide
         } else {
             dao.getAiringBetween(ownerId, start, end)
         }
-        return Snapshot(episodes, myListOnly, System.currentTimeMillis() / 1000)
+        return Snapshot(
+            episodes,
+            myListOnly,
+            System.currentTimeMillis() / 1000,
+            deps.appSettings().titleLanguage.value
+        )
     }
 
     override fun coverRequests(context: Context, snapshot: Snapshot) =
@@ -136,7 +144,9 @@ class AiringTodayWidgetProvider : AniSyncWidgetProvider<AiringTodayWidgetProvide
         }
 
         if (hero) {
-            snapshot.next?.let { bindHero(context, views, appWidgetId, it, covers, colors) }
+            snapshot.next?.let {
+                bindHero(context, views, appWidgetId, it, it.getTitle(snapshot.titleLanguage), covers, colors)
+            }
         }
 
         views.setPendingIntentTemplate(
@@ -153,9 +163,10 @@ class AiringTodayWidgetProvider : AniSyncWidgetProvider<AiringTodayWidgetProvide
         covers: Map<Int, Bitmap?>
     ): List<RemoteViews> = snapshot.episodes.map { episode ->
         val time = WidgetTime.clock(context, episode.airingAt)
+        val title = episode.getTitle(snapshot.titleLanguage)
         WidgetMediaRow.build(
             context = context,
-            title = episode.titleUserPreferred,
+            title = title,
             subtitle = context.getString(R.string.widget_episode_long, episode.episode),
             trailing = time,
             mediaId = episode.mediaId,
@@ -163,7 +174,7 @@ class AiringTodayWidgetProvider : AniSyncWidgetProvider<AiringTodayWidgetProvide
             colors = WidgetColors.of(context),
             contentDescription = context.getString(
                 R.string.a11y_widget_airing_row,
-                episode.titleUserPreferred,
+                title,
                 episode.episode,
                 time
             )
@@ -175,6 +186,7 @@ class AiringTodayWidgetProvider : AniSyncWidgetProvider<AiringTodayWidgetProvide
         views: RemoteViews,
         appWidgetId: Int,
         episode: AiringScheduleEntity,
+        title: String,
         covers: Map<Int, Bitmap?>,
         colors: WidgetColors
     ) {
@@ -195,7 +207,7 @@ class AiringTodayWidgetProvider : AniSyncWidgetProvider<AiringTodayWidgetProvide
 
         val time = WidgetTime.clock(context, episode.airingAt)
         views.setTextViewText(R.id.hero_time, context.getString(R.string.widget_airing_at, time))
-        views.setTextViewText(R.id.hero_title, episode.titleUserPreferred)
+        views.setTextViewText(R.id.hero_title, title)
         views.setTextViewText(
             R.id.hero_episode,
             context.getString(R.string.widget_episode_badge, episode.episode)
@@ -205,7 +217,7 @@ class AiringTodayWidgetProvider : AniSyncWidgetProvider<AiringTodayWidgetProvide
             R.id.widget_hero,
             context.getString(
                 R.string.a11y_widget_airing_row,
-                episode.titleUserPreferred,
+                title,
                 episode.episode,
                 time
             )

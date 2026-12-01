@@ -4,6 +4,9 @@ query GetTrending($season: MediaSeason, $seasonYear: Int, $perPage: Int) {
       id
       title {
         userPreferred
+        romaji
+        english
+        native
       }
       coverImage {
         medium

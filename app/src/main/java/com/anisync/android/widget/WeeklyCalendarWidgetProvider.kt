@@ -7,7 +7,9 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.util.SizeFCompat
 import com.anisync.android.R
+import com.anisync.android.data.TitleLanguage
 import com.anisync.android.data.local.entity.AiringScheduleEntity
+import com.anisync.android.util.getTitle
 import com.anisync.android.widget.core.AniSyncWidgetProvider
 import com.anisync.android.widget.core.WidgetChips
 import com.anisync.android.widget.core.WidgetColors
@@ -36,7 +38,8 @@ class WeeklyCalendarWidgetProvider :
     data class Snapshot(
         val episodes: List<AiringScheduleEntity>,
         val selectedDay: Int,
-        val myListOnly: Boolean
+        val myListOnly: Boolean,
+        val titleLanguage: TitleLanguage
     )
 
     override val declaredSizes = WidgetSizes.ladder(minHeightDp = 250)
@@ -59,7 +62,7 @@ class WeeklyCalendarWidgetProvider :
         } else {
             dao.getAiringBetween(ownerId, start, end)
         }
-        return Snapshot(episodes, selectedDay, myListOnly)
+        return Snapshot(episodes, selectedDay, myListOnly, deps.appSettings().titleLanguage.value)
     }
 
     override fun coverRequests(context: Context, snapshot: Snapshot) =
@@ -139,9 +142,10 @@ class WeeklyCalendarWidgetProvider :
         // Follows the device 12/24 hour setting. The time is a pill here, not a fixed column, so an
         // AM/PM suffix has room.
         val time = WidgetTime.clock(context, episode.airingAt)
+        val title = episode.getTitle(snapshot.titleLanguage)
         WidgetMediaRow.build(
             context = context,
-            title = episode.titleUserPreferred,
+            title = title,
             subtitle = context.getString(R.string.widget_episode_long, episode.episode),
             trailing = time,
             mediaId = episode.mediaId,
@@ -149,7 +153,7 @@ class WeeklyCalendarWidgetProvider :
             colors = WidgetColors.of(context),
             contentDescription = context.getString(
                 R.string.a11y_widget_airing_row,
-                episode.titleUserPreferred,
+                title,
                 episode.episode,
                 time
             )

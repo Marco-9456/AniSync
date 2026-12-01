@@ -9,6 +9,7 @@ import androidx.core.util.SizeFCompat
 import com.anisync.android.R
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.type.MediaType
+import com.anisync.android.util.getTitle
 import com.anisync.android.widget.core.AniSyncWidgetProvider
 import com.anisync.android.widget.core.WidgetChips
 import com.anisync.android.widget.core.WidgetColors
@@ -35,7 +36,8 @@ class WatchProgressWidgetProvider :
     data class Row(
         val entry: LibraryEntryEntity,
         val total: Int?,
-        val remaining: Int?
+        val remaining: Int?,
+        val title: String
     )
 
     data class Snapshot(val rows: List<Row>, val type: MediaType, val syncing: Boolean = false)
@@ -53,12 +55,13 @@ class WatchProgressWidgetProvider :
             MediaType.ANIME
         }
         val entries = deps.libraryDao().getInProgress(deps.activeOwnerId(), type)
+        val language = deps.appSettings().titleLanguage.value
 
         val rows = entries
             .map { entry ->
                 val total = if (type == MediaType.MANGA) entry.totalChapters else entry.totalEpisodes
                 val remaining = total?.let { (it - entry.progress).coerceAtLeast(0) }
-                Row(entry, total, remaining)
+                Row(entry, total, remaining, entry.getTitle(language))
             }
             // Unknown totals last, then fewest left, then most recently touched.
             .sortedWith(
@@ -224,7 +227,7 @@ class WatchProgressWidgetProvider :
             WidgetTheme.text(this, R.id.item_meta, colors.onSurfaceVariant, colors)
             WidgetTheme.text(this, R.id.item_airing, colors.onSurfaceVariant, colors)
             WidgetTheme.badge(this, R.id.item_remaining, colors.primaryContainer, colors.onPrimaryContainer, colors)
-            setTextViewText(R.id.item_title, entry.titleUserPreferred)
+            setTextViewText(R.id.item_title, row.title)
             setTextViewText(R.id.item_remaining, remainingLabel)
             setTextViewText(R.id.item_meta, meta)
             setTextViewText(R.id.item_airing, airingLine.orEmpty())
@@ -303,7 +306,7 @@ class WatchProgressWidgetProvider :
         return if (total != null && remaining != null) {
             context.getString(
                 if (isManga) R.string.a11y_wp_card_manga else R.string.a11y_wp_card_anime,
-                entry.titleUserPreferred,
+                row.title,
                 entry.progress,
                 total,
                 remaining
@@ -311,7 +314,7 @@ class WatchProgressWidgetProvider :
         } else {
             context.getString(
                 if (isManga) R.string.a11y_wp_card_unknown_manga else R.string.a11y_wp_card_unknown,
-                entry.titleUserPreferred,
+                row.title,
                 entry.progress
             )
         }

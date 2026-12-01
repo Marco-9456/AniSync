@@ -7,7 +7,9 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.util.SizeFCompat
 import com.anisync.android.R
+import com.anisync.android.data.TitleLanguage
 import com.anisync.android.data.local.entity.AiringScheduleEntity
+import com.anisync.android.util.getTitle
 import com.anisync.android.widget.core.AniSyncWidgetProvider
 import com.anisync.android.widget.core.WidgetColors
 import com.anisync.android.widget.core.WidgetImageBudget
@@ -27,7 +29,11 @@ import com.anisync.android.widget.core.widgetDeps
  */
 class UpNextWidgetProvider : AniSyncWidgetProvider<UpNextWidgetProvider.Snapshot>() {
 
-    data class Snapshot(val episodes: List<AiringScheduleEntity>, val nowSeconds: Long)
+    data class Snapshot(
+        val episodes: List<AiringScheduleEntity>,
+        val nowSeconds: Long,
+        val titleLanguage: TitleLanguage
+    )
 
     override val declaredSizes = WidgetSizes.ladder(minHeightDp = 100)
 
@@ -42,7 +48,7 @@ class UpNextWidgetProvider : AniSyncWidgetProvider<UpNextWidgetProvider.Snapshot
             startTime = now,
             endTime = now + LOOKAHEAD_DAYS * WidgetTime.DAY
         )
-        return Snapshot(episodes, now)
+        return Snapshot(episodes, now, deps.appSettings().titleLanguage.value)
     }
 
     override fun coverRequests(context: Context, snapshot: Snapshot) =
@@ -89,9 +95,10 @@ class UpNextWidgetProvider : AniSyncWidgetProvider<UpNextWidgetProvider.Snapshot
         covers: Map<Int, Bitmap?>
     ): List<RemoteViews> = snapshot.episodes.map { episode ->
         val countdown = WidgetTime.countdown(context, episode.airingAt, snapshot.nowSeconds)
+        val title = episode.getTitle(snapshot.titleLanguage)
         WidgetMediaRow.build(
             context = context,
-            title = episode.titleUserPreferred,
+            title = title,
             subtitle = context.getString(R.string.widget_episode_long, episode.episode),
             trailing = countdown,
             mediaId = episode.mediaId,
@@ -99,7 +106,7 @@ class UpNextWidgetProvider : AniSyncWidgetProvider<UpNextWidgetProvider.Snapshot
             colors = WidgetColors.of(context),
             contentDescription = context.getString(
                 R.string.a11y_widget_up_next_row,
-                episode.titleUserPreferred,
+                title,
                 episode.episode,
                 countdown
             )

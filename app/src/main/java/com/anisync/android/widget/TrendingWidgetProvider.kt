@@ -7,7 +7,9 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.util.SizeFCompat
 import com.anisync.android.R
+import com.anisync.android.data.TitleLanguage
 import com.anisync.android.data.local.entity.TrendingEntity
+import com.anisync.android.util.getTitle
 import com.anisync.android.widget.core.AniSyncWidgetProvider
 import com.anisync.android.widget.core.WidgetColors
 import com.anisync.android.widget.core.WidgetImageBudget
@@ -25,15 +27,17 @@ import com.anisync.android.widget.core.widgetDeps
  */
 class TrendingWidgetProvider : AniSyncWidgetProvider<TrendingWidgetProvider.Snapshot>() {
 
-    data class Snapshot(val media: List<TrendingEntity>)
+    data class Snapshot(val media: List<TrendingEntity>, val titleLanguage: TitleLanguage)
 
     override val declaredSizes = WidgetSizes.ladder(minHeightDp = 100)
 
     override val listViewId = R.id.widget_list
     override val listEmptyViewId = R.id.widget_empty
 
-    override suspend fun snapshot(context: Context, appWidgetId: Int) =
-        Snapshot(context.widgetDeps().trendingDao().getTopTrending(TOP_N))
+    override suspend fun snapshot(context: Context, appWidgetId: Int): Snapshot {
+        val deps = context.widgetDeps()
+        return Snapshot(deps.trendingDao().getTopTrending(TOP_N), deps.appSettings().titleLanguage.value)
+    }
 
     override fun coverRequests(context: Context, snapshot: Snapshot) =
         snapshot.media.map { WidgetImageLoader.CoverRequest(it.id, it.coverUrl) }
@@ -89,6 +93,7 @@ class TrendingWidgetProvider : AniSyncWidgetProvider<TrendingWidgetProvider.Snap
     ): List<RemoteViews> {
         val colors = WidgetColors.of(context)
         return snapshot.media.map { media ->
+            val title = media.getTitle(snapshot.titleLanguage)
             RemoteViews(context.packageName, R.layout.widget_item_trending).apply {
                 WidgetTheme.card(this, R.id.item_root, colors)
                 WidgetTheme.poster(this, R.id.item_cover, colors)
@@ -96,7 +101,7 @@ class TrendingWidgetProvider : AniSyncWidgetProvider<TrendingWidgetProvider.Snap
                 WidgetTheme.text(this, R.id.item_score, colors.onSurfaceVariant, colors)
                 WidgetTheme.icon(this, R.id.item_star, colors.primary, colors)
                 WidgetTheme.badge(this, R.id.item_rank, colors.primary, colors.onPrimary, colors)
-                setTextViewText(R.id.item_title, media.titleUserPreferred)
+                setTextViewText(R.id.item_title, title)
                 setTextViewText(
                     R.id.item_rank,
                     context.getString(R.string.widget_trending_rank, media.rank)
@@ -118,7 +123,7 @@ class TrendingWidgetProvider : AniSyncWidgetProvider<TrendingWidgetProvider.Snap
                     context.getString(
                         R.string.a11y_widget_trending_row,
                         media.rank,
-                        media.titleUserPreferred
+                        title
                     )
                 )
                 setOnClickFillInIntent(R.id.item_root, WidgetIntents.openMediaFillIn(media.id))

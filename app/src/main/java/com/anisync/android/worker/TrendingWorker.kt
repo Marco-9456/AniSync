@@ -66,6 +66,9 @@ class TrendingWorker @AssistedInject constructor(
                  TrendingEntity(
                     id = mId,
                     titleUserPreferred = media.title?.userPreferred ?: "Unknown",
+                    titleRomaji = media.title?.romaji,
+                    titleEnglish = media.title?.english,
+                    titleNative = media.title?.native,
                     coverUrl = media.coverImage?.extraLarge,
                     averageScore = media.averageScore,
                     rank = index + 1
