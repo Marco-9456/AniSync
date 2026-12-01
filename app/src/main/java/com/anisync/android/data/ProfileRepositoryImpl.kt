@@ -22,6 +22,7 @@ import com.anisync.android.fragment.MediaCardFields
 import android.os.SystemClock
 import android.os.Trace
 import com.anisync.android.domain.CachePolicy
+import com.anisync.android.domain.FollowChange
 import com.anisync.android.domain.FollowState
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
@@ -30,6 +31,7 @@ import com.anisync.android.domain.ProfileRefreshTimings
 import com.anisync.android.domain.ProfileRepository
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.type.UserPrivacy
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
@@ -39,8 +41,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
@@ -71,6 +76,9 @@ class ProfileRepositoryImpl @Inject constructor(
         CachePolicy.NetworkFirst -> FetchPolicy.NetworkFirst
     }
 
+    /** Whether each signed-in account takes follow requests. The saved profile does not keep it. */
+    private val ownTakesRequests = MutableStateFlow<Map<Int, Boolean>>(emptyMap())
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeProfile(): Flow<UserProfile?> {
         // Re-subscribe per active account so the own-profile cache is account-scoped (the row's
@@ -80,6 +88,9 @@ class ProfileRepositoryImpl @Inject constructor(
                 userProfileDao.observe(account?.id ?: -1)
             }
             .map { entity -> entity?.toDomain() }
+            .combine(ownTakesRequests) { profile, takes ->
+                profile?.copy(takesFollowRequests = takes[profile.id] == true)
+            }
     }
 
     override suspend fun fetchUserProfile(username: String, forceNetwork: Boolean): Result<LoadedProfile> =
@@ -165,8 +176,10 @@ class ProfileRepositoryImpl @Inject constructor(
             val activitiesStart = SystemClock.elapsedRealtime()
             val rawActivities = mutableListOf<com.anisync.android.fragment.ActivityFields>()
             Trace.beginSection("AniSync.Profile.Query.UserActivities")
-            // A failure here costs the Activity tab only, so the profile still loads (X7).
-            val activitiesResponse = try {
+            // A failure here costs the Activity tab only, so the profile still loads (X7). A locked
+            // profile has no activity to show the viewer, so it is not asked for.
+            val isLocked = user.isLocked == true
+            val activitiesResponse = if (isLocked) null else try {
                 apolloClient.query(
                     GetUserActivitiesQuery(
                         userId = Optional.present(user.id),
@@ -183,7 +196,7 @@ class ProfileRepositoryImpl @Inject constructor(
             } finally {
                 Trace.endSection()
             }
-            val activitiesFailed = activitiesResponse?.data == null
+            val activitiesFailed = !isLocked && activitiesResponse?.data == null
             activitiesResponse?.data?.allActivities?.activities?.filterNotNull()?.forEach { rawActivities.add(it.activityFields) }
             activitiesResponse?.data?.textActivities?.activities?.filterNotNull()?.forEach { rawActivities.add(it.activityFields) }
             activitiesResponse?.data?.messageReceived?.activities?.filterNotNull()?.forEach { rawActivities.add(it.activityFields) }
@@ -271,6 +284,8 @@ class ProfileRepositoryImpl @Inject constructor(
                 donatorBadge = user.donatorBadge,
                 moderatorRoles = user.moderatorRoles?.filterNotNull()?.map { it.name } ?: emptyList(),
                 createdAt = user.createdAt?.toLong()?.times(1000),
+                isLocked = isLocked,
+                takesFollowRequests = user.privacy == UserPrivacy.FOLLOWER_REQUESTS,
                 previousNames = user.previousNames?.filterNotNull()
                     ?.mapNotNull { previous ->
                         previous.name?.takeIf { it.isNotBlank() }?.let {
@@ -290,6 +305,7 @@ class ProfileRepositoryImpl @Inject constructor(
                 favoritesRestMs = 0L,
                 favoritesPageCount = 1
             )
+            if (isOwnProfile) ownTakesRequests.update { it + (profile.id to profile.takesFollowRequests) }
             LoadedProfile(profile, activitiesFailed, timings)
         }
     }
@@ -594,7 +610,9 @@ class ProfileRepositoryImpl @Inject constructor(
                     id = it.id,
                     name = it.name,
                     avatarUrl = it.avatar?.large,
-                    isFollowing = it.isFollowing == true
+                    isFollowing = it.isFollowing == true,
+                    isFollowRequested = it.isFollowRequested == true,
+                    takesFollowRequests = it.privacy == UserPrivacy.FOLLOWER_REQUESTS
                 )
             } ?: emptyList()
 
@@ -603,7 +621,9 @@ class ProfileRepositoryImpl @Inject constructor(
                     id = it.id,
                     name = it.name,
                     avatarUrl = it.avatar?.large,
-                    isFollowing = it.isFollowing == true
+                    isFollowing = it.isFollowing == true,
+                    isFollowRequested = it.isFollowRequested == true,
+                    takesFollowRequests = it.privacy == UserPrivacy.FOLLOWER_REQUESTS
                 )
             } ?: emptyList()
 
@@ -612,7 +632,9 @@ class ProfileRepositoryImpl @Inject constructor(
                     id = it.id,
                     name = it.name,
                     avatarUrl = it.avatar?.large,
-                    isFollowing = it.isFollowing == true
+                    isFollowing = it.isFollowing == true,
+                    isFollowRequested = it.isFollowRequested == true,
+                    takesFollowRequests = it.privacy == UserPrivacy.FOLLOWER_REQUESTS
                 )
             } ?: emptyList()
 
@@ -701,19 +723,25 @@ class ProfileRepositoryImpl @Inject constructor(
                 val user = response.data?.User
                 FollowState(
                     isFollowing = user?.isFollowing ?: false,
-                    isFollower = user?.isFollower ?: false
+                    isFollower = user?.isFollower ?: false,
+                    isRequested = user?.isFollowRequested ?: false,
+                    takesRequests = user?.privacy == UserPrivacy.FOLLOWER_REQUESTS
                 )
             }
         }
 
-    override suspend fun toggleFollow(userId: Int): Result<Boolean> {
+    override suspend fun toggleFollow(userId: Int): Result<FollowChange> {
         return safeApiCall {
             val response = apolloClient.mutation(ToggleUserFollowMutation(userId = userId)).execute()
             if (response.hasErrors()) {
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Failed to toggle follow")
             }
 
-            response.data?.ToggleFollow?.isFollowing ?: false
+            val user = response.data?.ToggleFollow
+            FollowChange(
+                isFollowing = user?.isFollowing ?: false,
+                isRequested = user?.isFollowRequested ?: false
+            )
         }
     }
 

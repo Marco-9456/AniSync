@@ -1,0 +1,50 @@
+query GetFollowRequests($page: Int!, $perPage: Int!) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      hasNextPage
+    }
+    followRequests {
+      id
+      name
+      avatar {
+        large
+      }
+    }
+  }
+}
+
+query GetSentFollowRequests($page: Int!, $perPage: Int!) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      hasNextPage
+    }
+    sentFollowRequests {
+      id
+      name
+      avatar {
+        large
+      }
+    }
+  }
+}
+
+mutation ApproveFollowRequest($userId: Int!) {
+  ApproveFollowRequest(userId: $userId) {
+    id
+    isFollower
+  }
+}
+
+mutation DeclineFollowRequest($userId: Int!) {
+  DeclineFollowRequest(userId: $userId) {
+    id
+  }
+}
+
+mutation CancelFollowRequest($userId: Int!) {
+  CancelFollowRequest(userId: $userId) {
+    id
+    isFollowing
+    isFollowRequested
+  }
+}

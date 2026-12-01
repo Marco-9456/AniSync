@@ -48,10 +48,17 @@ enum class CachePolicy { CacheFirst, NetworkOnly, NetworkFirst }
  */
 data class FollowState(
     val isFollowing: Boolean,
-    val isFollower: Boolean
+    val isFollower: Boolean,
+    /** The viewer asked to follow the target and is waiting for an answer. */
+    val isRequested: Boolean = false,
+    /** The target only lets in followers they approve, so following them means asking. */
+    val takesRequests: Boolean = false
 ) {
     val isMutual: Boolean get() = isFollowing && isFollower
 }
+
+/** Where a follow stands once the viewer pressed the button. */
+data class FollowChange(val isFollowing: Boolean, val isRequested: Boolean)
 
 interface ProfileRepository {
     /**
@@ -102,9 +109,10 @@ interface ProfileRepository {
     ): Result<FollowState>
 
     /**
-     * Toggle follow state for [userId] and return the new state.
+     * Toggle follow state for [userId] and return the new state. For someone who takes follow
+     * requests this sends one rather than following.
      */
-    suspend fun toggleFollow(userId: Int): Result<Boolean>
+    suspend fun toggleFollow(userId: Int): Result<FollowChange>
 
     /** Stops [userId] following the viewer. */
     suspend fun removeFollower(userId: Int): Result<Unit>

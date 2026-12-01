@@ -9,7 +9,9 @@ data class SocialUser(
     val id: Int,
     val name: String,
     val avatarUrl: String?,
-    val isFollowing: Boolean = false
+    val isFollowing: Boolean = false,
+    val isFollowRequested: Boolean = false,
+    val takesFollowRequests: Boolean = false
 )
 
 @Immutable

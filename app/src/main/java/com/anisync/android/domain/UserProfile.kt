@@ -34,7 +34,11 @@ data class UserProfile(
     val donatorBadge: String? = null,
     val moderatorRoles: List<String> = emptyList(),
     val createdAt: Long? = null,
-    val previousNames: List<PreviousName> = emptyList()
+    val previousNames: List<PreviousName> = emptyList(),
+    /** AniList hides this profile's lists and activity from the viewer. */
+    val isLocked: Boolean = false,
+    /** Only followers this user approves see their profile, everyone else has to ask. */
+    val takesFollowRequests: Boolean = false
 )
 
 @Immutable

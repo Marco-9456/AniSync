@@ -1474,7 +1474,7 @@ class ProfileViewModel @Inject constructor(
                 is Result.Success -> {
                     localState.update {
                         it.copy(
-                            isFollowingUser = result.data,
+                            isFollowingUser = result.data.isFollowing,
                             isFollowLoading = false
                         )
                     }
@@ -2206,7 +2206,7 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = profileRepository.toggleFollow(user.id)) {
                 is Result.Success -> {
-                    val following = result.data
+                    val following = result.data.isFollowing
                     fun List<com.anisync.android.domain.SocialUser>.flipped() =
                         map { if (it.id == user.id) it.copy(isFollowing = following) else it }
                     socialState.update {

@@ -5,6 +5,7 @@ import com.anisync.android.data.CalendarRepositoryImpl
 import com.anisync.android.data.DetailsRepositoryImpl
 import com.anisync.android.data.DiscoverRepositoryImpl
 import com.anisync.android.data.FeedRepositoryImpl
+import com.anisync.android.data.FollowRequestRepositoryImpl
 import com.anisync.android.data.ForumRepositoryImpl
 import com.anisync.android.data.LibraryRepositoryImpl
 import com.anisync.android.data.LinkPreviewProviderImpl
@@ -22,6 +23,7 @@ import com.anisync.android.domain.CalendarRepository
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.DiscoverRepository
 import com.anisync.android.domain.FeedRepository
+import com.anisync.android.domain.FollowRequestRepository
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LinkPreviewProvider
@@ -57,6 +59,11 @@ abstract class RepositoryModule {
     abstract fun bindProfileRepository(
         impl: ProfileRepositoryImpl
     ): ProfileRepository
+
+    @Binds
+    abstract fun bindFollowRequestRepository(
+        impl: FollowRequestRepositoryImpl
+    ): FollowRequestRepository
 
     @Binds
     abstract fun bindDetailsRepository(

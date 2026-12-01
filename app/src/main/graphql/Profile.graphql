@@ -116,6 +116,8 @@ query GetFullUserProfile(
   User(id: $userId, name: $name) {
     name
     id
+    isLocked
+    privacy
     options {
       profileColor
     }
@@ -396,6 +398,8 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
         large
       }
       isFollowing
+      isFollowRequested
+      privacy
     }
   }
   followers: Page(page: $page, perPage: 25) {
@@ -410,6 +414,8 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
         large
       }
       isFollowing
+      isFollowRequested
+      privacy
     }
   }
   mutuals: Page(page: $page, perPage: 25) {
@@ -424,6 +430,8 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
         large
       }
       isFollowing
+      isFollowRequested
+      privacy
     }
   }
   threads: Page(page: $page, perPage: 15) {
@@ -539,6 +547,8 @@ query GetUserFollowState($userId: Int!) {
     id
     isFollowing
     isFollower
+    isFollowRequested
+    privacy
   }
 }
 
@@ -546,6 +556,7 @@ mutation ToggleUserFollow($userId: Int!) {
   ToggleFollow(userId: $userId) {
     id
     isFollowing
+    isFollowRequested
   }
 }
 
