@@ -25,6 +25,10 @@ internal object RichTextNormalizer {
     // <strong> so the bold renders without leftover underscores.
     private val MANGLED_BOLD_REGEX =
         Regex("""_<strong>_(.*?)_+</strong>""", RegexOption.DOT_MATCHES_ALL)
+    // AniList rewrites `webm(https://…)` to "webmv(`ttps://…`)" before markdown runs and only turns
+    // it into a video when the backticks became <code>. Inside an HTML block they never do, so the
+    // website shows the placeholder. The h it took off goes back on.
+    private val STRANDED_WEBM_REGEX = Regex("""webmv\s?\(`([A-Za-z0-9\-._~:/?#\[\]@!$&()*+,;=%]+)`\)""")
 
     fun normalize(html: String): String {
         if (html.isEmpty()) return html
@@ -40,6 +44,7 @@ internal object RichTextNormalizer {
         processed = convertMixedMarkdownLinksToHtml(processed)
         processed = fixMangledMarkdownLinks(processed)
         processed = fixMangledBold(processed)
+        processed = restoreStrandedWebm(processed)
         processed = decodeAniListEscapedParenthesis(processed)
         processed = convertLinkedImages(processed)
         processed = unwrapEmptyAnchors(processed)
@@ -210,6 +215,11 @@ internal object RichTextNormalizer {
         return text.replace(MANGLED_BOLD_REGEX) { "<strong>${it.groupValues[1]}</strong>" }
     }
 
+    private fun restoreStrandedWebm(text: String): String {
+        if (!text.contains("webmv")) return text
+        return text.replace(STRANDED_WEBM_REGEX) { "<video><source src=\"h${it.groupValues[1]}\"></video>" }
+    }
+
     /**
      * Decodes AniList's escaped parenthesis tokens back to '(' and ')'.
      * Order matters: longer tokens are checked before their shorter sub-prefixes
@@ -265,7 +275,9 @@ internal object RichTextNormalizer {
     // anchor has no destination and, worse, splits the surrounding text into separate jsoup nodes —
     // breaking markdown emphasis that spans it (e.g. `__text <a>x</a> more__` would keep its literal
     // underscores). Unwrap these dead anchors to their text so the run rejoins before parsing.
-    private val EMPTY_ANCHOR_REGEX = Regex("""<a\s*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
+    // Version 2 HTML gives every anchor `target` and `rel`, so dead means no href, not no attributes.
+    private val EMPTY_ANCHOR_REGEX =
+        Regex("""<a(?![^>]*\bhref\s*=)(?:\s[^>]*)?>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
 
     private fun unwrapEmptyAnchors(text: String): String {
         if (!text.contains("<a")) return text
@@ -396,9 +408,14 @@ internal object RichTextNormalizer {
 
             var depth = 0
             var content = trimmed
-            while (content.startsWith(">")) {
+            // Version 2 HTML escapes a `>` that markdown left alone, inside an HTML block.
+            while (true) {
+                content = when {
+                    content.startsWith(">") -> content.substring(1)
+                    content.startsWith("&gt;") -> content.substring(4)
+                    else -> break
+                }.trimStart()
                 depth++
-                content = content.substring(1).trimStart()
             }
 
             while (currentDepth < depth) {
