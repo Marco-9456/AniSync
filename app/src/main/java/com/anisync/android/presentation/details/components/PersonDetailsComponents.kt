@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -435,7 +436,7 @@ fun PersonFactsCard(
 @Composable
 private fun PersonFactTile(fact: PersonFact, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.height(40.dp),
+        modifier = modifier.heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -461,11 +462,12 @@ private fun PersonFactTile(fact: PersonFact, modifier: Modifier = Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            // A height range with feet and inches beside it needs the second line.
             Text(
                 text = fact.value,
                 style = MaterialTheme.typography.labelLarge.emphasis(),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
