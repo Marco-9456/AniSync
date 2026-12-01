@@ -126,7 +126,7 @@ fun <T> SegmentedTabGroup(
                     maxLines = 1,
                     modifier = if (fillEqually) Modifier.weight(1f, fill = false) else Modifier,
                     autoSize = if (fillEqually) {
-                        TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = labelStyle.fontSize)
+                        TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelStyle.fontSize)
                     } else {
                         null
                     }
