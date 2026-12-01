@@ -60,7 +60,9 @@ import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.selectedPaneItem
+import com.anisync.android.util.getTitle
 
 private val ThreadCardShape = RoundedCornerShape(16.dp)
 private val ThreadCoverShape = RoundedCornerShape(8.dp)
@@ -145,7 +147,8 @@ fun ForumThreadCard(
                     Spacer(Modifier.width(12.dp))
                     AsyncImage(
                         model = thread.mediaCover.url() ?: thread.mediaCoverUrl,
-                        contentDescription = thread.mediaTitle
+                        contentDescription = thread.mediaTitles?.getTitle(LocalTitleLanguage.current)
+                            ?: thread.mediaTitle
                             ?: stringResource(R.string.cd_media_cover),
                         modifier = Modifier
                             .width(40.dp)

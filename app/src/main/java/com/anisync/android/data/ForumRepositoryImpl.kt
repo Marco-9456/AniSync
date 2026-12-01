@@ -26,6 +26,7 @@ import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.ThreadSortOption
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.UserSummary
 import com.anisync.android.type.ThreadSort
 import com.apollographql.apollo.ApolloClient
@@ -654,6 +655,7 @@ class ForumRepositoryImpl @Inject constructor(
                 replyUserAvatarUrl = entity.replyUserAvatarUrl,
                 categories = entity.categories,
                 mediaTitle = entity.mediaTitle,
+                mediaTitles = entity.mediaTitles,
                 mediaCoverUrl = entity.mediaCoverUrl,
                 createdAt = entity.savedAt,
                 updatedAt = entity.savedAt,
@@ -680,6 +682,7 @@ class ForumRepositoryImpl @Inject constructor(
                 replyUserAvatarUrl = thread.replyUserAvatarUrl,
                 categories = thread.categories,
                 mediaTitle = thread.mediaTitle,
+                mediaTitles = thread.mediaTitles,
                 mediaCoverUrl = thread.mediaCoverUrl
             )
         )
@@ -717,7 +720,7 @@ class ForumRepositoryImpl @Inject constructor(
         updatedAt: Int? = null,
         siteUrl: String? = null,
         categories: List<Pair<Int?, String?>>? = null,
-        mediaTitle: String? = null,
+        mediaTitles: TitleSet? = null,
         mediaCoverUrl: String? = null,
         mediaCover: com.anisync.android.domain.CoverImage? = null
     ) = ForumThread(
@@ -746,7 +749,8 @@ class ForumRepositoryImpl @Inject constructor(
         createdAt = (createdAt ?: 0).toLong(),
         updatedAt = (updatedAt ?: repliedAt ?: createdAt ?: 0).toLong(),
         siteUrl = siteUrl,
-        mediaTitle = mediaTitle,
+        mediaTitle = mediaTitles?.userPreferred ?: mediaTitles?.romaji,
+        mediaTitles = mediaTitles,
         mediaCoverUrl = mediaCoverUrl,
         mediaCover = mediaCover)
 
@@ -771,7 +775,7 @@ class ForumRepositoryImpl @Inject constructor(
         replyCommentId = replyCommentId,
         createdAt = createdAt,
         categories = categories?.filterNotNull()?.map { it.id to it.name },
-        mediaTitle = mediaCategories?.firstOrNull()?.title?.romaji,
+        mediaTitles = mediaCategories?.firstOrNull()?.title?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred) },
         mediaCoverUrl = mediaCategories?.firstOrNull()?.coverImage?.medium,
         mediaCover = com.anisync.android.domain.CoverImage.of(mediaCategories?.firstOrNull()?.coverImage?.medium, mediaCategories?.firstOrNull()?.coverImage?.large, mediaCategories?.firstOrNull()?.coverImage?.extraLarge)
     )
@@ -798,7 +802,7 @@ class ForumRepositoryImpl @Inject constructor(
         replyCommentId = replyCommentId,
         createdAt = createdAt,
         categories = categories?.filterNotNull()?.map { it.id to it.name },
-        mediaTitle = mediaCategories?.firstOrNull()?.title?.romaji,
+        mediaTitles = mediaCategories?.firstOrNull()?.title?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred) },
         mediaCoverUrl = mediaCategories?.firstOrNull()?.coverImage?.medium,
         mediaCover = com.anisync.android.domain.CoverImage.of(mediaCategories?.firstOrNull()?.coverImage?.medium, mediaCategories?.firstOrNull()?.coverImage?.large, mediaCategories?.firstOrNull()?.coverImage?.extraLarge)
     )
@@ -827,7 +831,7 @@ class ForumRepositoryImpl @Inject constructor(
         updatedAt = updatedAt,
         siteUrl = siteUrl,
         categories = categories?.filterNotNull()?.map { it.id to it.name },
-        mediaTitle = mediaCategories?.firstOrNull()?.title?.romaji,
+        mediaTitles = mediaCategories?.firstOrNull()?.title?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred) },
         mediaCoverUrl = mediaCategories?.firstOrNull()?.coverImage?.medium,
         mediaCover = com.anisync.android.domain.CoverImage.of(mediaCategories?.firstOrNull()?.coverImage?.medium, mediaCategories?.firstOrNull()?.coverImage?.large, mediaCategories?.firstOrNull()?.coverImage?.extraLarge)
     )

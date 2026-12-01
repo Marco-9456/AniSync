@@ -35,6 +35,7 @@ data class ForumThread(
     val updatedAt: Long,
     val siteUrl: String?,
     val mediaTitle: String? = null,
+    val mediaTitles: TitleSet? = null,
     val mediaCoverUrl: String? = null,
     val mediaCover: CoverImage? = null,
     /**
