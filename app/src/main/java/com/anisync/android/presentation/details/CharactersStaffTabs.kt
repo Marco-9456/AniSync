@@ -50,6 +50,7 @@ import com.anisync.android.domain.StaffInfo
 import com.anisync.android.domain.VoiceActor
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.details.components.CharacterItem
+import com.anisync.android.presentation.details.components.RoleText
 import com.anisync.android.presentation.details.components.StaffItem
 import com.anisync.android.presentation.navigation.MorphSource
 import com.anisync.android.presentation.navigation.Morphs
@@ -720,12 +721,11 @@ internal fun StaffListCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 if (roleText.isNotEmpty()) {
-                    Text(
+                    RoleText(
                         text = roleText,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2
                     )
                 }
             }

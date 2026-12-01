@@ -1195,12 +1195,11 @@ fun CreditRow(
                 )
                 if (!role.isNullOrBlank()) {
                     Spacer(Modifier.height(2.dp))
-                    Text(
+                    RoleText(
                         text = role,
                         style = MaterialTheme.typography.labelSmall.emphasis(),
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 1
                     )
                 }
                 Spacer(Modifier.height(4.dp))

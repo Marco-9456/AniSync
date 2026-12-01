@@ -394,12 +394,11 @@ fun FeaturedMediaItem(
             }
         }
         if (roleText.isNotEmpty()) {
-            Text(
+            RoleText(
                 text = roleText,
                 style = MaterialTheme.typography.labelSmall.emphasis(),
                 color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 1
             )
         }
         Text(

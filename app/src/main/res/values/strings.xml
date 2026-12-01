@@ -1116,6 +1116,7 @@
     <string name="a11y_in_your_list">In your list: %1$s</string>
     <string name="a11y_character_image">Image of %1$s</string>
     <string name="a11y_staff_image">Image of %1$s</string>
+    <string name="a11y_show_full_role">Show the full role</string>
     <string name="a11y_user_avatar">Profile picture for %1$s</string>
     <!-- Accessibility: Live Region Announcements -->
     <string name="a11y_error_occurred">Error: %1$s</string>

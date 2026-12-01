@@ -279,13 +279,12 @@ fun StaffItem(
             color = MaterialTheme.colorScheme.primary
         )
         if (roleText.isNotEmpty()) {
-            Text(
+            RoleText(
                 text = roleText,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Start,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2
             )
         }
     }
