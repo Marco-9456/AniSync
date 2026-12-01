@@ -1264,14 +1264,17 @@ class DetailsRepositoryImpl @Inject constructor(
                 ?: throw Exception("Media not found")
 
             val characters = connection.edges?.filterNotNull()?.map { edge ->
-                val voiceActors = edge.voiceActors?.filterNotNull()?.mapNotNull { va ->
+                val voiceActors = edge.voiceActorRoles?.filterNotNull()?.mapNotNull { role ->
+                    val va = role.voiceActor ?: return@mapNotNull null
                     VoiceActor(
-                        id = va.id ?: 0,
+                        id = va.id,
                         nameFull = va.name?.full ?: "Unknown",
                         nameNative = va.name?.native,
                         nameUserPreferred = va.name?.userPreferred ?: va.name?.full ?: "Unknown",
                         imageUrl = va.image?.large ?: va.image?.medium,
-                        language = va.languageV2
+                        language = va.languageV2,
+                        characterName = role.characterName?.takeIf { it.isNotBlank() },
+                        dubGroup = role.dubGroup?.takeIf { it.isNotBlank() }
                     )
                 }.orEmpty()
                 CharacterInfo(

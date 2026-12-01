@@ -7,18 +7,24 @@ query GetMediaCharacters($id: Int, $page: Int, $perPage: Int, $sort: [CharacterS
             }
             edges {
                 role
-                voiceActors(sort: [RELEVANCE, ID]) {
-                    id
-                    name {
-                        userPreferred
-                        full
-                        native
+                # Roles rather than bare voice actors: a dub can name the character differently, and
+                # a language can have several dubs told apart by their group.
+                voiceActorRoles(sort: [RELEVANCE, ID]) {
+                    characterName
+                    dubGroup
+                    voiceActor {
+                        id
+                        name {
+                            userPreferred
+                            full
+                            native
+                        }
+                        image {
+                            large
+                            medium
+                        }
+                        languageV2
                     }
-                    image {
-                        large
-                        medium
-                    }
-                    languageV2
                 }
                 node {
                     id

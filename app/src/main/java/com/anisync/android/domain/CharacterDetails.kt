@@ -59,5 +59,15 @@ data class VoiceActor(
     val nameNative: String?,
     val nameUserPreferred: String,
     val imageUrl: String?,
-    val language: String?
-)
+    val language: String?,
+    /** What this dub calls the character, when it differs. */
+    val characterName: String? = null,
+    /** Which of a language's dubs this is, when there are several. */
+    val dubGroup: String? = null
+) {
+    /** The cast's language choice this role belongs to: "English", or "English (Netflix)" for a dub group. */
+    val languageKey: String?
+        get() = language?.takeIf { it.isNotBlank() }?.let { lang ->
+            dubGroup?.takeIf { it.isNotBlank() }?.let { "$lang ($it)" } ?: lang
+        }
+}
