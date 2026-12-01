@@ -75,7 +75,7 @@ query GetUserStatistics($userId: Int) {
           voiceActor {
             id
             name {
-              full
+              userPreferred
             }
             image {
               medium
@@ -89,7 +89,7 @@ query GetUserStatistics($userId: Int) {
           staff {
             id
             name {
-              full
+              userPreferred
             }
             image {
               medium
@@ -166,7 +166,7 @@ query GetUserStatistics($userId: Int) {
           staff {
             id
             name {
-              full
+              userPreferred
             }
             image {
               medium

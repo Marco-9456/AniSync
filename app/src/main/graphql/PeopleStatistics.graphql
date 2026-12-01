@@ -15,7 +15,7 @@ query GetUserPeopleStatistics(
           voiceActor {
             id
             name {
-              full
+              userPreferred
             }
             image {
               medium
@@ -29,7 +29,7 @@ query GetUserPeopleStatistics(
           staff {
             id
             name {
-              full
+              userPreferred
             }
             image {
               medium
@@ -54,7 +54,7 @@ query GetUserPeopleStatistics(
           staff {
             id
             name {
-              full
+              userPreferred
             }
             image {
               medium

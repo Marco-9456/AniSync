@@ -105,12 +105,12 @@ class StatisticsRepositoryImpl @Inject constructor(
         when (list) {
             PeopleList.ANIME_VOICE_ACTORS -> statistics.anime?.voiceActors.orEmpty().mapNotNull { entry ->
                 entry?.voiceActor?.let {
-                    PersonStat(it.id, it.name?.full ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.minutesWatched ?: 0) / 60f)
+                    PersonStat(it.id, it.name?.userPreferred ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.minutesWatched ?: 0) / 60f)
                 }
             }
             PeopleList.ANIME_STAFF -> statistics.anime?.staff.orEmpty().mapNotNull { entry ->
                 entry?.staff?.let {
-                    PersonStat(it.id, it.name?.full ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.minutesWatched ?: 0) / 60f)
+                    PersonStat(it.id, it.name?.userPreferred ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.minutesWatched ?: 0) / 60f)
                 }
             }
             PeopleList.ANIME_STUDIOS -> statistics.anime?.studios.orEmpty().mapNotNull { entry ->
@@ -120,7 +120,7 @@ class StatisticsRepositoryImpl @Inject constructor(
             }
             PeopleList.MANGA_STAFF -> statistics.manga?.staff.orEmpty().mapNotNull { entry ->
                 entry?.staff?.let {
-                    PersonStat(it.id, it.name?.full ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.chaptersRead ?: 0).toFloat())
+                    PersonStat(it.id, it.name?.userPreferred ?: "Unknown", it.image?.medium, entry.count, (entry.meanScore ?: 0.0).toFloat(), (entry.chaptersRead ?: 0).toFloat())
                 }
             }
         }
@@ -237,7 +237,7 @@ class StatisticsRepositoryImpl @Inject constructor(
                 v?.voiceActor?.let { va ->
                     VoiceActorStat(
                         id = va.id,
-                        name = va.name?.full ?: "Unknown",
+                        name = va.name?.userPreferred ?: "Unknown",
                         imageUrl = va.image?.medium,
                         count = v.count,
                         meanScore = (v.meanScore ?: 0.0).toFloat(),
@@ -249,7 +249,7 @@ class StatisticsRepositoryImpl @Inject constructor(
                 s?.staff?.let { st ->
                     StaffStat(
                         id = st.id,
-                        name = st.name?.full ?: "Unknown",
+                        name = st.name?.userPreferred ?: "Unknown",
                         imageUrl = st.image?.medium,
                         count = s.count,
                         meanScore = (s.meanScore ?: 0.0).toFloat(),
@@ -358,7 +358,7 @@ class StatisticsRepositoryImpl @Inject constructor(
                 s?.staff?.let { st ->
                     StaffStat(
                         id = st.id,
-                        name = st.name?.full ?: "Unknown",
+                        name = st.name?.userPreferred ?: "Unknown",
                         imageUrl = st.image?.medium,
                         count = s.count,
                         meanScore = (s.meanScore ?: 0.0).toFloat(),
