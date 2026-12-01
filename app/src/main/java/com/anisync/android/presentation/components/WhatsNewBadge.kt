@@ -57,8 +57,11 @@ fun WhatsNewDot(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.a11y_whats_new_inside)
     Box(
         modifier = modifier
-            .size(8.dp)
+            .size(WhatsNewDotSize)
             .background(MaterialTheme.colorScheme.error, CircleShape)
             .semantics { contentDescription = description }
     )
 }
+
+/** Also what an equal-width [SegmentedTabGroup] budgets for a badge. */
+internal val WhatsNewDotSize = 8.dp

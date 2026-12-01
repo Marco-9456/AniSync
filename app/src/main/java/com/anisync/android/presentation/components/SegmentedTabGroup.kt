@@ -3,14 +3,17 @@ package com.anisync.android.presentation.components
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,13 +21,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.presentation.util.rememberHapticFeedback
@@ -45,7 +57,11 @@ import com.anisync.android.presentation.util.rememberHapticFeedback
  * - [fillEqually] `= false` (default): a horizontally scrollable row, for an open-ended number of
  *   options (forum feeds, profile tabs). Adds a 16.dp horizontal content inset.
  * - [fillEqually] `= true`: equal-weight buttons spanning the full width, for a small fixed set
- *   (the binary Anime/Manga toggle).
+ *   (the binary Anime/Manga toggle). The labels share one size. When they do not all fit, the
+ *   whole group lets them shrink to 12sp, then narrows its padding, then drops its icons. Below
+ *   12sp the buttons take widths that follow their labels where that keeps the labels larger, down
+ *   to 10sp, past which a label ends in an ellipsis. The fit is worked out while measuring, so a
+ *   parent that asks for intrinsic sizes cannot hold this layout.
  *
  * State is hoisted: events go up via [onSelect], the [selected] value comes down.
  *
@@ -82,60 +98,180 @@ fun <T> SegmentedTabGroup(
     contentPadding: PaddingValues = ToggleButtonDefaults.contentPaddingFor(ToggleButtonDefaults.size),
 ) {
     val haptic = rememberHapticFeedback()
-
-    val rowModifier = if (fillEqually) {
-        modifier.fillMaxWidth()
-    } else {
-        modifier
-            .horizontalScroll(scrollState)
-            .padding(horizontal = 16.dp)
+    val labels = options.map { label(it) }
+    val style = labelStyle.copy(fontWeight = labelWeight)
+    val onClick = { option: T ->
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onSelect(option)
     }
 
-    Row(
-        modifier = rowModifier,
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    ) {
-        options.forEachIndexed { index, option ->
-            val shapes = when (index) {
-                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-            }
-
-            ToggleButton(
-                checked = selected == option,
-                onCheckedChange = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSelect(option)
-                },
-                modifier = (if (fillEqually) Modifier.weight(1f) else Modifier)
-                    .then((option as? Enum<*>)?.let { Modifier.testTag("tab_${it.name}") } ?: Modifier),
-                shapes = shapes,
-                colors = colors,
-                contentPadding = contentPadding,
-            ) {
-                icon(option)?.let { vector ->
-                    Icon(imageVector = vector, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                Text(
-                    text = label(option),
-                    style = labelStyle,
-                    fontWeight = labelWeight,
-                    // An equal share can be narrower than the word, so it shrinks rather than wraps.
-                    maxLines = 1,
-                    modifier = if (fillEqually) Modifier.weight(1f, fill = false) else Modifier,
-                    autoSize = if (fillEqually) {
-                        TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = labelStyle.fontSize)
-                    } else {
-                        null
-                    }
+    if (!fillEqually) {
+        Row(
+            modifier = modifier
+                .horizontalScroll(scrollState)
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+        ) {
+            options.forEachIndexed { index, option ->
+                SegmentButton(
+                    checked = selected == option,
+                    onClick = { onClick(option) },
+                    shapes = segmentShapes(index, options.lastIndex),
+                    colors = colors,
+                    contentPadding = contentPadding,
+                    icon = icon(option),
+                    label = labels[index],
+                    style = style,
+                    fitted = false,
+                    badge = badge(option),
+                    modifier = Modifier.tabTag(option)
                 )
-                badge(option)?.let { mark ->
-                    Spacer(modifier = Modifier.width(6.dp))
-                    mark()
-                }
+            }
+        }
+        return
+    }
+
+    val maxSize = style.fontSize.takeIf { it.isSp } ?: DefaultLabelSize
+    val floorSize = if (maxSize.value < MinLabelSize.value) maxSize else MinLabelSize
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    // Kept across resizes, so a new width mostly asks about sizes already measured.
+    val widths = remember(labels, style, measurer) { LabelWidths(labels, style, measurer) }
+    val icons = options.map(icon)
+    val badges = options.map(badge)
+
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val direction = LocalLayoutDirection.current
+        val fit = if (constraints.hasBoundedWidth && options.isNotEmpty()) {
+            // Whole pixels, rounded the way the row, the paddings and the icon round them, so the
+            // room worked out here is never more than the label is given.
+            with(LocalDensity.current) {
+                val gaps = ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx() * (options.size - 1)
+                val start = contentPadding.calculateStartPadding(direction)
+                val end = contentPadding.calculateEndPadding(direction)
+                fitSegments(
+                    hasIcon = icons.map { it != null },
+                    hasBadge = badges.map { it != null },
+                    widthAt = widths::widthAt,
+                    space = (constraints.maxWidth - gaps).toFloat(),
+                    padding = (start.roundToPx() + end.roundToPx()).toFloat(),
+                    compactPadding = (start.coerceAtMost(CompactPadding).roundToPx() +
+                        end.coerceAtMost(CompactPadding).roundToPx()).toFloat(),
+                    iconSpace = (IconSize.roundToPx() + IconGap.roundToPx()).toFloat(),
+                    badgeSpace = (BadgeGap.roundToPx() + WhatsNewDotSize.roundToPx()).toFloat(),
+                    maxSize = maxSize.value,
+                    comfortSize = ComfortLabelSize.value,
+                    floorSize = floorSize.value,
+                    step = LabelSizeStep.value
+                )
+            }
+        } else {
+            SegmentFit(icons = true, compact = false, fontSize = maxSize.value)
+        }
+        val padding = if (fit.compact) contentPadding.compact(direction) else contentPadding
+        val fittedStyle = style.copy(fontSize = fit.fontSize.sp)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+        ) {
+            options.forEachIndexed { index, option ->
+                SegmentButton(
+                    checked = selected == option,
+                    onClick = { onClick(option) },
+                    shapes = segmentShapes(index, options.lastIndex),
+                    colors = colors,
+                    contentPadding = padding,
+                    icon = if (fit.icons) icons[index] else null,
+                    label = labels[index],
+                    style = fittedStyle,
+                    fitted = true,
+                    badge = badges[index],
+                    modifier = Modifier
+                        .weight(fit.weights?.get(index) ?: 1f)
+                        .tabTag(option)
+                )
             }
         }
     }
 }
+
+@Composable
+private fun SegmentButton(
+    checked: Boolean,
+    onClick: () -> Unit,
+    shapes: ToggleButtonShapes,
+    colors: ToggleButtonColors,
+    contentPadding: PaddingValues,
+    icon: ImageVector?,
+    label: String,
+    style: TextStyle,
+    fitted: Boolean,
+    badge: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = { onClick() },
+        modifier = modifier,
+        shapes = shapes,
+        colors = colors,
+        contentPadding = contentPadding,
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(IconSize))
+            Spacer(modifier = Modifier.width(IconGap))
+        }
+        Text(
+            text = label,
+            style = style,
+            maxLines = 1,
+            // Only a group too narrow for its labels even at the floor gets here.
+            overflow = if (fitted) TextOverflow.Ellipsis else TextOverflow.Clip,
+            modifier = if (fitted) Modifier.weight(1f, fill = false) else Modifier
+        )
+        if (badge != null) {
+            Spacer(modifier = Modifier.width(BadgeGap))
+            badge()
+        }
+    }
+}
+
+@Composable
+private fun segmentShapes(index: Int, lastIndex: Int): ToggleButtonShapes = when (index) {
+    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+    lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+}
+
+/** Each label's single-line width in pixels, measured once for every size the fit asks about. */
+private class LabelWidths(
+    private val labels: List<String>,
+    private val style: TextStyle,
+    private val measurer: TextMeasurer,
+) {
+    private val measured = HashMap<Pair<Int, Float>, Float>()
+
+    fun widthAt(index: Int, size: Float): Float = measured.getOrPut(index to size) {
+        measurer.measure(labels[index], style.copy(fontSize = size.sp), maxLines = 1, softWrap = false)
+            .size.width.toFloat()
+    }
+}
+
+private fun <T> Modifier.tabTag(option: T): Modifier =
+    (option as? Enum<*>)?.let { testTag("tab_${it.name}") } ?: this
+
+private fun PaddingValues.compact(direction: LayoutDirection) = PaddingValues(
+    start = calculateStartPadding(direction).coerceAtMost(CompactPadding),
+    top = calculateTopPadding(),
+    end = calculateEndPadding(direction).coerceAtMost(CompactPadding),
+    bottom = calculateBottomPadding()
+)
+
+private val IconSize = 24.dp
+private val IconGap = 8.dp
+private val BadgeGap = 6.dp
+private val CompactPadding = 8.dp
+private val DefaultLabelSize = 14.sp
+private val ComfortLabelSize = 12.sp
+private val MinLabelSize = 10.sp
+private val LabelSizeStep = 0.25.sp
