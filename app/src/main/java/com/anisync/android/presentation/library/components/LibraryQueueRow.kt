@@ -71,6 +71,7 @@ import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.bouncyCombinedClickable
@@ -114,7 +115,7 @@ fun LibraryQueueRow(
     mediaType: MediaType,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    titleLanguage: TitleLanguage = LocalTitleLanguage.current,
     /** Off wherever the view already states the priority, which is the Priority sort's headers. */
     showPriority: Boolean = false,
     onIncrement: (() -> Unit)? = null,

@@ -36,6 +36,7 @@ import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.PosterCard
 import com.anisync.android.presentation.discover.components.SearchFiltersRow
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.posterGridColumns
 import kotlinx.coroutines.launch
@@ -46,7 +47,7 @@ fun MediaGridContent(
     title: String,
     items: List<LibraryEntry>,
     isLoading: Boolean,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    titleLanguage: TitleLanguage = LocalTitleLanguage.current,
     errorMessage: String?,
     onBackClick: () -> Unit,
     onMediaClick: (Int) -> Unit,
@@ -131,7 +132,7 @@ fun SectionGridScreen(
     animatedVisibilityScope: AnimatedVisibilityScope
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val titleLanguage by viewModel.titleLanguage.collectAsStateWithLifecycle(initialValue = TitleLanguage.ROMAJI)
+    val titleLanguage by viewModel.titleLanguage.collectAsStateWithLifecycle()
 
     val gridState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
@@ -282,7 +283,7 @@ fun FavoritesGridScreen(
     animatedVisibilityScope: AnimatedVisibilityScope
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val titleLanguage by viewModel.titleLanguage.collectAsStateWithLifecycle(initialValue = TitleLanguage.ROMAJI)
+    val titleLanguage by viewModel.titleLanguage.collectAsStateWithLifecycle()
 
     val items = uiState.profile?.favoriteAnime.orEmpty()
 

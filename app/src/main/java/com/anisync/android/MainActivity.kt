@@ -255,6 +255,7 @@ class MainActivity : AppCompatActivity() {
                 val customSeedColor by appSettings.customSeedColor.collectAsStateWithLifecycle()
                 val paletteStyle by appSettings.paletteStyle.collectAsStateWithLifecycle()
                 val coverQuality by appSettings.coverQuality.collectAsStateWithLifecycle()
+                val titleLanguage by appSettings.titleLanguage.collectAsStateWithLifecycle()
                 val gridColumnsAuto by appSettings.gridColumnsAuto.collectAsStateWithLifecycle()
                 val gridColumnCount by appSettings.gridColumnCount.collectAsStateWithLifecycle()
                 val typographyOverrides by appSettings.typographyOverrides.collectAsStateWithLifecycle()
@@ -288,6 +289,7 @@ class MainActivity : AppCompatActivity() {
                             com.anisync.android.presentation.components.LocalWhatsNew provides whatsNewStore,
                             LocalLinkPreviewProvider provides linkPreviewProvider,
                             com.anisync.android.domain.LocalCoverQuality provides coverQuality,
+                            com.anisync.android.presentation.util.LocalTitleLanguage provides titleLanguage,
                             com.anisync.android.ui.theme.LocalAvatarShape provides avatarShape.toComposeShape(),
                             com.anisync.android.ui.theme.LocalAvatarShapeId provides avatarShape,
                             com.anisync.android.ui.theme.LocalAvatarBackgroundEnabled provides avatarBackgroundEnabled,

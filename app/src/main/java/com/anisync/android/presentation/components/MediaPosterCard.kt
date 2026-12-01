@@ -52,6 +52,7 @@ import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.coverCacheKey
@@ -122,7 +123,7 @@ fun MediaPosterCard(
     item: LibraryEntry,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    titleLanguage: TitleLanguage = LocalTitleLanguage.current,
     transitionPrefix: String = TransitionKeys.DISCOVER,
     listStatus: LibraryStatus? = LocalLibraryStatuses.current[item.mediaId],
     sharedTransitionScope: SharedTransitionScope? = null,

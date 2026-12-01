@@ -114,6 +114,7 @@ import com.anisync.android.presentation.components.iconRes
 import com.anisync.android.presentation.components.rememberControlledSliderState
 import com.anisync.android.presentation.components.rememberSyncedTextFieldState
 import com.anisync.android.presentation.components.toIndicatorKind
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.toIconRes
 import com.anisync.android.presentation.util.toLabel
@@ -143,7 +144,7 @@ private val ControlShape = RoundedCornerShape(16.dp)
 @Composable
 fun EditLibraryEntrySheet(
     entry: LibraryEntry,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    titleLanguage: TitleLanguage = LocalTitleLanguage.current,
     scoreFormat: ScoreFormat = ScoreFormat.POINT_100,
     availableCustomLists: List<String> = emptyList(),
     advancedScoringCategories: List<String> = emptyList(),

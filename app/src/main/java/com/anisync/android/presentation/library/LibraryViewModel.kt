@@ -92,7 +92,8 @@ class LibraryViewModel @Inject constructor(
             isGridView = appSettings.libraryGridView.value,
             sortOption = runCatching { LibrarySort.valueOf(appSettings.librarySortOption.value) }
                 .getOrDefault(LibrarySort.AIRING_SOON),
-            isAscending = appSettings.librarySortAscending.value
+            isAscending = appSettings.librarySortAscending.value,
+            titleLanguage = appSettings.titleLanguage.value
         )
     )
     val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()

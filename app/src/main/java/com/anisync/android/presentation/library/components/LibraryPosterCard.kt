@@ -68,6 +68,7 @@ import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.bouncyCombinedClickable
@@ -101,7 +102,7 @@ fun LibraryPosterCard(
     mediaType: MediaType,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    titleLanguage: TitleLanguage = LocalTitleLanguage.current,
     showScore: Boolean = false,
     scoreFormat: ScoreFormat = ScoreFormat.POINT_10_DECIMAL,
     showListIndicator: Boolean = false,

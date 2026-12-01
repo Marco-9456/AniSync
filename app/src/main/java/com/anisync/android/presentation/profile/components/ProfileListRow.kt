@@ -50,6 +50,7 @@ import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.lists.ProfileListSort
 import com.anisync.android.presentation.util.LocalLibraryStatuses
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
@@ -79,7 +80,7 @@ fun ProfileListRow(
     ownerAvatar: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    titleLanguage: TitleLanguage = LocalTitleLanguage.current,
     showStatus: Boolean = true,
     yours: LibraryEntry? = null,
     yourAvatar: String? = null,

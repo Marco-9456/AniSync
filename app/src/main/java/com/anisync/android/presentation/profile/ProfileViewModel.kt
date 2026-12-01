@@ -827,7 +827,8 @@ class ProfileViewModel @Inject constructor(
         initialValue = ProfileUiState(
             isLoading = rememberedProfile == null,
             profile = rememberedProfile,
-            targetName = targetUsername
+            targetName = targetUsername,
+            titleLanguage = appSettings.titleLanguage.value
         )
     )
 

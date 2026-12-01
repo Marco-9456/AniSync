@@ -70,7 +70,7 @@ fun LazyListScope.profileFavoritesTab(
     studioColumns: Int = 2,
     modifier: Modifier = Modifier,
     gridColumns: Int = 3,
-    titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    titleLanguage: TitleLanguage,
     selectedTarget: ProfileTarget? = null,
 ) {
     val selectedMediaId = (selectedTarget as? ProfileTarget.Media)?.id
