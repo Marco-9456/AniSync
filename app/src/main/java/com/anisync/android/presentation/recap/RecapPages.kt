@@ -70,12 +70,14 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import com.anisync.android.R
 import com.anisync.android.domain.ThemeType
+import com.anisync.android.domain.recap.Franchise
 import com.anisync.android.domain.recap.PeriodChange
 import com.anisync.android.domain.recap.RankNote
 import com.anisync.android.domain.recap.RecapPage
 import com.anisync.android.domain.recap.RecapPeriod
 import com.anisync.android.domain.recap.busiestMonth
 import com.anisync.android.domain.recap.comparePeriods
+import com.anisync.android.domain.recap.franchiseName
 import com.anisync.android.domain.recap.moreFinished
 import com.anisync.android.presentation.share.cards.ArtworkBlur
 import com.anisync.android.presentation.share.cards.CardPicture
@@ -399,14 +401,15 @@ private fun MonthOpener(story: StoryModel, song: StorySong?, actions: PageAction
 private fun monthOpenerLine(story: StoryModel): String {
     val recap = story.recap
     val franchise = recap.franchise
-    return if (franchise?.name != null && franchise.mediaIds.size >= 2) {
+    val name = franchise?.let(story::shownFranchiseName)
+    return if (franchise != null && name != null && franchise.mediaIds.size >= 2) {
         pluralStringResourceOrDefault(
             R.plurals.recap_opener_franchise,
             franchise.mediaIds.size,
             episodesText(recap.episodes),
             titlesText(recap.titles),
             spelled(franchise.mediaIds.size),
-            franchise.name,
+            name,
         )
     } else {
         stringResource(R.string.recap_opener_across, episodesText(recap.episodes), titlesText(recap.titles))
@@ -604,10 +607,14 @@ private fun franchiseLine(story: StoryModel): String? {
         val others = franchise.mediaIds.filter { it != topId }.mapNotNull { story.title(it)?.title }
         pluralStringResourceOrDefault(R.plurals.recap_franchise_took, recap.titles, joinedNames(others), spelled(size), count(recap.titles))
     } else {
-        val name = franchise.name ?: return null
+        val name = story.shownFranchiseName(franchise) ?: return null
         pluralStringResourceOrDefault(R.plurals.recap_franchise_named_took, recap.titles, name, spelled(size), count(recap.titles))
     }
 }
+
+/** The franchise's shared word in the titles as they show now, else the one it was built with. */
+private fun StoryModel.shownFranchiseName(franchise: Franchise): String? =
+    franchiseName(franchise.mediaIds.mapNotNull { title(it)?.title }) ?: franchise.name
 
 // --- WM4 and WY3 ---
 

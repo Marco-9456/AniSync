@@ -44,6 +44,9 @@ internal fun largestFranchise(rankedIds: List<Int>, media: Map<Int, RecapMedia>)
         .maxWithOrNull(compareBy<Franchise> { it.mediaIds.size }.thenByDescending { rank.getValue(it.mediaIds.first()) })
 }
 
+/** The word a franchise's titles share as they show now, so the name follows the title language. */
+internal fun franchiseName(titles: List<String>): String? = if (titles.size < 2) null else sharedWord(titles)
+
 private fun words(title: String): List<String> =
     title.split(Regex("[^\\p{L}\\p{N}]+")).filter { word -> word.isNotEmpty() && !word.all(Char::isDigit) }
 

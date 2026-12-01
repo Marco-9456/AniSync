@@ -39,6 +39,13 @@ class FranchisesTest {
         assertNull(largestFranchise(listOf(1, 2), media)!!.name)
     }
 
+    @Test
+    fun `a franchise is named in the language its titles show in`() {
+        assertEquals("Kokurasetai", franchiseName(listOf("Kaguya-sama wa Kokurasetai", "Kaguya-sama wa Kokurasetai: Ultra Romantic")))
+        assertEquals("Kaguya", franchiseName(listOf("Kaguya-sama: Love is War", "Kaguya-sama: Love is War -Ultra Romantic-")))
+        assertNull(franchiseName(listOf("Kaguya-sama: Love is War")))
+    }
+
     private fun title(id: Int, title: String, relations: List<Int>) = RecapMedia(
         id = id, type = RecapMediaType.ANIME, title = title, format = "TV", episodes = 12, chapters = null,
         duration = 24, genres = emptyList(), mainStudio = null, isAdult = false, startDate = null, endDate = null,
