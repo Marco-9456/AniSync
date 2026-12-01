@@ -330,7 +330,7 @@ class LibraryRepositoryImpl @Inject constructor(
     /**
      * Optimistic local update + network sync.
      * Automatically changes status to COMPLETED if progress reaches total.
-     * Also sets completedAt date when completing.
+     * A first finish with no date gets today's, a finished rewatch keeps its date and counts.
      */
     override suspend fun updateProgress(mediaId: Int, progress: Int): Result<Unit> {
         val before = libraryDao.getEntry(currentOwnerId(), mediaId)
@@ -342,7 +342,8 @@ class LibraryRepositoryImpl @Inject constructor(
         // (Refetching entry or duplicating logic - refetching is safer)
         val entry = libraryDao.getEntry(currentOwnerId(), mediaId) ?: return Result.Error("Entry not found")
         val isCompleted = entry.status == LibraryStatus.COMPLETED
-        val now = todayUtcMillis()
+        // AniList counts the rewatch itself and leaves the date, so only a date the row gained is sent.
+        val newDate = entry.completedAt?.takeIf { isCompleted && before?.completedAt == null }
 
         // 3. Try sync to network
         val result = safeApiCall {
@@ -351,7 +352,7 @@ class LibraryRepositoryImpl @Inject constructor(
                     mediaId = Optional.present(mediaId),
                     progress = Optional.present(progress),
                     status = if (isCompleted) Optional.present(MediaListStatus.COMPLETED) else Optional.absent(),
-                    completedAt = if (isCompleted) Optional.present(now.toFuzzyDateInput()) else Optional.absent()
+                    completedAt = newDate?.let { Optional.present(it.toFuzzyDateInput()) } ?: Optional.absent()
                 )
             ).execute()
 
@@ -383,13 +384,17 @@ class LibraryRepositoryImpl @Inject constructor(
         val now = todayUtcMillis()
 
         if (isCompleted) {
-            // Auto-set completedAt when finishing
-            libraryDao.updateStatusProgressAndCompletedAt(
+            // The rules AniList applies to a finish reached through progress: an empty date is
+            // filled, an existing one stays, and a rewatch that ends counts and keeps its date
+            // even when there is none.
+            val rewatch = entry.status == LibraryStatus.REPEATING
+            libraryDao.updateFinish(
                 ownerId = owner,
                 mediaId = mediaId,
                 status = LibraryStatus.COMPLETED,
                 progress = progress,
-                completedAt = now
+                completedAt = if (rewatch) entry.completedAt else entry.completedAt ?: now,
+                rewatches = if (rewatch) entry.rewatches + 1 else entry.rewatches
             )
         } else {
             libraryDao.updateProgress(owner, mediaId, progress)
@@ -414,11 +419,14 @@ class LibraryRepositoryImpl @Inject constructor(
         val now = todayUtcMillis()
 
         var updatedEntry = entry
-        // Moving to Watching/Reading or Completed fills in the matching date when it is empty.
-        if (entry.status == LibraryStatus.CURRENT && from?.status != LibraryStatus.CURRENT && entry.startedAt == null) {
+        // Moving to Watching/Reading or Completed fills in the matching date when it is empty. Not
+        // for a rewatch, whose dates belong to the first time through (the website's editor and,
+        // since 23/11/2026, AniList itself leave them alone).
+        val rewatching = from?.status == LibraryStatus.REPEATING || (from != null && entry.rewatches > from.rewatches)
+        if (!rewatching && entry.status == LibraryStatus.CURRENT && from?.status != LibraryStatus.CURRENT && entry.startedAt == null) {
             updatedEntry = updatedEntry.copy(startedAt = now)
         }
-        if (entry.status == LibraryStatus.COMPLETED && from?.status != LibraryStatus.COMPLETED && entry.completedAt == null) {
+        if (!rewatching && entry.status == LibraryStatus.COMPLETED && from?.status != LibraryStatus.COMPLETED && entry.completedAt == null) {
             updatedEntry = updatedEntry.copy(completedAt = now)
         }
 

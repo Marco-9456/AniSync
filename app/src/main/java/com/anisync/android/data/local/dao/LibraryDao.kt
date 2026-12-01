@@ -254,15 +254,17 @@ interface LibraryDao {
     suspend fun updateEntry(entry: LibraryEntryEntity)
 
     /**
-     * Update status, progress, and completedAt when media is completed, in an account.
+     * Records a finish reached through progress, in an account. [completedAt] and [rewatches] are
+     * written as given, so the caller decides whether a date is kept or a rewatch counted.
      */
-    @Query("UPDATE library_entries SET status = :status, progress = :progress, completedAt = :completedAt, lastUpdated = :timestamp WHERE ownerId = :ownerId AND mediaId = :mediaId")
-    suspend fun updateStatusProgressAndCompletedAt(
+    @Query("UPDATE library_entries SET status = :status, progress = :progress, completedAt = :completedAt, rewatches = :rewatches, lastUpdated = :timestamp WHERE ownerId = :ownerId AND mediaId = :mediaId")
+    suspend fun updateFinish(
         ownerId: Int,
         mediaId: Int,
         status: LibraryStatus,
         progress: Int,
-        completedAt: Long,
+        completedAt: Long?,
+        rewatches: Int,
         timestamp: Long = System.currentTimeMillis()
     )
 

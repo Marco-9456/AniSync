@@ -303,7 +303,9 @@ fun EditLibraryEntrySheet(
                         onConfirm = {
                             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                             status = LibraryStatus.COMPLETED
-                            if (completedAt == null) completedAt = todayUtcMillis()
+                            // A rewatch keeps the dates of the first time through.
+                            val rewatching = entry.status == LibraryStatus.REPEATING || rewatches > entry.rewatches
+                            if (completedAt == null && !rewatching) completedAt = todayUtcMillis()
                             finishPromptDismissed = true
                         }
                     )
