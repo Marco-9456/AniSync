@@ -26,6 +26,7 @@ import com.anisync.android.worker.UserOptionsFlushWorker
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
+import com.apollographql.cache.normalized.apolloStore
 import com.apollographql.cache.normalized.fetchPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -173,14 +174,18 @@ class UserOptionsRepositoryImpl @Inject constructor(
 
     /** Persist, publish, and mirror behavior-affecting values into [AppSettings]. */
     private fun commit(accountId: Int, state: LocalOptionsState) {
-        val before = _state.value?.serverSnapshot?.scoreFormat
+        val before = _state.value?.serverSnapshot
         store.write(accountId, state)
         _state.value = state
         mirror(state.local)
         // AniList has converted every list score to the new scoring system, so the stored ones are stale.
-        if (before != null && before != state.serverSnapshot.scoreFormat) {
+        if (before?.scoreFormat != null && before.scoreFormat != state.serverSnapshot.scoreFormat) {
             LibrarySyncWorker.resync(context, MediaType.ANIME)
             LibrarySyncWorker.resync(context, MediaType.MANGA)
+        }
+        // AniList writes character and staff names in the account's order, and the cache keeps them a week.
+        if (before?.staffNameLanguage != null && before.staffNameLanguage != state.serverSnapshot.staffNameLanguage) {
+            scope.launch { runCatching { apolloClient.apolloStore.clearAll() } }
         }
     }
 
