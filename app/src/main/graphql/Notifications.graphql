@@ -107,7 +107,7 @@ query GetNotifications(
         }
         message {
           id
-          message(asHtml: true)
+          message(asHtml: true, htmlVersion: 2)
         }
       }
       ... on ThreadCommentReplyNotification {
@@ -124,7 +124,7 @@ query GetNotifications(
         }
         comment {
           id
-          comment(asHtml: true)
+          comment(asHtml: true, htmlVersion: 2)
         }
       }
       ... on ThreadCommentSubscribedNotification {
@@ -141,7 +141,7 @@ query GetNotifications(
         }
         comment {
           id
-          comment(asHtml: true)
+          comment(asHtml: true, htmlVersion: 2)
         }
       }
       ... on ThreadCommentMentionNotification {
@@ -158,7 +158,7 @@ query GetNotifications(
         }
         comment {
           id
-          comment(asHtml: true)
+          comment(asHtml: true, htmlVersion: 2)
         }
       }
       ... on ThreadLikeNotification {
@@ -188,7 +188,7 @@ query GetNotifications(
         }
         comment {
           id
-          comment(asHtml: true)
+          comment(asHtml: true, htmlVersion: 2)
         }
       }
       ... on RelatedMediaAdditionNotification {
@@ -308,7 +308,7 @@ fragment NotifActivity on ActivityUnion {
   __typename
   ... on TextActivity {
     id
-    text(asHtml: true)
+    text(asHtml: true, htmlVersion: 2)
   }
   ... on ListActivity {
     id
@@ -321,6 +321,6 @@ fragment NotifActivity on ActivityUnion {
   }
   ... on MessageActivity {
     id
-    message(asHtml: true)
+    message(asHtml: true, htmlVersion: 2)
   }
 }

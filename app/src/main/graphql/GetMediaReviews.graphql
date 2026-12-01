@@ -7,7 +7,7 @@ query GetMediaReviews($mediaId: Int!, $page: Int!) {
     reviews(mediaId: $mediaId, sort: [RATING_DESC]) {
       id
       summary
-      body(asHtml: true)
+      body(asHtml: true, htmlVersion: 2)
       score
       rating
       ratingAmount

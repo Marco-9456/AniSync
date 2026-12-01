@@ -2,6 +2,7 @@ package com.anisync.android.domain.parser
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -9,6 +10,38 @@ import org.junit.Test
 class RichTextVersion2Test {
 
     private fun parse(html: String): List<RichTextBlock> = runBlocking { RichTextParser.parse(html).blocks }
+
+    @Test
+    fun `an inline spoiler keeps its label and drops the default one`() {
+        val blocks = parse(
+            "<p>Inline <span class=\"markdown-spoiler\" data-label=\"Spoiler\"><span>hidden text</span></span> " +
+                "and <span class=\"markdown-spoiler\" data-label=\"Ending\"><span>Bobby dies</span></span> here.</p>",
+        )
+
+        val spoilers = (blocks.single() as RichTextBlock.Text).inlines.filterIsInstance<RichTextInline.Spoiler>()
+        assertEquals(2, spoilers.size)
+        assertNull(spoilers[0].label)
+        assertEquals("Ending", spoilers[1].label)
+    }
+
+    @Test
+    fun `a block spoiler wraps its paragraphs`() {
+        val blocks = parse(
+            "<div class=\"markdown-spoiler\" data-label=\"Big Label\"><div><p>Block spoiler line one</p>\n" +
+                "<p>Block paragraph two with <strong>bold</strong></p></div></div>",
+        )
+
+        val spoiler = blocks.single() as RichTextBlock.Spoiler
+        assertEquals("Big Label", spoiler.label)
+        assertEquals(2, spoiler.children.size)
+    }
+
+    @Test
+    fun `a youtube embed carries only the video id`() {
+        val blocks = parse("<div class=\"youtube\" id=\"dQw4w9WgXcQ\"></div>")
+
+        assertEquals("https://www.youtube.com/watch?v=dQw4w9WgXcQ", (blocks.single() as RichTextBlock.YouTube).videoIdOrUrl)
+    }
 
     @Test
     fun `a heading whose text starts with a dash stays a heading`() {

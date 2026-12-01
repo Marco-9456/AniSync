@@ -19,7 +19,7 @@ query GetForumThreads(
     ) {
       id
       title
-      body(asHtml: true)
+      body(asHtml: true, htmlVersion: 2)
       replyCount
       viewCount
       likeCount

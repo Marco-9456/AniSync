@@ -14,7 +14,7 @@ mutation CreateForumThread(
   ) {
     id
     title
-    body(asHtml: true)
+    body(asHtml: true, htmlVersion: 2)
     bodyRaw: body(asHtml: false)
     replyCount
     viewCount
@@ -42,7 +42,7 @@ mutation CreateForumThread(
 mutation CreateForumComment($id: Int, $threadId: Int!, $comment: String!) {
   SaveThreadComment(id: $id, threadId: $threadId, comment: $comment) {
     id
-    comment(asHtml: true)
+    comment(asHtml: true, htmlVersion: 2)
     commentRaw: comment(asHtml: false)
     likeCount
     isLiked
@@ -63,7 +63,7 @@ mutation CreateForumComment($id: Int, $threadId: Int!, $comment: String!) {
 mutation CreateForumCommentReply($id: Int, $threadId: Int!, $comment: String!, $parentCommentId: Int!) {
   SaveThreadComment(id: $id, threadId: $threadId, comment: $comment, parentCommentId: $parentCommentId) {
     id
-    comment(asHtml: true)
+    comment(asHtml: true, htmlVersion: 2)
     commentRaw: comment(asHtml: false)
     likeCount
     isLiked

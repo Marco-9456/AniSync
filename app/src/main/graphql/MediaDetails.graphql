@@ -183,7 +183,7 @@ query GetMediaDetails($id: Int) {
             nodes {
                 id
                 summary
-                body(asHtml: true)
+                body(asHtml: true, htmlVersion: 2)
                 score
                 rating
                 ratingAmount

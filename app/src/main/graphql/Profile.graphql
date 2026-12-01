@@ -13,7 +13,7 @@ query GetUserProfile($name: String, $includeViewer: Boolean = false) {
       large
     }
     bannerImage
-    about(asHtml: true)
+    about(asHtml: true, htmlVersion: 2)
     aboutRaw: about(asHtml: false)
     updatedAt
     donatorTier
@@ -123,7 +123,7 @@ query GetFullUserProfile(
       large
     }
     bannerImage
-    about(asHtml: true)
+    about(asHtml: true, htmlVersion: 2)
     aboutRaw: about(asHtml: false)
     updatedAt
     donatorTier
@@ -260,7 +260,7 @@ fragment ActivityFields on ActivityUnion {
   ... on TextActivity {
     id
     type
-    text(asHtml: true)
+    text(asHtml: true, htmlVersion: 2)
     textRaw: text(asHtml: false)
     createdAt
     likeCount
@@ -292,7 +292,7 @@ fragment ActivityFields on ActivityUnion {
   ... on MessageActivity {
     id
     type
-    message(asHtml: true)
+    message(asHtml: true, htmlVersion: 2)
     rawMessage: message(asHtml: false)
     createdAt
     likeCount
@@ -380,7 +380,7 @@ query GetUserActivitiesPage($userId: Int, $page: Int!, $perPage: Int = 50, $type
 mutation UpdateAbout($about: String) {
   UpdateUser(about: $about) {
     id
-    about(asHtml: true)
+    about(asHtml: true, htmlVersion: 2)
   }
 }
 query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_DESC]) {
@@ -475,7 +475,7 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
     }
     threadComments(userId: $userId, sort: ID_DESC) {
       id
-      comment(asHtml: true)
+      comment(asHtml: true, htmlVersion: 2)
       likeCount
       createdAt
       isLiked
@@ -503,7 +503,7 @@ query GetUserReviews($userId: Int!, $page: Int = 1) {
     reviews(userId: $userId, sort: ID_DESC) {
       id
       summary
-      body(asHtml: true)
+      body(asHtml: true, htmlVersion: 2)
       rating
       ratingAmount
       userRating

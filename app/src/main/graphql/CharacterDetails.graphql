@@ -11,7 +11,7 @@ query GetCharacterDetails($id: Int!, $page: Int = 1) {
         image {
             large
         }
-        description(asHtml: true)
+        description(asHtml: true, htmlVersion: 2)
         gender
         age
         dateOfBirth {

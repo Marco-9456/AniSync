@@ -2,7 +2,7 @@ query GetForumThread($id: Int!) {
     Thread(id: $id) {
         id
         title
-        body(asHtml: true)
+        body(asHtml: true, htmlVersion: 2)
         bodyRaw: body(asHtml: false)
         replyCount
         viewCount
@@ -56,7 +56,7 @@ query GetForumComments(
     Page(page: $page, perPage: $perPage) {
         threadComments(threadId: $threadId, sort: [ID]) {
             id
-            comment(asHtml: true)
+            comment(asHtml: true, htmlVersion: 2)
             commentRaw: comment(asHtml: false)
             likeCount
             isLiked

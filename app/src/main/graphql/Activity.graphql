@@ -4,7 +4,7 @@ query GetActivity($id: Int!) {
     ... on TextActivity {
       id
       userId
-      text(asHtml: true)
+      text(asHtml: true, htmlVersion: 2)
       textRaw: text(asHtml: false)
       createdAt
       likeCount
@@ -26,7 +26,7 @@ query GetActivity($id: Int!) {
         id
         userId
         activityId
-        text(asHtml: true)
+        text(asHtml: true, htmlVersion: 2)
         textRaw: text(asHtml: false)
         likeCount
         isLiked
@@ -45,7 +45,7 @@ query GetActivity($id: Int!) {
       id
       recipientId
       messengerId
-      message(asHtml: true)
+      message(asHtml: true, htmlVersion: 2)
       createdAt
       likeCount
       isLiked
@@ -76,7 +76,7 @@ query GetActivity($id: Int!) {
         id
         userId
         activityId
-        text(asHtml: true)
+        text(asHtml: true, htmlVersion: 2)
         textRaw: text(asHtml: false)
         likeCount
         isLiked
@@ -130,7 +130,7 @@ query GetActivity($id: Int!) {
         id
         userId
         activityId
-        text(asHtml: true)
+        text(asHtml: true, htmlVersion: 2)
         textRaw: text(asHtml: false)
         likeCount
         isLiked
@@ -152,7 +152,7 @@ mutation SaveActivityReply($id: Int, $activityId: Int!, $text: String!) {
   SaveActivityReply(id: $id, activityId: $activityId, text: $text) {
     id
     activityId
-    text(asHtml: true)
+    text(asHtml: true, htmlVersion: 2)
     createdAt
     likeCount
     isLiked
