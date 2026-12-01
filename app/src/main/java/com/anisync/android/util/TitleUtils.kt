@@ -8,6 +8,7 @@ import com.anisync.android.domain.CharacterMedia
 import com.anisync.android.domain.CharacterMediaAppearance
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.MediaDetails
+import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.RecommendedMedia
 import com.anisync.android.domain.RelatedMedia
 import com.anisync.android.domain.StaffDetails
@@ -45,6 +46,8 @@ fun TitleSet.getTitle(language: TitleLanguage): String? =
     }
 
 fun UserActivity.getMediaTitle(language: TitleLanguage): String = mediaTitles?.getTitle(language) ?: mediaTitle
+
+fun MediaReview.getMediaTitle(language: TitleLanguage): String? = mediaTitles?.getTitle(language) ?: mediaTitle
 
 fun LibraryEntry.getTitle(language: TitleLanguage): String {
     return TitleUtils.getTitle(language, titleRomaji, titleEnglish, titleNative, titleUserPreferred)

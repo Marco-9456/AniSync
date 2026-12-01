@@ -1,5 +1,6 @@
 package com.anisync.android.data
 
+import com.anisync.android.domain.TitleSet
 import kotlinx.coroutines.CancellationException
 import com.anisync.android.RemoveFollowerMutation
 import com.anisync.android.data.util.InflightTracker
@@ -796,6 +797,7 @@ class ProfileRepositoryImpl @Inject constructor(
                     createdAt = review.createdAt.toLong(),
                     mediaId = review.media?.id,
                     mediaTitle = review.media?.title?.userPreferred,
+                    mediaTitles = review.media?.title?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred) },
                     mediaCoverUrl = review.media?.coverImage?.large,
                     mediaCover = com.anisync.android.domain.CoverImage.of(review.media?.coverImage?.medium, review.media?.coverImage?.large, review.media?.coverImage?.extraLarge),
                     mediaBannerUrl = review.media?.bannerImage

@@ -294,6 +294,7 @@ data class MediaReview(
     val createdAt: Long,    // Unix timestamp
     val mediaId: Int? = null,
     val mediaTitle: String? = null,
+    val mediaTitles: TitleSet? = null,
     val mediaCoverUrl: String? = null,
     val mediaCover: CoverImage? = null,
     val mediaBannerUrl: String? = null,

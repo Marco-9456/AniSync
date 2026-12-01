@@ -40,7 +40,9 @@ import com.anisync.android.presentation.components.AsyncRichTextRenderer
 import com.anisync.android.presentation.components.ReviewAuthorBar
 import com.anisync.android.presentation.components.ReviewVoteActions
 import com.anisync.android.presentation.components.TranslateIconButton
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.ui.theme.emphasis
+import com.anisync.android.util.getMediaTitle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +54,7 @@ fun ReviewDetailsSheet(
     onDismiss: () -> Unit,
     sheetState: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 ) {
+    val mediaTitle = review.getMediaTitle(LocalTitleLanguage.current)
     AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -65,7 +68,7 @@ fun ReviewDetailsSheet(
         ) {
             // Dynamic title: navigable (chevron) when opened from a context that can resolve the
             // media, otherwise a plain heading. Hidden entirely when the review carries no title.
-            if (review.mediaTitle != null) {
+            if (mediaTitle != null) {
                 val navigable = onMediaClick != null && review.mediaId != null
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -79,7 +82,7 @@ fun ReviewDetailsSheet(
                         .padding(vertical = 4.dp)
                 ) {
                     Text(
-                        text = review.mediaTitle,
+                        text = mediaTitle,
                         style = MaterialTheme.typography.headlineSmall.emphasis(),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,

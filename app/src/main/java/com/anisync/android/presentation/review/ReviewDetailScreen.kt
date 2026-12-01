@@ -65,11 +65,13 @@ import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.components.richTextItems
 import com.anisync.android.presentation.details.offerTitleHandoff
 import com.anisync.android.presentation.navigation.coverFlight
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.adaptiveReadingWidth
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.AniListUrls
 import com.anisync.android.util.ShareUtils
+import com.anisync.android.util.getMediaTitle
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -197,7 +199,7 @@ fun ReviewDetailScreen(
                                     if (bannerUrl != null) {
                                         AsyncImage(
                                             model = bannerUrl,
-                                            contentDescription = review.mediaTitle,
+                                            contentDescription = review.getMediaTitle(LocalTitleLanguage.current),
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier.fillMaxSize()
                                         )
@@ -226,7 +228,8 @@ fun ReviewDetailScreen(
                                     Spacer(Modifier.height(8.dp))
 
                                     // Clickable media title → media details (chevron only when navigable).
-                                    if (review.mediaTitle != null) {
+                                    val mediaTitle = review.getMediaTitle(LocalTitleLanguage.current)
+                                    if (mediaTitle != null) {
                                         val navigable = mediaId != null
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -238,7 +241,7 @@ fun ReviewDetailScreen(
                                                         Modifier.clickable {
                                                             offerTitleHandoff(
                                                                 id = mediaId!!,
-                                                                title = review.mediaTitle.orEmpty(),
+                                                                title = mediaTitle,
                                                                 coverUrl = review.mediaCoverUrl,
                                                                 cover = review.mediaCover,
                                                                 coverColor = uiState.mediaCoverColor ?: coverColor,
@@ -252,7 +255,7 @@ fun ReviewDetailScreen(
                                                 .padding(vertical = 4.dp)
                                         ) {
                                             Text(
-                                                text = review.mediaTitle,
+                                                text = mediaTitle,
                                                 style = MaterialTheme.typography.headlineSmall.emphasis(),
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 3,

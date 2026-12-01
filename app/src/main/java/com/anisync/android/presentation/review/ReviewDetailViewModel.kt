@@ -11,6 +11,7 @@ import com.anisync.android.data.util.AppLocale
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.type.ReviewRating
 import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.apollographql.apollo.ApolloClient
@@ -111,6 +112,7 @@ class ReviewDetailViewModel @Inject constructor(
                     createdAt = data.createdAt.toLong(),
                     mediaId = data.media?.id,
                     mediaTitle = data.media?.title?.userPreferred,
+                    mediaTitles = data.media?.title?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred) },
                     mediaCoverUrl = shown?.mediaCoverUrl ?: data.media?.coverImage?.large,
                     mediaCover = shown?.mediaCover,
                     mediaBannerUrl = shown?.mediaBannerUrl ?: data.media?.bannerImage

@@ -45,7 +45,9 @@ import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.review.ReviewHandoffs
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
+import com.anisync.android.util.getMediaTitle
 
 /**
  * Single review card shared by the Discover "Recent Reviews" carousel, the profile
@@ -76,6 +78,7 @@ fun ReviewCard(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     transitionPrefix: String? = null,
 ) {
+    val mediaTitle = review.getMediaTitle(LocalTitleLanguage.current)
     val scoreColor = remember(review.score) {
         when {
             review.score >= 75 -> Color(0xFF4CAF50) // Green
@@ -144,7 +147,7 @@ fun ReviewCard(
                     if (headerImageUrl != null) {
                         AsyncImage(
                             model = headerImageUrl,
-                            contentDescription = review.mediaTitle,
+                            contentDescription = mediaTitle,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -164,9 +167,9 @@ fun ReviewCard(
                     .then(if (fixedHeight != null) Modifier.weight(1f) else Modifier)
                     .padding(20.dp)
             ) {
-                if (showBanner && review.mediaTitle != null) {
+                if (showBanner && mediaTitle != null) {
                     Text(
-                        text = review.mediaTitle,
+                        text = mediaTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,

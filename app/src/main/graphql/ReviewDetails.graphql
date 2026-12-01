@@ -19,6 +19,9 @@ query ReviewDetails($id: Int) {
             id
             title {
                 userPreferred
+                romaji
+                english
+                native
             }
             coverImage {
               medium

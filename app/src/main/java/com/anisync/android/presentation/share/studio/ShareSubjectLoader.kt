@@ -15,6 +15,7 @@ import com.anisync.android.domain.CachePolicy
 import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.RecapRepository
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.recap.RecapPeriod
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.presentation.recap.PREVIEW_STUDIO_ID
@@ -199,7 +200,9 @@ class ShareSubjectLoader @Inject constructor(
         }.getOrElse { return it } ?: return NOTHING
         return Result.Success(ShareSubject.Review(
             id = data.id,
-            mediaTitle = data.media?.title?.userPreferred.orEmpty(),
+            mediaTitle = data.media?.title
+                ?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred).getTitle(appSettings.titleLanguage.value) }
+                .orEmpty(),
             bannerUrl = data.media?.bannerImage,
             coverUrl = data.media?.coverImage?.large,
             aniListColor = mediaArtworkSeedColor(data.media?.coverImage?.color),

@@ -11,6 +11,7 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.map
 import com.anisync.android.type.MediaFormat
 import com.anisync.android.type.MediaSort
@@ -78,6 +79,7 @@ class DiscoverRepositoryImpl @Inject constructor(
                     createdAt = review.createdAt.toLong(),
                     mediaId = review.media?.id,
                     mediaTitle = review.media?.title?.userPreferred,
+                    mediaTitles = review.media?.title?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred) },
                     mediaCoverUrl = review.media?.coverImage?.large,
                     mediaCover = com.anisync.android.domain.CoverImage.of(
                         review.media?.coverImage?.medium,

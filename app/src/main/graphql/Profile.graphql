@@ -533,6 +533,9 @@ query GetUserReviews($userId: Int!, $page: Int = 1) {
         id
         title {
           userPreferred
+          romaji
+          english
+          native
         }
         coverImage {
           medium
