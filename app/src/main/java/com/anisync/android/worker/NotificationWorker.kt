@@ -33,6 +33,8 @@ import com.anisync.android.domain.ActivityReplySubscribedNotification
 import com.anisync.android.domain.AiringNotification
 import com.anisync.android.domain.AiringSchedule
 import com.anisync.android.domain.CharacterSubmissionUpdateNotification
+import com.anisync.android.domain.FollowRequestAcceptedNotification
+import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowingNotification
 import com.anisync.android.domain.MediaDataChangeNotification
 import com.anisync.android.domain.MediaDeletionNotification
@@ -130,7 +132,8 @@ class NotificationWorker @AssistedInject constructor(
             notificationPreferences.activityMentionEnabled.value ||
             notificationPreferences.activityLikeEnabled.value ||
             notificationPreferences.activityMessageEnabled.value ||
-            notificationPreferences.followsEnabled.value
+            notificationPreferences.followsEnabled.value ||
+            notificationPreferences.followRequestsEnabled.value
         val anyMediaEnabled = notificationPreferences.mediaUpdatesEnabled.value ||
             notificationPreferences.submissionUpdatesEnabled.value
         // Media and submission alerts share the social watermark, so they ride the same pass.
@@ -514,7 +517,9 @@ class NotificationWorker @AssistedInject constructor(
             notification is ActivityLikeNotification ||
             notification is ActivityReplyLikeNotification ||
             notification is ActivityMessageNotification ||
-            notification is FollowingNotification
+            notification is FollowingNotification ||
+            notification is FollowRequestNotification ||
+            notification is FollowRequestAcceptedNotification
     }
 
     private fun isTypeEnabled(notification: Notification): Boolean = when (notification) {
@@ -530,6 +535,8 @@ class NotificationWorker @AssistedInject constructor(
         is ActivityReplyLikeNotification -> notificationPreferences.activityLikeEnabled.value
         is ActivityMessageNotification -> notificationPreferences.activityMessageEnabled.value
         is FollowingNotification -> notificationPreferences.followsEnabled.value
+        is FollowRequestNotification,
+        is FollowRequestAcceptedNotification -> notificationPreferences.followRequestsEnabled.value
         is RelatedMediaAdditionNotification,
         is MediaDataChangeNotification,
         is MediaMergeNotification,
@@ -553,6 +560,8 @@ class NotificationWorker @AssistedInject constructor(
         is ActivityReplyLikeNotification -> SocialSlot("reply_like", notification.activityId ?: notification.id)
         is ActivityMessageNotification -> SocialSlot("message", notification.user?.id ?: notification.id)
         is FollowingNotification -> SocialSlot("follow", notification.user?.id ?: notification.id)
+        is FollowRequestNotification -> SocialSlot("follow_request", notification.user?.id ?: notification.id)
+        is FollowRequestAcceptedNotification -> SocialSlot("follow_accepted", notification.user?.id ?: notification.id)
         else -> null
     }
 
@@ -569,6 +578,8 @@ class NotificationWorker @AssistedInject constructor(
         is ActivityReplyLikeNotification -> notification.user
         is ActivityMessageNotification -> notification.user
         is FollowingNotification -> notification.user
+        is FollowRequestNotification -> notification.user
+        is FollowRequestAcceptedNotification -> notification.user
         else -> null
     }
 
@@ -751,6 +762,16 @@ class NotificationWorker @AssistedInject constructor(
             )
             is FollowingNotification -> SocialNotificationData(
                 content = string(R.string.notification_following),
+                channelId = NotificationChannels.FOLLOW_CHANNEL_ID,
+                userName = rep.user?.name
+            )
+            // The answer is given from the inbox, so the tap goes there rather than to the profile.
+            is FollowRequestNotification -> SocialNotificationData(
+                content = string(R.string.notification_follow_request),
+                channelId = NotificationChannels.FOLLOW_CHANNEL_ID
+            )
+            is FollowRequestAcceptedNotification -> SocialNotificationData(
+                content = string(R.string.notification_follow_request_accepted),
                 channelId = NotificationChannels.FOLLOW_CHANNEL_ID,
                 userName = rep.user?.name
             )

@@ -91,6 +91,8 @@ fun NotificationsScreen(
     // Read once on entry so the pill stays up for the visit that clears it.
     val showMediaAlertsNew = remember { WhatsNewItem.NOTIFICATIONS_MEDIA in whatsNewStore.active.value }
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.NOTIFICATIONS_MEDIA) }
+    val showFollowRequestsNew = remember { WhatsNewItem.NOTIFICATIONS_FOLLOW_REQUESTS in whatsNewStore.active.value }
+    LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.NOTIFICATIONS_FOLLOW_REQUESTS) }
 
     var hasSystemPermission by rememberSaveable { mutableStateOf(true) }
 
@@ -335,6 +337,19 @@ fun NotificationsScreen(
                     checked = followsEnabled,
                     enabled = isNotificationsEnabled,
                     onCheckedChange = { viewModel.onAction(SettingsAction.SetFollowsEnabled(it)) }
+                )
+                SettingsDivider()
+                SwitchSettingsItem(
+                    title = stringResource(R.string.notification_follow_requests),
+                    subtitle = stringResource(R.string.notification_follow_requests_desc),
+                    checked = uiState.followRequestsEnabled,
+                    enabled = isNotificationsEnabled,
+                    onCheckedChange = { viewModel.onAction(SettingsAction.SetFollowRequestsEnabled(it)) },
+                    titleBadge = if (showFollowRequestsNew) {
+                        { WhatsNewPill(WhatsNewItem.Kind.NEW) }
+                    } else {
+                        null
+                    }
                 )
             }
 

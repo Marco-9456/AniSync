@@ -62,6 +62,7 @@ sealed interface SettingsAction {
     data class SetActivityLikeEnabled(val enabled: Boolean) : SettingsAction
     data class SetActivityMessageEnabled(val enabled: Boolean) : SettingsAction
     data class SetFollowsEnabled(val enabled: Boolean) : SettingsAction
+    data class SetFollowRequestsEnabled(val enabled: Boolean) : SettingsAction
     data class SetMediaUpdatesEnabled(val enabled: Boolean) : SettingsAction
     data class SetSubmissionUpdatesEnabled(val enabled: Boolean) : SettingsAction
     data class SetInboxReadTrackingEnabled(val enabled: Boolean) : SettingsAction
@@ -180,6 +181,7 @@ data class SettingsUiState(
     val activityLikeEnabled: Boolean = true,
     val activityMessageEnabled: Boolean = true,
     val followsEnabled: Boolean = true,
+    val followRequestsEnabled: Boolean = true,
     val mediaUpdatesEnabled: Boolean = true,
     val submissionUpdatesEnabled: Boolean = true,
     val streamingDelayMinutes: Int = 0,

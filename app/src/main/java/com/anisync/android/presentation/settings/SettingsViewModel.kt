@@ -182,9 +182,10 @@ class SettingsViewModel @Inject constructor(
                 notificationPreferences.inboxReadTrackingEnabled,
                 notificationPreferences.inboxMarkReadOnOpen,
                 notificationPreferences.mediaUpdatesEnabled,
-                notificationPreferences.submissionUpdatesEnabled
-            ) { readTracking, markOnOpen, mediaUpdates, submissionUpdates ->
-                listOf<Any>(readTracking, markOnOpen, mediaUpdates, submissionUpdates)
+                notificationPreferences.submissionUpdatesEnabled,
+                notificationPreferences.followRequestsEnabled
+            ) { readTracking, markOnOpen, mediaUpdates, submissionUpdates, followRequests ->
+                listOf<Any>(readTracking, markOnOpen, mediaUpdates, submissionUpdates, followRequests)
             }
         ) { airing, forum, activity, inbox ->
             airing + forum + activity + inbox
@@ -241,6 +242,7 @@ class SettingsViewModel @Inject constructor(
             inboxMarkReadOnOpen = notifications[16] as Boolean,
             mediaUpdatesEnabled = notifications[17] as Boolean,
             submissionUpdatesEnabled = notifications[18] as Boolean,
+            followRequestsEnabled = notifications[19] as Boolean,
             isAutoUpdateEnabled = updatesAndNav.autoUpdate,
             isPrereleaseAllowed = updatesAndNav.allowPrerelease,
             navBarStyle = updatesAndNav.navBarStyle,
@@ -393,6 +395,9 @@ class SettingsViewModel @Inject constructor(
             is SettingsAction.SetFollowsEnabled -> notificationPreferences.setFollowsEnabled(
                 action.enabled
             )
+
+            is SettingsAction.SetFollowRequestsEnabled ->
+                notificationPreferences.setFollowRequestsEnabled(action.enabled)
 
             is SettingsAction.SetMediaUpdatesEnabled ->
                 notificationPreferences.setMediaUpdatesEnabled(action.enabled)

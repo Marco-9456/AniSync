@@ -35,7 +35,8 @@ enum class WhatsNewItem(val sinceVersionCode: Int, val kind: Kind, val place: Pl
     PROFILE_COMPARE(24, Kind.NEW, Place.PROFILE),
     GENERAL_SEARCH_HISTORY(24, Kind.NEW),
     LOOK_AND_FEEL_MOTION(24, Kind.NEW),
-    LIBRARY_VIEW_MOVED(24, Kind.MOVED, Place.LIBRARY);
+    LIBRARY_VIEW_MOVED(24, Kind.MOVED, Place.LIBRARY),
+    NOTIFICATIONS_FOLLOW_REQUESTS(24, Kind.NEW);
 
     enum class Kind { NEW, MOVED }
 
