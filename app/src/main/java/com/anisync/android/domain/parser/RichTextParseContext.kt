@@ -8,7 +8,9 @@ internal class ParseContext(
     val warnings: MutableList<ParseWarning> = mutableListOf(),
     val align: RichTextAlignment = RichTextAlignment.Start,
     val currentLinkUrl: String? = null,
-    val listDepth: Int = 0
+    val listDepth: Int = 0,
+    /** Inside an `<h1>`..`<h5>`, whose text is final: no line in it starts a list, rule or heading. */
+    val inHeading: Boolean = false
 ) {
     private val inlineBuffer = mutableListOf<RichTextInline>()
     var hasBufferedInlineContent: Boolean = false
@@ -104,14 +106,16 @@ internal class ParseContext(
     fun detached(
         align: RichTextAlignment = this.align,
         currentLinkUrl: String? = this.currentLinkUrl,
-        listDepth: Int = this.listDepth
+        listDepth: Int = this.listDepth,
+        inHeading: Boolean = this.inHeading
     ): ParseContext = ParseContext(
         config = config,
         blocks = mutableListOf(),
         warnings = warnings,
         align = align,
         currentLinkUrl = currentLinkUrl,
-        listDepth = listDepth
+        listDepth = listDepth,
+        inHeading = inHeading
     )
 
     fun shared(
@@ -124,6 +128,7 @@ internal class ParseContext(
         warnings = warnings,
         align = align,
         currentLinkUrl = currentLinkUrl,
-        listDepth = listDepth
+        listDepth = listDepth,
+        inHeading = inHeading
     )
 }

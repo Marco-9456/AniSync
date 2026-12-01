@@ -36,7 +36,7 @@ internal class RichTextInlineParser(
                 (index == 0 && (!ctx.hasBufferedInlineContent || ctx.endsWithNewline())) ||
                         (index > 0 && preparedText[index - 1] == '\n')
 
-            if (startOfLine) {
+            if (startOfLine && !ctx.inHeading) {
                 var ws = index
                 while (ws < length && (preparedText[ws] == ' ' || preparedText[ws] == '\t')) ws++
 

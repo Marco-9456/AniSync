@@ -372,7 +372,8 @@ internal class RichTextHtmlParser(
         val headingCtx = ctx.detached(
             align = ctx.align,
             currentLinkUrl = ctx.currentLinkUrl,
-            listDepth = ctx.listDepth
+            listDepth = ctx.listDepth,
+            inHeading = true
         )
         walkInlineChildren(element, headingCtx)
 
