@@ -68,3 +68,18 @@ fragment MediaCardFields on Media {
   }
   ...MediaHeaderFields
 }
+
+fragment PersonHeightFields on Height {
+  initial {
+    metric
+    imperial
+  }
+  min {
+    metric
+    imperial
+  }
+  max {
+    metric
+    imperial
+  }
+}

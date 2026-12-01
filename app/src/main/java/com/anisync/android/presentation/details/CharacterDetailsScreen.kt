@@ -86,6 +86,7 @@ import com.anisync.android.presentation.details.components.ExpandableBiography
 import com.anisync.android.presentation.details.components.PersonDropdownChip
 import com.anisync.android.presentation.details.components.PersonEmptyState
 import com.anisync.android.presentation.details.components.PersonFact
+import com.anisync.android.presentation.details.components.personHeightFact
 import com.anisync.android.presentation.details.components.PersonFactsCard
 import com.anisync.android.presentation.details.components.PersonHero
 import com.anisync.android.presentation.details.components.PersonListFooter
@@ -762,6 +763,7 @@ private fun characterFacts(character: CharacterDetails): List<PersonFact> {
                 )
             )
         }
+        personHeightFact(character.height, scheme.tertiary)?.let { add(it) }
         character.dateOfBirth?.takeUnless { it.isBlank() }?.let {
             add(
                 PersonFact(

@@ -1323,6 +1323,11 @@
     <string name="person_attr_gender">Gender</string>
     <string name="person_attr_age">Age</string>
     <string name="person_attr_blood_type">Blood type</string>
+    <string name="person_attr_height">Height</string>
+    <string name="person_attr_initial_height">Initial height</string>
+    <string name="person_height_value">%1$s cm</string>
+    <string name="person_height_value_imperial">%1$s cm (%2$s)</string>
+    <string name="person_height_range">%1$s - %2$s</string>
     <string name="person_attr_birthday">Birthday</string>
     <string name="person_attr_date_of_death">Died</string>
     <string name="person_attr_hometown">Hometown</string>

@@ -20,6 +20,9 @@ query GetCharacterDetails($id: Int!, $page: Int = 1) {
             day
         }
         bloodType
+        height {
+            ...PersonHeightFields
+        }
         favourites
         isFavourite
         media(page: $page, perPage: 25, sort: [POPULARITY_DESC]) {

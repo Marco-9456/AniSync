@@ -45,6 +45,7 @@ import com.anisync.android.domain.MediaScoreSlice
 import com.anisync.android.domain.MediaStats
 import com.anisync.android.domain.MediaStatusSlice
 import com.anisync.android.domain.MediaTrendPoint
+import com.anisync.android.domain.PersonHeight
 import com.anisync.android.domain.RecommendedMedia
 import com.anisync.android.domain.RelatedMedia
 import com.anisync.android.domain.Result
@@ -58,6 +59,7 @@ import com.anisync.android.domain.Tag
 import com.anisync.android.domain.Trailer
 import com.anisync.android.domain.VoiceActor
 import com.anisync.android.domain.VoicedCharacter
+import com.anisync.android.fragment.PersonHeightFields
 import com.anisync.android.fragment.StaffProductionMediaFields
 import com.anisync.android.fragment.StaffVoicedCharacterFields
 import com.anisync.android.fragment.ViewerListEntryFields
@@ -787,6 +789,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 gender = charData.gender,
                 age = charData.age,
                 bloodType = charData.bloodType,
+                height = charData.height?.personHeightFields?.toDomain(),
                 dateOfBirth = charData.dateOfBirth?.let { dob ->
                     if (dob.month != null && dob.day != null) {
                         "${dob.month}/${dob.day}" + (if (dob.year != null) "/${dob.year}" else "")
@@ -1100,6 +1103,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 gender = staffData.gender,
                 age = staffData.age,
                 bloodType = staffData.bloodType,
+                height = staffData.height?.personHeightFields?.toDomain(),
                 dateOfBirth = staffData.dateOfBirth?.let {
                     formatFuzzyDateShort(it.month, it.day, it.year)
                 },
@@ -1479,4 +1483,13 @@ private fun StaffProductionMediaFields.toDomain(): StaffProductionMedia? {
             media.type, null, null, media.averageScore, format = media.format?.name
         )
     )
+}
+
+private fun PersonHeightFields.toDomain(): PersonHeight? {
+    fun value(metric: Double?, imperial: String?) = metric?.let { PersonHeight.Value(it, imperial) }
+    return PersonHeight(
+        initial = initial?.let { value(it.metric, it.imperial) },
+        min = min?.let { value(it.metric, it.imperial) },
+        max = max?.let { value(it.metric, it.imperial) }
+    ).takeIf { it.ends != null }
 }

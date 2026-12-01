@@ -17,6 +17,7 @@ data class StaffDetails(
     val gender: String?,
     val age: Int?,
     val bloodType: String?,
+    val height: PersonHeight? = null,
     val dateOfBirth: String?,
     val dateOfDeath: String?,
     val favourites: Int?,

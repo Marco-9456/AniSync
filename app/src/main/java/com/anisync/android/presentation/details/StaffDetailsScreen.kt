@@ -91,6 +91,7 @@ import com.anisync.android.presentation.details.components.PersonCharacterRow
 import com.anisync.android.presentation.details.components.PersonDropdownChip
 import com.anisync.android.presentation.details.components.PersonEmptyState
 import com.anisync.android.presentation.details.components.PersonFact
+import com.anisync.android.presentation.details.components.personHeightFact
 import com.anisync.android.presentation.details.components.PersonFactsCard
 import com.anisync.android.presentation.details.components.PersonHero
 import com.anisync.android.presentation.details.components.PersonListFooter
@@ -766,6 +767,7 @@ private fun staffFacts(staff: StaffDetails): List<PersonFact> {
                 )
             )
         }
+        personHeightFact(staff.height, scheme.tertiary)?.let { add(it) }
         staff.dateOfBirth?.takeUnless { it.isBlank() }?.let {
             add(
                 PersonFact(

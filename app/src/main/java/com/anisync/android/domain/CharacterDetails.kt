@@ -18,6 +18,7 @@ data class CharacterDetails(
     val gender: String?,
     val age: String?,
     val bloodType: String?,
+    val height: PersonHeight? = null,
     val dateOfBirth: String?,
     val favourites: Int?,
     val isFavourite: Boolean = false,
