@@ -56,11 +56,13 @@ import com.anisync.android.presentation.profile.lists.ListComparison
 import com.anisync.android.presentation.profile.lists.ScoreVerdict
 import com.anisync.android.presentation.profile.lists.SharedTitle
 import com.anisync.android.presentation.profile.lists.compareLists
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberIntegerFormat
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.LocalExpressiveTypography
+import com.anisync.android.util.getTitle
 import java.util.Locale
 
 @Composable
@@ -76,7 +78,7 @@ internal fun OverviewCompareCard(
         Spacer(modifier = Modifier.height(14.dp))
         CompareHero(comparison, ownerName, MediaType.ANIME)
         comparison.sameScore?.let {
-            CompareFact(Icons.Outlined.CheckCircle, stringResource(R.string.profile_compare_same_score, it.theirs.titleUserPreferred))
+            CompareFact(Icons.Outlined.CheckCircle, stringResource(R.string.profile_compare_same_score, it.theirs.getTitle(LocalTitleLanguage.current)))
         }
         if (comparison.theirTensNotYours.isNotEmpty()) {
             val count = comparison.theirTensNotYours.size
