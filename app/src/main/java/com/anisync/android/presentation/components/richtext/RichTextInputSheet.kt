@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -103,7 +104,7 @@ fun RichTextInputSheet(
     val bodyState = rememberSaveable(prefillBody, saver = TextFieldState.Saver) {
         TextFieldState(prefillBody.orEmpty())
     }
-    val maxLengthTransform = remember(maxLength) { MaxLengthInputTransformation(maxLength) }
+    val inputTransform = remember(maxLength) { DecodePastedUrlsTransformation.then(MaxLengthInputTransformation(maxLength)) }
     var isPreviewMode by rememberSaveable { mutableStateOf(false) }
     val canSubmit = isSubmitEnabled(bodyState.text.toString()) && !isSubmitting
     val focusRequester = remember { FocusRequester() }
@@ -261,7 +262,7 @@ fun RichTextInputSheet(
                                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                         lineLimits = TextFieldLineLimits.MultiLine(minLines, maxLines),
-                                        inputTransformation = maxLengthTransform,
+                                        inputTransformation = inputTransform,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             // Weighted so the counter is measured first and keeps its row

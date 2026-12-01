@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -191,7 +192,7 @@ fun RichTextScaffold(
     }
     val hasUnsavedChanges = hasBodyChanges || hasExternalUnsavedChanges
     val canSubmit = meetsMinLength && withinMaxLength && isExternallyValid
-    val maxLengthTransform = remember(maxLength) { MaxLengthInputTransformation(maxLength) }
+    val inputTransform = remember(maxLength) { DecodePastedUrlsTransformation.then(MaxLengthInputTransformation(maxLength)) }
 
     val focusRequester = remember { FocusRequester() }
 
@@ -229,7 +230,7 @@ fun RichTextScaffold(
             state = bodyState,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            inputTransformation = maxLengthTransform,
+            inputTransformation = inputTransform,
             modifier = fieldModifier
                 .focusRequester(focusRequester)
                 .semantics { hintText = placeholder }
