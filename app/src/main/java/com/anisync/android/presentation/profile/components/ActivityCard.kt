@@ -62,6 +62,7 @@ import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.ProfileHandoffs
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.selectedPaneItem
 
 private val ActivityCardShape = RoundedCornerShape(24.dp)
@@ -105,8 +106,9 @@ fun ActivityCard(
 ) {
     val morph = rememberMorphSource(Morphs.ACTIVITY, activity.id, morphSource)
     val morphKey = morph?.key
+    val titleLanguage = LocalTitleLanguage.current
     val open = {
-        ActivityHandoffs.offer(activity)
+        ActivityHandoffs.offer(activity, titleLanguage)
         morph?.offer()
         onClick()
     }

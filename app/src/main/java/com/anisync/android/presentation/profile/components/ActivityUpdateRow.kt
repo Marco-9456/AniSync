@@ -36,6 +36,8 @@ import com.anisync.android.R
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.recap.parseProgress
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.util.LocalTitleLanguage
+import com.anisync.android.util.getMediaTitle
 import java.util.Date
 
 @Composable
@@ -55,6 +57,7 @@ internal fun ActivityUpdateRow(
         android.text.format.DateFormat.getTimeFormat(context).format(Date(activity.timestamp))
     }
     val progress = updateAction(activity.status, activity.progress)
+    val mediaTitle = activity.getMediaTitle(LocalTitleLanguage.current)
     Surface(
         onClick = onClick,
         shape = shape,
@@ -72,7 +75,7 @@ internal fun ActivityUpdateRow(
                 modifier = Modifier
                     .size(width = 40.dp, height = 56.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClickLabel = activity.mediaTitle) {
+                    .clickable(role = Role.Button, onClickLabel = mediaTitle) {
                         activity.mediaId?.let(onMediaClick)
                     }
             )
@@ -88,7 +91,7 @@ internal fun ActivityUpdateRow(
                     )
                 }
                 Text(
-                    text = activity.mediaTitle,
+                    text = mediaTitle,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

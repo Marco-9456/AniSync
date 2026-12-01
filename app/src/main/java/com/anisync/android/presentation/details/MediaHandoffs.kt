@@ -221,9 +221,9 @@ fun offerTitleHandoff(
     )
 }
 
-fun UserActivity.offerAsHandoff() {
+fun UserActivity.offerAsHandoff(title: String) {
     val id = mediaId ?: return
-    offerTitleHandoff(id, mediaTitle, mediaCoverUrl, mediaCover, mediaCoverColor, type = mediaType?.toMediaType())
+    offerTitleHandoff(id, title, mediaCoverUrl, mediaCover, mediaCoverColor, type = mediaType?.toMediaType())
 }
 
 internal fun ActivityMediaType.toMediaType(): MediaType = when (this) {

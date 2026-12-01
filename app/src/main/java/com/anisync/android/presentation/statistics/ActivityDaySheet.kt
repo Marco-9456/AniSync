@@ -54,8 +54,10 @@ import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.profile.components.MediaTypeLabel
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.ui.theme.emphasis
+import com.anisync.android.util.getMediaTitle
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -192,7 +194,7 @@ private fun ActivityDayRow(activity: UserActivity, onClick: () -> Unit) {
         Instant.ofEpochSecond(activity.timestamp).atZone(ZoneId.systemDefault()).toLocalTime()
     }
     val excerpt = remember(activity.id) { statusExcerpt(activity.bodyMarkdown ?: activity.text) }
-    val title = activity.mediaTitle.ifBlank {
+    val title = activity.getMediaTitle(LocalTitleLanguage.current).ifBlank {
         excerpt ?: stringResource(R.string.statistics_activity_day_posted)
     }
     val meta = activityMeta(activity, hasExcerpt = excerpt != null)

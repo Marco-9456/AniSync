@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.activity
 
+import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.ActivityDetail
 import com.anisync.android.domain.ActivityType
 import com.anisync.android.domain.UserActivity
@@ -8,6 +9,7 @@ import com.anisync.android.presentation.details.toMediaType
 import com.anisync.android.presentation.util.HandoffStore
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.AniListUrls
+import com.anisync.android.util.getMediaTitle
 
 /**
  * Hands the post a tapped activity card showed to its page, so the page opens on it while the
@@ -16,19 +18,19 @@ import com.anisync.android.util.AniListUrls
 object ActivityHandoffs {
     private val offers = HandoffStore<Int, ActivityDetail>()
 
-    fun offer(activity: UserActivity) = offers.offer(activity.id, activity.toDetail())
+    fun offer(activity: UserActivity, language: TitleLanguage) = offers.offer(activity.id, activity.toDetail(language))
 
     fun take(activityId: Int): ActivityDetail? = offers.take(activityId)
 }
 
 /** The card's post as the page draws it, without the replies the card never had. */
-internal fun UserActivity.toDetail(): ActivityDetail = ActivityDetail(
+internal fun UserActivity.toDetail(language: TitleLanguage): ActivityDetail = ActivityDetail(
     id = id,
     body = when (type) {
         ActivityType.MEDIA_LIST -> listActivityBody(
             status = status,
             progress = progress,
-            mediaTitle = mediaTitle,
+            mediaTitle = getMediaTitle(language),
             mediaUrl = mediaId?.let { id -> AniListUrls.mediaUrl(id, mediaType?.toMediaType() ?: MediaType.ANIME) },
         )
         else -> text.orEmpty()

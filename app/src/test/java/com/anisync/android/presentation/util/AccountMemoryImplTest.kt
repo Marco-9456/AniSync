@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.util
 
+import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.ActivityType
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.LibraryStatus
@@ -61,7 +62,7 @@ class AccountMemoryImplTest {
                 userName = "reviewer", userAvatarUrl = null, createdAt = 0L,
             )
         )
-        ActivityHandoffs.offer(UserActivity(id = 3, type = ActivityType.TEXT, timestamp = 0L))
+        ActivityHandoffs.offer(UserActivity(id = 3, type = ActivityType.TEXT, timestamp = 0L), TitleLanguage.ROMAJI)
         Morphs.offer(Morphs.CHARACTER, 40, Morphs.SEARCH)
 
         memory.clearHandoffs()

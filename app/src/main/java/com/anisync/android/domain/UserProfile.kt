@@ -88,6 +88,7 @@ data class UserActivity(
     val progress: String? = null, // "1", "12 - 13"
     val mediaId: Int? = null,
     val mediaTitle: String = "",
+    val mediaTitles: TitleSet? = null,
     val mediaCoverUrl: String? = null,
     val mediaCover: CoverImage? = null,
     /** AniList cover-image accent color (hex, e.g. "#e85d75"); tints the list-activity card body. */

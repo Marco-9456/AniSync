@@ -2,6 +2,7 @@ package com.anisync.android.data.mapper
 
 import com.anisync.android.domain.ActivityMediaType
 import com.anisync.android.domain.ActivityType
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.fragment.ActivityFields
 import com.anisync.android.type.MediaType
@@ -16,6 +17,7 @@ internal fun ActivityFields.toDomain(): UserActivity? {
             progress = l.progress,
             mediaId = l.media?.id,
             mediaTitle = l.media?.title?.userPreferred ?: "Unknown",
+            mediaTitles = l.media?.title?.let { TitleSet(it.romaji, it.english, it.native, it.userPreferred) },
             mediaCoverUrl = l.media?.coverImage?.medium,
             mediaCover = com.anisync.android.domain.CoverImage.of(l.media?.coverImage?.medium, l.media?.coverImage?.large, l.media?.coverImage?.extraLarge),
             mediaCoverColor = l.media?.coverImage?.color,
