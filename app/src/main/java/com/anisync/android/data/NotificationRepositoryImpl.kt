@@ -187,7 +187,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onAiringNotification?.let { data ->
             return AiringNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.AIRING,
+                type = NotificationType.AIRING,
                 createdAt = data.createdAt ?: 0,
                 episode = data.episode,
                 contexts = data.contexts?.filterNotNull() ?: emptyList(),
@@ -197,7 +197,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onFollowingNotification?.let { data ->
             return FollowingNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.FOLLOWING,
+                type = NotificationType.FOLLOWING,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain()
@@ -206,7 +206,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onFollowRequestNotification?.let { data ->
             return FollowRequestNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.FOLLOW_REQUEST,
+                type = NotificationType.FOLLOW_REQUEST,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -216,7 +216,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onFollowRequestAcceptedNotification?.let { data ->
             return FollowRequestAcceptedNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.FOLLOW_REQUEST_ACCEPTED,
+                type = NotificationType.FOLLOW_REQUEST_ACCEPTED,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain()
@@ -225,7 +225,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityLikeNotification?.let { data ->
             return ActivityLikeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_LIKE,
+                type = NotificationType.ACTIVITY_LIKE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -236,7 +236,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityReplyNotification?.let { data ->
             return ActivityReplyNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_REPLY,
+                type = NotificationType.ACTIVITY_REPLY,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -247,7 +247,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityReplySubscribedNotification?.let { data ->
             return ActivityReplySubscribedNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_REPLY_SUBSCRIBED,
+                type = NotificationType.ACTIVITY_REPLY_SUBSCRIBED,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -258,7 +258,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityReplyLikeNotification?.let { data ->
             return ActivityReplyLikeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_REPLY_LIKE,
+                type = NotificationType.ACTIVITY_REPLY_LIKE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -269,7 +269,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityMentionNotification?.let { data ->
             return ActivityMentionNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_MENTION,
+                type = NotificationType.ACTIVITY_MENTION,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -280,7 +280,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onActivityMessageNotification?.let { data ->
             return ActivityMessageNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.ACTIVITY_MESSAGE,
+                type = NotificationType.ACTIVITY_MESSAGE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 activityId = data.activityId,
@@ -291,7 +291,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadCommentReplyNotification?.let { data ->
             return ThreadCommentReplyNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_COMMENT_REPLY,
+                type = NotificationType.THREAD_COMMENT_REPLY,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -304,7 +304,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadCommentSubscribedNotification?.let { data ->
             return ThreadCommentSubscribedNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_SUBSCRIBED,
+                type = NotificationType.THREAD_SUBSCRIBED,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -317,7 +317,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadCommentMentionNotification?.let { data ->
             return ThreadCommentMentionNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_COMMENT_MENTION,
+                type = NotificationType.THREAD_COMMENT_MENTION,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -330,7 +330,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadLikeNotification?.let { data ->
             return ThreadLikeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_LIKE,
+                type = NotificationType.THREAD_LIKE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -341,7 +341,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onThreadCommentLikeNotification?.let { data ->
             return ThreadCommentLikeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.THREAD_COMMENT_LIKE,
+                type = NotificationType.THREAD_COMMENT_LIKE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain(),
@@ -354,7 +354,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onRelatedMediaAdditionNotification?.let { data ->
             return RelatedMediaAdditionNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.RELATED_MEDIA_ADDITION,
+                type = NotificationType.RELATED_MEDIA_ADDITION,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 mediaId = data.mediaId,
@@ -364,7 +364,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onMediaDataChangeNotification?.let { data ->
             return MediaDataChangeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.MEDIA_DATA_CHANGE,
+                type = NotificationType.MEDIA_DATA_CHANGE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 reason = data.reason ?: "",
@@ -375,7 +375,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onMediaMergeNotification?.let { data ->
             return MediaMergeNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.MEDIA_MERGE,
+                type = NotificationType.MEDIA_MERGE,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 reason = data.reason ?: "",
@@ -387,7 +387,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onMediaDeletionNotification?.let { data ->
             return MediaDeletionNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.MEDIA_DELETION,
+                type = NotificationType.MEDIA_DELETION,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 reason = data.reason ?: "",
@@ -397,7 +397,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onMediaSubmissionUpdateNotification?.let { data ->
             return MediaSubmissionUpdateNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.MEDIA_SUBMISSION_UPDATE,
+                type = NotificationType.MEDIA_SUBMISSION_UPDATE,
                 createdAt = data.createdAt ?: 0,
                 contexts = data.contexts?.filterNotNull() ?: emptyList(),
                 status = data.status.orEmpty(),
@@ -409,7 +409,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onStaffSubmissionUpdateNotification?.let { data ->
             return StaffSubmissionUpdateNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.STAFF_SUBMISSION_UPDATE,
+                type = NotificationType.STAFF_SUBMISSION_UPDATE,
                 createdAt = data.createdAt ?: 0,
                 contexts = data.contexts?.filterNotNull() ?: emptyList(),
                 status = data.status.orEmpty(),
@@ -422,7 +422,7 @@ class NotificationRepositoryImpl @Inject constructor(
         notification.onCharacterSubmissionUpdateNotification?.let { data ->
             return CharacterSubmissionUpdateNotification(
                 id = data.id,
-                type = data.type ?: NotificationType.CHARACTER_SUBMISSION_UPDATE,
+                type = NotificationType.CHARACTER_SUBMISSION_UPDATE,
                 createdAt = data.createdAt ?: 0,
                 contexts = data.contexts?.filterNotNull() ?: emptyList(),
                 status = data.status.orEmpty(),

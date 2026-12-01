@@ -9,12 +9,12 @@ query GetNotifications(
     pageInfo {
       hasNextPage
       currentPage
-      total
     }
+    # AniList refuses the whole query past a complexity of 500, and every field of every type below
+    # counts (QueryComplexityTest). So no type asks for its own `type`, the mapper knows it already.
     notifications(type_in: $typeIn, resetNotificationCount: $resetCount) {
       ... on AiringNotification {
         id
-        type
         episode
         contexts
         createdAt
@@ -24,7 +24,6 @@ query GetNotifications(
       }
       ... on FollowingNotification {
         id
-        type
         context
         createdAt
         user {
@@ -33,7 +32,6 @@ query GetNotifications(
       }
       ... on FollowRequestNotification {
         id
-        type
         context
         pending
         createdAt
@@ -43,7 +41,6 @@ query GetNotifications(
       }
       ... on FollowRequestAcceptedNotification {
         id
-        type
         context
         createdAt
         user {
@@ -52,7 +49,6 @@ query GetNotifications(
       }
       ... on ActivityLikeNotification {
         id
-        type
         activityId
         context
         createdAt
@@ -65,7 +61,6 @@ query GetNotifications(
       }
       ... on ActivityReplyNotification {
         id
-        type
         activityId
         context
         createdAt
@@ -78,7 +73,6 @@ query GetNotifications(
       }
       ... on ActivityReplySubscribedNotification {
         id
-        type
         activityId
         context
         createdAt
@@ -91,7 +85,6 @@ query GetNotifications(
       }
       ... on ActivityReplyLikeNotification {
         id
-        type
         activityId
         context
         createdAt
@@ -104,7 +97,6 @@ query GetNotifications(
       }
       ... on ActivityMentionNotification {
         id
-        type
         activityId
         context
         createdAt
@@ -117,7 +109,6 @@ query GetNotifications(
       }
       ... on ActivityMessageNotification {
         id
-        type
         activityId
         context
         createdAt
@@ -131,7 +122,6 @@ query GetNotifications(
       }
       ... on ThreadCommentReplyNotification {
         id
-        type
         context
         createdAt
         user {
@@ -148,7 +138,6 @@ query GetNotifications(
       }
       ... on ThreadCommentSubscribedNotification {
         id
-        type
         context
         createdAt
         user {
@@ -165,7 +154,6 @@ query GetNotifications(
       }
       ... on ThreadCommentMentionNotification {
         id
-        type
         context
         createdAt
         user {
@@ -182,7 +170,6 @@ query GetNotifications(
       }
       ... on ThreadLikeNotification {
         id
-        type
         context
         createdAt
         user {
@@ -195,7 +182,6 @@ query GetNotifications(
       }
       ... on ThreadCommentLikeNotification {
         id
-        type
         context
         createdAt
         user {
@@ -212,7 +198,6 @@ query GetNotifications(
       }
       ... on RelatedMediaAdditionNotification {
         id
-        type
         mediaId
         context
         createdAt
@@ -222,7 +207,6 @@ query GetNotifications(
       }
       ... on MediaDataChangeNotification {
         id
-        type
         mediaId
         context
         reason
@@ -233,7 +217,6 @@ query GetNotifications(
       }
       ... on MediaMergeNotification {
         id
-        type
         mediaId
         deletedMediaTitles
         context
@@ -245,7 +228,6 @@ query GetNotifications(
       }
       ... on MediaDeletionNotification {
         id
-        type
         deletedMediaTitle
         context
         reason
@@ -253,7 +235,6 @@ query GetNotifications(
       }
       ... on MediaSubmissionUpdateNotification {
         id
-        type
         contexts
         status
         notes
@@ -265,7 +246,6 @@ query GetNotifications(
       }
       ... on StaffSubmissionUpdateNotification {
         id
-        type
         contexts
         status
         notes
@@ -282,7 +262,6 @@ query GetNotifications(
       }
       ... on CharacterSubmissionUpdateNotification {
         id
-        type
         contexts
         status
         notes
