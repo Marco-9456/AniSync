@@ -388,7 +388,7 @@ private fun CharacterDetailsContent(
             .filter { languageIndex == 0 || it.first.language == languages.getOrNull(languageIndex) }
             .sortedWith(
                 when (actorSortIndex) {
-                    1 -> compareBy<Pair<VoiceActor, Int>> { it.first.nameFull }
+                    1 -> compareBy<Pair<VoiceActor, Int>> { it.first.nameUserPreferred }
                     else -> compareByDescending<Pair<VoiceActor, Int>> { it.second }
                 }
             )

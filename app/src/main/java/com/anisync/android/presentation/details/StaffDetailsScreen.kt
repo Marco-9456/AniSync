@@ -392,7 +392,7 @@ private fun StaffDetailsContent(
             }
             .let { list ->
                 if (characterSortIndex == 1) {
-                    list.sortedBy { it.characterName }
+                    list.sortedBy { it.characterNameUserPreferred }
                 } else {
                     list
                 }
