@@ -2,14 +2,19 @@ package com.anisync.android.presentation.notifications
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.anisync.android.R
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.NotificationPreferences
 import com.anisync.android.data.NotificationReadStore
+import com.anisync.android.domain.FollowRequestNotification
+import com.anisync.android.domain.FollowRequestRepository
 import com.anisync.android.domain.GetNotificationsUseCase
 import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationFilter
 import com.anisync.android.domain.NotificationReadState
 import com.anisync.android.domain.Result
+import com.anisync.android.presentation.components.alert.ToastManager
+import com.anisync.android.presentation.components.alert.ToastType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,7 +40,9 @@ class NotificationsViewModel @Inject constructor(
     private val getNotifications: GetNotificationsUseCase,
     private val badgeStore: NotificationBadgeStore,
     private val readStore: NotificationReadStore,
-    private val notificationPreferences: NotificationPreferences
+    private val notificationPreferences: NotificationPreferences,
+    private val followRequests: FollowRequestRepository,
+    private val toastManager: ToastManager
 ) : ViewModel() {
 
     /** Read state of the account active now. An account switch rebuilds this ViewModel. */
@@ -109,6 +116,48 @@ class NotificationsViewModel @Inject constructor(
             NotificationsAction.Retry -> load(reset = true, isInitial = true)
             NotificationsAction.MarkAllRead -> markAllRead()
             is NotificationsAction.MarkRead -> markRead(action.key)
+            is NotificationsAction.AnswerFollowRequest -> answerFollowRequest(action.userId, action.accept)
+        }
+    }
+
+    private fun answerFollowRequest(userId: Int, accept: Boolean) {
+        if (userId in _uiState.value.answeringFollowRequests) return
+        val name = _uiState.value.items
+            .firstNotNullOfOrNull { (it as? FollowRequestNotification)?.user?.takeIf { user -> user.id == userId } }
+            ?.name
+            .orEmpty()
+        _uiState.update { it.copy(answeringFollowRequests = it.answeringFollowRequests + userId) }
+        viewModelScope.launch {
+            val result = if (accept) followRequests.approve(userId) else followRequests.decline(userId)
+            _uiState.update { it.copy(answeringFollowRequests = it.answeringFollowRequests - userId) }
+            when (result) {
+                is Result.Success -> {
+                    settleFollowRequest(userId)
+                    toastManager.showToast(
+                        ToastType.SUCCESS,
+                        if (accept) R.string.follow_request_accepted_toast else R.string.follow_request_declined_toast,
+                        name
+                    )
+                }
+                is Result.Error -> toastManager.showResultError(result)
+            }
+        }
+    }
+
+    /** An answered request loses its buttons in every list the inbox holds. */
+    private fun settleFollowRequest(userId: Int) {
+        fun List<Notification>.settled() = map {
+            if (it is FollowRequestNotification && it.user?.id == userId) it.copy(pending = false) else it
+        }
+        unfiltered = unfiltered.settled()
+        val flags = readState.value.takeIf { _uiState.value.readTrackingEnabled }
+        for ((filter, snapshot) in snapshots.toList()) {
+            val items = snapshot.items.settled()
+            snapshots[filter] = snapshot.copy(items = items, entries = groupNotifications(items).flagUnread(flags))
+        }
+        _uiState.update { state ->
+            val items = state.items.settled()
+            state.copy(items = items).withEntries(groupNotifications(items))
         }
     }
 

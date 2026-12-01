@@ -25,6 +25,24 @@ data class FollowingNotification(
     val user: User?
 ) : Notification
 
+/** [user] asked to follow the viewer. [pending] stays true until the viewer answers. */
+data class FollowRequestNotification(
+    override val id: Int,
+    override val type: NotificationType,
+    override val createdAt: Int,
+    val context: String,
+    val user: User?,
+    val pending: Boolean
+) : Notification
+
+data class FollowRequestAcceptedNotification(
+    override val id: Int,
+    override val type: NotificationType,
+    override val createdAt: Int,
+    val context: String,
+    val user: User?
+) : Notification
+
 /**
  * Discriminator for the AniList ActivityUnion. Lets the UI pick a precise
  * verb ("status update" vs "anime list update" vs "message") instead of the

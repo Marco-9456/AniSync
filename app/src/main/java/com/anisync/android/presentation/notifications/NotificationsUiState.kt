@@ -19,7 +19,9 @@ data class NotificationsUiState(
     val isRefreshing: Boolean = false,
     val isPaginating: Boolean = false,
     val hasNextPage: Boolean = true,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    /** People whose follow request is being answered, so their buttons wait. */
+    val answeringFollowRequests: Set<Int> = emptySet()
 )
 
 sealed interface NotificationsAction {
@@ -30,4 +32,5 @@ sealed interface NotificationsAction {
     data object MarkAllRead : NotificationsAction
     /** One row was opened, which reads it. [key] is [NotificationEntry.key]. */
     data class MarkRead(val key: String) : NotificationsAction
+    data class AnswerFollowRequest(val userId: Int, val accept: Boolean) : NotificationsAction
 }

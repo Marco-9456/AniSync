@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
+import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.NotificationFilter
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.AppPullToRefreshBox
@@ -99,7 +100,12 @@ fun NotificationsScreen(
             onCharacterClick = onCharacterClick,
             selectedTarget = selectedTarget,
             isUnread = entry.isUnread,
-            onOpened = { viewModel.onAction(NotificationsAction.MarkRead(entry.key)) }
+            onOpened = { viewModel.onAction(NotificationsAction.MarkRead(entry.key)) },
+            onAnswerFollowRequest = { userId, accept ->
+                viewModel.onAction(NotificationsAction.AnswerFollowRequest(userId, accept))
+            },
+            isAnsweringFollowRequest = (entry.representative as? FollowRequestNotification)
+                ?.user?.id in uiState.answeringFollowRequests
         )
     }
 

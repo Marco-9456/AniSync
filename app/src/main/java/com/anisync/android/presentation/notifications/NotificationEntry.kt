@@ -2,6 +2,8 @@ package com.anisync.android.presentation.notifications
 
 import com.anisync.android.domain.ActivityLikeNotification
 import com.anisync.android.domain.ActivityReplyLikeNotification
+import com.anisync.android.domain.FollowRequestAcceptedNotification
+import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowingNotification
 import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationReadState
@@ -102,6 +104,8 @@ private fun groupKey(n: Notification): String? = when (n) {
 
 private fun actorOf(n: Notification): User? = when (n) {
     is FollowingNotification -> n.user
+    is FollowRequestNotification -> n.user
+    is FollowRequestAcceptedNotification -> n.user
     is ActivityLikeNotification -> n.user
     is com.anisync.android.domain.ActivityReplyNotification -> n.user
     is com.anisync.android.domain.ActivityReplySubscribedNotification -> n.user

@@ -16,6 +16,8 @@ import com.anisync.android.domain.AiringNotification
 import com.anisync.android.domain.AiringSchedule
 import com.anisync.android.domain.CharacterSubmissionUpdateNotification
 import com.anisync.android.domain.CoverImage
+import com.anisync.android.domain.FollowRequestAcceptedNotification
+import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowingNotification
 import com.anisync.android.domain.Media
 import com.anisync.android.domain.MediaDataChangeNotification
@@ -166,6 +168,8 @@ class NotificationRepositoryImpl @Inject constructor(
      */
     private fun GetNotificationsQuery.Notification.actorIsBlocked(): Boolean =
         onFollowingNotification?.user?.notifUser?.isBlocked == true ||
+            onFollowRequestNotification?.user?.notifUser?.isBlocked == true ||
+            onFollowRequestAcceptedNotification?.user?.notifUser?.isBlocked == true ||
             onActivityLikeNotification?.user?.notifUser?.isBlocked == true ||
             onActivityReplyNotification?.user?.notifUser?.isBlocked == true ||
             onActivityReplySubscribedNotification?.user?.notifUser?.isBlocked == true ||
@@ -194,6 +198,25 @@ class NotificationRepositoryImpl @Inject constructor(
             return FollowingNotification(
                 id = data.id,
                 type = data.type ?: NotificationType.FOLLOWING,
+                createdAt = data.createdAt ?: 0,
+                context = data.context ?: "",
+                user = data.user?.notifUser?.toDomain()
+            )
+        }
+        notification.onFollowRequestNotification?.let { data ->
+            return FollowRequestNotification(
+                id = data.id,
+                type = data.type ?: NotificationType.FOLLOW_REQUEST,
+                createdAt = data.createdAt ?: 0,
+                context = data.context ?: "",
+                user = data.user?.notifUser?.toDomain(),
+                pending = data.pending == true
+            )
+        }
+        notification.onFollowRequestAcceptedNotification?.let { data ->
+            return FollowRequestAcceptedNotification(
+                id = data.id,
+                type = data.type ?: NotificationType.FOLLOW_REQUEST_ACCEPTED,
                 createdAt = data.createdAt ?: 0,
                 context = data.context ?: "",
                 user = data.user?.notifUser?.toDomain()

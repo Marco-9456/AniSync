@@ -26,11 +26,14 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,6 +68,8 @@ import com.anisync.android.domain.ActivityReplySubscribedNotification
 import com.anisync.android.domain.ActivitySnapshot
 import com.anisync.android.domain.AiringNotification
 import com.anisync.android.domain.CharacterSubmissionUpdateNotification
+import com.anisync.android.domain.FollowRequestAcceptedNotification
+import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowingNotification
 import com.anisync.android.domain.MediaDataChangeNotification
 import com.anisync.android.domain.MediaDeletionNotification
@@ -107,7 +112,9 @@ fun NotificationGroupCard(
     // primary-coloured timestamp.
     isUnread: Boolean = false,
     // Every way out of this card counts as reading it, including the cover and the avatars.
-    onOpened: () -> Unit = {}
+    onOpened: () -> Unit = {},
+    onAnswerFollowRequest: (userId: Int, accept: Boolean) -> Unit = { _, _ -> },
+    isAnsweringFollowRequest: Boolean = false
 ) {
     val payload = entry.toPayload(LocalResources.current, LocalContext.current)
     // The cover and the avatars take the tap before the card does, so they carry it themselves.
@@ -177,7 +184,12 @@ fun NotificationGroupCard(
                 isUnread = isUnread,
                 containerColor = containerColor,
                 onSubjectClick = openSubject,
-                onUserClick = openUser
+                onUserClick = openUser,
+                onAnswerFollowRequest = { userId, accept ->
+                    onOpened()
+                    onAnswerFollowRequest(userId, accept)
+                },
+                isAnsweringFollowRequest = isAnsweringFollowRequest
             )
         }
     }
@@ -278,7 +290,9 @@ private fun SocialCardBody(
     isUnread: Boolean,
     containerColor: Color,
     onSubjectClick: (() -> Unit)?,
-    onUserClick: (String) -> Unit
+    onUserClick: (String) -> Unit,
+    onAnswerFollowRequest: (userId: Int, accept: Boolean) -> Unit,
+    isAnsweringFollowRequest: Boolean
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -305,6 +319,23 @@ private fun SocialCardBody(
         SubtitleSlots(payload = payload, expanded = expanded)
         if (payload.expandableNote) {
             ExpandAffordance(expanded)
+        }
+        payload.followRequestUserId?.let { userId ->
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onAnswerFollowRequest(userId, true) },
+                    enabled = !isAnsweringFollowRequest
+                ) {
+                    Text(stringResource(R.string.follow_request_accept))
+                }
+                OutlinedButton(
+                    onClick = { onAnswerFollowRequest(userId, false) },
+                    enabled = !isAnsweringFollowRequest
+                ) {
+                    Text(stringResource(R.string.follow_request_decline))
+                }
+            }
         }
     }
 }
@@ -464,7 +495,9 @@ private data class GroupPayload(
     val threadCommentId: Int? = null,
     val userName: String? = null,
     /** Card click expands the note in place instead of navigating (moderation reasons). */
-    val expandableNote: Boolean = false
+    val expandableNote: Boolean = false,
+    /** Someone still waiting for the viewer to answer their request to follow. */
+    val followRequestUserId: Int? = null
 ) {
     fun handleClick(
         onMediaClick: (Int) -> Unit,
@@ -531,6 +564,19 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
         )
         is FollowingNotification -> GroupPayload(
             headline = res.getString(R.string.notifications_item_following, actorName(res, rep.user)),
+            actors = listOfNotNull(rep.user),
+            fallbackIcon = Icons.Default.Person,
+            userName = rep.user?.name
+        )
+        is FollowRequestNotification -> GroupPayload(
+            headline = res.getString(R.string.notifications_item_follow_request, actorName(res, rep.user)),
+            actors = listOfNotNull(rep.user),
+            fallbackIcon = Icons.Default.PersonAdd,
+            userName = rep.user?.name,
+            followRequestUserId = rep.user?.id?.takeIf { rep.pending }
+        )
+        is FollowRequestAcceptedNotification -> GroupPayload(
+            headline = res.getString(R.string.notifications_item_follow_request_accepted, actorName(res, rep.user)),
             actors = listOfNotNull(rep.user),
             fallbackIcon = Icons.Default.Person,
             userName = rep.user?.name

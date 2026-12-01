@@ -31,6 +31,25 @@ query GetNotifications(
           ...NotifUser
         }
       }
+      ... on FollowRequestNotification {
+        id
+        type
+        context
+        pending
+        createdAt
+        user {
+          ...NotifUser
+        }
+      }
+      ... on FollowRequestAcceptedNotification {
+        id
+        type
+        context
+        createdAt
+        user {
+          ...NotifUser
+        }
+      }
       ... on ActivityLikeNotification {
         id
         type

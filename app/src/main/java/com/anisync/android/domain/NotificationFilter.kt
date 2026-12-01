@@ -20,7 +20,11 @@ enum class NotificationFilter(val types: List<NotificationType>) {
         NotificationType.THREAD_LIKE,
         NotificationType.THREAD_COMMENT_LIKE
     )),
-    FOLLOWS(listOf(NotificationType.FOLLOWING)),
+    FOLLOWS(listOf(
+        NotificationType.FOLLOWING,
+        NotificationType.FOLLOW_REQUEST,
+        NotificationType.FOLLOW_REQUEST_ACCEPTED
+    )),
     MEDIA(listOf(
         NotificationType.RELATED_MEDIA_ADDITION,
         NotificationType.MEDIA_DATA_CHANGE,

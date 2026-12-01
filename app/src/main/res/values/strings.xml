@@ -2316,6 +2316,12 @@
     <string name="notifications_item_commented_subscribed">%1$s commented in a thread you are subscribed to</string>
     <string name="notifications_item_mentioned_comment">%1$s mentioned you in a comment</string>
     <string name="notifications_item_following">%1$s started following you</string>
+    <string name="notifications_item_follow_request">%1$s wants to follow you</string>
+    <string name="notifications_item_follow_request_accepted">%1$s accepted your follow request</string>
+    <string name="follow_request_accept">Accept</string>
+    <string name="follow_request_decline">Decline</string>
+    <string name="follow_request_accepted_toast">%1$s now follows you</string>
+    <string name="follow_request_declined_toast">Declined %1$s\'s follow request</string>
     <string name="notifications_item_episode">Episode %1$d</string>
     <!-- Site-wide media changes announced by AniList moderators -->
     <string name="notifications_item_media_added_fallback">A new title</string>
