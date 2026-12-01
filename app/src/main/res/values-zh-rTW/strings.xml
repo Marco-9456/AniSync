@@ -217,7 +217,7 @@
     <string name="discover_empty_action_retry">重試</string>
     <string name="a11y_action_see_all_button">查看全部</string>
     <string name="settings_look_and_feel">主題與樣式</string>
-    <string name="settings_look_and_feel_desc">主題、顯示大小、顏色、底欄、頭像、應用圖示</string>
+    <string name="settings_look_and_feel_desc">主題、顯示大小、動效、顏色、底欄、頭像、應用圖示</string>
     <string name="details_label_titles">作品</string>
     <string name="details_label_romaji">羅馬拼音</string>
     <string name="details_label_english">英文</string>
@@ -2013,4 +2013,8 @@
     <string name="stats_view_how_they_watch">觀看方式</string>
     <string name="profile_list_empty_title">這兒暫時空空的…</string>
     <string name="profile_list_empty_own">%1$s清單裡目前啥也沒有</string>
+    <string name="settings_section_motion">動效</string>
+    <string name="motion_style_expressive">Expressive 風格</string>
+    <string name="motion_style_standard">標準風格</string>
+    <string name="setting_motion_desc">Expressive 動效會比起標準版多帶點彈性感，如果要徹底關閉動效，則可在系統設定中的無障礙區塊調整</string>
 </resources>
