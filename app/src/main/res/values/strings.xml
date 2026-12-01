@@ -445,6 +445,15 @@
     <string name="app_lock_unlock">Unlock</string>
     <string name="app_lock_unavailable">Set up a screen lock (PIN, pattern, password or biometrics) in your device settings first</string>
     <string name="settings_anilist_account">AniList Settings</string>
+    <string name="settings_sent_follow_requests">Sent follow requests</string>
+    <string name="settings_sent_follow_requests_desc">Requests still waiting for an answer</string>
+    <string name="sent_follow_requests_empty">No pending follow requests</string>
+    <string name="sent_follow_requests_empty_body">When you ask to follow someone who approves their followers, the request waits here until they answer.</string>
+    <string name="sent_follow_requests_failed">Nothing loaded</string>
+    <string name="sent_follow_requests_failed_body">Your sent follow requests could not be loaded.</string>
+    <string name="sent_follow_requests_retry">Retry</string>
+    <string name="sent_follow_requests_cancel">Cancel request</string>
+    <string name="sent_follow_requests_load_more">Load more</string>
     <string name="settings_anilist_account_desc">Accounts, adult content, languages, score format</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_desc">Episode alerts, forum activity</string>

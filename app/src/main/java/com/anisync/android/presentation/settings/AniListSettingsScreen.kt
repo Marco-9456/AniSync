@@ -58,6 +58,7 @@ fun AniListSettingsScreen(
     onLogout: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSentFollowRequests: () -> Unit = {},
     accountViewModel: AccountViewModel = hiltViewModel(),
     optionsViewModel: AniListOptionsViewModel = hiltViewModel(),
 ) {
@@ -192,7 +193,7 @@ fun AniListSettingsScreen(
                     contentAlignment = Alignment.Center,
                 ) { AppCircularProgressIndicator() }
             } else {
-                AniListOptionsContent(optionsState, optionsViewModel::onAction)
+                AniListOptionsContent(optionsState, optionsViewModel::onAction, onOpenSentFollowRequests)
             }
         }
 

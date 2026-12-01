@@ -38,10 +38,12 @@ import com.anisync.android.presentation.navigation.SettingsNotifications
 import com.anisync.android.presentation.navigation.SettingsOpenSourceLicenses
 import com.anisync.android.presentation.navigation.SettingsRecapBuilder
 import com.anisync.android.presentation.navigation.SettingsRecaps
+import com.anisync.android.presentation.navigation.SettingsSentFollowRequests
 import com.anisync.android.presentation.navigation.SettingsStorage
 import com.anisync.android.presentation.navigation.SettingsSupport
 import com.anisync.android.presentation.navigation.SettingsUpdates
 import com.anisync.android.presentation.navigation.TwoPaneListDetailScaffold
+import com.anisync.android.presentation.navigation.UserProfile
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalPaneIsRoot
 import com.anisync.android.presentation.util.TwoPaneDefaults
@@ -188,6 +190,13 @@ private fun SettingsDetailPane(
                 AniListSettingsScreen(
                     onLogout = { navController.navigate(Login) { popUpTo(0) { inclusive = true } } },
                     onBackClick = popOrClose,
+                    onOpenSentFollowRequests = { paneNav.navigate(SettingsSentFollowRequests) },
+                )
+            }
+            composable<SettingsSentFollowRequests> {
+                SentFollowRequestsScreen(
+                    onBackClick = popOrClose,
+                    onUserClick = { name -> navController.navigate(UserProfile(name)) },
                 )
             }
             composable<SettingsNotifications> { NotificationsScreen(onBackClick = popOrClose) }

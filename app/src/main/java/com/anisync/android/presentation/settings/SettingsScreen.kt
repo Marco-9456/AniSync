@@ -450,7 +450,7 @@ private fun categoryBadge(key: String, active: Set<WhatsNewItem>): (@Composable 
         )
         "lookandfeel" -> listOf(WhatsNewItem.LOOK_AND_FEEL_MOTION)
         "storage" -> listOf(WhatsNewItem.STORAGE_COVER_QUALITY)
-        "anilist" -> listOf(WhatsNewItem.ANILIST_ADULT_OPTIONS)
+        "anilist" -> listOf(WhatsNewItem.ANILIST_ADULT_OPTIONS, WhatsNewItem.ANILIST_SENT_FOLLOW_REQUESTS)
         "notifications" -> listOf(WhatsNewItem.NOTIFICATIONS_MEDIA, WhatsNewItem.NOTIFICATIONS_FOLLOW_REQUESTS)
         else -> emptyList()
     }

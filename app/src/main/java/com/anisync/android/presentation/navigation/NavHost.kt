@@ -74,6 +74,7 @@ import com.anisync.android.presentation.settings.NotificationsScreen
 import com.anisync.android.presentation.settings.OpenSourceLicensesScreen
 import com.anisync.android.presentation.settings.RecapBuilderScreen
 import com.anisync.android.presentation.settings.RecapsScreen
+import com.anisync.android.presentation.settings.SentFollowRequestsScreen
 import com.anisync.android.presentation.settings.SettingsListDetail
 import com.anisync.android.presentation.settings.StorageScreen
 import com.anisync.android.presentation.settings.SupportScreen
@@ -1076,7 +1077,15 @@ fun AniSyncNavHost(
                             popUpTo(0) { inclusive = true }
                         }
                     },
-                    onBackClick = popBack
+                    onBackClick = popBack,
+                    onOpenSentFollowRequests = { navController.navigateSafely(SettingsSentFollowRequests) }
+                )
+            }
+
+            page<SettingsSentFollowRequests>(transitions) {
+                SentFollowRequestsScreen(
+                    onBackClick = popBack,
+                    onUserClick = { name -> navController.navigateSafely(UserProfile(name)) }
                 )
             }
 

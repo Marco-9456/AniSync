@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.RateReview
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storage
@@ -235,6 +236,8 @@ private fun screenRow(destination: NavDestination): TrailRow {
         destination.hasRoute<SettingsLookAndFeel>() -> Icons.Outlined.Palette to R.string.settings_look_and_feel
         destination.hasRoute<SettingsLanguage>() -> Icons.Outlined.Translate to R.string.settings_app_language
         destination.hasRoute<SettingsAniList>() -> Icons.Outlined.Tune to R.string.settings_anilist_account
+        destination.hasRoute<SettingsSentFollowRequests>() ->
+            Icons.Outlined.Schedule to R.string.settings_sent_follow_requests
         destination.hasRoute<SettingsNotifications>() ->
             Icons.Outlined.Notifications to R.string.settings_notifications
         destination.hasRoute<SettingsStorage>() -> Icons.Outlined.Storage to R.string.settings_storage

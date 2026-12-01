@@ -449,6 +449,10 @@ object SettingsLanguage
 @Serializable
 object SettingsAniList
 
+/** Follow requests the viewer sent that have not been answered, kept with the account settings. */
+@Serializable
+object SettingsSentFollowRequests
+
 /**
  * Notification settings with master toggle and granular controls.
  */

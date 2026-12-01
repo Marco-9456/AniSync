@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +64,7 @@ import com.anisync.android.ui.theme.AniListProfileColors
 internal fun AniListOptionsContent(
     uiState: AniListOptionsUiState,
     onAction: (AniListOptionsAction) -> Unit,
+    onOpenSentFollowRequests: () -> Unit = {},
 ) {
     val options = uiState.options
 
@@ -70,6 +72,8 @@ internal fun AniListOptionsContent(
     // Read once on entry so the pill stays up for the visit that clears it.
     val showAdultOptionsNew = remember { WhatsNewItem.ANILIST_ADULT_OPTIONS in whatsNewStore.active.value }
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.ANILIST_ADULT_OPTIONS) }
+    val showSentRequestsNew = remember { WhatsNewItem.ANILIST_SENT_FOLLOW_REQUESTS in whatsNewStore.active.value }
+    LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.ANILIST_SENT_FOLLOW_REQUESTS) }
 
     SectionHeader("These settings are stored on your AniList account and sync with the website.")
 
@@ -205,6 +209,24 @@ internal fun AniListOptionsContent(
                 onDismiss = { showMergeSheet = false },
             )
         }
+
+        SettingsItem(
+            title = stringResource(R.string.settings_sent_follow_requests),
+            subtitle = stringResource(R.string.settings_sent_follow_requests_desc),
+            onClick = onOpenSentFollowRequests,
+            titleBadge = if (showSentRequestsNew) {
+                { WhatsNewPill(WhatsNewItem.Kind.NEW) }
+            } else {
+                null
+            },
+            trailingContent = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        )
     }
 
     SectionLabel("Create list activity for")
