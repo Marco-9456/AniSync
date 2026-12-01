@@ -5,7 +5,6 @@ import com.anisync.android.data.local.entity.AiringScheduleEntity
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.local.entity.MediaDetailsEntity
 import com.anisync.android.data.local.entity.TrendingEntity
-import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.CharacterMedia
 import com.anisync.android.domain.CharacterMediaAppearance
 import com.anisync.android.domain.LibraryEntry
@@ -13,11 +12,8 @@ import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.RecommendedMedia
 import com.anisync.android.domain.RelatedMedia
-import com.anisync.android.domain.StaffDetails
 import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.UserActivity
-import com.anisync.android.domain.VoiceActor
-import com.anisync.android.domain.VoicedCharacter
 
 object TitleUtils {
 
@@ -79,21 +75,6 @@ fun TrendingEntity.getTitle(language: TitleLanguage): String {
     return TitleUtils.getTitle(language, titleRomaji, titleEnglish, titleNative, titleUserPreferred)
 }
 
-fun CharacterDetails.getName(language: TitleLanguage): String {
-    return TitleUtils.getTitle(language, name, name, nativeName, nameUserPreferred)
-}
-
-fun StaffDetails.getName(language: TitleLanguage): String {
-    return TitleUtils.getTitle(language, name, name, nativeName, nameUserPreferred)
-}
-
-fun VoiceActor.getName(language: TitleLanguage): String {
-    return TitleUtils.getTitle(language, nameFull, nameFull, nameNative, nameUserPreferred)
-}
-
-fun VoicedCharacter.getName(language: TitleLanguage): String {
-    return TitleUtils.getTitle(language, characterName, characterName, characterNameNative, characterNameUserPreferred)
-}
 
 fun CharacterMedia.getTitle(language: TitleLanguage): String {
     return TitleUtils.getTitle(language, titleRomaji, titleEnglish, titleNative, titleUserPreferred)

@@ -433,7 +433,7 @@ private fun sortVoicedCharacters(
             MediaSort.OLDEST -> vc.mediaAppearances.minOfOrNull { it.startYear ?: Int.MAX_VALUE }
                 ?: Int.MAX_VALUE
 
-            MediaSort.TITLE -> vc.characterName.lowercase()
+            MediaSort.TITLE -> vc.characterNameUserPreferred.lowercase()
         }
     })
     return if (ascending) sorted else sorted.reversed()

@@ -110,7 +110,6 @@ import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.type.MediaType
-import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
 
 /** How many rows a tab previews before handing off to the full grid. */
@@ -139,7 +138,7 @@ fun CharacterDetailsScreen(
     val details = (uiState as? CharacterDetailsUiState.Success)?.details
     // The row's name is on the page before the rest of it, so the bar and the trail can say it.
     val named = details ?: (uiState as? CharacterDetailsUiState.Partial)?.details
-    val trailLabel = named?.let { TrailLabel(it.getName(titleLanguage), TrailKind.CHARACTER) }
+    val trailLabel = named?.let { TrailLabel(it.nameUserPreferred, TrailKind.CHARACTER) }
     LaunchedEffect(trailLabel) { trailLabel?.let(onTrailLabel) }
     // The wide layout hands the name to the banner as the header collapses, so the app bar title
     // would only say it twice.
@@ -177,7 +176,7 @@ fun CharacterDetailsScreen(
             // The wide layout carries its own chrome on the banner, the way the profile does; an app
             // bar above the banner card would leave an empty band and cover the collapsed strip.
             if (wideLayout) return@Scaffold
-            val title = named?.getName(titleLanguage) ?: ""
+            val title = named?.nameUserPreferred ?: ""
             val overBanner = !isScrolled
             val iconTint = bannerChromeTint(overBanner)
             val chromeColors = bannerChromeColors(overBanner)
@@ -411,12 +410,12 @@ private fun CharacterDetailsContent(
         PersonHero(
             imageUrl = character.imageUrl,
             backdropUrl = backdropUrl,
-            name = character.getName(titleLanguage),
-            nativeName = character.nativeName,
+            name = character.nameUserPreferred,
+            nativeName = character.nativeName?.takeIf { it != character.nameUserPreferred },
             nameClipLabel = stringResource(R.string.clip_label_character_name),
             metaLine = metaLine,
             favourites = character.favourites,
-            contentDescription = character.getName(titleLanguage),
+            contentDescription = character.nameUserPreferred,
             transitionKey = TransitionKeys.characterImage(character.id),
             onImageClick = { showImageViewer = true },
             pendingFacts = partial,
@@ -575,8 +574,8 @@ private fun CharacterDetailsContent(
                     ) { (actor, count) ->
                         val morph = rememberMorphSource(Morphs.STAFF, actor.id, CharacterVoiceActorsSource)
                         VoiceActorRow(
-                            name = actor.getName(titleLanguage),
-                            nativeName = actor.nameNative,
+                            name = actor.nameUserPreferred,
+                            nativeName = actor.nameNative?.takeIf { it != actor.nameUserPreferred },
                             language = actor.language,
                             titleCount = count,
                             imageUrl = actor.imageUrl,
@@ -610,8 +609,8 @@ private fun CharacterDetailsContent(
             portraitUrl = character.imageUrl,
             portraitTransitionKey = TransitionKeys.characterImage(character.id),
             onPortraitClick = { showImageViewer = true },
-            name = character.getName(titleLanguage),
-            nativeName = character.nativeName,
+            name = character.nameUserPreferred,
+            nativeName = character.nativeName?.takeIf { it != character.nameUserPreferred },
             nameClipLabel = stringResource(R.string.clip_label_character_name),
             metaLine = metaLine,
             favourites = character.favourites,
@@ -647,7 +646,7 @@ private fun CharacterDetailsContent(
         val copiedMessage = stringResource(R.string.copied_name)
         AppModalBottomSheet(onDismissRequest = { showNamesSheet = false }) {
             PersonNamesSheetContent(
-                subject = character.getName(titleLanguage),
+                subject = character.nameUserPreferred,
                 preferredName = character.nameUserPreferred,
                 fullName = character.name,
                 nativeName = character.nativeName,

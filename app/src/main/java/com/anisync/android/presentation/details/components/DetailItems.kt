@@ -88,7 +88,6 @@ import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
-import com.anisync.android.util.getName
 import com.anisync.android.util.getTitle
 
 /**
@@ -615,7 +614,7 @@ fun RecommendationItem(
 @Composable
 fun VoicedCharacterItem(
     voicedCharacter: VoicedCharacter,
-    titleLanguage: com.anisync.android.data.TitleLanguage = com.anisync.android.data.TitleLanguage.ROMAJI,
+    titleLanguage: com.anisync.android.data.TitleLanguage = LocalTitleLanguage.current,
     onCharacterClick: () -> Unit,
     onMediaClick: (Int) -> Unit,
     transitionPrefix: String = TransitionKeys.STAFF,
@@ -629,7 +628,7 @@ fun VoicedCharacterItem(
     val copyLabel = stringResource(R.string.a11y_action_copy)
     val nameClipLabel = stringResource(R.string.clip_label_character_name)
     val copiedNameMessage = stringResource(R.string.copied_name)
-    val voicedName = voicedCharacter.getName(titleLanguage)
+    val voicedName = voicedCharacter.characterNameUserPreferred
     val titleSpatialSpec = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         AppMotion.rememberSlowSpatialSpec()
     } else {
