@@ -129,29 +129,32 @@ fun ProfileTopSection(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
-            var morphModifier: Modifier = Modifier
-            if (aboutSharedTransitionScope != null && aboutAnimatedVisibilityScope != null && aboutMorph != null && aboutMorphKey != null) {
-                CompositionLocalProvider(
-                    LocalCoverMorph provides aboutMorph,
-                    LocalAppTransitions provides null,
-                    LocalNavEntryId provides null,
-                ) {
-                    morphModifier = with(aboutSharedTransitionScope) {
-                        coverMorphCard(
-                            key = aboutMorphKey,
-                            animatedVisibilityScope = aboutAnimatedVisibilityScope,
-                            shape = RoundedCornerShape(20.dp),
-                        )
+            // A locked profile has no bio or details to open.
+            if (!profile.isLocked) {
+                Spacer(modifier = Modifier.height(12.dp))
+                var morphModifier: Modifier = Modifier
+                if (aboutSharedTransitionScope != null && aboutAnimatedVisibilityScope != null && aboutMorph != null && aboutMorphKey != null) {
+                    CompositionLocalProvider(
+                        LocalCoverMorph provides aboutMorph,
+                        LocalAppTransitions provides null,
+                        LocalNavEntryId provides null,
+                    ) {
+                        morphModifier = with(aboutSharedTransitionScope) {
+                            coverMorphCard(
+                                key = aboutMorphKey,
+                                animatedVisibilityScope = aboutAnimatedVisibilityScope,
+                                shape = RoundedCornerShape(20.dp),
+                            )
+                        }
                     }
                 }
-            }
-            Box(modifier = Modifier.fillMaxWidth().then(morphModifier)) {
-                BioPreview(
-                    about = profile.about,
-                    previousNamesCount = profile.previousNames.size,
-                    onOpen = onShowBiography,
-                )
+                Box(modifier = Modifier.fillMaxWidth().then(morphModifier)) {
+                    BioPreview(
+                        about = profile.about,
+                        previousNamesCount = profile.previousNames.size,
+                        onOpen = onShowBiography,
+                    )
+                }
             }
         }
 
@@ -167,6 +170,7 @@ fun ProfileTopSection(
             followButton = followButton,
             isFollowLoading = isFollowLoading,
             onFollowClick = onFollowClick,
+            canMessage = !profile.isLocked,
             onMessageClick = onMessageClick,
             onEditProfileClick = onEditProfileClick,
             onNotificationsClick = onNotificationsClick,

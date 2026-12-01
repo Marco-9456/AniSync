@@ -754,7 +754,9 @@ fun ProfileActionButtons(
     onEditProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     unreadNotificationCount: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** False on a locked profile, which hides the activity a message is posted to. */
+    canMessage: Boolean = true
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -787,8 +789,10 @@ fun ProfileActionButtons(
                     ButtonContent(followButton.icon, stringResource(followButton.labelRes))
                 }
             }
-            FilledTonalButton(onClick = onMessageClick, contentPadding = LabelledButtonPadding) {
-                ButtonContent(Icons.Default.Mail, stringResource(R.string.profile_message))
+            if (canMessage) {
+                FilledTonalButton(onClick = onMessageClick, contentPadding = LabelledButtonPadding) {
+                    ButtonContent(Icons.Default.Mail, stringResource(R.string.profile_message))
+                }
             }
         }
     }
