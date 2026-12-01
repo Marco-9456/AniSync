@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Long Pickers** - A picker with more choices than fit on the screen, such as Merge consecutive activity on a phone in landscape, now scrolls below its title and opens on the current choice.
 - **Menu Values** - In the Feed menu, the current Merge window was squeezed beside its description and drawn one letter per line. A value next to a long description now keeps its width, and the description wraps before it.
 - **Rewatch Finish Date** - Finishing a rewatch with +1 replaced the date the title was first finished with today. It now keeps that date and counts the rewatch, and the editor no longer fills in a missing date for a rewatch, which AniList stopped doing too.
+- **Cut Off Labels** - In a row of equal buttons, such as the sort choices in Statistics or the tabs on a profile, a label too long for its share was cut off mid-word on a narrow phone, in a tablet's side pane or at a larger display size, so Chapters read Chapter and the Polish Godziny read Godzin. The labels in a row now share one size and are never cut. When they do not fit, the padding narrows and the icons step aside before the text shrinks, and if one label is far longer than the rest the buttons take widths that follow their labels. A row too narrow even for that ends a label in an ellipsis. (#198)
 
 ## [3.4.0] - 2026-11-11
 
