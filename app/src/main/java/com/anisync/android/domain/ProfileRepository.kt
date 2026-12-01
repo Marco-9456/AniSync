@@ -57,6 +57,16 @@ data class FollowState(
     val isMutual: Boolean get() = isFollowing && isFollower
 }
 
+/** The lists behind a profile's People page and its forum posts. */
+enum class SocialList {
+    FOLLOWING, FOLLOWERS, MUTUALS, THREADS, COMMENTS;
+
+    companion object {
+        val PEOPLE = setOf(FOLLOWING, FOLLOWERS, MUTUALS)
+        val POSTS = setOf(THREADS, COMMENTS)
+    }
+}
+
 /** Where a follow stands once the viewer pressed the button. */
 data class FollowChange(val isFollowing: Boolean, val isRequested: Boolean)
 
@@ -96,7 +106,9 @@ interface ProfileRepository {
         userId: Int,
         page: Int = 1,
         policy: CachePolicy = CachePolicy.NetworkFirst,
-        sort: com.anisync.android.type.UserSort? = null
+        sort: com.anisync.android.type.UserSort? = null,
+        /** Each list costs a request of its own, the rest come back empty. */
+        lists: Set<SocialList> = SocialList.entries.toSet()
     ): Result<UserSocialPage>
 
     /**

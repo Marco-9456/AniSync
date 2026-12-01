@@ -385,8 +385,19 @@ mutation UpdateAbout($about: String) {
     about(asHtml: true, htmlVersion: 2)
   }
 }
-query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_DESC]) {
-  following: Page(page: $page, perPage: 25) {
+
+# AniList charges each of these pages on its own, so a caller asks only for the lists it shows.
+query GetUserSocialData(
+  $userId: Int!,
+  $page: Int = 1,
+  $sort: [UserSort] = [ID_DESC],
+  $withFollowing: Boolean = true,
+  $withFollowers: Boolean = true,
+  $withMutuals: Boolean = true,
+  $withThreads: Boolean = true,
+  $withComments: Boolean = true
+) {
+  following: Page(page: $page, perPage: 25) @include(if: $withFollowing) {
     pageInfo {
       hasNextPage
       total
@@ -402,7 +413,7 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
       privacy
     }
   }
-  followers: Page(page: $page, perPage: 25) {
+  followers: Page(page: $page, perPage: 25) @include(if: $withFollowers) {
     pageInfo {
       hasNextPage
       total
@@ -418,7 +429,7 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
       privacy
     }
   }
-  mutuals: Page(page: $page, perPage: 25) {
+  mutuals: Page(page: $page, perPage: 25) @include(if: $withMutuals) {
     pageInfo {
       hasNextPage
       total
@@ -434,7 +445,7 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
       privacy
     }
   }
-  threads: Page(page: $page, perPage: 15) {
+  threads: Page(page: $page, perPage: 15) @include(if: $withThreads) {
     pageInfo {
       hasNextPage
       total
@@ -476,7 +487,7 @@ query GetUserSocialData($userId: Int!, $page: Int = 1, $sort: [UserSort] = [ID_D
       repliedAt
     }
   }
-  comments: Page(page: $page, perPage: 15) {
+  comments: Page(page: $page, perPage: 15) @include(if: $withComments) {
     pageInfo {
       hasNextPage
       total

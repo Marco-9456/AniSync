@@ -31,6 +31,7 @@ import com.anisync.android.domain.PeopleSort
 import com.anisync.android.domain.PersonStat
 import com.anisync.android.domain.ProfileRepository
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.SocialList
 import com.anisync.android.domain.StatisticsRepository
 import com.anisync.android.domain.TabReselectBus
 import com.anisync.android.domain.UserProfile
@@ -227,8 +228,9 @@ class ProfileViewModel @Inject constructor(
         val followingTotal: Int? = null,
         val followersTotal: Int? = null,
         val mutualsTotal: Int? = null,
-        val hasFetchedSocialData: Boolean = false,
-        val socialPage: Int = 1,
+        val fetchedSocial: Set<SocialList> = emptySet(),
+        /** The last page loaded of each list, which page on their own. */
+        val socialPages: Map<SocialList, Int> = emptyMap(),
         val followingHasNextPage: Boolean = false,
         val followersHasNextPage: Boolean = false,
         val mutualsHasNextPage: Boolean = false,
@@ -940,8 +942,8 @@ class ProfileViewModel @Inject constructor(
                     )
                 }
                 if (action.tab == ProfileTab.STATS) loadRecaps(refresh = false)
-                if (action.tab == ProfileTab.SOCIAL && !socialState.value.hasFetchedSocialData) {
-                    fetchSocialData()
+                if (action.tab == ProfileTab.SOCIAL) {
+                    fetchSocialData(lists = SocialList.PEOPLE)
                 } else if (action.tab == ProfileTab.COMPARE) {
                     fetchListToCompare(localState.value.compareType)
                 } else if (action.tab == ProfileTab.ACTIVITY) {
@@ -971,7 +973,7 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.AddToPlanning -> addToPlanning(action.mediaId)
             is ProfileAction.SelectPeopleOrder -> {
                 localState.update { it.copy(peopleOrder = action.order) }
-                fetchSocialData(forceRefresh = true)
+                fetchSocialData(forceRefresh = true, lists = SocialList.PEOPLE)
             }
             is ProfileAction.TogglePersonFollow -> togglePersonFollow(action.user)
             ProfileAction.ClosePage -> {
@@ -1130,7 +1132,7 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.SetStatusComposerVisible ->
                 localState.update { it.copy(isStatusComposerVisible = action.visible) }
             is ProfileAction.PostStatus -> postStatus(action.text)
-            ProfileAction.RetrySocial -> fetchSocialData(forceRefresh = true)
+            ProfileAction.RetrySocial -> fetchSocialData(forceRefresh = true, lists = visibleSocialLists())
             is ProfileAction.ExpandCompareSection ->
                 localState.update { it.copy(compareExpanded = it.compareExpanded + action.key) }
             ProfileAction.RetryReviews -> fetchReviews(forceRefresh = true)
@@ -1362,7 +1364,7 @@ class ProfileViewModel @Inject constructor(
                             // Social and reviews come in pages, and reloading one cuts it back to
                             // page 1. A soft refresh only fills in a list that has not loaded (#164).
                             ProfileTab.SOCIAL -> {
-                                fetchSocialData(forceRefresh = forceNetwork)
+                                fetchSocialData(forceRefresh = forceNetwork, lists = SocialList.PEOPLE)
                                 if (localState.value.selectedSocialTab == ProfileSocialTab.REQUESTS) {
                                     fetchFollowRequests()
                                 }
@@ -1370,7 +1372,7 @@ class ProfileViewModel @Inject constructor(
                             ProfileTab.ACTIVITY -> when (localState.value.selectedActivityFilter) {
                                 ProfileActivityFilter.REVIEWS -> fetchReviews(forceRefresh = forceNetwork)
                                 ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS ->
-                                    fetchSocialData(forceRefresh = forceNetwork)
+                                    fetchSocialData(forceRefresh = forceNetwork, lists = SocialList.POSTS)
                                 else -> Unit
                             }
                             ProfileTab.STATS -> fetchStats(forceRefresh = true)
@@ -1726,7 +1728,7 @@ class ProfileViewModel @Inject constructor(
         if (profileIsLocked()) return
         when (filter) {
             ProfileActivityFilter.REVIEWS -> fetchReviews()
-            ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS -> fetchSocialData()
+            ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS -> fetchSocialData(lists = SocialList.POSTS)
             else -> Unit
         }
     }
@@ -2165,10 +2167,16 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    private fun fetchSocialData(forceRefresh: Boolean = false) {
+    /**
+     * Loads the first page of [lists]. Each list is a request of its own on AniList's limit, so the
+     * People page and the forum posts each ask only for theirs, and a list already loaded is kept
+     * unless [forceRefresh].
+     */
+    private fun fetchSocialData(forceRefresh: Boolean = false, lists: Set<SocialList>) {
         if (profileIsLocked()) return
         if (socialState.value.isSocialLoading) return
-        if (!forceRefresh && socialState.value.hasFetchedSocialData) return
+        val wanted = if (forceRefresh) lists else lists - socialState.value.fetchedSocial
+        if (wanted.isEmpty()) return
 
         viewModelScope.launch {
             socialState.update { it.copy(isSocialLoading = true, socialErrorMessage = null) }
@@ -2180,29 +2188,17 @@ class ProfileViewModel @Inject constructor(
 
             val policy = if (forceRefresh) CachePolicy.NetworkOnly else CachePolicy.NetworkFirst
             val sort = localState.value.peopleOrder.sort
-            when (val result = profileRepository.getSocialData(userId, page = 1, policy = policy, sort = sort)) {
+            when (val result = profileRepository.getSocialData(userId, page = 1, policy = policy, sort = sort, lists = wanted)) {
                 is Result.Success -> {
-                    val page = result.data
                     socialState.update {
-                        it.copy(
+                        it.withSocialPage(result.data, wanted, append = false).copy(
                             isSocialLoading = false,
-                            socialFollowing = page.data.following,
-                            socialFollowers = page.data.followers,
-                            socialMutuals = page.data.mutuals,
-                            socialThreads = page.data.threads,
-                            socialComments = page.data.comments,
-                            hasFetchedSocialData = true,
-                            socialPage = 1,
-                            followingTotal = page.followingTotal,
-                            followersTotal = page.followersTotal,
-                            mutualsTotal = page.mutualsTotal,
-                            followingHasNextPage = page.followingHasNextPage,
-                            followersHasNextPage = page.followersHasNextPage,
-                            mutualsHasNextPage = page.mutualsHasNextPage,
-                            threadsHasNextPage = page.threadsHasNextPage,
-                            commentsHasNextPage = page.commentsHasNextPage
+                            fetchedSocial = it.fetchedSocial + wanted,
+                            socialPages = it.socialPages + wanted.associateWith { 1 }
                         )
                     }
+                    // A page opened while this one was loading asked for nothing, so it asks now.
+                    fetchSocialData(lists = visibleSocialLists())
                 }
                 is Result.Error -> {
                     socialState.update {
@@ -2216,21 +2212,77 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    /** The lists the open page shows: the people page, or the Activity tab's forum chips. */
+    private fun visibleSocialLists(): Set<SocialList> {
+        val local = localState.value
+        return when {
+            local.selectedTab == ProfileTab.SOCIAL -> SocialList.PEOPLE
+            local.selectedTab == ProfileTab.ACTIVITY && (
+                local.selectedActivityFilter == ProfileActivityFilter.THREADS ||
+                    local.selectedActivityFilter == ProfileActivityFilter.COMMENTS
+                ) -> SocialList.POSTS
+            else -> emptySet()
+        }
+    }
+
+    private fun SocialState.withSocialPage(
+        page: com.anisync.android.domain.UserSocialPage,
+        lists: Set<SocialList>,
+        append: Boolean
+    ): SocialState {
+        // Dedupe by id: threads/comments are keyed by id in the list, so a carried-over item would
+        // crash with a duplicate key; users render in index-keyed rows but are deduped too.
+        fun <T> merge(old: List<T>, new: List<T>, id: (T) -> Int) = if (append) (old + new).distinctBy(id) else new
+        var next = this
+        if (SocialList.FOLLOWING in lists) next = next.copy(
+            socialFollowing = merge(next.socialFollowing, page.data.following) { it.id },
+            followingTotal = page.followingTotal ?: next.followingTotal,
+            followingHasNextPage = page.followingHasNextPage
+        )
+        if (SocialList.FOLLOWERS in lists) next = next.copy(
+            socialFollowers = merge(next.socialFollowers, page.data.followers) { it.id },
+            followersTotal = page.followersTotal ?: next.followersTotal,
+            followersHasNextPage = page.followersHasNextPage
+        )
+        if (SocialList.MUTUALS in lists) next = next.copy(
+            socialMutuals = merge(next.socialMutuals, page.data.mutuals) { it.id },
+            mutualsTotal = page.mutualsTotal ?: next.mutualsTotal,
+            mutualsHasNextPage = page.mutualsHasNextPage
+        )
+        if (SocialList.THREADS in lists) next = next.copy(
+            socialThreads = merge(next.socialThreads, page.data.threads) { it.id },
+            threadsHasNextPage = page.threadsHasNextPage
+        )
+        if (SocialList.COMMENTS in lists) next = next.copy(
+            socialComments = merge(next.socialComments, page.data.comments) { it.id },
+            commentsHasNextPage = page.commentsHasNextPage
+        )
+        return next
+    }
+
     private fun loadMoreSocial() {
         if (profileIsLocked()) return
         val current = socialState.value
         if (current.isSocialLoading || current.isSocialPaginating) return
         val activeTab = localState.value.selectedSocialTab
-        val hasNext = when (activeTab) {
-            ProfileSocialTab.FOLLOWING -> current.followingHasNextPage
-            ProfileSocialTab.FOLLOWERS -> current.followersHasNextPage
-            ProfileSocialTab.MUTUALS -> current.mutualsHasNextPage
-            ProfileSocialTab.FORUM_THREADS -> current.threadsHasNextPage
-            ProfileSocialTab.FORUM_COMMENTS -> current.commentsHasNextPage
-            ProfileSocialTab.REQUESTS -> current.followRequestsHasNextPage
+        val list = when (activeTab) {
+            ProfileSocialTab.FOLLOWING -> SocialList.FOLLOWING
+            ProfileSocialTab.FOLLOWERS -> SocialList.FOLLOWERS
+            ProfileSocialTab.MUTUALS -> SocialList.MUTUALS
+            ProfileSocialTab.FORUM_THREADS -> SocialList.THREADS
+            ProfileSocialTab.FORUM_COMMENTS -> SocialList.COMMENTS
+            ProfileSocialTab.REQUESTS -> null
+        }
+        val hasNext = when (list) {
+            SocialList.FOLLOWING -> current.followingHasNextPage
+            SocialList.FOLLOWERS -> current.followersHasNextPage
+            SocialList.MUTUALS -> current.mutualsHasNextPage
+            SocialList.THREADS -> current.threadsHasNextPage
+            SocialList.COMMENTS -> current.commentsHasNextPage
+            null -> current.followRequestsHasNextPage
         }
         if (!hasNext) return
-        if (activeTab == ProfileSocialTab.REQUESTS) {
+        if (list == null) {
             fetchFollowRequests(more = true)
             return
         }
@@ -2243,32 +2295,15 @@ class ProfileViewModel @Inject constructor(
                 return@launch
             }
 
-            val nextPage = current.socialPage + 1
-            when (val result = profileRepository.getSocialData(userId, page = nextPage, sort = localState.value.peopleOrder.sort)) {
-                is Result.Success -> {
-                    val p = result.data
-                    socialState.update {
-                        it.copy(
-                            isSocialPaginating = false,
-                            socialPage = nextPage,
-                            // Dedupe by id: threads/comments are keyed by id in the list, so a
-                            // carried-over item would crash with a duplicate key; users render in
-                            // index-keyed rows but are deduped too to avoid showing twice.
-                            socialFollowing = (it.socialFollowing + p.data.following).distinctBy { u -> u.id },
-                            socialFollowers = (it.socialFollowers + p.data.followers).distinctBy { u -> u.id },
-                            socialMutuals = (it.socialMutuals + p.data.mutuals).distinctBy { u -> u.id },
-                            socialThreads = (it.socialThreads + p.data.threads).distinctBy { t -> t.id },
-                            socialComments = (it.socialComments + p.data.comments).distinctBy { c -> c.id },
-                            followingTotal = p.followingTotal ?: it.followingTotal,
-                            followersTotal = p.followersTotal ?: it.followersTotal,
-                            mutualsTotal = p.mutualsTotal ?: it.mutualsTotal,
-                            followingHasNextPage = p.followingHasNextPage,
-                            followersHasNextPage = p.followersHasNextPage,
-                            mutualsHasNextPage = p.mutualsHasNextPage,
-                            threadsHasNextPage = p.threadsHasNextPage,
-                            commentsHasNextPage = p.commentsHasNextPage
-                        )
-                    }
+            // Only the list being scrolled, the others page on their own when they are.
+            val nextPage = (current.socialPages[list] ?: 1) + 1
+            val sort = localState.value.peopleOrder.sort
+            when (val result = profileRepository.getSocialData(userId, page = nextPage, sort = sort, lists = setOf(list))) {
+                is Result.Success -> socialState.update {
+                    it.withSocialPage(result.data, setOf(list), append = true).copy(
+                        isSocialPaginating = false,
+                        socialPages = it.socialPages + (list to nextPage)
+                    )
                 }
                 is Result.Error -> {
                     socialState.update { it.copy(isSocialPaginating = false) }

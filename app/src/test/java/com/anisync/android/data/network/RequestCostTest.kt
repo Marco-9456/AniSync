@@ -35,6 +35,18 @@ class RequestCostTest {
     }
 
     @Test
+    fun `a profile list pays only for itself`() {
+        val followersOnly = GetUserSocialDataQuery(
+            userId = 1,
+            withFollowing = Optional.present(false),
+            withMutuals = Optional.present(false),
+            withThreads = Optional.present(false),
+            withComments = Optional.present(false),
+        )
+        assertEquals(1, cost(followersOnly))
+    }
+
+    @Test
     fun `a skipped root is free`() {
         assertEquals(1, cost(GetUserProfileQuery(name = Optional.present("x"))))
         assertEquals(

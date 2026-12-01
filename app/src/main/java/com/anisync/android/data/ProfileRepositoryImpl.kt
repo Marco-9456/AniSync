@@ -586,14 +586,20 @@ class ProfileRepositoryImpl @Inject constructor(
         userId: Int,
         page: Int,
         policy: CachePolicy,
-        sort: com.anisync.android.type.UserSort?
-    ): Result<com.anisync.android.domain.UserSocialPage> = dedupe("social:$userId:$page:$policy:$sort") {
+        sort: com.anisync.android.type.UserSort?,
+        lists: Set<com.anisync.android.domain.SocialList>
+    ): Result<com.anisync.android.domain.UserSocialPage> = dedupe("social:$userId:$page:$policy:$sort:$lists") {
         safeApiCall {
             val response = apolloClient.query(
                 com.anisync.android.GetUserSocialDataQuery(
                     userId = userId,
                     page = Optional.present(page),
-                    sort = Optional.presentIfNotNull(sort?.let { listOf(it) })
+                    sort = Optional.presentIfNotNull(sort?.let { listOf(it) }),
+                    withFollowing = Optional.present(com.anisync.android.domain.SocialList.FOLLOWING in lists),
+                    withFollowers = Optional.present(com.anisync.android.domain.SocialList.FOLLOWERS in lists),
+                    withMutuals = Optional.present(com.anisync.android.domain.SocialList.MUTUALS in lists),
+                    withThreads = Optional.present(com.anisync.android.domain.SocialList.THREADS in lists),
+                    withComments = Optional.present(com.anisync.android.domain.SocialList.COMMENTS in lists)
                 )
             )
             .fetchPolicy(policy.toFetchPolicy())
