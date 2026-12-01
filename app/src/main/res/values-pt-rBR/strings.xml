@@ -161,7 +161,7 @@
     <string name="notification_permission_revoked">Permissão de notificações foi revogada. Toque para abrir as configurações.</string>
     <string name="navigate_back">Voltar</string>
     <string name="settings_look_and_feel">Aparência e usabilidade</string>
-    <string name="settings_look_and_feel_desc">Tema, tamanho de exibição, cores, barra inferior, avatares, icone do aplicativo</string>
+    <string name="settings_look_and_feel_desc">Tema, tamanho de exibição, movimento, cores, barra inferior, avatares, icone do aplicativo</string>
     <string name="settings_notifications">Notificações</string>
     <string name="settings_notifications_desc">Alertas de episódios e atividades em fóruns</string>
     <string name="settings_storage">Armazenamento</string>
@@ -2561,4 +2561,25 @@
     <string name="profile_about_label">Sobre</string>
     <string name="profile_bio_details">Detalhes do perfil</string>
     <string name="profile_bio_open">Abrir</string>
+    <string name="cd_sort_library">Ordenar biblioteca</string>
+    <string name="keyboard_shortcut_search">Procurar</string>
+    <string name="library_menu_grid">Grade</string>
+    <string name="library_menu_list">Lista</string>
+    <string name="richtext_undo">Desfazer</string>
+    <string name="richtext_redo">Refazer</string>
+    <string name="forum_share_thread_chooser">Compartilhar tópico</string>
+    <plurals name="notification_activity_replies">
+        <item quantity="one">%1$d nova resposta para sua %2$s</item>
+        <item quantity="many">%1$d novas respostas para sua %2$s</item>
+        <item quantity="other">%1$d novas respostas para sua %2$s</item>
+    </plurals>
+    <plurals name="notification_activity_messages">
+        <item quantity="one">%1$d nova mensagem</item>
+        <item quantity="many">%1$d novas mensagens</item>
+        <item quantity="other">%1$d novas mensagens</item>
+    </plurals>
+    <string name="settings_section_motion">Movimento</string>
+    <string name="motion_style_expressive">Expressivo</string>
+    <string name="motion_style_standard">Padrão</string>
+    <string name="setting_motion_desc">Expressivo adiciona um leve efeito elástico aos movimentos. Padrão é mais direto, sem esse efeito. Para desativar as animações, use Remover animações nas configurações de acessibilidade do seu celular.</string>
 </resources>
