@@ -105,6 +105,13 @@ class UserOptionsMappingTest {
     }
 
     @Test
+    fun `a title language picked in the app reaches AniList unchanged`() {
+        TitleLanguage.entries.forEach {
+            assertEquals(it, it.toAniListTitleLanguage().toLocalTitleLanguage())
+        }
+    }
+
+    @Test
     fun `staff name language maps one to one`() {
         assertEquals(StaffNameLanguage.ROMAJI_WESTERN, AniListStaffNameLanguage.ROMAJI_WESTERN.toLocalStaffNameLanguage())
         assertEquals(StaffNameLanguage.ROMAJI, AniListStaffNameLanguage.ROMAJI.toLocalStaffNameLanguage())

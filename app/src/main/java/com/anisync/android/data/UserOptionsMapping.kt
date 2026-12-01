@@ -33,6 +33,12 @@ fun AniListTitleLanguage.toLocalTitleLanguage(): TitleLanguage = when (this) {
     else -> TitleLanguage.ROMAJI
 }
 
+fun TitleLanguage.toAniListTitleLanguage(): AniListTitleLanguage = when (this) {
+    TitleLanguage.ROMAJI -> AniListTitleLanguage.ROMAJI
+    TitleLanguage.ENGLISH -> AniListTitleLanguage.ENGLISH
+    TitleLanguage.NATIVE -> AniListTitleLanguage.NATIVE
+}
+
 /** Maps the AniList staff-name language option onto the local enum (1:1). */
 fun AniListStaffNameLanguage.toLocalStaffNameLanguage(): StaffNameLanguage = when (this) {
     AniListStaffNameLanguage.ROMAJI_WESTERN -> StaffNameLanguage.ROMAJI_WESTERN

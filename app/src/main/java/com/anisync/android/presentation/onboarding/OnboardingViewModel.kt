@@ -9,11 +9,15 @@ import com.anisync.android.data.StartScreen
 import com.anisync.android.data.ThemeMode
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.data.account.AccountManager
+import com.anisync.android.data.toAniListTitleLanguage
+import com.anisync.android.data.toLocalTitleLanguage
 import com.anisync.android.domain.DiscoverRepository
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ProfileRepository
+import com.anisync.android.domain.UserOptionsPatch
+import com.anisync.android.domain.UserOptionsRepository
 import com.anisync.android.domain.getOrNull
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.AppLinksUtil
@@ -43,7 +47,8 @@ class OnboardingViewModel @Inject constructor(
     private val accountManager: AccountManager,
     private val libraryRepository: LibraryRepository,
     private val discoverRepository: DiscoverRepository,
-    private val profileRepository: ProfileRepository
+    private val profileRepository: ProfileRepository,
+    private val userOptionsRepository: UserOptionsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -95,14 +100,25 @@ class OnboardingViewModel @Inject constructor(
 
             is OnboardingAction.SetPalette -> appSettings.setSelectedPalette(action.paletteId)
             is OnboardingAction.SetThemeMode -> appSettings.setThemeMode(action.mode)
-            is OnboardingAction.SetTitleLanguage -> appSettings.setTitleLanguage(action.language)
+            is OnboardingAction.SetTitleLanguage -> setTitleLanguage(action.language)
             is OnboardingAction.SetStartScreen -> appSettings.setStartScreen(action.screen)
         }
     }
 
-    // =========================================================================
-    // STEPS
-    // =========================================================================
+    /**
+     * Once the account's options are in, the title language is one of them, so the pick goes to
+     * AniList the way the AniList options page sends it. Set only here, the next pull would undo it.
+     */
+    private fun setTitleLanguage(language: TitleLanguage) {
+        val current = userOptionsRepository.cachedOptions.value?.titleLanguage
+        when {
+            current == null -> appSettings.setTitleLanguage(language)
+            current.toLocalTitleLanguage() != language ->
+                userOptionsRepository.applyEdit(UserOptionsPatch(titleLanguage = language.toAniListTitleLanguage()))
+        }
+    }
+
+    // --- Steps ---
 
     private fun advance() {
         val next = when (_uiState.value.step) {
@@ -144,9 +160,7 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { copy(step = previous, showSignInSheet = false) }
     }
 
-    // =========================================================================
-    // ACCOUNT IMPORT
-    // =========================================================================
+    // --- Account import ---
 
     /**
      * Walks the import checklist in the order the step lists it. The pacing delays exist so a fast
@@ -216,9 +230,7 @@ class OnboardingViewModel @Inject constructor(
             seconds <= WEEK_SECONDS
         }
 
-    // =========================================================================
-    // OBSERVERS
-    // =========================================================================
+    // --- Observers ---
 
     private fun observeAccount() {
         viewModelScope.launch {
