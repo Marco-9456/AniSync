@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tooltips** - The icon buttons in page top bars, the search bars, the list tools on a profile and a person's banner on a tablet now say what they do in a tooltip, on a long press or when a mouse hovers over them.
 - **Keyboard Shortcuts** - With a keyboard, Ctrl+F opens the search on Library, Discover and Forum, Esc closes it, and the down arrow moves from the field to the filters and results below it. Ctrl+F is listed with the system's keyboard shortcuts too.
 - **Ukrainian** - Ukrainian joins the in-app language picker.
+- **Follow Requests** - AniList's new Follower Requests setting is supported. On a profile that approves its followers the button reads Request to follow, then Requested, and tapping it again offers to cancel. Until they accept, their profile shows a lock and AniList's wording in place of its tabs. A request sent to you arrives in Notifications with Accept and Decline, alerts you behind its own switch, and waits in a Requests tab on your People page while your account takes requests. AniList Settings lists the requests you sent and lets you cancel them.
+- **Height** - Character and staff pages show AniList's new height field, in centimetres with feet and inches beside it, as a range when it changes, or as Initial height.
+- **Dub Names** - Picking a dub on a title's Characters tab shows the names that dub gives its characters, and every dub group of a language is a choice of its own.
+- **Full Staff Roles** - A staff role too long for its card opens in full with a tap.
 
 ### Changed
 
@@ -31,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Smoother Pages** - Collapsing page titles, the status bar fade on a title's page and the press on cards no longer rebuild the page on every frame. Look and Feel draws each section as it scrolls into view, and a profile's banner downloads once instead of twice.
 - **Animations** - The top bar snap, toasts, image zoom, charts, the calendar, onboarding, recaps and Updates now move on the app's motion, so they follow the new Motion choice, and the anime and manga toggle's corners now morph as you switch.
 - **Recap Time** - The time new recaps notify you is now picked on two scrolling wheels in a smaller dialog, Material's newer picker. The keyboard button beside them still switches to typing it.
+- **Posts As AniList Draws Them** - Posts, comments, reviews, bios and character and staff descriptions now arrive as the HTML AniList's website shows, with labelled, inline and nested spoilers built by AniList and the markup cleaned up. Blank lines inside centred text now show.
+- **Pasted Links** - A link pasted into a post or reply with letters from another alphabet, such as a title page with native titles on, keeps those letters instead of turning into a run of percent codes.
+- **Request Budget** - AniList now counts every query bundled into one request on its own. The app counts the same way, so it paces itself instead of running into the limit, and link previews and a profile's People page and forum posts ask only for what they show.
 
 ### Fixed
 
@@ -59,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Activity Merge Always** - Choosing Always for Merge consecutive activity in AniList Settings saved two weeks on AniList, while the app went on showing Always. It now saves AniList's own Always. The list offers every time the website does, 3 hours, 2 days, 3 days, 1 week and 2 weeks included, and marks the one your account holds, also when it was set on the website. If you picked Always in the app before, it now reads 2 weeks, so pick Always once more. (#192)
 - **Long Pickers** - A picker with more choices than fit on the screen, such as Merge consecutive activity on a phone in landscape, now scrolls below its title and opens on the current choice.
 - **Menu Values** - In the Feed menu, the current Merge window was squeezed beside its description and drawn one letter per line. A value next to a long description now keeps its width, and the description wraps before it.
+- **Rewatch Finish Date** - Finishing a rewatch with +1 replaced the date the title was first finished with today. It now keeps that date and counts the rewatch, and the editor no longer fills in a missing date for a rewatch, which AniList stopped doing too.
 
 ## [3.4.0] - 2026-11-11
 
