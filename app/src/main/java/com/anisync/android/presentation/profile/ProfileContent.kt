@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +67,7 @@ import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.LocalScrolledAway
 import com.anisync.android.presentation.components.MediaTypeToggle
 import com.anisync.android.presentation.components.SegmentedTabGroup
@@ -650,6 +652,10 @@ internal fun LazyListScope.profileSelectedTabContent(
     // A list keeps its first visible item where it is, and an empty first block is skipped over, so
     // one that fills in later, the comparison once both lists are in, would open above the screen.
     item(key = "tab_top", contentType = "tab_top") { TabTopAnchor() }
+    if (profile.isLocked) {
+        item(key = "locked", contentType = "locked") { LockedProfileNotice(profile.name, uiState) }
+        return
+    }
     when (uiState.selectedTab) {
         ProfileTab.OVERVIEW -> {
             val blocks = overviewBlocks
@@ -971,6 +977,26 @@ private fun TabTopAnchor() {
     Spacer(modifier = Modifier.fillMaxWidth().height(with(LocalDensity.current) { 1.toDp() }))
 }
 
+/** In place of the tabs of a profile AniList keeps from the viewer, worded the way the website does. */
+@Composable
+private fun LockedProfileNotice(name: String, uiState: ProfileUiState) {
+    EmptyState(
+        icon = Icons.Default.Lock,
+        title = stringResource(R.string.profile_locked_title),
+        description = stringResource(
+            when {
+                uiState.isFollowRequested -> R.string.profile_locked_pending
+                uiState.viewerId == null -> R.string.profile_locked_signed_out
+                else -> R.string.profile_locked_body
+            },
+            name
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(360.dp)
+    )
+}
+
 /** Avatar and banner only change on the website, so the prompt hands off to AniList's settings. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -1184,6 +1210,8 @@ internal fun ProfileTabStrip(
     /** T2 draws the list's rail over the rows instead, beside the filter panel. */
     showListRail: Boolean = true
 ) {
+    // A locked profile has nothing behind its tabs for the viewer, the website hides them too.
+    if (uiState.profile?.isLocked == true) return
     val railScrolls = rails ?: remember { ProfileRails() }
     Column(modifier = modifier) {
         val onLists = uiState.selectedTab.isList

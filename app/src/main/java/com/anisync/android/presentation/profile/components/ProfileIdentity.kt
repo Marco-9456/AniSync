@@ -435,19 +435,21 @@ private fun ProfileIdentityDetails(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val level = remember(profile.animeCount, profile.mangaCount) {
-                (profile.animeCount + profile.mangaCount) / 10
-            }
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = CircleShape
-            ) {
-                Text(
-                    text = stringResource(R.string.profile_level, level),
-                    style = MaterialTheme.typography.labelLarge.emphasis(),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+            if (!profile.isLocked) {
+                val level = remember(profile.animeCount, profile.mangaCount) {
+                    (profile.animeCount + profile.mangaCount) / 10
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = CircleShape
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_level, level),
+                        style = MaterialTheme.typography.labelLarge.emphasis(),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             }
 
             DonatorBadge(
@@ -516,6 +518,7 @@ private fun ProfileIdentityDetails(
             )
         }
 
+        if (profile.isLocked) return@Column
         Spacer(modifier = Modifier.height(12.dp))
         ProfileMetricStrip(
             animeCount = profile.animeCount,

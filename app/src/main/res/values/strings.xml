@@ -678,6 +678,10 @@
     <string name="profile_try_again">Try again</string>
     <string name="profile_offline_saved_copy">Offline. This is the profile as it last loaded.</string>
     <string name="profile_unavailable_body">%1$s\'s profile is private or no longer exists. AniList gives apps the same answer for both, the website can tell you which.</string>
+    <string name="profile_locked_title">This profile is private</string>
+    <string name="profile_locked_body">Only followers %1$s has approved can see their lists and activity. Send a follow request to ask for access.</string>
+    <string name="profile_locked_pending">Your follow request to %1$s is still pending.</string>
+    <string name="profile_locked_signed_out">Sign in and send %1$s a follow request to see their lists and activity.</string>
     <string name="profile_rate_limited_error">AniList is limiting requests right now. Wait a moment, then try again.</string>
     <string name="profile_tab_overview">Overview</string>
     <string name="profile_tab_activity">Activity</string>

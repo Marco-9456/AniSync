@@ -824,7 +824,9 @@ class ProfileViewModel @Inject constructor(
         observeTargetProfileForFollowState()
         openLinkedTab()
         viewModelScope.launch {
-            val profileId = uiState.first { it.profile != null }.profile?.id ?: return@launch
+            val profile = uiState.first { it.profile != null }.profile ?: return@launch
+            if (profile.isLocked) return@launch
+            val profileId = profile.id
             val result = profileRepository.getPeopleCounts(profileId)
             if (result is Result.Success) {
                 val (following, followers) = result.data
@@ -887,6 +889,9 @@ class ProfileViewModel @Inject constructor(
             }
         }
     }
+
+    /** AniList keeps this profile's lists, activity and people from the viewer, so none is asked for. */
+    private fun profileIsLocked(): Boolean = uiState.value.profile?.isLocked == true
 
     /** Pulls the current `Viewer.unreadNotificationCount`; called on screen resume. */
     fun refreshNotificationBadge() {
@@ -1130,6 +1135,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun fetchListToCompare(type: MediaType) {
+        if (profileIsLocked()) return
         if (type == MediaType.MANGA) fetchUserMangaList() else fetchUserAnimeList()
     }
 
@@ -1526,6 +1532,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun fetchReviews(forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
         if (reviewsState.value.isReviewsLoading) return
         if (!forceRefresh && reviewsState.value.hasFetchedReviews) return
 
@@ -1698,6 +1705,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun fetchActivityKind(filter: ProfileActivityFilter) {
+        if (profileIsLocked()) return
         when (filter) {
             ProfileActivityFilter.REVIEWS -> fetchReviews()
             ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS -> fetchSocialData()
@@ -1801,6 +1809,7 @@ class ProfileViewModel @Inject constructor(
 
     /** The profile carries one page of 25, so only a full page can hide more. */
     private fun fetchFavoritesOfKind(kind: FavoriteKind, forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
         val state = favoritesState.value
         if (kind in state.loadingKinds) return
         if (!forceRefresh && kind in state.kinds) return
@@ -1845,6 +1854,7 @@ class ProfileViewModel @Inject constructor(
      * a pull to refresh while it is open. The profile fetch only carries page 1.
      */
     private fun fetchFullFavoriteAnime(forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
         if (favoritesState.value.isAnimeLoading) return
         if (!forceRefresh && favoritesState.value.animeFetched) return
 
@@ -1864,6 +1874,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun fetchStats(forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
         if (statsState.value.isStatsLoading) return
         if (!forceRefresh && statsState.value.hasFetchedStats) return
 
@@ -2071,6 +2082,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun fetchUserAnimeList(forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
         if (mediaListState.value.isUserAnimeListLoading) return
         if (!forceRefresh && mediaListState.value.hasFetchedAnimeList) return
 
@@ -2103,6 +2115,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun fetchUserMangaList(forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
         if (mediaListState.value.isUserMangaListLoading) return
         if (!forceRefresh && mediaListState.value.hasFetchedMangaList) return
 
@@ -2135,6 +2148,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun fetchSocialData(forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
         if (socialState.value.isSocialLoading) return
         if (!forceRefresh && socialState.value.hasFetchedSocialData) return
 
@@ -2185,6 +2199,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun loadMoreSocial() {
+        if (profileIsLocked()) return
         val current = socialState.value
         if (current.isSocialLoading || current.isSocialPaginating) return
         val activeTab = localState.value.selectedSocialTab
