@@ -746,6 +746,7 @@ internal fun LazyListScope.profileSelectedTabContent(
                 onToggleFollow = { onAction(ProfileAction.TogglePersonFollow(it)) },
                 onRetry = { onAction(ProfileAction.RetrySocial) },
                 selectedThreadId = (selectedTarget as? ProfileTarget.Thread)?.id,
+                onAnswerFollowRequest = { user, accept -> onAction(ProfileAction.AnswerFollowRequest(user, accept)) },
             )
         }
 

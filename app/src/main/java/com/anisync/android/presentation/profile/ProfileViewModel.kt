@@ -234,7 +234,12 @@ class ProfileViewModel @Inject constructor(
         val mutualsHasNextPage: Boolean = false,
         val threadsHasNextPage: Boolean = false,
         val commentsHasNextPage: Boolean = false,
-        val isSocialPaginating: Boolean = false
+        val isSocialPaginating: Boolean = false,
+        val followRequests: List<com.anisync.android.domain.SocialUser> = emptyList(),
+        val followRequestsHasNextPage: Boolean = false,
+        val hasFetchedFollowRequests: Boolean = false,
+        val isFollowRequestsLoading: Boolean = false,
+        val answeringFollowRequests: Set<Int> = emptySet()
     )
 
     private val socialState = MutableStateFlow(SocialState())
@@ -786,6 +791,10 @@ class ProfileViewModel @Inject constructor(
             threadsHasNextPage = social.threadsHasNextPage,
             commentsHasNextPage = social.commentsHasNextPage,
             isSocialPaginating = social.isSocialPaginating,
+            followRequests = social.followRequests,
+            followRequestsHasNextPage = social.followRequestsHasNextPage,
+            isFollowRequestsLoading = social.isFollowRequestsLoading,
+            answeringFollowRequests = social.answeringFollowRequests,
             reviews = reviews.reviews,
             isReviewsLoading = reviews.isReviewsLoading,
             reviewsErrorMessage = reviews.reviewsErrorMessage,
@@ -1050,7 +1059,11 @@ class ProfileViewModel @Inject constructor(
                 localState.update {
                     it.copy(selectedSocialTab = action.tab)
                 }
+                if (action.tab == ProfileSocialTab.REQUESTS && !socialState.value.hasFetchedFollowRequests) {
+                    fetchFollowRequests()
+                }
             }
+            is ProfileAction.AnswerFollowRequest -> answerFollowRequest(action.user, action.accept)
 
             is ProfileAction.SetEditProfileDialogVisible -> {
                 localState.update {
@@ -1348,7 +1361,12 @@ class ProfileViewModel @Inject constructor(
                         when (selectedTab) {
                             // Social and reviews come in pages, and reloading one cuts it back to
                             // page 1. A soft refresh only fills in a list that has not loaded (#164).
-                            ProfileTab.SOCIAL -> fetchSocialData(forceRefresh = forceNetwork)
+                            ProfileTab.SOCIAL -> {
+                                fetchSocialData(forceRefresh = forceNetwork)
+                                if (localState.value.selectedSocialTab == ProfileSocialTab.REQUESTS) {
+                                    fetchFollowRequests()
+                                }
+                            }
                             ProfileTab.ACTIVITY -> when (localState.value.selectedActivityFilter) {
                                 ProfileActivityFilter.REVIEWS -> fetchReviews(forceRefresh = forceNetwork)
                                 ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS ->
@@ -2209,8 +2227,13 @@ class ProfileViewModel @Inject constructor(
             ProfileSocialTab.MUTUALS -> current.mutualsHasNextPage
             ProfileSocialTab.FORUM_THREADS -> current.threadsHasNextPage
             ProfileSocialTab.FORUM_COMMENTS -> current.commentsHasNextPage
+            ProfileSocialTab.REQUESTS -> current.followRequestsHasNextPage
         }
         if (!hasNext) return
+        if (activeTab == ProfileSocialTab.REQUESTS) {
+            fetchFollowRequests(more = true)
+            return
+        }
 
         viewModelScope.launch {
             socialState.update { it.copy(isSocialPaginating = true) }
@@ -2280,6 +2303,59 @@ class ProfileViewModel @Inject constructor(
                             socialMutuals = it.socialMutuals.flipped()
                         )
                     }
+                }
+                is Result.Error -> toastManager.showResultError(result)
+            }
+        }
+    }
+
+    /**
+     * People asking to follow the viewer. Answering one takes it off AniList's list, so the next page
+     * starts where the rows that are left end rather than at a page number that has moved.
+     */
+    private fun fetchFollowRequests(more: Boolean = false) {
+        val current = socialState.value
+        if (current.isFollowRequestsLoading) return
+        val loaded = if (more) current.followRequests else emptyList()
+        val page = loaded.size / com.anisync.android.domain.FollowRequestRepository.PER_PAGE + 1
+        socialState.update { it.copy(isFollowRequestsLoading = true) }
+        viewModelScope.launch {
+            when (val result = followRequests.received(page)) {
+                is Result.Success -> socialState.update {
+                    it.copy(
+                        followRequests = (loaded + result.data.users).distinctBy { user -> user.id },
+                        followRequestsHasNextPage = result.data.hasNextPage,
+                        hasFetchedFollowRequests = true,
+                        isFollowRequestsLoading = false
+                    )
+                }
+                is Result.Error -> {
+                    socialState.update { it.copy(isFollowRequestsLoading = false) }
+                    toastManager.showResultError(result)
+                }
+            }
+        }
+    }
+
+    private fun answerFollowRequest(user: com.anisync.android.domain.SocialUser, accept: Boolean) {
+        if (user.id in socialState.value.answeringFollowRequests) return
+        socialState.update { it.copy(answeringFollowRequests = it.answeringFollowRequests + user.id) }
+        viewModelScope.launch {
+            val result = if (accept) followRequests.approve(user.id) else followRequests.decline(user.id)
+            socialState.update { it.copy(answeringFollowRequests = it.answeringFollowRequests - user.id) }
+            when (result) {
+                is Result.Success -> {
+                    socialState.update {
+                        it.copy(
+                            followRequests = it.followRequests.filterNot { request -> request.id == user.id },
+                            followersTotal = if (accept) it.followersTotal?.plus(1) else it.followersTotal
+                        )
+                    }
+                    toastManager.showToast(
+                        ToastType.SUCCESS,
+                        if (accept) R.string.follow_request_accepted_toast else R.string.follow_request_declined_toast,
+                        user.name
+                    )
                 }
                 is Result.Error -> toastManager.showResultError(result)
             }

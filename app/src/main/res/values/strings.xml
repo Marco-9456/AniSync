@@ -749,6 +749,7 @@
     <string name="profile_social_following">Following</string>
     <string name="profile_social_followers">Followers</string>
     <string name="profile_social_mutuals">Mutual Followers</string>
+    <string name="profile_social_requests">Requests</string>
     <string name="profile_remove_follower_title">Remove follower?</string>
     <string name="profile_remove_follower_body">%1$s will no longer follow you.</string>
     <string name="profile_remove_follower_confirm">Remove</string>
@@ -1594,6 +1595,8 @@
     <string name="profile_people_empty_followers_own_body">When someone follows you, they show up here. Sharing your profile is the quickest way to be found.</string>
     <string name="profile_people_empty_mutual_own">No mutuals yet</string>
     <string name="profile_people_empty_mutual_own_body">People you follow who follow you back show up here.</string>
+    <string name="profile_people_empty_requests">No follow requests</string>
+    <string name="profile_people_empty_requests_body">When someone asks to follow you, they show up here.</string>
     <string name="profile_people_empty_following">%1$s doesn\'t follow anyone yet</string>
     <string name="profile_people_empty_followers">No one follows %1$s yet</string>
     <string name="profile_people_empty_mutual">%1$s has no mutuals yet</string>

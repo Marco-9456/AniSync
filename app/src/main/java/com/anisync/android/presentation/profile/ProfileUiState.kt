@@ -103,6 +103,11 @@ data class ProfileUiState(
     val threadsHasNextPage: Boolean = false,
     val commentsHasNextPage: Boolean = false,
     val isSocialPaginating: Boolean = false,
+    val followRequests: List<SocialUser> = emptyList(),
+    val followRequestsHasNextPage: Boolean = false,
+    val isFollowRequestsLoading: Boolean = false,
+    /** Requests being answered, so their buttons wait. */
+    val answeringFollowRequests: Set<Int> = emptySet(),
     val reviews: List<MediaReview> = emptyList(),
     val isReviewsLoading: Boolean = false,
     val reviewsErrorMessage: String? = null,
@@ -327,7 +332,10 @@ enum class ProfileSocialTab(@StringRes val labelRes: Int) {
     FOLLOWERS(R.string.profile_social_followers),
     MUTUALS(R.string.profile_social_mutuals),
     FORUM_THREADS(R.string.profile_social_forum_threads),
-    FORUM_COMMENTS(R.string.profile_social_forum_comments);
+    FORUM_COMMENTS(R.string.profile_social_forum_comments),
+
+    /** People asking to follow the viewer, on their own profile while it takes requests. */
+    REQUESTS(R.string.profile_social_requests);
 
     val isForum: Boolean get() = this == FORUM_THREADS || this == FORUM_COMMENTS
 }
@@ -365,6 +373,7 @@ sealed interface ProfileAction {
     data object ConfirmUnfollow : ProfileAction
     data object DismissUnfollow : ProfileAction
     data object ConfirmCancelFollowRequest : ProfileAction
+    data class AnswerFollowRequest(val user: SocialUser, val accept: Boolean) : ProfileAction
     data object DismissCancelFollowRequest : ProfileAction
     data class UpdateAbout(val about: String) : ProfileAction
     data class SelectTab(val tab: ProfileTab) : ProfileAction

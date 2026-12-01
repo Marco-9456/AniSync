@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Card
@@ -60,6 +61,7 @@ fun LazyListScope.profileSocialTab(
     onToggleFollow: (SocialUser) -> Unit = {},
     onRetry: () -> Unit = {},
     selectedThreadId: Int? = null,
+    onAnswerFollowRequest: (SocialUser, Boolean) -> Unit = { _, _ -> },
 ) {
     val selectedTab = uiState.selectedSocialTab
 
@@ -95,6 +97,7 @@ fun LazyListScope.profileSocialTab(
         ProfileSocialTab.MUTUALS -> uiState.mutualsHasNextPage
         ProfileSocialTab.FORUM_THREADS -> uiState.threadsHasNextPage
         ProfileSocialTab.FORUM_COMMENTS -> uiState.commentsHasNextPage
+        ProfileSocialTab.REQUESTS -> uiState.followRequestsHasNextPage
     }
 
     when (selectedTab) {
@@ -188,6 +191,75 @@ fun LazyListScope.profileSocialTab(
                 }
             }
         }
+        ProfileSocialTab.REQUESTS -> renderFollowRequests(
+            uiState = uiState,
+            modifier = modifier,
+            onUserClick = onUserClick,
+            onLoadMore = onLoadMore,
+            userColumns = userColumns,
+            onAnswer = onAnswerFollowRequest
+        )
+    }
+}
+
+private fun LazyListScope.renderFollowRequests(
+    uiState: ProfileUiState,
+    modifier: Modifier,
+    onUserClick: (String) -> Unit,
+    onLoadMore: () -> Unit,
+    userColumns: Int,
+    onAnswer: (SocialUser, Boolean) -> Unit
+) {
+    val requests = uiState.followRequests
+    if (requests.isEmpty()) {
+        item(key = "follow_requests_empty") {
+            if (uiState.isFollowRequestsLoading) {
+                PaginatingSpinner()
+            } else {
+                EmptyState(
+                    icon = Icons.Default.PersonAdd,
+                    title = stringResource(R.string.profile_people_empty_requests),
+                    description = stringResource(R.string.profile_people_empty_requests_body),
+                    modifier = modifier.height(360.dp)
+                )
+            }
+        }
+        return
+    }
+    val columns = (userColumns / 3).coerceIn(1, 2)
+    val rowItems = requests.chunked(columns)
+    item(key = "follow_requests_top_spacer") { Spacer(modifier = Modifier.height(4.dp)) }
+    itemsIndexed(
+        items = rowItems,
+        key = { _, row -> "follow_request_row_${row.first().id}" },
+        contentType = { _, _ -> "social_row" }
+    ) { rowIndex, row ->
+        if (rowIndex >= rowItems.size - 2 && uiState.followRequestsHasNextPage && !uiState.isFollowRequestsLoading) {
+            LaunchedEffect(rowIndex) { onLoadMore() }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            row.forEach { user ->
+                FollowRequestRow(
+                    user = user,
+                    isAnswering = user.id in uiState.answeringFollowRequests,
+                    onClick = { onUserClick(ProfileHandoffs.offered(user.name, user.avatarUrl)) },
+                    onAccept = { onAnswer(user, true) },
+                    onDecline = { onAnswer(user, false) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            repeat(columns - row.size) {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+    if (uiState.isFollowRequestsLoading) {
+        item(key = "follow_requests_paginating") { PaginatingSpinner() }
     }
 }
 
