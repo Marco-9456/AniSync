@@ -35,6 +35,7 @@ import com.anisync.android.domain.ThreadCommentMentionNotification
 import com.anisync.android.domain.ThreadCommentReplyNotification
 import com.anisync.android.domain.ThreadCommentSubscribedNotification
 import com.anisync.android.domain.ThreadLikeNotification
+import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.User
 import com.anisync.android.fragment.NotifActivity
 import com.anisync.android.fragment.NotifMedia
@@ -42,6 +43,7 @@ import com.anisync.android.fragment.NotifUser
 import com.anisync.android.type.ActivityType
 import com.anisync.android.type.MediaType
 import com.anisync.android.type.NotificationType
+import com.anisync.android.util.getTitle
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
@@ -51,7 +53,8 @@ import javax.inject.Inject
 
 class NotificationRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
-    private val tokenedClientFactory: com.anisync.android.data.account.TokenedApolloClientFactory
+    private val tokenedClientFactory: com.anisync.android.data.account.TokenedApolloClientFactory,
+    private val appSettings: AppSettings
 ) : NotificationRepository {
 
     companion object {
@@ -466,7 +469,9 @@ class NotificationRepositoryImpl @Inject constructor(
                             episode = it.episode ?: 0,
                             airingAt = airingAt.toLong(),
                             mediaId = it.mediaId ?: 0,
-                            mediaTitle = it.media?.title?.userPreferred ?: "Unknown",
+                            mediaTitle = it.media?.title
+                                ?.let { t -> TitleSet(t.romaji, t.english, t.native, t.userPreferred).getTitle(appSettings.titleLanguage.value) }
+                                ?: "Unknown",
                             mediaCoverUrl = it.media?.coverImage?.large,
                             mediaCover = CoverImage.of(it.media?.coverImage?.medium, it.media?.coverImage?.large, it.media?.coverImage?.extraLarge),
                             mediaType = it.media?.type ?: MediaType.ANIME
@@ -511,7 +516,9 @@ class NotificationRepositoryImpl @Inject constructor(
                             episode = it.episode ?: 0,
                             airingAt = (it.airingAt ?: 0).toLong(),
                             mediaId = it.mediaId ?: 0,
-                            mediaTitle = it.media?.title?.userPreferred ?: "Unknown",
+                            mediaTitle = it.media?.title
+                                ?.let { t -> TitleSet(t.romaji, t.english, t.native, t.userPreferred).getTitle(appSettings.titleLanguage.value) }
+                                ?: "Unknown",
                             mediaCoverUrl = it.media?.coverImage?.large,
                             mediaCover = CoverImage.of(it.media?.coverImage?.medium, it.media?.coverImage?.large, it.media?.coverImage?.extraLarge),
                             mediaType = it.media?.type ?: MediaType.ANIME

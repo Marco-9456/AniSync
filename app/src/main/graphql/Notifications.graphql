@@ -292,6 +292,8 @@ fragment NotifUser on User {
 
 fragment NotifMedia on Media {
   id
+  # Only userPreferred: AniList builds it from the account's title language, which the app's setting
+  # mirrors, and the inbox is never cached. romaji, english and native would take the query past 500.
   title {
     userPreferred
   }
