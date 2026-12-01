@@ -32,7 +32,10 @@ class RateLimitWindow(private val clock: Clock) {
     var observedAtMs: Long = Long.MIN_VALUE
         private set
 
-    /** Requests admitted since [remaining] was observed. These are not reflected in it yet. */
+    /**
+     * Budget spent by requests admitted since [remaining] was observed, which the server has not
+     * counted yet. In units of [RequestCost], so a request with three aliased roots adds three.
+     */
     var issuedSinceObserved: Int = 0
         private set
 
@@ -125,8 +128,8 @@ class RateLimitWindow(private val clock: Clock) {
     }
 
     /** Records that a request has been let through and will consume budget the server hasn't counted yet. */
-    fun onIssued() {
-        issuedSinceObserved++
+    fun onIssued(cost: Int = 1) {
+        issuedSinceObserved += cost.coerceAtLeast(1)
     }
 
     /**
@@ -134,8 +137,9 @@ class RateLimitWindow(private val clock: Clock) {
      *
      * @param limitHeader `X-RateLimit-Limit`
      * @param remainingHeader `X-RateLimit-Remaining`
+     * @param cost what the request that carried them cost, see [RequestCost]
      */
-    fun onHeaders(limitHeader: Int?, remainingHeader: Int?) {
+    fun onHeaders(limitHeader: Int?, remainingHeader: Int?, cost: Int = 1) {
         val now = clock.nowMs()
         if (limitHeader != null && limitHeader > 0) limit = limitHeader
         if (remainingHeader == null || remainingHeader < 0) return
@@ -156,7 +160,7 @@ class RateLimitWindow(private val clock: Clock) {
         issuedSinceObserved = when {
             // Nothing to compare against, so this reading accounts for the request that carried it
             // and for nothing else.
-            !hadObservation -> (issuedSinceObserved - 1).coerceAtLeast(0)
+            !hadObservation -> (issuedSinceObserved - cost.coerceAtLeast(1)).coerceAtLeast(0)
 
             // A new window. What was spent in the old one is not against this budget, and anything
             // of ours that lands in the new one shows up in the next reading.

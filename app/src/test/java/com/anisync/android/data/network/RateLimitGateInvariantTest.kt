@@ -69,13 +69,14 @@ class RateLimitGateInvariantTest {
         var overspent = 0
             private set
 
-        fun answer(): Answer {
+        /** [cost] is what AniList charges the request, one per root field or listed page. */
+        fun answer(cost: Int = 1): Answer {
             val now = clock.nowMs()
             while (now - windowStart >= RateLimitWindow.WINDOW_MS) {
                 windowStart += RateLimitWindow.WINDOW_MS
                 used = 0
             }
-            if (used >= limit) {
+            if (used + cost > limit) {
                 rateLimited++
                 overspent++
                 val leftMs = windowStart + RateLimitWindow.WINDOW_MS - now
@@ -83,7 +84,7 @@ class RateLimitGateInvariantTest {
                     Answer(429, limit, 0, (leftMs + 999) / 1_000),
                 )
             }
-            used++
+            used += cost
             served++
             return chaos.mangle(Answer(200, limit, limit - used, null))
         }
@@ -137,19 +138,20 @@ class RateLimitGateInvariantTest {
         priority: RequestPriority = RequestPriority.Interactive,
         latencyMs: Long = LATENCY_MS,
         retriesOn429: Int = 1,
+        cost: Int = 1,
     ): Outcome {
         var attempts = 0
         while (true) {
             attempts++
             try {
-                gate.acquire(priority)
+                gate.acquire(priority, cost)
             } catch (e: ApiError) {
                 return Outcome.Refused(e)
             }
             val answer = try {
                 delay(latencyMs)
-                server.answer().also {
-                    gate.onResponse(it.status, it.limit, it.remaining, it.retryAfterSeconds)
+                server.answer(cost).also {
+                    gate.onResponse(it.status, it.limit, it.remaining, it.retryAfterSeconds, cost)
                 }
             } finally {
                 gate.release()
@@ -280,6 +282,34 @@ class RateLimitGateInvariantTest {
         }
 
         assertEquals("the client's own count must be enough", 0, server.overspent)
+        assertTrue(
+            "no caller may be lost: ${outcomes.groupingBy { it::class.simpleName }.eachCount()}",
+            outcomes.all { it is Outcome.Served || it is Outcome.Refused },
+        )
+        assertEquals(0, monitor.stats.value.inFlight)
+    }
+
+    /**
+     * The same fan-out with requests that cost more than one, the way AniList has charged aliased
+     * roots and pages since 23/11/2026. Counting each as one would let the client believe it had
+     * budget the server had already taken.
+     */
+    @Test
+    fun `a fan-out of dear requests never has to be refused`() = runTest {
+        val scheduler = testScheduler
+        val clock = Clock { scheduler.currentTime }
+        val monitor = RateLimitMonitor()
+        val gate = gate(clock, monitor)
+        val server = FakeAniList(clock, limit = LIMIT, windowStartMs = 0)
+        val random = Random(7)
+
+        // One answer first, so the client knows the real limit before the fan-out starts.
+        assertEquals(Outcome.Served, call(gate, server))
+        val outcomes = coroutineScope {
+            List(LIMIT * 3) { async { call(gate, server, cost = random.nextInt(1, 5)) } }.awaitAll()
+        }
+
+        assertEquals("the client's own count must cover every unit", 0, server.overspent)
         assertTrue(
             "no caller may be lost: ${outcomes.groupingBy { it::class.simpleName }.eachCount()}",
             outcomes.all { it is Outcome.Served || it is Outcome.Refused },

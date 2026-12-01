@@ -121,14 +121,15 @@ class RateLimitGate(
     /**
      * Suspends until this request may be sent.
      *
+     * @param cost what AniList will charge for it, see [RequestCost]
      * @throws ApiError.Deferred when a non-interactive request cannot be afforded right now
      * @throws ApiError.RateLimited when an interactive request would have to wait longer than
      *   [RateLimitConfig.maxInteractiveWaitMs]
      */
-    suspend fun acquire(priority: RequestPriority) {
+    suspend fun acquire(priority: RequestPriority, cost: Int = 1) {
         restoreOnce()
         while (true) {
-            when (val decision = mutex.withLock { evaluate(priority).also { capture() } }) {
+            when (val decision = mutex.withLock { evaluate(priority, cost).also { capture() } }) {
                 Decision.Admit -> {
                     admitted.incrementAndGet()
                     publish()
@@ -171,9 +172,15 @@ class RateLimitGate(
      * Called for every response, success or not, because the headers are on all of them and they
      * are the only authoritative reading the client ever gets.
      */
-    suspend fun onResponse(statusCode: Int, limit: Int?, remaining: Int?, retryAfterSeconds: Long?) {
+    suspend fun onResponse(
+        statusCode: Int,
+        limit: Int?,
+        remaining: Int?,
+        retryAfterSeconds: Long?,
+        cost: Int = 1,
+    ) {
         mutex.withLock {
-            window.onHeaders(limit, remaining)
+            window.onHeaders(limit, remaining, cost)
             if (statusCode == HTTP_TOO_MANY_REQUESTS) {
                 rateLimited.incrementAndGet()
                 window.onRateLimited(retryAfterSeconds)
@@ -202,7 +209,7 @@ class RateLimitGate(
         published = window.snapshot()
     }
 
-    private fun evaluate(priority: RequestPriority): Decision {
+    private fun evaluate(priority: RequestPriority, cost: Int): Decision {
         // Before anything else: a window whose length has passed refills itself. Nothing else can,
         // because the refill rides on a response and the gate is holding the request that would
         // fetch one.
@@ -222,7 +229,9 @@ class RateLimitGate(
         }
 
         val limit = simulatedLimit ?: window.limit
-        if (effectiveHeadroom(window.limit, window.headroom()) <= reserveFor(priority, limit)) {
+        // A request dearer than a whole window can still go out on a fresh one.
+        val needed = cost.coerceIn(1, limit.coerceAtLeast(1))
+        if (effectiveHeadroom(window.limit, window.headroom()) - needed < reserveFor(priority, limit)) {
             return holdOrRefuse(priority, window.resetsInMs(), blocked = false)
         }
 
@@ -231,7 +240,7 @@ class RateLimitGate(
         if (sinceLast < config.minGapMs) return Decision.Wait(config.minGapMs - sinceLast)
 
         lastIssuedAtMs = now
-        window.onIssued()
+        window.onIssued(cost)
         // Under the lock, in step with onIssued. Incrementing it after the lock was released left a
         // window where the probe guard above could see nothing in flight and admit a second caller
         // alongside the probe it was supposed to be waiting for.

@@ -26,6 +26,36 @@ class RateLimitWindowTest {
     }
 
     @Test
+    fun `a request is issued at its cost`() {
+        window.onHeaders(limitHeader = 30, remainingHeader = 20)
+        window.onIssued(cost = 6)
+        window.onIssued()
+
+        assertEquals(13, window.headroom())
+    }
+
+    @Test
+    fun `the first reading accounts for the whole cost of the request that carried it`() {
+        window.onIssued(cost = 3)
+        window.onIssued(cost = 2)
+        window.onHeaders(limitHeader = 30, remainingHeader = 27, cost = 3)
+
+        // The three-unit request is in the reading, the two-unit one is still on the wire.
+        assertEquals(25, window.headroom())
+    }
+
+    @Test
+    fun `a dear request still out keeps its whole cost against the headroom`() {
+        window.onHeaders(30, 30)
+        window.onIssued(cost = 1)
+        window.onIssued(cost = 5)
+        // Only the single-unit request has reached the server.
+        window.onHeaders(30, 29, cost = 1)
+
+        assertEquals(24, window.headroom())
+    }
+
+    @Test
     fun `a fresh count from the server clears the in-flight adjustment`() {
         window.onHeaders(30, 20)
         repeat(3) { window.onIssued() }

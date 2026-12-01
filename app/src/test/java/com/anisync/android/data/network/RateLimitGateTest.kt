@@ -96,6 +96,50 @@ class RateLimitGateTest {
     }
 
     @Test
+    fun `a request is charged what it costs`() = runTest {
+        val gate = gate()
+        var admitted = 0
+
+        // Six aliased pages cost six, so five of them spend the whole window.
+        repeat(8) {
+            try {
+                gate.acquire(RequestPriority.Interactive, cost = 6)
+                gate.release()
+                admitted++
+            } catch (_: ApiError) {
+                // Expected once the budget is gone.
+            }
+        }
+
+        assertEquals(5, admitted)
+    }
+
+    @Test
+    fun `a request dearer than what is left waits instead of overspending`() = runTest {
+        val gate = gate()
+        repeat(27) { gate.take() }
+
+        try {
+            gate.acquire(RequestPriority.Interactive, cost = 4)
+            fail("four units should not go out with three left")
+        } catch (_: ApiError.RateLimited) {
+            // The window resets later than an interactive request may wait.
+        }
+
+        gate.acquire(RequestPriority.Interactive, cost = 3)
+        gate.release()
+    }
+
+    @Test
+    fun `a request dearer than a whole window still goes out on a fresh one`() = runTest {
+        val gate = gate()
+        gate.simulatedLimit = 2
+
+        withTimeout(1_000) { gate.acquire(RequestPriority.Interactive, cost = 6) }
+        gate.release()
+    }
+
+    @Test
     fun `background work stops well short of the limit while the user does not`() = runTest {
         val gate = gate()
 
