@@ -329,14 +329,14 @@ private fun StaffDetailsContent(
     // are best known for and says so — rather than blurring their portrait into a backdrop.
     // Voiced work first: for a voice actor the show people know them from is a role, not a
     // production credit. Directors and composers have no voiced characters and fall through.
-    val backdrop = remember(staff.productionMedia, staff.voicedCharacters) {
+    val backdrop = remember(staff.productionMedia, staff.voicedCharacters, titleLanguage) {
         staff.voicedCharacters
             .flatMap { it.mediaAppearances }
             .firstOrNull { it.bannerUrl != null }
-            ?.let { it.bannerUrl to it.mediaTitle }
+            ?.let { it.bannerUrl to it.getTitle(titleLanguage) }
             ?: staff.productionMedia
                 .firstOrNull { it.bannerUrl != null }
-                ?.let { it.bannerUrl to it.titleUserPreferred }
+                ?.let { it.bannerUrl to it.getTitle(titleLanguage) }
     }
 
     // Same rule as the character screen: show a count only when it is one. AniList caps these

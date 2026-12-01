@@ -939,10 +939,8 @@ fun DetailsPageContent(
         }
     }
 
-    val displayRelations = remember(details.relations, titleLanguage) {
-        details.relations.take(10)
-            .distinctBy { "${it.id}_${it.relationType}" }
-            .map { relation -> relation.copy(titleUserPreferred = relation.getTitle(titleLanguage)) }
+    val displayRelations = remember(details.relations) {
+        details.relations.take(10).distinctBy { "${it.id}_${it.relationType}" }
     }
 
     val displayRecommendations = remember(details.recommendations) {

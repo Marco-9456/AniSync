@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.SheetValue
 import com.anisync.android.presentation.components.rememberSyncedTextFieldState
+import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +50,7 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.details.RecommendMediaViewModel
 import com.anisync.android.type.MediaType
+import com.anisync.android.util.getTitle
 
 /**
  * Compact bottom-sheet search used to recommend a similar media. Search is locked
@@ -180,7 +182,7 @@ private fun RecommendResultRow(entry: LibraryEntry, onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = entry.titleUserPreferred,
+                    text = entry.getTitle(LocalTitleLanguage.current),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 2

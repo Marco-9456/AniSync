@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
+import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.CharacterMedia
 import com.anisync.android.domain.StaffProductionMedia
 import com.anisync.android.domain.StudioMediaEntry
@@ -138,13 +139,13 @@ fun CharacterMediaGridScreen(
 
                 is CharacterDetailsUiState.Success -> {
                     val sortedMedia =
-                        remember(state.details.media, selectedSort, isSortAscending, onlyOnList) {
+                        remember(state.details.media, selectedSort, isSortAscending, onlyOnList, titleLanguage) {
                             val filtered = if (onlyOnList) {
                                 state.details.media.filter { it.isOnList }
                             } else {
                                 state.details.media
                             }
-                            sortCharacterMedia(filtered, selectedSort, isSortAscending)
+                            sortCharacterMedia(filtered, selectedSort, isSortAscending, titleLanguage)
                         }
 
                     if (sortedMedia.isEmpty()) {
@@ -228,7 +229,8 @@ fun CharacterMediaGridScreen(
 private fun sortCharacterMedia(
     media: List<CharacterMedia>,
     sort: MediaSort,
-    ascending: Boolean
+    ascending: Boolean,
+    titleLanguage: TitleLanguage
 ): List<CharacterMedia> {
     // DEFAULT means "whatever order the API returned". Re-sorting a half-loaded list by a key
     // the server did not page by inserts later pages above the viewport, so leave it alone.
@@ -242,7 +244,7 @@ private fun sortCharacterMedia(
             MediaSort.FAVORITES -> it.favourites ?: 0
             MediaSort.NEWEST -> it.startYear ?: 0
             MediaSort.OLDEST -> it.startYear ?: Int.MAX_VALUE
-            MediaSort.TITLE -> it.titleUserPreferred.lowercase()
+            MediaSort.TITLE -> it.getTitle(titleLanguage).lowercase()
         }
     })
     return if (ascending) sorted else sorted.reversed()
@@ -615,11 +617,11 @@ fun StudioMediaGridScreen(
 
                 is StudioDetailsUiState.Success -> {
                     val sortedMedia =
-                        remember(state.details.media, selectedSort, isSortAscending, onlyOnList, onlyMainStudio) {
+                        remember(state.details.media, selectedSort, isSortAscending, onlyOnList, onlyMainStudio, titleLanguage) {
                             val filtered = state.details.media
                                 .let { if (onlyOnList) it.filter { m -> m.isOnList } else it }
                                 .let { if (onlyMainStudio) it.filter { m -> m.isMainStudio } else it }
-                            sortStudioMedia(filtered, selectedSort, isSortAscending)
+                            sortStudioMedia(filtered, selectedSort, isSortAscending, titleLanguage)
                         }
 
                     if (sortedMedia.isEmpty()) {
@@ -677,7 +679,7 @@ fun StudioMediaGridScreen(
                                     mediaId = media.mediaId,
                                     coverUrl = media.coverUrl,
                                     cover = media.cover,
-                                    title = media.titleUserPreferred,
+                                    title = media.getTitle(titleLanguage),
                                     type = media.type?.name,
                                     role = if (media.isMainStudio) mainStudioChipLabel else null,
                                     year = media.year,
@@ -713,7 +715,8 @@ fun StudioMediaGridScreen(
 private fun sortStudioMedia(
     media: List<StudioMediaEntry>,
     sort: MediaSort,
-    ascending: Boolean
+    ascending: Boolean,
+    titleLanguage: TitleLanguage
 ): List<StudioMediaEntry> {
     // DEFAULT means "whatever order the API returned". Re-sorting a half-loaded list by a key
     // the server did not page by inserts later pages above the viewport, so leave it alone.
@@ -727,7 +730,7 @@ private fun sortStudioMedia(
             MediaSort.FAVORITES -> m.favourites ?: 0
             MediaSort.NEWEST -> m.year ?: 0
             MediaSort.OLDEST -> m.year ?: Int.MAX_VALUE
-            MediaSort.TITLE -> m.titleUserPreferred.lowercase()
+            MediaSort.TITLE -> m.getTitle(titleLanguage).lowercase()
         }
     })
     return if (ascending) sorted else sorted.reversed()
@@ -811,13 +814,13 @@ fun StaffProductionMediaGridScreen(
 
                 is StaffDetailsUiState.Success -> {
                     val sortedMedia =
-                        remember(state.details.productionMedia, selectedSort, isSortAscending, onlyOnList) {
+                        remember(state.details.productionMedia, selectedSort, isSortAscending, onlyOnList, titleLanguage) {
                             val filtered = if (onlyOnList) {
                                 state.details.productionMedia.filter { it.isOnList }
                             } else {
                                 state.details.productionMedia
                             }
-                            sortProductionMedia(filtered, selectedSort, isSortAscending)
+                            sortProductionMedia(filtered, selectedSort, isSortAscending, titleLanguage)
                         }
 
                     if (sortedMedia.isEmpty()) {
@@ -902,7 +905,8 @@ fun StaffProductionMediaGridScreen(
 private fun sortProductionMedia(
     media: List<StaffProductionMedia>,
     sort: MediaSort,
-    ascending: Boolean
+    ascending: Boolean,
+    titleLanguage: TitleLanguage
 ): List<StaffProductionMedia> {
     // DEFAULT means "whatever order the API returned". Re-sorting a half-loaded list by a key
     // the server did not page by inserts later pages above the viewport, so leave it alone.
@@ -916,7 +920,7 @@ private fun sortProductionMedia(
             MediaSort.FAVORITES -> m.favourites ?: 0
             MediaSort.NEWEST -> m.startYear ?: 0
             MediaSort.OLDEST -> m.startYear ?: Int.MAX_VALUE
-            MediaSort.TITLE -> m.titleUserPreferred.lowercase()
+            MediaSort.TITLE -> m.getTitle(titleLanguage).lowercase()
         }
     })
     return if (ascending) sorted else sorted.reversed()

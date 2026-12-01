@@ -30,6 +30,7 @@ import com.anisync.android.presentation.util.retryRateLimited
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.anisync.android.util.ShareUtils
+import com.anisync.android.util.getTitle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -572,7 +573,7 @@ class MediaDetailsViewModel @Inject constructor(
 
         ShareUtils.shareMedia(
             context = context,
-            title = details.titleUserPreferred,
+            title = details.getTitle(titleLanguage.value),
             mediaId = details.id,
             mediaType = details.type
         )
