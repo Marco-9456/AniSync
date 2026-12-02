@@ -1,0 +1,137 @@
+package com.anisync.android.data.network
+
+import com.anisync.android.cache.Cache.cache
+import com.anisync.android.data.util.Clock
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.http.HttpRequest
+import com.apollographql.apollo.api.http.HttpResponse
+import com.apollographql.apollo.interceptor.ApolloInterceptor
+import com.apollographql.apollo.network.http.HttpEngine
+import com.apollographql.apollo.network.http.HttpInterceptor
+import com.apollographql.apollo.network.http.HttpInterceptorChain
+import com.apollographql.cache.normalized.memory.MemoryCacheFactory
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.withContext
+import okio.Buffer
+import java.time.ZoneOffset
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.days
+
+/**
+ * The app's real request stack on virtual time, with AniList replaced by [FakeAniList].
+ *
+ * Everything from the Apollo interceptors down is production code: the coalescer, the error
+ * interceptor, the cost stamp, [AniListHttpInterceptor], [RateLimitGate] and [RequestLedger]. Only
+ * the socket is fake. A scenario drives repositories or operations through [client] and reads what
+ * it cost from [ledger], so a unit budget is a measurement of the real chain, not arithmetic.
+ *
+ * Virtual time is shared: the gate's clock, `delay` and the test dispatcher all read the scheduler
+ * of [scope], so a minute of pacing costs nothing and a run is reproducible.
+ *
+ * @param respond the `data` object AniList would answer an operation with. The default is an empty
+ *   one, which the generated adapters read as every root field being null.
+ */
+internal class ScenarioNetwork(
+    scope: TestScope,
+    limit: Int = RateLimitWindow.DEFAULT_LIMIT,
+    private val latencyMs: Long = MODEL_LATENCY_MS,
+    private val respond: (operation: String) -> String = { "{}" },
+) {
+    private val scheduler = scope.testScheduler
+
+    val clock = Clock { scheduler.currentTime }
+    val monitor = RateLimitMonitor()
+    val server = FakeAniList(clock, limit = limit, windowStartMs = 0)
+    val gate = modelGate(clock, monitor)
+    val ledger = RequestLedger(
+        clock = clock,
+        wallClock = { START_OF_DAY_UTC_MS + scheduler.currentTime },
+        zone = ZoneOffset.UTC,
+    )
+
+    /** Every operation name AniList was asked for, in the order it saw them, 429s included. */
+    val seen = mutableListOf<String>()
+
+    private val session = object : SessionTokens {
+        override fun getToken() = "token"
+        override fun onSessionExpired() = Unit
+    }
+
+    val client: ApolloClient = ApolloClient.Builder()
+        .serverUrl("https://scenario.invalid/graphql")
+        .httpEngine(ModelEngine())
+        .dispatcher(StandardTestDispatcher(scheduler))
+        // Outermost, so it sees the headers the Apollo layer stamped before the real one strips them.
+        .addHttpInterceptor(PriceEcho())
+        .addHttpInterceptor(AniListHttpInterceptor(session, gate, ledger))
+        .httpExposeErrorBody(true)
+        .addInterceptor(RequestCoalescer(session), ApolloInterceptor.InsertionPoint.BeforeNetwork)
+        .addInterceptor(
+            AniListErrorInterceptor(
+                session,
+                gate,
+                RetryPolicy(RetryConfig(jitterMs = 0), Random(0)),
+            ),
+            ApolloInterceptor.InsertionPoint.BeforeNetwork,
+        )
+        .addInterceptor(RequestCostInterceptor(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
+        .cache(MemoryCacheFactory(maxSizeBytes = 10 * 1024 * 1024), defaultMaxAge = 1.days)
+        .build()
+
+    /** Units AniList charged for everything it served. */
+    val unitsCharged: Int get() = ledger.state.value.totalUnits
+
+    /** Takes [units] off the shared window the way another device on the address would. */
+    fun neighbourSpends(units: Int) {
+        repeat(units) { server.answer(1) }
+    }
+
+    private class Price(val units: Int, val operation: String) : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<Price>
+    }
+
+    /** Carries what the request costs and what it is down the chain to the fake engine. */
+    private class PriceEcho : HttpInterceptor {
+        override suspend fun intercept(request: HttpRequest, chain: HttpInterceptorChain): HttpResponse {
+            val units = request.headers.intValue(RequestCost.HEADER) ?: 1
+            val (operation, _) = RequestStamp.decode(
+                request.headers.firstOrNull { it.name.equals(RequestStamp.HEADER, ignoreCase = true) }?.value,
+            )
+            return withContext(Price(units, operation)) { chain.proceed(request) }
+        }
+    }
+
+    private inner class ModelEngine : HttpEngine {
+        override suspend fun execute(request: HttpRequest): HttpResponse {
+            val price = currentCoroutineContext()[Price]
+            val operation = price?.operation ?: RequestStamp.UNKNOWN_OPERATION
+            delay(latencyMs)
+            seen += operation
+            val answer = server.answer(price?.units ?: 1)
+
+            val builder = HttpResponse.Builder(answer.status)
+                .addHeader("Content-Type", "application/json")
+            answer.limit?.let { builder.addHeader("X-RateLimit-Limit", it.toString()) }
+            answer.remaining?.let { builder.addHeader("X-RateLimit-Remaining", it.toString()) }
+            answer.retryAfterSeconds?.let { builder.addHeader("Retry-After", it.toString()) }
+            val body = if (answer.status == 429) {
+                """{"data":null,"errors":[{"message":"Too Many Requests.","status":429}]}"""
+            } else {
+                """{"data":${respond(operation)}}"""
+            }
+            return builder.body(Buffer().writeUtf8(body)).build()
+        }
+
+        override fun close() = Unit
+    }
+
+    companion object {
+        /** 2026-12-02 00:00 UTC, so day totals land on a fixed date. */
+        const val START_OF_DAY_UTC_MS = 1_796_169_600_000L
+    }
+}

@@ -36,6 +36,10 @@ internal class FakeAniList(
     var served = 0
         private set
 
+    /** Units the server charged for requests it served. */
+    var unitsServed = 0
+        private set
+
     var rateLimited = 0
         private set
 
@@ -60,6 +64,7 @@ internal class FakeAniList(
         }
         used += cost
         served++
+        unitsServed += cost
         return chaos.mangle(Answer(200, limit, limit - used, null))
     }
 }
