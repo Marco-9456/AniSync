@@ -14,6 +14,8 @@ import androidx.work.WorkerParameters
 import com.anisync.android.AiringScheduleQuery
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.StreamingService
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.local.dao.AiringScheduleDao
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.entity.AiringScheduleEntity
@@ -40,7 +42,8 @@ class AiringScheduleWorker @AssistedInject constructor(
     private val airingScheduleDao: AiringScheduleDao,
     private val libraryDao: LibraryDao,
     private val accountStore: com.anisync.android.data.account.AccountStore,
-    private val appSettings: AppSettings
+    private val appSettings: AppSettings,
+    private val freshness: FreshnessStore,
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
@@ -54,6 +57,10 @@ class AiringScheduleWorker @AssistedInject constructor(
          */
         private const val MAX_PAGES = 10
 
+        /**
+         * Asks for one sync now. KEEP, so an app start does not cancel a sync that is already
+         * running or waiting to retry, which used to restart it from the first page.
+         */
         fun enqueueImmediate(context: Context) {
             val request = OneTimeWorkRequestBuilder<AiringScheduleWorker>()
                 .setConstraints(
@@ -65,7 +72,7 @@ class AiringScheduleWorker @AssistedInject constructor(
 
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 INITIAL_WORK_NAME,
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.KEEP,
                 request
             )
         }
@@ -93,6 +100,7 @@ class AiringScheduleWorker @AssistedInject constructor(
             val preferredStreamingService = appSettings.getPreferredStreamingServiceDirect()
             // -1 is the signed out owner sentinel the library rows already use.
             val ownerId = accountStore.activeAccount.value?.id ?: -1
+            val freshnessOwner = freshness.owner()
 
             // Sorted by TIME, so a low cap truncates the far end of the week rather than thinning
             // it evenly. Three pages was about 150 airings, roughly the first two days globally,
@@ -167,6 +175,7 @@ class AiringScheduleWorker @AssistedInject constructor(
 
             airingScheduleDao.clearAll(ownerId) // Simple cache strategy: replace this account's rows
             airingScheduleDao.insertAll(entities)
+            freshness.markFetched(FreshnessKey.AIRING_SCHEDULE, freshnessOwner)
 
             // The three schedule widgets read this table straight from Room.
             WidgetRefresh.refresh(appContext, AiringTodayWidgetProvider::class.java)

@@ -59,6 +59,9 @@ class AniSyncApplication : Application(), Configuration.Provider,
     @Inject
     lateinit var appSettings: Lazy<AppSettings>
 
+    @Inject
+    lateinit var freshness: Lazy<com.anisync.android.data.freshness.FreshnessStore>
+
     /**
      * Injected only so it exists before the first API call. It publishes itself as the resolver
      * that turns an ApiError into localised text for `safeApiCall`, which is a free function with
@@ -221,7 +224,15 @@ class AniSyncApplication : Application(), Configuration.Provider,
             airingRequest
         )
 
-        com.anisync.android.worker.AiringScheduleWorker.enqueueImmediate(this@AniSyncApplication)
+        // A sync that came down inside its lifetime is not asked for again just because the process
+        // started. The periodic request above keeps it current.
+        val airingFresh = freshness.get().isFresh(
+            com.anisync.android.data.freshness.FreshnessKey.AIRING_SCHEDULE,
+            com.anisync.android.data.freshness.Lifetimes.AIRING_SCHEDULE,
+        )
+        if (!airingFresh) {
+            com.anisync.android.worker.AiringScheduleWorker.enqueueImmediate(this@AniSyncApplication)
+        }
 
         // Schedule Trending Worker
         val trendingRequest = PeriodicWorkRequestBuilder<com.anisync.android.worker.TrendingWorker>(
