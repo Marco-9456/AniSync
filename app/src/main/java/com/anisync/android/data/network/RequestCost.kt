@@ -72,8 +72,35 @@ internal object RequestCost {
 }
 
 /**
+ * Which operation a request belongs to, carried from the Apollo layer to [AniListHttpInterceptor] so
+ * [RequestLedger] can name it. The HTTP layer only sees a URL and a body.
+ *
+ * The value is the operation name and a short hash of its variables, joined by `#`. The hash is how
+ * the ledger tells a repeated request from a different one.
+ */
+internal object RequestStamp {
+
+    const val HEADER = "X-AniSync-Operation"
+
+    fun encode(operation: String, variablesJson: String): String =
+        operation + SEPARATOR + variablesJson.hashCode().toUInt().toString(16)
+
+    /** The operation name and the variables hash, or [UNKNOWN_OPERATION] for a request nobody stamped. */
+    fun decode(value: String?): Pair<String, String?> {
+        if (value.isNullOrBlank()) return UNKNOWN_OPERATION to null
+        val at = value.lastIndexOf(SEPARATOR)
+        if (at < 0) return value to null
+        return value.substring(0, at) to value
+    }
+
+    private const val SEPARATOR = '#'
+    const val UNKNOWN_OPERATION = "unknown"
+}
+
+/**
  * Stamps each request with its [RequestCost] so [AniListHttpInterceptor] can charge the gate the
- * right amount. The header never leaves the device, the HTTP interceptor takes it off again.
+ * right amount, and with its [RequestStamp] so the ledger can name it. Neither header leaves the
+ * device, the HTTP interceptor takes them off again.
  */
 class RequestCostInterceptor : ApolloInterceptor {
     override fun <D : Operation.Data> intercept(
@@ -84,7 +111,14 @@ class RequestCostInterceptor : ApolloInterceptor {
         val cost = runCatching { RequestCost.of(request.operation, adapters) }
             .onFailure { NetLog.w(TAG) { "AniSyncNet event=cost_failed op=${request.operation.name()} $it" } }
             .getOrDefault(1)
-        return chain.proceed(request.newBuilder().addHttpHeader(RequestCost.HEADER, cost.toString()).build())
+        val stamp = runCatching { RequestStamp.encode(request.operation.name(), serializedVariables(request)) }
+            .getOrDefault(request.operation.name())
+        return chain.proceed(
+            request.newBuilder()
+                .addHttpHeader(RequestCost.HEADER, cost.toString())
+                .addHttpHeader(RequestStamp.HEADER, stamp)
+                .build(),
+        )
     }
 
     private companion object {

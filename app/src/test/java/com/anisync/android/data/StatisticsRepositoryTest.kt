@@ -2,6 +2,7 @@ package com.anisync.android.data
 
 import com.anisync.android.data.network.AniListErrorInterceptor
 import com.anisync.android.data.network.AniListHttpInterceptor
+import com.anisync.android.data.network.testLedger
 import com.anisync.android.data.network.NetLog
 import com.anisync.android.data.network.RateLimitConfig
 import com.anisync.android.data.network.RateLimitGate
@@ -60,7 +61,7 @@ class StatisticsRepositoryTest {
         val retry = RetryPolicy(RetryConfig(serverErrorAttempts = 1, jitterMs = 0), Random(0))
         val apollo = ApolloClient.Builder()
             .serverUrl(mockServer.url())
-            .addHttpInterceptor(AniListHttpInterceptor(Session, gate))
+            .addHttpInterceptor(AniListHttpInterceptor(Session, gate, testLedger()))
             .httpExposeErrorBody(true)
             .addInterceptor(RequestCoalescer(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
             .addInterceptor(AniListErrorInterceptor(Session, gate, retry), ApolloInterceptor.InsertionPoint.BeforeNetwork)

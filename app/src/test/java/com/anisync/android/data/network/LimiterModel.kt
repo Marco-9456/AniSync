@@ -156,3 +156,6 @@ internal fun modelGate(
     config = config,
     random = Random(seed),
 )
+
+/** A ledger on a real clock, for tests that only need the interceptor to have one. */
+internal fun testLedger(clock: Clock = Clock { System.nanoTime() / 1_000_000 }) = RequestLedger(clock)

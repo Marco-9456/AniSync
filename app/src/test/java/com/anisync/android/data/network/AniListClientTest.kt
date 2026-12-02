@@ -75,7 +75,7 @@ class AniListClientTest {
         retry: RetryPolicy = RetryPolicy(RetryConfig(jitterMs = 0), Random(0)),
     ): ApolloClient = ApolloClient.Builder()
         .serverUrl(mockServer.url())
-        .addHttpInterceptor(AniListHttpInterceptor(auth, gate))
+        .addHttpInterceptor(AniListHttpInterceptor(auth, gate, testLedger()))
         .httpExposeErrorBody(true)
         .addInterceptor(RequestCoalescer(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
         .addInterceptor(
@@ -240,7 +240,7 @@ class AniListClientTest {
         val gate = gate()
         val apollo = ApolloClient.Builder()
             .serverUrl(mockServer.url())
-            .addHttpInterceptor(AniListHttpInterceptor(session, gate))
+            .addHttpInterceptor(AniListHttpInterceptor(session, gate, testLedger()))
             .addHttpInterceptor(SwitchWhileOut(session, to = "next"))
             .httpExposeErrorBody(true)
             .addInterceptor(RequestCoalescer(session), ApolloInterceptor.InsertionPoint.BeforeNetwork)
@@ -279,7 +279,7 @@ class AniListClientTest {
         val apollo = ApolloClient.Builder()
             .serverUrl(mockServer.url())
             .addHttpInterceptor(SwitchAfterAnswer(session, to = "next"))
-            .addHttpInterceptor(AniListHttpInterceptor(session, gate))
+            .addHttpInterceptor(AniListHttpInterceptor(session, gate, testLedger()))
             .httpExposeErrorBody(true)
             .addInterceptor(
                 AniListErrorInterceptor(session, gate, RetryPolicy(RetryConfig(jitterMs = 0), Random(0))),

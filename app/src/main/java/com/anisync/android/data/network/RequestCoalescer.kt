@@ -64,18 +64,23 @@ class RequestCoalescer(private val session: SessionTokens? = null) : ApolloInter
      * account that has just been switched to would join the previous account's `GetViewer`.
      */
     internal fun <D : Operation.Data> key(request: ApolloRequest<D>): String {
-        val adapters = request.executionContext[CustomScalarAdapters] ?: CustomScalarAdapters.Empty
-        val buffer = Buffer()
-        BufferedSinkJsonWriter(buffer).use { writer ->
-            writer.beginObject()
-            request.operation.serializeVariables(writer, adapters, withDefaultValues = true)
-            writer.endObject()
-        }
-        val key = "${request.operation.name()}:${buffer.readUtf8()}"
+        val key = "${request.operation.name()}:${serializedVariables(request)}"
         return if (session == null) key else "${session.getToken().hashCode()}/$key"
     }
 
     private companion object {
         const val TAG = "RequestCoalescer"
     }
+}
+
+/** The request's variables as JSON, defaults included. Two requests that match here are the same request. */
+internal fun <D : Operation.Data> serializedVariables(request: ApolloRequest<D>): String {
+    val adapters = request.executionContext[CustomScalarAdapters] ?: CustomScalarAdapters.Empty
+    val buffer = Buffer()
+    BufferedSinkJsonWriter(buffer).use { writer ->
+        writer.beginObject()
+        request.operation.serializeVariables(writer, adapters, withDefaultValues = true)
+        writer.endObject()
+    }
+    return buffer.readUtf8()
 }
