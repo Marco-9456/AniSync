@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.SearchSurface
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.network.RequestPriority
 import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.DetailsRepository
@@ -58,6 +61,7 @@ class LibraryViewModel @Inject constructor(
     private val appSettings: AppSettings,
     private val toastManager: ToastManager,
     private val recapEntries: RecapEntries,
+    private val freshness: FreshnessStore,
     tabReselectBus: TabReselectBus
 ) : ViewModel() {
 
@@ -226,7 +230,7 @@ class LibraryViewModel @Inject constructor(
                         filters = LibraryFilters.None
                     )
                 }
-                refresh()
+                refreshIfStale()
             }
 
             is LibraryAction.OnSortOptionChange -> {
@@ -691,8 +695,15 @@ class LibraryViewModel @Inject constructor(
     private fun onScreenVisible() {
         if (!hasLoadedInitially) {
             hasLoadedInitially = true
-            refresh()
+            refreshIfStale()
         }
+    }
+
+    /** Room already holds a list that came down lately, so showing it costs nothing. */
+    private fun refreshIfStale() {
+        val type = _uiState.value.mediaType
+        if (freshness.isFresh(FreshnessKey.library(type), Lifetimes.LIBRARY)) return
+        refresh()
     }
 
     private fun setSearchQuery(query: String) {

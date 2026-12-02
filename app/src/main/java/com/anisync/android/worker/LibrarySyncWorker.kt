@@ -12,12 +12,15 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.type.MediaType
 import com.anisync.android.widget.core.WidgetRefresh
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 import com.anisync.android.domain.Result as DomainResult
 
 /**
@@ -36,7 +39,8 @@ import com.anisync.android.domain.Result as DomainResult
 class LibrarySyncWorker @AssistedInject constructor(
     @Assisted private val appContext: Context,
     @Assisted workerParams: WorkerParameters,
-    private val libraryRepository: LibraryRepository
+    private val libraryRepository: LibraryRepository,
+    private val freshness: FreshnessStore,
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result =
@@ -49,10 +53,10 @@ class LibrarySyncWorker @AssistedInject constructor(
             ?.let { runCatching { MediaType.valueOf(it) }.getOrNull() }
             ?: return Result.failure()
 
-        // Callers that only want a stale list fetched stop here when this process fetched it lately.
+        // Callers that only want a stale list fetched stop here when it came down lately, in this
+        // process or the one before it.
         val maxAge = inputData.getLong(KEY_MAX_AGE, -1L)
-        val refreshedAt = libraryRepository.lastRefreshedAt(type)
-        if (maxAge >= 0 && refreshedAt != null && System.currentTimeMillis() - refreshedAt < maxAge) {
+        if (maxAge >= 0 && freshness.isFresh(FreshnessKey.library(type), maxAge.milliseconds)) {
             return Result.success()
         }
 
@@ -73,10 +77,10 @@ class LibrarySyncWorker @AssistedInject constructor(
         private const val KEY_MAX_AGE = "max_age_ms"
 
         /** How long a fetched list is trusted before the app coming back fetches it again. */
-        private val STALE_AFTER_MS = TimeUnit.MINUTES.toMillis(10)
+        private val STALE_AFTER_MS = Lifetimes.LIBRARY.inWholeMilliseconds
 
         /**
-         * Fetches [type] unless this process already did in the last [STALE_AFTER_MS].
+         * Fetches [type] unless a sync already brought it down in the last [STALE_AFTER_MS].
          *
          * The list indicators on the browsing screens, the tracker on a title page and the widgets
          * all read Room. Fetching only when the Library tab opened left a manga list the user never

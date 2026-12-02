@@ -6,6 +6,8 @@ import com.anisync.android.GetMediaTagsQuery
 import com.anisync.android.GetUserLibraryQuery
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.data.account.AccountStore
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaTagsDao
 import com.anisync.android.data.local.entity.MediaTagsEntity
@@ -65,7 +67,7 @@ class LibraryRepositoryImpl @Inject constructor(
     private val mediaTagsDao: MediaTagsDao,
     private val appSettings: AppSettings,
     private val accountStore: AccountStore,
-    private val refreshTimes: LibraryRefreshTimes,
+    private val freshness: FreshnessStore,
     private val listSaves: ListSaves,
     @param:ApplicationContext private val context: Context
 ) : LibraryRepository {
@@ -260,11 +262,8 @@ class LibraryRepositoryImpl @Inject constructor(
         }
 
         libraryDao.smartMergeByType(owner, type, entries.map { it.toEntity(type).copy(ownerId = owner) })
-        refreshTimes.markRefreshed(owner, type)
+        freshness.markFetched(FreshnessKey.library(type), owner)
     }
-
-    override fun lastRefreshedAt(type: MediaType): Long? =
-        refreshTimes.lastRefreshedAt(currentOwnerId(), type)
 
     override fun observeLibraryTags(): Flow<Map<Int, List<Tag>>> =
         mediaTagsDao.observeAll().map { rows -> rows.associate { it.mediaId to it.tags } }
