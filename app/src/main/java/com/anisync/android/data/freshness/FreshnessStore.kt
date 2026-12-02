@@ -47,6 +47,11 @@ class FreshnessStore(
         persistence.removeWithPrefix("$owner/")
     }
 
+    /** Drops every record, for when the data they vouched for is gone. */
+    fun forgetAll() {
+        persistence.removeWithPrefix("")
+    }
+
     private fun storageKey(owner: Int, key: String) = "$owner/$key"
 }
 
