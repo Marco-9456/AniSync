@@ -17,6 +17,10 @@ object Lifetimes {
     val FEED_REVISIT = 2.minutes
     val LIBRARY = 15.minutes
     val USER_OPTIONS = 30.minutes
+
+    /** Opening the AniList options screen asks a little more often, the person is looking at them. */
+    val USER_OPTIONS_SCREEN = 2.minutes
+
     val PROFILE = 10.minutes
     val SEARCH_RESULT = 10.minutes
     val UNREAD_BADGE = 2.minutes

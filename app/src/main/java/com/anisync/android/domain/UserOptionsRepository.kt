@@ -20,6 +20,9 @@ interface UserOptionsRepository {
      *  value also changed becomes a [conflict]. */
     suspend fun pull(): Result<Unit>
 
+    /** [pull], unless the options were pulled less than [lifetime] ago. */
+    suspend fun pullIfStale(lifetime: kotlin.time.Duration): Result<Unit>
+
     /** Apply an edit to the local copy immediately, mirror it, and schedule a background flush. */
     fun applyEdit(patch: UserOptionsPatch)
 

@@ -1,6 +1,7 @@
 package com.anisync.android.data
 
 import com.anisync.android.data.account.AccountManager
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.network.withRequestSource
 import com.anisync.android.domain.SyncUserOptionsUseCase
@@ -35,7 +36,7 @@ class UserOptionsSyncManager @Inject constructor(
                 .map { it?.id }
                 .distinctUntilChanged()
                 .collect { id ->
-                    if (id != null) withRequestSource("options.pull") { syncUserOptions() }
+                    if (id != null) withRequestSource("options.pull") { syncUserOptions(Lifetimes.USER_OPTIONS) }
                 }
         }
 

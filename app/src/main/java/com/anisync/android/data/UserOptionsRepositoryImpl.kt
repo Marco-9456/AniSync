@@ -4,6 +4,8 @@ import android.content.Context
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.UpdateUserOptionsMutation
 import com.anisync.android.data.account.AccountManager
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.AniListListActivityStatus
 import com.anisync.android.domain.AniListStaffNameLanguage
@@ -50,6 +52,7 @@ import com.anisync.android.type.MediaType
 import com.anisync.android.type.ScoreFormat as ApiScoreFormat
 import com.anisync.android.type.UserStaffNameLanguage as ApiStaffNameLanguage
 import com.anisync.android.type.UserTitleLanguage as ApiTitleLanguage
+import kotlin.time.Duration
 
 @Singleton
 class UserOptionsRepositoryImpl @Inject constructor(
@@ -57,6 +60,7 @@ class UserOptionsRepositoryImpl @Inject constructor(
     private val store: UserOptionsStore,
     private val accountManager: AccountManager,
     private val appSettings: AppSettings,
+    private val freshness: FreshnessStore,
     @ApplicationContext private val context: Context,
 ) : UserOptionsRepository {
 
@@ -97,6 +101,12 @@ class UserOptionsRepositoryImpl @Inject constructor(
         }
         val fresh = response.data?.Viewer?.toDomain() ?: throw Exception("Not signed in")
         reconcile(accountId, fresh)
+        freshness.markFetched(FreshnessKey.USER_OPTIONS, accountId)
+    }
+
+    override suspend fun pullIfStale(lifetime: Duration): Result<Unit> {
+        if (freshness.isFresh(FreshnessKey.USER_OPTIONS, lifetime)) return Result.Success(Unit)
+        return pull()
     }
 
     private fun reconcile(accountId: Int, fresh: AniListUserOptions) {
