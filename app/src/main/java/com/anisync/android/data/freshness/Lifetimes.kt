@@ -1,0 +1,35 @@
+package com.anisync.android.data.freshness
+
+import com.anisync.android.type.MediaType
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+
+/**
+ * How long each resource stays fresh on Automatic. One place, so the contract between the app and
+ * the 30 requests a minute AniList allows is readable at a glance and changes in one edit.
+ *
+ * A pull to refresh ignores all of these. They are a starting point, the request ledger and the
+ * soak adjust them.
+ */
+object Lifetimes {
+    val DISCOVER_RAILS = 30.minutes
+    val AIRING_SCHEDULE = 3.hours
+    val FEED_REVISIT = 2.minutes
+    val LIBRARY = 15.minutes
+    val USER_OPTIONS = 30.minutes
+    val PROFILE = 10.minutes
+    val SEARCH_RESULT = 10.minutes
+    val UNREAD_BADGE = 2.minutes
+    val PEOPLE_COUNTS = 1.hours
+}
+
+/** The keys under which [FreshnessStore] records each resource. */
+object FreshnessKey {
+    fun library(type: MediaType) = "library.${type.rawValue}"
+    const val USER_OPTIONS = "options"
+    const val AIRING_SCHEDULE = "airing"
+    const val UNREAD_BADGE = "badge"
+    const val FEED = "feed"
+    fun profile(userId: Int) = "profile.$userId"
+    fun peopleCounts(userId: Int) = "people.$userId"
+}
