@@ -562,6 +562,7 @@ internal suspend fun ScenarioNetwork.s10BackgroundDay(starts: Int, resumes: Int)
 internal suspend fun ScenarioNetwork.measured(block: suspend ScenarioNetwork.() -> Unit): Measure {
     val unitsBefore = ledger.state.value.totalUnits
     val requestsBefore = ledger.state.value.totalRequests
+    val sourcesBefore = ledger.state.value.bySource.associate { it.source to it.units }
     val startedAt = clock.nowMs()
     val wallStart = ScenarioNetwork.START_OF_DAY_UTC_MS + startedAt
     block()
@@ -576,6 +577,9 @@ internal suspend fun ScenarioNetwork.measured(block: suspend ScenarioNetwork.() 
         blockedSeconds = entries.sumOf { it.waitedMs } / 1000.0,
         delayedOverTwoSeconds = entries.count { it.waitedMs > 2_000 },
         elapsedSeconds = (clock.nowMs() - startedAt) / 1000.0,
+        bySource = state.bySource
+            .associate { it.source to it.units - (sourcesBefore[it.source] ?: 0) }
+            .filterValues { it > 0 },
     )
 }
 
@@ -588,4 +592,5 @@ internal data class Measure(
     val blockedSeconds: Double,
     val delayedOverTwoSeconds: Int,
     val elapsedSeconds: Double,
+    val bySource: Map<String, Int>,
 )

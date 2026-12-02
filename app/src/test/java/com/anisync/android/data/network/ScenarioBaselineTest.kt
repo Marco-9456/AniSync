@@ -29,9 +29,10 @@ class ScenarioBaselineTest {
     private fun record(id: String, what: String, measure: Measure) {
         val line = String.format(
             Locale.ROOT,
-            "%s | %s | units %d | asked %d | requests %d | 429s %d | deferred %d | blocked %.1fs | delayed>2s %d | elapsed %.1fs",
+            "%s | %s | units %d | asked %d | requests %d | 429s %d | deferred %d | blocked %.1fs | delayed>2s %d | elapsed %.1fs | %s",
             id, what, measure.units, measure.askedUnits, measure.requests, measure.rateLimited, measure.deferred,
             measure.blockedSeconds, measure.delayedOverTwoSeconds, measure.elapsedSeconds,
+            measure.bySource.entries.sortedByDescending { it.value }.joinToString(" ") { "${it.key}=${it.value}" },
         )
         File("build/scenario-report.txt").apply { parentFile?.mkdirs() }.appendText(line + "\n")
     }
