@@ -1,6 +1,8 @@
 package com.anisync.android.data
 
 import com.anisync.android.data.account.AccountManager
+import com.anisync.android.data.network.requestSource
+import com.anisync.android.data.network.withRequestSource
 import com.anisync.android.domain.SyncUserOptionsUseCase
 import com.anisync.android.domain.UserOptionsRepository
 import androidx.lifecycle.Lifecycle
@@ -33,7 +35,7 @@ class UserOptionsSyncManager @Inject constructor(
                 .map { it?.id }
                 .distinctUntilChanged()
                 .collect { id ->
-                    if (id != null) syncUserOptions()
+                    if (id != null) withRequestSource("options.pull") { syncUserOptions() }
                 }
         }
 
@@ -42,7 +44,7 @@ class UserOptionsSyncManager @Inject constructor(
             ProcessLifecycleOwner.get().lifecycle.addObserver(
                 LifecycleEventObserver { _, event ->
                     if (event == Lifecycle.Event.ON_STOP) {
-                        scope.launch { userOptionsRepository.flush() }
+                        scope.launch(requestSource("options.flush")) { userOptionsRepository.flush() }
                     }
                 }
             )

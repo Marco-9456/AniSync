@@ -9,6 +9,7 @@ import com.anisync.android.data.local.dao.AiringScheduleDao
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.SavedForumThreadDao
+import com.anisync.android.data.network.withRequestSource
 import com.anisync.android.domain.AccountMemory
 import com.anisync.android.domain.ActivityRepository
 import com.anisync.android.domain.PreferencesRepository
@@ -236,7 +237,9 @@ class AccountManager @Inject constructor(
     private suspend fun resolveAccount(token: String, expiresInSeconds: Long): Account? {
         val client = tokenedClientFactory.get().create(token)
         return try {
-            val viewer = client.query(GetViewerQuery()).execute().data?.Viewer ?: return null
+            val viewer = withRequestSource("account.identify") {
+                client.query(GetViewerQuery()).execute().data?.Viewer
+            } ?: return null
             Account(
                 id = viewer.id,
                 name = viewer.name ?: "",

@@ -72,7 +72,7 @@ class NotificationBadgeStore @Inject constructor(
      * Fires on every resume of the main screen, so it is tagged background: a badge count is never
      * worth a request the screen the user just opened is about to need.
      */
-    suspend fun refresh(): Unit = withRequestPriority(RequestPriority.Background) {
+    suspend fun refresh(): Unit = withRequestPriority(RequestPriority.Background, source = "badge.refresh") {
         val startedAt = System.currentTimeMillis()
         try {
             val response = apolloClient

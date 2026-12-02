@@ -62,7 +62,7 @@ class RecapWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         if (inputData.getBoolean(KEY_FIRST_BUILD, false)) return firstBuild()
         val owner = accountStore.activeAccount.value?.id
-        val outcome = withRequestPriority(RequestPriority.Background) {
+        val outcome = withRequestPriority(RequestPriority.Background, source = "worker.recap") {
             recapRepository.buildDue(monthly = appSettings.recapMonthly.value, yearly = appSettings.recapYearly.value)
         }
         when (outcome) {
@@ -92,7 +92,7 @@ class RecapWorker @AssistedInject constructor(
      */
     private suspend fun firstBuild(): Result {
         val owner = accountStore.activeAccount.value?.id
-        val outcome = withRequestPriority(RequestPriority.Background) {
+        val outcome = withRequestPriority(RequestPriority.Background, source = "worker.recap") {
             recapRepository.backfill { setProgress(progressData(it)) }
         }
         if (outcome is DomainResult.Error) {

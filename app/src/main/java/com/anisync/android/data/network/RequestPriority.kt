@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * How much of the AniList request budget a call is entitled to.
@@ -89,11 +90,18 @@ class AmbientRequestPriority private constructor(
     companion object Key : CoroutineContext.Key<AmbientRequestPriority>
 }
 
-/** Runs [block] with every AniList request it makes tagged [priority]. */
+/**
+ * Runs [block] with every AniList request it makes tagged [priority], and attributed to [source]
+ * in the [RequestLedger] when one is given.
+ */
 suspend fun <T> withRequestPriority(
     priority: RequestPriority,
+    source: String? = null,
     block: suspend CoroutineScope.() -> T,
-): T = withContext(AmbientRequestPriority(priority), block)
+): T = withContext(
+    AmbientRequestPriority(priority) + (source?.let(::AmbientRequestSource) ?: EmptyCoroutineContext),
+    block,
+)
 
 /** The priority in force for the calling coroutine. */
 suspend fun resolveRequestPriority(): RequestPriority =

@@ -109,7 +109,7 @@ class NotificationWorker @AssistedInject constructor(
     override suspend fun doWork(): androidx.work.ListenableWorker.Result =
         // Every request this run makes yields to whatever the user is doing. When the
         // budget is short the gate refuses instead of waiting, and WorkManager reruns us.
-        withRequestPriority(RequestPriority.Background) { pollAccounts() }
+        withRequestPriority(RequestPriority.Background, source = "worker.notifications") { pollAccounts() }
 
     private suspend fun pollAccounts(): androidx.work.ListenableWorker.Result {
         // Poll every signed-in account that still has a (non-expired) token.
