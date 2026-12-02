@@ -270,4 +270,8 @@
     <plurals name="profile_people_count">
         <item quantity="other">共 %1$s 人</item>
     </plurals>
+    <plurals name="profile_previous_names_count">
+        <item quantity="one">%1$d previous name</item>
+        <item quantity="other">有 %1$d 個曾用名</item>
+    </plurals>
 </resources>
