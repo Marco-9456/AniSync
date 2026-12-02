@@ -2417,6 +2417,21 @@
     <string name="debug_rate_limit_429s">Rate limited</string>
     <string name="debug_rate_limit_pin">Pin the limit to force the gate to refuse</string>
     <string name="debug_rate_limit_pin_off">Real</string>
+    <!-- Developer tools: request ledger -->
+    <string name="dev_ledger_section">Request ledger</string>
+    <string name="dev_ledger_units_today">Units today</string>
+    <string name="dev_ledger_units_session">Units this session</string>
+    <string name="dev_ledger_unexplained">Spent by others, last minute</string>
+    <string name="dev_ledger_by_source">By source</string>
+    <string name="dev_ledger_col_requests">Req</string>
+    <string name="dev_ledger_col_units">Units</string>
+    <string name="dev_ledger_col_repeats">Repeat</string>
+    <string name="dev_ledger_source_flags">%1$d rate limited, %2$d deferred</string>
+    <string name="dev_ledger_recent">Last %1$d requests</string>
+    <string name="dev_ledger_empty">No requests yet</string>
+    <string name="dev_ledger_clear">Clear session</string>
+    <string name="dev_ledger_entry_cost">%1$d units, %2$s</string>
+    <string name="dev_ledger_entry_detail">%1$s · %2$s · %3$s · waited %4$d ms · left %5$s</string>
     <!-- AniList link card -->
     <string name="link_card_view_activity">View activity</string>
     <!-- Library redesign -->

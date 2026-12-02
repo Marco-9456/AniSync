@@ -75,6 +75,7 @@ class SettingsViewModel @Inject constructor(
     private val toastManager: ToastManager,
     private val rateLimitGate: com.anisync.android.data.network.RateLimitGate,
     rateLimitMonitor: com.anisync.android.data.network.RateLimitMonitor,
+    private val requestLedger: com.anisync.android.data.network.RequestLedger,
     private val supportPrompt: com.anisync.android.data.SupportPromptStore,
     supportersRepository: com.anisync.android.domain.SupportersRepository,
     @ApplicationContext private val context: Context
@@ -82,6 +83,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Live request budget readout for the developer screen. */
     val rateLimitStats = rateLimitMonitor.stats
+
+    /** Who spent the budget, for the developer screen. */
+    val requestLedgerState = requestLedger.state
 
     val appIcon = appIconManager.current
 
@@ -450,6 +454,7 @@ class SettingsViewModel @Inject constructor(
                 rateLimitGate.simulatedLimit = action.limit
                 _simulatedRateLimit.value = action.limit
             }
+            SettingsAction.ClearRequestLedger -> requestLedger.reset()
 
             SettingsAction.FetchLatestRelease -> fetchLatestRelease()
             SettingsAction.ShowSupportCard -> supportPrompt.show()

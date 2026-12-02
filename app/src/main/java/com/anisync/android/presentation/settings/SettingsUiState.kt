@@ -94,6 +94,7 @@ sealed interface SettingsAction {
 
     /** Pins the request budget the gate believes it has, or null to use the real one. */
     data class SetSimulatedRateLimit(val limit: Int?) : SettingsAction
+    data object ClearRequestLedger : SettingsAction
 
     data object FetchLatestRelease : SettingsAction
 

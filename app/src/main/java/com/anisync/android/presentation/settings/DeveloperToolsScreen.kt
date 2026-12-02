@@ -436,6 +436,16 @@ fun DeveloperToolsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        val ledger by viewModel.requestLedgerState.collectAsStateWithLifecycle()
+        SettingsGroup {
+            RequestLedgerCard(
+                state = ledger,
+                onClear = { viewModel.onAction(SettingsAction.ClearRequestLedger) },
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         // Toast Debug
         SettingsGroup {
             Surface(
@@ -544,7 +554,7 @@ private fun BuildInfoRow(label: String, value: String) {
 
 /** One label-and-value line in the request budget readout. */
 @Composable
-private fun RateLimitReadout(value: String, @StringRes label: Int) {
+internal fun RateLimitReadout(value: String, @StringRes label: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
