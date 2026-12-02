@@ -7,14 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.minutes
 
-internal class InMemoryFreshness : FreshnessPersistence {
-    private val values = mutableMapOf<String, Long>()
-    override fun read(key: String) = values[key]
-    override fun write(key: String, atMs: Long) { values[key] = atMs }
-    override fun remove(key: String) { values.remove(key) }
-    override fun removeWithPrefix(prefix: String) { values.keys.removeAll { it.startsWith(prefix) } }
-}
-
 internal class FreshnessWorld(var owner: Int = 1, var now: Long = 1_000_000L) {
     val persistence = InMemoryFreshness()
     val store = FreshnessStore(persistence, ownerId = { owner }, wallClock = { now })

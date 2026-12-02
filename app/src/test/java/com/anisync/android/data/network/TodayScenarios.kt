@@ -30,6 +30,8 @@ import com.anisync.android.GetViewerQuery
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.type.MediaListStatus
 import com.anisync.android.type.MediaSort
 import com.anisync.android.type.MediaStatus
@@ -71,27 +73,30 @@ internal object Assumed {
     const val PER_PAGE_AIRING = 50
 }
 
-/** A refused or deferred request ends the call, as it does in `safeApiCall`, and nobody is told. */
-private suspend fun attempt(block: suspend () -> Unit) {
-    try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        // The repositories turn this into a Result.Error that these scenarios do not read.
-    }
+/**
+ * A refused or deferred request ends the call, as it does in `safeApiCall`. The answer says whether
+ * the request came back, which is when the app records a fetch as done.
+ */
+private suspend fun attempt(block: suspend () -> Boolean): Boolean = try {
+    block()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    false
 }
 
 internal suspend fun <D : Query.Data> ScenarioNetwork.get(
     query: Query<D>,
     policy: FetchPolicy = FetchPolicy.NetworkOnly,
     store: Boolean = true,
-) = attempt {
-    client.query(query).fetchPolicy(policy).doNotStore(!store).execute()
+): Boolean = attempt {
+    val response = client.query(query).fetchPolicy(policy).doNotStore(!store).execute()
+    response.exception == null && !response.hasErrors()
 }
 
-internal suspend fun <D : Mutation.Data> ScenarioNetwork.send(mutation: Mutation<D>) = attempt {
-    client.mutation(mutation).execute()
+internal suspend fun <D : Mutation.Data> ScenarioNetwork.send(mutation: Mutation<D>): Boolean = attempt {
+    val response = client.mutation(mutation).execute()
+    response.exception == null && !response.hasErrors()
 }
 
 internal fun airingPage(page: Int, from: Int = 0, to: Int = Assumed.ONE_DAY_SECONDS) = AiringScheduleQuery(
@@ -198,31 +203,48 @@ internal suspend fun ScenarioNetwork.s3DiscoverToggle() {
 
 // --- Start ---
 
+/** LB1, ST3 and the sync worker: a list that came down inside its lifetime is not fetched again. */
+private suspend fun ScenarioNetwork.refreshLibraryIfStale(type: MediaType) {
+    if (freshness.isFresh(FreshnessKey.library(type), Lifetimes.LIBRARY)) return
+    val owner = freshness.owner()
+    if (get(library(type))) freshness.markFetched(FreshnessKey.library(type), owner)
+}
+
 /**
- * S1. A process start with Library as the first tab, about thirty minutes after the last session.
- * ST1 options pull, ST2 airing worker, ST3 and LB1 both libraries, ST4 unread badge.
+ * S1. A process start with Library as the first tab.
+ * ST1 options pull, ST2 airing worker, ST3 and LB1 both libraries, ST4 unread badge. Each fetch the
+ * app can put off goes only once it is older than its lifetime, and records when it came down.
  */
-internal suspend fun ScenarioNetwork.s1ColdStartOnLibrary() = coroutineScope {
+internal suspend fun ScenarioNetwork.s1Start() = coroutineScope {
     launch {
         delay(2_000)
-        withRequestSource("options.pull") { get(GetViewerQuery(), FetchPolicy.NetworkFirst) }
+        if (!freshness.isFresh(FreshnessKey.USER_OPTIONS, Lifetimes.USER_OPTIONS)) {
+            val owner = freshness.owner()
+            val pulled = withRequestSource("options.pull") { get(GetViewerQuery(), FetchPolicy.NetworkFirst) }
+            if (pulled) freshness.markFetched(FreshnessKey.USER_OPTIONS, owner)
+        }
     }
     launch {
-        background("worker.airing") {
-            repeat(Assumed.WORKER_PAGES) { get(airingPage(it + 1), store = false) }
+        if (!freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE)) {
+            val owner = freshness.owner()
+            background("worker.airing") {
+                var complete = true
+                repeat(Assumed.WORKER_PAGES) { complete = get(airingPage(it + 1), store = false) && complete }
+                if (complete) freshness.markFetched(FreshnessKey.AIRING_SCHEDULE, owner)
+            }
         }
     }
     launch {
         delay(300)
-        withRequestSource("library.refresh") { get(library(MediaType.ANIME)) }
+        withRequestSource("library.refresh") { refreshLibraryIfStale(MediaType.ANIME) }
     }
     launch {
         delay(500)
-        background("worker.library") { get(library(MediaType.ANIME)) }
+        background("worker.library") { refreshLibraryIfStale(MediaType.ANIME) }
     }
     launch {
         delay(500)
-        background("worker.library") { get(library(MediaType.MANGA)) }
+        background("worker.library") { refreshLibraryIfStale(MediaType.MANGA) }
     }
     launch {
         delay(600)

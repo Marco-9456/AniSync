@@ -1,6 +1,8 @@
 package com.anisync.android.data.network
 
 import com.anisync.android.cache.Cache.cache
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.InMemoryFreshness
 import com.anisync.android.data.util.Clock
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.http.HttpRequest
@@ -53,6 +55,13 @@ internal class ScenarioNetwork(
         wallClock = { START_OF_DAY_UTC_MS + scheduler.currentTime },
         capacity = LEDGER_CAPACITY,
         zone = ZoneOffset.UTC,
+    )
+
+    /** What the app remembers between starts, on the same clock as everything else. */
+    val freshness = FreshnessStore(
+        persistence = InMemoryFreshness(),
+        ownerId = { Assumed.ME },
+        wallClock = { START_OF_DAY_UTC_MS + scheduler.currentTime },
     )
 
     /** Every operation name AniList was asked for, in the order it saw them, 429s included. */

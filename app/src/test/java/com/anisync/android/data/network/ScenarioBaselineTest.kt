@@ -1,6 +1,7 @@
 package com.anisync.android.data.network
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -8,6 +9,8 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.util.Locale
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Today's cost of every scenario in plan section 4, measured on the real request stack.
@@ -43,8 +46,35 @@ class ScenarioBaselineTest {
         assertEquals("$id units", expectUnits, measure.units)
     }
 
-    @Test fun s1ColdStartOnLibrary() = runTest {
-        scenario("S1", "cold start on Library", 7) { s1ColdStartOnLibrary() }
+    @Test fun s1FirstStartWithNothingRemembered() = runTest {
+        scenario("S1a", "first start, nothing remembered", 7) { s1Start() }
+    }
+
+    @Test fun s1StartTenMinutesAfterTheLast() = runTest {
+        val net = network()
+        net.s1Start()
+        delay(10.minutes)
+        val measure = net.measured { s1Start() }
+        record("S1", "start ten minutes after the last", measure)
+        assertEquals("S1 units", 1, measure.units)
+    }
+
+    @Test fun s1StartFortyMinutesAfterTheLast() = runTest {
+        val net = network()
+        net.s1Start()
+        delay(40.minutes)
+        val measure = net.measured { s1Start() }
+        record("S1c", "start forty minutes after the last", measure)
+        assertEquals("S1c units: both libraries, options, badge", 4, measure.units)
+    }
+
+    @Test fun s1StartFourHoursAfterTheLast() = runTest {
+        val net = network()
+        net.s1Start()
+        delay(4.hours)
+        val measure = net.measured { s1Start() }
+        record("S1d", "start four hours after the last", measure)
+        assertEquals("S1d units: everything is due again", 7, measure.units)
     }
 
     @Test fun s2DiscoverAnimeFirstOpen() = runTest {
@@ -144,7 +174,7 @@ class ScenarioBaselineTest {
     @Test fun acceptanceRunToday() = runTest {
         val net = network()
         val measure = net.measured {
-            s1ColdStartOnLibrary()
+            s1Start()
             s3DiscoverToggle()
             s4ThreeTitles(inLibrary = true)
             s5OneSearchSubmit()
