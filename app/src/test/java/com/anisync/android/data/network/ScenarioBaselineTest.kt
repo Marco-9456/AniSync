@@ -1,0 +1,157 @@
+package com.anisync.android.data.network
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.util.Locale
+
+/**
+ * Today's cost of every scenario in plan section 4, measured on the real request stack.
+ *
+ * These pin the behaviour before Phase 1 and are rewritten to the targets as each fix lands, so the
+ * diff of a Phase 1 commit shows the number moving. A line per run goes to
+ * `build/scenario-report.txt` for the baseline document.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ScenarioBaselineTest {
+
+    @Before
+    fun quietNetworkLogs() {
+        NetLog.enabled = false
+    }
+
+    private fun TestScope.network() = ScenarioNetwork(this)
+
+    private fun record(id: String, what: String, measure: Measure) {
+        val line = String.format(
+            Locale.ROOT,
+            "%s | %s | units %d | asked %d | requests %d | 429s %d | deferred %d | blocked %.1fs | delayed>2s %d | elapsed %.1fs",
+            id, what, measure.units, measure.askedUnits, measure.requests, measure.rateLimited, measure.deferred,
+            measure.blockedSeconds, measure.delayedOverTwoSeconds, measure.elapsedSeconds,
+        )
+        File("build/scenario-report.txt").apply { parentFile?.mkdirs() }.appendText(line + "\n")
+    }
+
+    private suspend fun TestScope.scenario(id: String, what: String, expectUnits: Int, run: suspend ScenarioNetwork.() -> Unit) {
+        val measure = network().let { it.measured { run(it) } }
+        record(id, what, measure)
+        assertEquals("$id units", expectUnits, measure.units)
+    }
+
+    @Test fun s1ColdStartOnLibrary() = runTest {
+        scenario("S1", "cold start on Library", 7) { s1ColdStartOnLibrary() }
+    }
+
+    @Test fun s2DiscoverAnimeFirstOpen() = runTest {
+        scenario("S2", "Discover anime first open", 6) { openDiscoverAnime() }
+    }
+
+    @Test fun s3DiscoverAnimeMangaAnime() = runTest {
+        scenario("S3", "Discover anime, manga, anime", 18) { s3DiscoverToggle() }
+    }
+
+    @Test fun s4ThreeUnseenTitlesNotInLibrary() = runTest {
+        scenario("S4a", "three unseen titles, not in the library", 9) { s4ThreeTitles(inLibrary = false) }
+    }
+
+    @Test fun s4ThreeUnseenTitlesInLibrary() = runTest {
+        scenario("S4b", "three unseen titles, in the library", 12) { s4ThreeTitles(inLibrary = true) }
+    }
+
+    @Test fun s5OneSearchSubmit() = runTest {
+        scenario("S5", "one search submit", 6) { s5OneSearchSubmit() }
+    }
+
+    @Test fun s6CalendarOpenAndTwoWeekSteps() = runTest {
+        scenario("S6", "calendar open and two week steps", 9) { s6CalendarThreeWeeks() }
+    }
+
+    @Test fun s7TenProgressTapsOnATitlePage() = runTest {
+        scenario("S7", "ten progress taps on a title page", 28) { s7TenProgressTaps() }
+    }
+
+    @Test fun s8OwnProfileOpen() = runTest {
+        scenario("S8", "own profile open", 11) { s8OwnProfile() }
+    }
+
+    @Test fun s9FiveFeedRevisits() = runTest {
+        val net = network()
+        net.openFeed()
+        record("S9", "five Feed revisits", net.measured { s9FeedReturns() }.also { assertEquals("S9 units", 5, it.units) })
+    }
+
+    @Test fun s10BackgroundDayTypical() = runTest {
+        scenario("S10a", "background day, 3 starts and 10 resumes", 330) { s10BackgroundDay(starts = 3, resumes = 10) }
+    }
+
+    @Test fun s10BackgroundDayHeavy() = runTest {
+        scenario("S10b", "background day, 6 starts and 25 resumes", 363) { s10BackgroundDay(starts = 6, resumes = 25) }
+    }
+
+    @Test fun s11OtherProfileFirstOpen() = runTest {
+        scenario("S11", "another user's profile, first visit", 15) { s11OtherProfile() }
+    }
+
+    @Test fun s12EditEntryOnTitlePage() = runTest {
+        scenario("S12a", "edit a title entry on its page", 5) { s12EditEntryOnTitlePage() }
+    }
+
+    @Test fun s12EditEntryOnTitlePageWithStats() = runTest {
+        scenario("S12b", "edit a title entry, stats tab visited", 6) { s12EditEntryOnTitlePage(statsOpen = true) }
+    }
+
+    @Test fun s13AddToPlanningFromACard() = runTest {
+        scenario("S13", "add to planning from a Discover card", 2) { s13AddToPlanning() }
+    }
+
+    @Test fun s14ReadFivePostsFromTheFeed() = runTest {
+        val net = network()
+        net.openFeed()
+        record("S14", "five posts from the Feed", net.measured { s14FeedWithPosts() }.also { assertEquals("S14 units", 10, it.units) })
+    }
+
+    @Test fun s15FiveNotificationFilters() = runTest {
+        val net = network()
+        net.openInbox()
+        record("S15", "five notification filters", net.measured { s15NotificationFilters() }.also { assertEquals("S15 units", 5, it.units) })
+    }
+
+    @Test fun s16AuthorPickerWithTwoPauses() = runTest {
+        scenario("S16", "type mika in the author picker, two pauses", 8) { s16AuthorPicker() }
+    }
+
+    @Test fun s17SameCharacterTwice() = runTest {
+        scenario("S17", "open the same character twice", 2) { s17CharacterTwice() }
+    }
+
+    @Test fun s18ThreePeoplePages() = runTest {
+        scenario("S18", "three more pages of a people category", 12) { s18PeoplePages() }
+    }
+
+    @Test fun s19SameThreadTwice() = runTest {
+        scenario("S19", "open the same thread twice", 4) { s19ThreadTwice() }
+    }
+
+    @Test fun s20ForumOverviewThenAPull() = runTest {
+        scenario("S20", "Forum overview, then a pull", 5) { s20ForumOverviewThenPull() }
+    }
+
+    @Test fun acceptanceRunToday() = runTest {
+        val net = network()
+        val measure = net.measured {
+            s1ColdStartOnLibrary()
+            s3DiscoverToggle()
+            s4ThreeTitles(inLibrary = true)
+            s5OneSearchSubmit()
+            s6CalendarThreeWeeks()
+            s7TenProgressTaps()
+        }
+        record("ACC", "S1, S3, S4 to S7 back to back", measure)
+        assertEquals("ACC asked", 80, measure.askedUnits)
+        assertEquals("ACC charged", 64, measure.units)
+    }
+}

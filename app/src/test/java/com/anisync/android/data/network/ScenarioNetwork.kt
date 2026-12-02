@@ -39,8 +39,8 @@ import kotlin.time.Duration.Companion.days
 internal class ScenarioNetwork(
     scope: TestScope,
     limit: Int = RateLimitWindow.DEFAULT_LIMIT,
-    private val latencyMs: Long = MODEL_LATENCY_MS,
-    private val respond: (operation: String) -> String = { "{}" },
+    private val latencyMs: Long = SCENARIO_LATENCY_MS,
+    private val respond: (operation: String) -> String = { emptyData(it) },
 ) {
     private val scheduler = scope.testScheduler
 
@@ -51,6 +51,7 @@ internal class ScenarioNetwork(
     val ledger = RequestLedger(
         clock = clock,
         wallClock = { START_OF_DAY_UTC_MS + scheduler.currentTime },
+        capacity = LEDGER_CAPACITY,
         zone = ZoneOffset.UTC,
     )
 
@@ -131,7 +132,28 @@ internal class ScenarioNetwork(
     }
 
     companion object {
+        /**
+         * What AniList answers with when the scenario does not care about the content.
+         *
+         * Operations that keep their discriminating argument below `Page` get an empty page rather
+         * than nothing, or the cache would answer `GetMediaFollowing(12)` from the null `Page` that
+         * `GetMediaFollowing(11)` stored, and a scenario would count cache hits AniList never gives.
+         */
+        fun emptyData(operation: String): String = when (operation) {
+            "GetMediaFollowing", "GetForumThreads" -> """{"Page":{}}"""
+            else -> "{}"
+        }
+
         /** 2026-12-02 00:00 UTC, so day totals land on a fixed date. */
         const val START_OF_DAY_UTC_MS = 1_796_169_600_000L
+
+        /**
+         * A round trip that does not divide the 500 ms the profile waits before its second load,
+         * so two requests never start and finish on the same tick and a join is never a tie break.
+         */
+        const val SCENARIO_LATENCY_MS = 400L
+
+        /** Room for a whole day of workers, so no scenario loses entries to the ring. */
+        const val LEDGER_CAPACITY = 5_000
     }
 }

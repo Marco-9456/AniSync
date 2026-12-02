@@ -1,0 +1,591 @@
+package com.anisync.android.data.network
+
+import com.anisync.android.AiringScheduleQuery
+import com.anisync.android.GetActivityFeedQuery
+import com.anisync.android.GetActivityQuery
+import com.anisync.android.GetCharacterDetailsQuery
+import com.anisync.android.GetForumCommentsQuery
+import com.anisync.android.GetForumOverviewQuery
+import com.anisync.android.GetForumThreadQuery
+import com.anisync.android.GetForumThreadsQuery
+import com.anisync.android.GetFullUserProfileQuery
+import com.anisync.android.GetMediaBySortQuery
+import com.anisync.android.GetMediaDetailsQuery
+import com.anisync.android.GetMediaFollowingQuery
+import com.anisync.android.GetMediaStatsQuery
+import com.anisync.android.GetNotificationsQuery
+import com.anisync.android.GetPlanningFirstEpisodesQuery
+import com.anisync.android.GetPlanningUpcomingEpisodesQuery
+import com.anisync.android.GetRecentReviewsQuery
+import com.anisync.android.GetTrendingQuery
+import com.anisync.android.GetUpcomingMediaQuery
+import com.anisync.android.GetUserActivitiesQuery
+import com.anisync.android.GetUserFollowStateQuery
+import com.anisync.android.GetUserLibraryQuery
+import com.anisync.android.GetUserPeopleCountsQuery
+import com.anisync.android.GetUserReviewsQuery
+import com.anisync.android.GetUserStatisticsQuery
+import com.anisync.android.GetViewerListEntryQuery
+import com.anisync.android.GetViewerQuery
+import com.anisync.android.SaveMediaListEntryMutation
+import com.anisync.android.SearchAllQuery
+import com.anisync.android.SearchEverythingQuery
+import com.anisync.android.type.MediaListStatus
+import com.anisync.android.type.MediaSort
+import com.anisync.android.type.MediaStatus
+import com.anisync.android.type.MediaType
+import com.anisync.android.type.NotificationType
+import com.anisync.android.type.ThreadSort
+import com.apollographql.apollo.api.Optional
+import com.apollographql.apollo.api.Mutation
+import com.apollographql.apollo.api.Query
+import com.apollographql.cache.normalized.FetchPolicy
+import com.apollographql.cache.normalized.doNotStore
+import com.apollographql.cache.normalized.fetchPolicy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * What the app sends today for each scenario of plan section 4, scripted from the code and run on
+ * the real request stack (see [ScenarioNetwork]).
+ *
+ * The scripts mirror the view models and workers, they do not run them: those need Android. Each
+ * names the request map rows it follows, so a script that drifts from its code is found by reading
+ * the rows. The fetch policies are the ones the repositories use. Page counts are the plan's
+ * December estimates until a device ledger replaces them.
+ *
+ * They exist to be measured before a change and kept as the record of the old behaviour. Each
+ * fix that follows runs the same scenario against the new code and moves the number in
+ * [ScenarioBaselineTest] to its target.
+ */
+internal object Assumed {
+    const val ME = 1
+    const val OTHER_USER = 2
+    const val DAY_PAGES = 1
+    const val WEEK_PAGES = 3
+    const val WORKER_PAGES = 3
+    const val ONE_DAY_SECONDS = 86_400
+    const val PER_PAGE_AIRING = 50
+}
+
+/** A refused or deferred request ends the call, as it does in `safeApiCall`, and nobody is told. */
+private suspend fun attempt(block: suspend () -> Unit) {
+    try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        // The repositories turn this into a Result.Error that these scenarios do not read.
+    }
+}
+
+internal suspend fun <D : Query.Data> ScenarioNetwork.get(
+    query: Query<D>,
+    policy: FetchPolicy = FetchPolicy.NetworkOnly,
+    store: Boolean = true,
+) = attempt {
+    client.query(query).fetchPolicy(policy).doNotStore(!store).execute()
+}
+
+internal suspend fun <D : Mutation.Data> ScenarioNetwork.send(mutation: Mutation<D>) = attempt {
+    client.mutation(mutation).execute()
+}
+
+internal fun airingPage(page: Int, from: Int = 0, to: Int = Assumed.ONE_DAY_SECONDS) = AiringScheduleQuery(
+    page = Optional.present(page),
+    perPage = Optional.present(Assumed.PER_PAGE_AIRING),
+    airingAtGreater = Optional.present(from),
+    airingAtLesser = Optional.present(to),
+)
+
+internal fun library(type: MediaType, owner: Int = Assumed.ME) =
+    GetUserLibraryQuery(userId = Optional.present(owner), type = type)
+
+internal fun mediaBySort(sort: MediaSort, type: MediaType) = GetMediaBySortQuery(
+    sort = Optional.present(listOf(sort)),
+    type = Optional.present(type),
+    perPage = Optional.present(10),
+)
+
+internal fun upcoming(type: MediaType) = GetUpcomingMediaQuery(
+    perPage = Optional.present(20),
+    type = Optional.present(type),
+    status = Optional.present(MediaStatus.NOT_YET_RELEASED),
+)
+
+internal fun recentReviews(type: MediaType) = GetRecentReviewsQuery(
+    mediaType = Optional.present(type),
+    page = Optional.present(1),
+)
+
+internal fun details(id: Int) = GetMediaDetailsQuery(id = Optional.present(id))
+
+internal fun following(id: Int, perPage: Int = 8) = GetMediaFollowingQuery(mediaId = id, page = 1, perPage = perPage)
+
+internal fun mediaThreads(id: Int) = GetForumThreadsQuery(
+    page = Optional.present(1),
+    perPage = Optional.present(20),
+    mediaCategoryId = Optional.present(id),
+    sort = Optional.present(listOf(ThreadSort.REPLIED_AT_DESC)),
+)
+
+internal fun saveEntry(id: Int, status: MediaListStatus? = null, progress: Int? = null) = SaveMediaListEntryMutation(
+    mediaId = Optional.present(id),
+    status = status?.let { Optional.present(it) } ?: Optional.absent(),
+    progress = progress?.let { Optional.present(it) } ?: Optional.absent(),
+)
+
+internal fun searchAll(text: String, page: Int = 1) = SearchAllQuery(
+    search = Optional.present(text),
+    page = Optional.present(page),
+    perPage = Optional.present(5),
+)
+
+private suspend fun ScenarioNetwork.prefetch(source: String, block: suspend CoroutineScope.() -> Unit) =
+    withRequestPriority(RequestPriority.Prefetch, source, block)
+
+private suspend fun ScenarioNetwork.background(source: String, block: suspend CoroutineScope.() -> Unit) =
+    withRequestPriority(RequestPriority.Background, source, block)
+
+// --- Discover ---
+
+/** DI1. The six rails of the anime tab, hidden ones included, none stored. */
+internal suspend fun ScenarioNetwork.openDiscoverAnime() = withRequestSource("discover.rails") {
+    coroutineScope {
+        launch { get(mediaBySort(MediaSort.TRENDING_DESC, MediaType.ANIME), store = false) }
+        launch { get(mediaBySort(MediaSort.POPULARITY_DESC, MediaType.ANIME), store = false) }
+        launch { get(upcoming(MediaType.ANIME), store = false) }
+        launch { get(mediaBySort(MediaSort.ID_DESC, MediaType.ANIME), store = false) }
+        launch { get(recentReviews(MediaType.ANIME), store = false) }
+        launch {
+            repeat(Assumed.DAY_PAGES) { get(airingPage(it + 1), FetchPolicy.NetworkFirst) }
+        }
+    }
+}
+
+/** DI2. The manga tab has releasing now where anime has airing today, and no airing pages. */
+internal suspend fun ScenarioNetwork.openDiscoverManga() = withRequestSource("discover.rails") {
+    coroutineScope {
+        launch { get(mediaBySort(MediaSort.TRENDING_DESC, MediaType.MANGA), store = false) }
+        launch { get(mediaBySort(MediaSort.POPULARITY_DESC, MediaType.MANGA), store = false) }
+        launch { get(upcoming(MediaType.MANGA), store = false) }
+        launch { get(mediaBySort(MediaSort.ID_DESC, MediaType.MANGA), store = false) }
+        launch { get(recentReviews(MediaType.MANGA), store = false) }
+        launch {
+            get(
+                GetMediaBySortQuery(
+                    sort = Optional.present(listOf(MediaSort.UPDATED_AT_DESC)),
+                    type = Optional.present(MediaType.MANGA),
+                    perPage = Optional.present(20),
+                ),
+                store = false,
+            )
+        }
+    }
+}
+
+/** S2, S3. Anime, then manga, then anime again, as the toggle forgets the other type. */
+internal suspend fun ScenarioNetwork.s3DiscoverToggle() {
+    openDiscoverAnime()
+    delay(5_000)
+    openDiscoverManga()
+    delay(5_000)
+    openDiscoverAnime()
+}
+
+// --- Start ---
+
+/**
+ * S1. A process start with Library as the first tab, about thirty minutes after the last session.
+ * ST1 options pull, ST2 airing worker, ST3 and LB1 both libraries, ST4 unread badge.
+ */
+internal suspend fun ScenarioNetwork.s1ColdStartOnLibrary() = coroutineScope {
+    launch {
+        delay(2_000)
+        withRequestSource("options.pull") { get(GetViewerQuery(), FetchPolicy.NetworkFirst) }
+    }
+    launch {
+        background("worker.airing") {
+            repeat(Assumed.WORKER_PAGES) { get(airingPage(it + 1), store = false) }
+        }
+    }
+    launch {
+        delay(300)
+        withRequestSource("library.refresh") { get(library(MediaType.ANIME)) }
+    }
+    launch {
+        delay(500)
+        background("worker.library") { get(library(MediaType.ANIME)) }
+    }
+    launch {
+        delay(500)
+        background("worker.library") { get(library(MediaType.MANGA)) }
+    }
+    launch {
+        delay(600)
+        background("badge.refresh") { get(GetViewerQuery(), store = false) }
+    }
+}
+
+// --- Title page ---
+
+/** DT1. Details, the entry check when the title is in the library, the two previews. */
+internal suspend fun ScenarioNetwork.openTitle(id: Int, inLibrary: Boolean) = withRequestSource("title.open") {
+    coroutineScope {
+        launch { get(details(id)) }
+        if (inLibrary) launch { prefetch("title.open") { get(GetViewerListEntryQuery(mediaId = id), store = false) } }
+        launch { prefetch("title.open") { get(following(id), FetchPolicy.CacheFirst) } }
+        launch { prefetch("title.open") { get(mediaThreads(id), FetchPolicy.CacheFirst) } }
+    }
+}
+
+/** S4. Three titles not seen before, one after the other. */
+internal suspend fun ScenarioNetwork.s4ThreeTitles(inLibrary: Boolean) {
+    for (id in listOf(11, 12, 13)) {
+        openTitle(id, inLibrary)
+        delay(8_000)
+    }
+}
+
+/** DT6. Each tap checks the entry, saves, then refetches the details. Ten taps a second apart. */
+internal suspend fun ScenarioNetwork.s7TenProgressTaps() = withRequestSource("title.progress") {
+    coroutineScope {
+        repeat(10) { tap ->
+            launch {
+                delay(tap * 1_000L)
+                prefetch("title.progress") { get(GetViewerListEntryQuery(mediaId = 11), store = false) }
+                send(saveEntry(11, progress = tap + 1))
+                get(details(11))
+            }
+        }
+    }
+}
+
+/** DT3, DT16 or DT17. Open the sheet on a title that is in the library, save, then the page pulls to refresh. */
+internal suspend fun ScenarioNetwork.s12EditEntryOnTitlePage(statsOpen: Boolean = false) = withRequestSource("title.edit") {
+    prefetch("title.edit") { get(GetViewerListEntryQuery(mediaId = 11), store = false) }
+    send(saveEntry(11, status = MediaListStatus.CURRENT, progress = 3))
+    coroutineScope {
+        launch { get(following(11), store = false) }
+        launch { get(mediaThreads(11), store = false) }
+        launch { get(details(11)) }
+        if (statsOpen) launch { get(GetMediaStatsQuery(id = Optional.present(11))) }
+    }
+}
+
+/** DI5. Add to planning from a card: the save, then the full details refetch. */
+internal suspend fun ScenarioNetwork.s13AddToPlanning() = withRequestSource("discover.planning") {
+    send(saveEntry(21, status = MediaListStatus.PLANNING))
+    get(details(21))
+}
+
+// --- Search ---
+
+/** SE1. One submit on the combined search, all six lists. */
+internal fun everything(text: String, page: Int = 1) = SearchEverythingQuery(
+    search = Optional.present(text),
+    page = Optional.present(page),
+    perPage = Optional.present(20),
+    wantAnime = true,
+    wantManga = true,
+    wantEntities = true,
+    wantStudios = true,
+)
+
+internal suspend fun ScenarioNetwork.s5OneSearchSubmit() = withRequestSource("search.submit") {
+    get(everything("mika"), FetchPolicy.NetworkFirst)
+}
+
+/** SE3. The author picker asks after each pause in typing, four lists each time. */
+internal suspend fun ScenarioNetwork.s16AuthorPicker() = withRequestSource("picker.author") {
+    get(searchAll("mi"), store = false)
+    delay(1_500)
+    get(searchAll("mika"), store = false)
+}
+
+/** SE10. Three more pages of a people category, four lists per page. */
+internal suspend fun ScenarioNetwork.s18PeoplePages() = withRequestSource("search.page") {
+    for (page in 2..4) {
+        get(searchAll("mika", page), store = false)
+        delay(3_000)
+    }
+}
+
+// --- Calendar ---
+
+/** CalendarViewModel.loadWeek. Open the calendar, then step to the next week twice. */
+internal suspend fun ScenarioNetwork.s6CalendarThreeWeeks() = withRequestSource("calendar.week") {
+    val week = 7 * Assumed.ONE_DAY_SECONDS
+    for (offset in listOf(0, 1, 2)) {
+        repeat(Assumed.WEEK_PAGES) { page ->
+            get(airingPage(page + 1, offset * week, (offset + 1) * week), FetchPolicy.NetworkFirst)
+        }
+        delay(4_000)
+    }
+}
+
+// --- Profile ---
+
+private fun profile(own: Boolean) = GetFullUserProfileQuery(
+    userId = if (own) Optional.present(Assumed.ME) else Optional.present(Assumed.OTHER_USER),
+    includeViewer = Optional.present(own),
+)
+
+private fun activities(own: Boolean) = GetUserActivitiesQuery(
+    userId = Optional.present(if (own) Assumed.ME else Assumed.OTHER_USER),
+    isViewer = Optional.present(own),
+)
+
+private suspend fun ScenarioNetwork.profileLoad(own: Boolean, policy: FetchPolicy) {
+    get(profile(own), policy)
+    get(activities(own), policy)
+}
+
+/**
+ * PR1 to PR5. Open a profile: the cache first load, a forced network load 500 ms later, the stats it
+ * ticks, people counts, the list, reviews and for another user the follow state, twice.
+ */
+internal suspend fun ScenarioNetwork.openProfile(own: Boolean, cachedAlready: Boolean) = withRequestSource("profile.open") {
+    val target = if (own) Assumed.ME else Assumed.OTHER_USER
+    coroutineScope {
+        launch { profileLoad(own, if (cachedAlready) FetchPolicy.CacheOnly else FetchPolicy.CacheFirst) }
+        launch {
+            delay(500)
+            profileLoad(own, FetchPolicy.NetworkOnly)
+            get(GetUserStatisticsQuery(userId = Optional.present(target)))
+            if (!own) get(GetUserFollowStateQuery(userId = target), FetchPolicy.NetworkOnly)
+        }
+        launch { get(GetUserPeopleCountsQuery(userId = target), FetchPolicy.NetworkFirst) }
+        launch {
+            delay(450)
+            get(GetUserLibraryQuery(username = Optional.present("someone"), type = MediaType.ANIME), FetchPolicy.CacheFirst)
+            get(GetUserReviewsQuery(userId = target))
+            if (!own) get(GetUserFollowStateQuery(userId = target), FetchPolicy.NetworkOnly)
+        }
+    }
+}
+
+/** S8. Your own profile, first open in this process, the Apollo cache already warm. */
+internal suspend fun ScenarioNetwork.s8OwnProfile() = openProfile(own = true, cachedAlready = true)
+
+/** S11. Someone else's profile, first visit. */
+internal suspend fun ScenarioNetwork.s11OtherProfile() = openProfile(own = false, cachedAlready = false)
+
+// --- Feed and notifications ---
+
+private fun feedPage1() = GetActivityFeedQuery(page = 1, perPage = 25)
+
+internal suspend fun ScenarioNetwork.openFeed() = withRequestSource("feed.page") { get(feedPage1(), store = false) }
+
+/** FE2. Every return to the Feed costs one, whatever just happened. Returns are twenty seconds apart. */
+internal suspend fun ScenarioNetwork.s9FeedReturns(returns: Int = 5) {
+    repeat(returns) {
+        delay(20_000)
+        withRequestSource("feed.page") { get(feedPage1(), store = false) }
+    }
+}
+
+/** S14. The same, reading a post between each return. */
+internal suspend fun ScenarioNetwork.s14FeedWithPosts(posts: Int = 5) {
+    repeat(posts) { index ->
+        withRequestSource("activity.open") { get(GetActivityQuery(id = 100 + index), store = false) }
+        delay(20_000)
+        withRequestSource("feed.page") { get(feedPage1(), store = false) }
+    }
+}
+
+/** NO2. Each filter chip tap shows the snapshot and asks for page 1 anyway. */
+internal suspend fun ScenarioNetwork.openInbox() = withRequestSource("inbox.page") {
+    get(GetNotificationsQuery(page = Optional.present(1), perPage = Optional.present(25)), store = false)
+}
+
+internal suspend fun ScenarioNetwork.s15NotificationFilters() = withRequestSource("inbox.page") {
+    val filters = listOf(
+        NotificationType.AIRING,
+        NotificationType.FOLLOWING,
+        NotificationType.ACTIVITY_REPLY,
+        NotificationType.ACTIVITY_LIKE,
+        NotificationType.THREAD_COMMENT_REPLY,
+    )
+    for (filter in filters) {
+        delay(3_000)
+        get(
+            GetNotificationsQuery(
+                page = Optional.present(1),
+                perPage = Optional.present(25),
+                typeIn = Optional.present(listOf(filter)),
+            ),
+            store = false,
+        )
+    }
+}
+
+// --- Detail pages and forum ---
+
+/** PG1. A character opened twice in one session, always the network. */
+internal suspend fun ScenarioNetwork.s17CharacterTwice() = withRequestSource("character.open") {
+    get(GetCharacterDetailsQuery(id = 31, page = Optional.present(1)))
+    delay(60_000)
+    get(GetCharacterDetailsQuery(id = 31, page = Optional.present(1)))
+}
+
+/** FO3. A thread opens with the thread and its first page of comments. */
+internal suspend fun ScenarioNetwork.openThread(id: Int) = withRequestSource("thread.open") {
+    coroutineScope {
+        launch { get(GetForumThreadQuery(id = id)) }
+        launch { get(GetForumCommentsQuery(threadId = id, page = Optional.present(1), perPage = Optional.present(25))) }
+    }
+}
+
+internal suspend fun ScenarioNetwork.s19ThreadTwice() {
+    openThread(41)
+    delay(30_000)
+    openThread(41)
+}
+
+/** FO1. Three sections, one of them usually free from the cache. Then a pull a few seconds later. */
+internal suspend fun ScenarioNetwork.openForumOverview() = withRequestSource("forum.overview") {
+    coroutineScope {
+        launch { get(GetForumOverviewQuery(page = Optional.present(1), perPage = Optional.present(15))) }
+        launch {
+            get(
+                GetForumThreadsQuery(
+                    page = Optional.present(1),
+                    perPage = Optional.present(15),
+                    categoryId = Optional.present(5),
+                ),
+                FetchPolicy.CacheFirst,
+            )
+        }
+        launch {
+            get(
+                GetForumOverviewQuery(
+                    page = Optional.present(1),
+                    perPage = Optional.present(15),
+                    sort = Optional.present(listOf(ThreadSort.CREATED_AT_DESC)),
+                ),
+            )
+        }
+    }
+}
+
+internal suspend fun ScenarioNetwork.s20ForumOverviewThenPull() {
+    openForumOverview()
+    delay(6_000)
+    openForumOverview()
+}
+
+// --- Background ---
+
+/**
+ * S10. A day of background work for one signed in account.
+ * WK1 notification worker every 15 minutes, WK2 airing worker every six hours and at every start,
+ * WK3 trending twice, ST3 libraries and ST1 options at every start, ST4 badge at every resume.
+ */
+private const val HOUR_MS = 3_600_000L
+private const val DAY_MS = 24 * HOUR_MS
+
+// Odd seconds keep a start or a resume off the exact tick of a worker, where a join would be luck.
+private val START_TIMES_MS = listOf(
+    7 * HOUR_MS + 12 * 60_000L + 41_000L,
+    12 * HOUR_MS + 48 * 60_000L + 9_000L,
+    19 * HOUR_MS + 31 * 60_000L + 53_000L,
+    21 * HOUR_MS + 9 * 60_000L + 27_000L,
+    22 * HOUR_MS + 40 * 60_000L + 5_000L,
+    23 * HOUR_MS + 20 * 60_000L + 31_000L,
+)
+
+/**
+ * S10. A day of background work for one signed in account. [resumes] counts every return to the
+ * app and includes the [starts], which also fetch the libraries, the options and an airing page set.
+ * WK1 notification worker every 15 minutes, WK2 airing worker every six hours and at every start,
+ * WK3 trending twice, ST1 options and ST3 libraries at every start, ST4 badge at every resume.
+ */
+internal suspend fun ScenarioNetwork.s10BackgroundDay(starts: Int, resumes: Int) = coroutineScope {
+    launch {
+        repeat(96) {
+            delay(15 * 60_000L)
+            background("worker.notifications") {
+                get(GetNotificationsQuery(page = Optional.present(1), perPage = Optional.present(20)), store = false)
+                get(
+                    GetPlanningFirstEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10, airingAfter = 0),
+                    store = false,
+                )
+                get(GetPlanningUpcomingEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10), store = false)
+            }
+        }
+    }
+    launch {
+        repeat(4) {
+            delay(6 * HOUR_MS)
+            background("worker.airing") {
+                repeat(Assumed.WORKER_PAGES) { page -> get(airingPage(page + 1), store = false) }
+            }
+        }
+    }
+    launch {
+        repeat(2) {
+            delay(12 * HOUR_MS)
+            background("worker.trending") { get(GetTrendingQuery(perPage = Optional.present(10)), store = false) }
+        }
+    }
+    START_TIMES_MS.take(starts).forEach { at ->
+        launch {
+            delay(at)
+            launch { background("badge.refresh") { get(GetViewerQuery(), store = false) } }
+            launch {
+                delay(2_000)
+                withRequestSource("options.pull") { get(GetViewerQuery(), FetchPolicy.NetworkFirst) }
+            }
+            launch {
+                background("worker.airing") {
+                    repeat(Assumed.WORKER_PAGES) { page -> get(airingPage(page + 1), store = false) }
+                }
+            }
+            launch { background("worker.library") { get(library(MediaType.ANIME)) } }
+            launch { background("worker.library") { get(library(MediaType.MANGA)) } }
+        }
+    }
+    val extra = (resumes - starts).coerceAtLeast(0)
+    repeat(extra) { index ->
+        launch {
+            delay(6 * HOUR_MS + 41 * 60_000L + 17_000L + index * (16 * HOUR_MS / extra))
+            background("badge.refresh") { get(GetViewerQuery(), store = false) }
+        }
+    }
+}
+
+/** What [block] cost on this network, counted from the moment it starts. */
+internal suspend fun ScenarioNetwork.measured(block: suspend ScenarioNetwork.() -> Unit): Measure {
+    val unitsBefore = ledger.state.value.totalUnits
+    val requestsBefore = ledger.state.value.totalRequests
+    val startedAt = clock.nowMs()
+    val wallStart = ScenarioNetwork.START_OF_DAY_UTC_MS + startedAt
+    block()
+    val state = ledger.state.value
+    val entries = state.recent.filter { it.atMs >= wallStart }
+    return Measure(
+        units = state.totalUnits - unitsBefore,
+        askedUnits = entries.sumOf { it.cost },
+        requests = state.totalRequests - requestsBefore,
+        rateLimited = entries.count { it.outcome == RequestOutcome.RateLimited },
+        deferred = entries.count { it.outcome == RequestOutcome.Deferred || it.outcome == RequestOutcome.Refused },
+        blockedSeconds = entries.sumOf { it.waitedMs } / 1000.0,
+        delayedOverTwoSeconds = entries.count { it.waitedMs > 2_000 },
+        elapsedSeconds = (clock.nowMs() - startedAt) / 1000.0,
+    )
+}
+
+internal data class Measure(
+    val units: Int,
+    val askedUnits: Int,
+    val requests: Int,
+    val rateLimited: Int,
+    val deferred: Int,
+    val blockedSeconds: Double,
+    val delayedOverTwoSeconds: Int,
+    val elapsedSeconds: Double,
+)
