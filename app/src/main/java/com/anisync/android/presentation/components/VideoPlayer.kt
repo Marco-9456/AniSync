@@ -769,13 +769,18 @@ private object PlayerSurfaceRegistry {
     private val attachedViews = java.util.WeakHashMap<ExoPlayer, AttachedSurface>()
 
     @Synchronized
-    fun attach(player: ExoPlayer, view: TextureView) {
+    fun attach(player: ExoPlayer, view: TextureView, force: Boolean = false) {
         if (!view.isAttachedToWindow || !view.isAvailable) return
         val currentSurface = view.surfaceTexture
         val attached = attachedViews[player]
-        // Reuse the current output while the view and SurfaceTexture are unchanged. A new
-        // SurfaceTexture after rotation is rebound once; never clear/rebind it on media changes.
-        if (attached?.view === view && attached.surfaceTexture === currentSurface) return
+        // Normally keep the decoder output untouched. After returning from fullscreen or a
+        // display rotation, however, Android can keep the same TextureView/SurfaceTexture object
+        // while Media3's output has been detached internally. Force one explicit rebind then.
+        if (attached?.view === view && attached.surfaceTexture === currentSurface && !force) return
+        if (force && attached?.view === view) {
+            player.clearVideoTextureView(view)
+            attachedViews.remove(player)
+        }
         player.setVideoTextureView(view)
         attachedViews[player] = AttachedSurface(view, currentSurface)
     }
@@ -852,7 +857,7 @@ internal fun PlayerSurface(
             // Wait only for the initial TextureView surface. Rotation and surface recreation are
             // handled by the view's attach/layout callbacks below, not by perpetual polling.
             while (!view.isAvailable) delay(16L)
-            PlayerSurfaceRegistry.attach(exoPlayer, view)
+            PlayerSurfaceRegistry.attach(exoPlayer, view, force = true)
         } else {
             PlayerSurfaceRegistry.detach(exoPlayer, view)
         }
@@ -871,7 +876,7 @@ internal fun PlayerSurface(
                 textureView?.let { view ->
                     view.post {
                         if (latestActive && view.isAttachedToWindow && view.isAvailable) {
-                            PlayerSurfaceRegistry.attach(exoPlayer, view)
+                            PlayerSurfaceRegistry.attach(exoPlayer, view, force = true)
                             updateTextureTransform(view)
                         }
                     }
@@ -971,7 +976,7 @@ internal fun PlayerSurface(
                             attachedView.post {
                                 val texture = attachedView as TextureView
                                 if (latestActive && texture.isAvailable) {
-                                    PlayerSurfaceRegistry.attach(exoPlayer, texture)
+                                    PlayerSurfaceRegistry.attach(exoPlayer, texture, force = true)
                                     updateTextureTransform(texture)
                                 }
                             }
@@ -986,7 +991,7 @@ internal fun PlayerSurface(
                         val sizeChanged = (right - left) != (oldRight - oldLeft) ||
                             (bottom - top) != (oldBottom - oldTop)
                         if (latestActive && texture.isAvailable && sizeChanged) {
-                            PlayerSurfaceRegistry.attach(exoPlayer, texture)
+                            PlayerSurfaceRegistry.attach(exoPlayer, texture, force = true)
                         }
                     }
                 }
