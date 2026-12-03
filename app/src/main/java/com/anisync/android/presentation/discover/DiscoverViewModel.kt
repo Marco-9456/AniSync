@@ -290,6 +290,7 @@ class DiscoverViewModel @Inject constructor(
                 when (currentState.mediaType) {
                     MediaType.ANIME -> ResultCategory.ANIME
                     MediaType.MANGA -> ResultCategory.MANGA
+                    else -> ResultCategory.ANIME
                 }
             }
             preserveNextSearchCategory = false
