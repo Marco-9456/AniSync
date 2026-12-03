@@ -20,8 +20,8 @@ import kotlin.time.Duration
  */
 @Singleton
 class AiringWindowMemory(
-    private val lifetime: Duration,
-    private val wallClock: () -> Long,
+    lifetime: Duration,
+    wallClock: () -> Long,
 ) {
     @Inject
     constructor() : this(Lifetimes.CALENDAR, System::currentTimeMillis)
@@ -38,37 +38,14 @@ class AiringWindowMemory(
         val endSec: Long,
     )
 
-    private class Entry(val at: Long, val episodes: List<AiringEpisode>)
-
-    private val entries = object : LinkedHashMap<Key, Entry>(MAX_WINDOWS, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Entry>?) = size > MAX_WINDOWS
-    }
+    private val windows = ResultMemory<Key, List<AiringEpisode>>(lifetime, MAX_WINDOWS, wallClock)
 
     /** The window from memory when it is young enough, otherwise from [load], which is then remembered. */
     suspend fun load(
         key: Key,
         refresh: Boolean,
         load: suspend () -> Result<List<AiringEpisode>>,
-    ): Result<List<AiringEpisode>> {
-        if (!refresh) fresh(key)?.let { return Result.Success(it) }
-        val result = load()
-        if (result is Result.Success) remember(key, result.data)
-        return result
-    }
-
-    @Synchronized
-    private fun fresh(key: Key): List<AiringEpisode>? {
-        val entry = entries[key] ?: return null
-        val age = wallClock() - entry.at
-        if (age in 0 until lifetime.inWholeMilliseconds) return entry.episodes
-        entries.remove(key)
-        return null
-    }
-
-    @Synchronized
-    private fun remember(key: Key, episodes: List<AiringEpisode>) {
-        entries[key] = Entry(wallClock(), episodes)
-    }
+    ): Result<List<AiringEpisode>> = windows.load(key, refresh, load)
 
     private companion object {
         /** A few weeks of both views, plus a month grid, and Discover's day. */
