@@ -109,7 +109,7 @@ fun SearchResultsRail(
 @Stable
 class SearchResultActions(
     val onMedia: (Int) -> Unit,
-    val onAddToList: (Int) -> Unit,
+    val onAddToList: (LibraryEntry) -> Unit,
     val onCharacter: (Int) -> Unit,
     val onStaff: (Int) -> Unit,
     val onStudio: (Int) -> Unit,
@@ -227,7 +227,7 @@ private class SearchResultSet(
                 entry = item,
                 titleLanguage = titleLanguage,
                 onClick = { actions.onMedia(item.mediaId) },
-                onAddToList = { actions.onAddToList(item.mediaId) },
+                onAddToList = { actions.onAddToList(item) },
                 selected = selected == SearchTarget.Media(item.mediaId),
                 modifier = modifier
             )
@@ -279,7 +279,7 @@ private class SearchResultSet(
                 entry = item,
                 titleLanguage = titleLanguage,
                 onClick = { actions.onMedia(item.mediaId) },
-                onAddToList = { actions.onAddToList(item.mediaId) },
+                onAddToList = { actions.onAddToList(item) },
                 selected = selected == SearchTarget.Media(item.mediaId),
                 modifier = modifier
             )

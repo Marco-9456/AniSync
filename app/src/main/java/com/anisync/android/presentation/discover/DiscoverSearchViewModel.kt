@@ -171,7 +171,7 @@ class DiscoverSearchViewModel @Inject constructor(
                 appSettings.removeRecentSearch(SearchSurface.DISCOVER, action.query)
             is DiscoverSearchAction.ClearRecentSearches -> appSettings.clearRecentSearches(SearchSurface.DISCOVER)
             is DiscoverSearchAction.OnBrowseChip -> onBrowseChip(action.chip, action.mediaType)
-            is DiscoverSearchAction.AddToPlanning -> addToPlanning(action.mediaId)
+            is DiscoverSearchAction.AddToPlanning -> addToPlanning(action.media)
         }
     }
 
@@ -495,11 +495,12 @@ class DiscoverSearchViewModel @Inject constructor(
     /**
      * No result handling beyond the request itself: the mutation writes through to Room, and the
      * row's own list indicator is fed by [com.anisync.android.presentation.util.LocalLibraryStatuses],
-     * so a success shows up as the status chip replacing the button.
+     * so a success shows up as the status chip replacing the button. The result gives the new row its
+     * title half, so the save needs no details fetch.
      */
-    private fun addToPlanning(mediaId: Int) {
+    private fun addToPlanning(media: LibraryEntry) {
         viewModelScope.launch(requestSource("search.planning")) {
-            detailsRepository.updateMediaListEntry(mediaId, LibraryStatus.PLANNING)
+            detailsRepository.updateMediaListEntry(media.mediaId, LibraryStatus.PLANNING, card = media)
         }
     }
 

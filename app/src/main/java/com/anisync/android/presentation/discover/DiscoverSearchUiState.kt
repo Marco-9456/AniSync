@@ -131,5 +131,5 @@ sealed interface DiscoverSearchAction {
     data class OnBrowseChip(val chip: BrowseChip, val mediaType: MediaType) : DiscoverSearchAction
 
     /** A result's list button: put the title straight on Planning. */
-    data class AddToPlanning(val mediaId: Int) : DiscoverSearchAction
+    data class AddToPlanning(val media: LibraryEntry) : DiscoverSearchAction
 }
