@@ -192,7 +192,10 @@ interface ProfileRepository {
         policy: CachePolicy = CachePolicy.NetworkFirst
     ): Result<List<LibraryEntry>>
 
-    /** Following and follower totals alone, for the header. */
+    /**
+     * Following and follower totals alone, for the header. An answer is kept for an hour, and a follow,
+     * an unfollow or a removed follower made through this repository ends it early.
+     */
     suspend fun getPeopleCounts(userId: Int): Result<Pair<Int?, Int?>>
 
     /** The profile carries 25 of each favourite kind, this pages through the rest. */

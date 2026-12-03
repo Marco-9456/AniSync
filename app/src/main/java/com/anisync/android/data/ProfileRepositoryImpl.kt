@@ -517,16 +517,32 @@ class ProfileRepositoryImpl @Inject constructor(
     override suspend fun getPeopleCounts(userId: Int): Result<Pair<Int?, Int?>> =
         dedupe("people-counts:$userId") {
             safeApiCall {
+                val owner = freshness.owner()
+                val key = FreshnessKey.peopleCounts(userId)
+                // Counts move slowly. Inside their lifetime the cached answer stands, and a follow
+                // made in the app forgets them (see forgetPeopleCounts).
+                val policy = if (freshness.isFresh(key, Lifetimes.PEOPLE_COUNTS, owner)) {
+                    FetchPolicy.CacheFirst
+                } else {
+                    FetchPolicy.NetworkFirst
+                }
                 val response = apolloClient.query(com.anisync.android.GetUserPeopleCountsQuery(userId = userId))
-                    .fetchPolicy(FetchPolicy.NetworkFirst)
+                    .fetchPolicy(policy)
                     .execute()
                 if (response.hasErrors()) {
                     throw Exception(response.errors?.first()?.message ?: "Unknown API Error")
                 }
                 val data = response.data ?: throw Exception("Empty response data")
+                freshness.recordAnswer(key, response.isFromCache, owner)
                 data.following?.pageInfo?.total to data.followers?.pageInfo?.total
             }
         }
+
+    /** A follow changes the count on both profiles, so neither is read from the cache until it is asked again. */
+    private fun forgetPeopleCounts(userId: Int) {
+        freshness.forget(FreshnessKey.peopleCounts(userId))
+        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { freshness.forget(FreshnessKey.peopleCounts(it)) }
+    }
 
     override suspend fun getFavoritesOfKind(
         userId: Int,
@@ -747,6 +763,7 @@ class ProfileRepositoryImpl @Inject constructor(
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Failed to toggle follow")
             }
 
+            forgetPeopleCounts(userId)
             val user = response.data?.ToggleFollow
             FollowChange(
                 isFollowing = user?.isFollowing ?: false,
@@ -762,6 +779,7 @@ class ProfileRepositoryImpl @Inject constructor(
             if (response.hasErrors()) {
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Failed to remove follower")
             }
+            forgetPeopleCounts(userId)
         }
     }
 
