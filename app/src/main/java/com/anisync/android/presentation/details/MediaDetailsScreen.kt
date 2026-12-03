@@ -2206,38 +2206,20 @@ private fun ContentRow(
                 )
             }
 
-            // Replace the secondary English/native title with the main studios.
-            // The studio names come from the media details already loaded from AniList;
-            // tapping any name opens that studio's detail page.
-            val displayStudios = remember(details.studios, details.studio) {
-                (details.studios.ifEmpty { listOfNotNull(details.studio) })
-                    .distinctBy { it.id }
-            }
-            if (displayStudios.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    displayStudios.forEachIndexed { index, studio ->
-                        if (index > 0) {
-                            Text(
-                                text = "·",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = studio.name,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { onStudioClick(studio.id) }
-                        )
-                    }
+            // Show the English title beneath the primary title, as in the original media header.
+            details.titleEnglish
+                ?.takeIf { it.isNotBlank() && !it.equals(displayTitle, ignoreCase = true) }
+                ?.let { englishTitle ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = englishTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable { onEnglishTitleClick(englishTitle) }
+                    )
                 }
-            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
