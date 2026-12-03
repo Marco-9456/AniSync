@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.Result
+import com.anisync.android.data.network.requestSource
+import com.anisync.android.presentation.util.PickerSearch
 import com.anisync.android.domain.SearchRepository
 import com.anisync.android.type.MediaType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -52,8 +54,8 @@ class RecommendMediaViewModel @Inject constructor(
             _state.update { it.copy(results = emptyList(), isSearching = false) }
             return
         }
-        searchJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
+        searchJob = viewModelScope.launch(requestSource("picker.media")) {
+            delay(PickerSearch.DEBOUNCE_MS)
             runSearch()
         }
     }
@@ -74,7 +76,6 @@ class RecommendMediaViewModel @Inject constructor(
     }
 
     companion object {
-        private const val SEARCH_DEBOUNCE_MS = 300L
         private const val MIN_QUERY_LENGTH = 2
     }
 }

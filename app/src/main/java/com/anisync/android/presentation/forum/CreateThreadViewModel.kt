@@ -8,6 +8,8 @@ import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.Result
+import com.anisync.android.data.network.requestSource
+import com.anisync.android.presentation.util.PickerSearch
 import com.anisync.android.domain.SearchRepository
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastType
@@ -24,7 +26,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private const val SEARCH_DEBOUNCE_MS = 300L
 private const val MIN_SEARCH_QUERY_LENGTH = 2
 
 @HiltViewModel
@@ -225,8 +226,8 @@ class CreateThreadViewModel @Inject constructor(
             _uiState.update { it.copy(mediaSearchResults = emptyList(), isMediaSearching = false) }
             return
         }
-        searchJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
+        searchJob = viewModelScope.launch(requestSource("picker.media")) {
+            delay(PickerSearch.DEBOUNCE_MS)
             runMediaSearch()
         }
     }
@@ -236,7 +237,7 @@ class CreateThreadViewModel @Inject constructor(
         _uiState.update { it.copy(mediaSearchType = type, mediaSearchResults = emptyList()) }
         searchJob?.cancel()
         if (_uiState.value.mediaSearchQuery.length >= MIN_SEARCH_QUERY_LENGTH) {
-            searchJob = viewModelScope.launch { runMediaSearch() }
+            searchJob = viewModelScope.launch(requestSource("picker.media")) { runMediaSearch() }
         }
     }
 

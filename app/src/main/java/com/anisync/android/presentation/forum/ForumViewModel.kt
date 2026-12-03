@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.SearchSurface
+import com.anisync.android.data.network.requestSource
+import com.anisync.android.presentation.util.PickerSearch
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.ForumSearchFilters
 import com.anisync.android.domain.ForumThread
@@ -42,7 +44,7 @@ import com.anisync.android.domain.MainTab
 import com.anisync.android.domain.TabReselectBus
 import com.anisync.android.domain.observeTab
 
-/** Debounce before a thread search / picker query fires — matches Discover. */
+/** Debounce before a thread search fires, matches Discover. */
 private const val SEARCH_DEBOUNCE_MS = 350L
 
 /** Minimum query length before a text-only search fires; filters bypass this. */
@@ -793,8 +795,8 @@ class ForumViewModel @Inject constructor(
             }
             return
         }
-        mediaPickerJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
+        mediaPickerJob = viewModelScope.launch(requestSource("picker.media")) {
+            delay(PickerSearch.DEBOUNCE_MS)
             runMediaPickerSearch()
         }
     }
@@ -804,7 +806,7 @@ class ForumViewModel @Inject constructor(
         _uiState.update { it.copy(mediaPickerType = type, mediaPickerResults = persistentListOf()) }
         mediaPickerJob?.cancel()
         if (_uiState.value.mediaPickerQuery.trim().length >= MIN_SEARCH_QUERY_LENGTH) {
-            mediaPickerJob = viewModelScope.launch { runMediaPickerSearch() }
+            mediaPickerJob = viewModelScope.launch(requestSource("picker.media")) { runMediaPickerSearch() }
         }
     }
 
@@ -846,8 +848,8 @@ class ForumViewModel @Inject constructor(
             }
             return
         }
-        authorPickerJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
+        authorPickerJob = viewModelScope.launch(requestSource("picker.author")) {
+            delay(PickerSearch.DEBOUNCE_MS)
             runAuthorPickerSearch()
         }
     }
@@ -855,10 +857,10 @@ class ForumViewModel @Inject constructor(
     private suspend fun runAuthorPickerSearch() {
         val query = _uiState.value.authorPickerQuery
         _uiState.update { it.copy(isAuthorPickerSearching = true) }
-        when (val result = searchRepository.searchAll(query)) {
+        when (val result = searchRepository.searchUsers(query)) {
             is Result.Success -> _uiState.update {
                 it.copy(
-                    authorPickerResults = result.data.users.toPersistentList(),
+                    authorPickerResults = result.data.toPersistentList(),
                     isAuthorPickerSearching = false
                 )
             }
