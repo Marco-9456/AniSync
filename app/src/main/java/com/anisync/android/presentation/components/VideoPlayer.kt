@@ -398,10 +398,16 @@ fun VideoPlayer(
 
         onDispose {
             exoPlayer.removeListener(listener)
-            // Only release if self-managed; cached players are released by ExoPlayerCache.releaseAll().
+            // This composable owns self-managed episode players. If its episode sheet is removed
+            // during a rotation, a fullscreen dialog hosted inside that sheet is removed too;
+            // retaining the bridge reference would leave an audio-only orphan playing underneath
+            // the next episode. Auto Next replaces the bridge player before the old effect disposes,
+            // so the previous player still follows the normal release path.
             if (FullscreenVideoBridge.player === exoPlayer) {
-                // The fullscreen Activity still owns this exact instance during Auto Next.
-            } else if (playerCache == null || useWsolaAudio) exoPlayer.release() else exoPlayer.pause()
+                FullscreenVideoBridge.player = null
+                FullscreenVideoBridge.isFullscreen = false
+            }
+            if (playerCache == null || useWsolaAudio) exoPlayer.release() else exoPlayer.pause()
         }
     }
 
