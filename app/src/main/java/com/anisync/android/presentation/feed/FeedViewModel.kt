@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.account.AccountManager
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.util.AppLocale
 import com.anisync.android.domain.ActivityEventBus
 import com.anisync.android.domain.ActivityRepository
@@ -22,6 +24,7 @@ import com.anisync.android.domain.observeTab
 import com.anisync.android.domain.UserOptionsRepository
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.util.RevisitCooldown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.persistentListOf
@@ -77,6 +80,9 @@ class FeedViewModel @Inject constructor(
 
     private var hasLoadedInitially = false
     private var loadJob: Job? = null
+
+    /** Coming back inside the lifetime shows what is drawn, the pull and the filters still ask. */
+    private val revisit = RevisitCooldown(Lifetimes.FEED_REVISIT)
 
     init {
         // Which cards offer edit and delete follows the signed-in account, which switching accounts
@@ -138,6 +144,7 @@ class FeedViewModel @Inject constructor(
             // the spinner it put up.
             val state = _uiState.value
             if (state.isLoading || state.isRefreshing || state.isPaginating) return
+            if (!revisit.due()) return
             load(page = 1, replaceExisting = true, silent = true)
             return
         }
@@ -265,7 +272,7 @@ class FeedViewModel @Inject constructor(
         if (trimmed.isEmpty()) return
 
         _uiState.update { it.copy(isSavingEdit = true) }
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("feed.edit")) {
             val result = when (target.type) {
                 ActivityType.TEXT ->
                     activityRepository.saveTextActivity(trimmed, id = target.id)
@@ -333,7 +340,7 @@ class FeedViewModel @Inject constructor(
             )
         )
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("feed.like")) {
             val result = activityRepository.toggleActivityLike(activityId)
             _uiState.update { state ->
                 val pending = (state.pendingLikeIds - activityId).toPersistentSet()
@@ -397,7 +404,7 @@ class FeedViewModel @Inject constructor(
             )
         }
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("feed.delete")) {
             val result = activityRepository.deleteActivity(activityId)
             _uiState.update { state ->
                 state.copy(pendingDeleteIds = (state.pendingDeleteIds - activityId).toPersistentSet())
@@ -436,7 +443,7 @@ class FeedViewModel @Inject constructor(
         }
         activityEventBus.publish(ActivityUpdate(activityId, isSubscribed = !wasSubscribed))
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("feed.subscribe")) {
             val result = activityRepository.toggleSubscription(activityId, !wasSubscribed)
             if (result is Result.Error) {
                 _uiState.update { state ->
@@ -458,7 +465,7 @@ class FeedViewModel @Inject constructor(
      */
     private fun load(page: Int, replaceExisting: Boolean = false, silent: Boolean = false) {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loadJob = viewModelScope.launch(requestSource("feed.page")) {
             if (page == 1 && !silent && !_uiState.value.isRefreshing && !_uiState.value.isLoading) {
                 _uiState.update { it.copy(isLoading = true) }
             }
@@ -493,6 +500,7 @@ class FeedViewModel @Inject constructor(
             )) {
                 is Result.Success -> {
                     val data = result.data
+                    if (page == 1) revisit.fetched()
                     _uiState.update { current ->
                         if (silent && current.items.isNotEmpty()) {
                             return@update current.withFirstPage(data)
