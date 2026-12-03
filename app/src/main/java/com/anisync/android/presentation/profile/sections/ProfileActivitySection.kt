@@ -100,6 +100,9 @@ fun LazyListScope.profileActivityTab(
     onCompose: (() -> Unit)? = null,
     loadFailed: Boolean = false,
     onRetry: () -> Unit = {},
+    kindLoading: Boolean = false,
+    kindFailed: Boolean = false,
+    onRetryKind: () -> Unit = {},
     selectedActivityId: Int? = null,
 ) {
     if (onCompose != null && (selectedFilter == ProfileActivityFilter.ALL || selectedFilter == ProfileActivityFilter.STATUS)) {
@@ -124,6 +127,29 @@ fun LazyListScope.profileActivityTab(
                 actionLabel = stringResource(R.string.profile_try_again),
                 actionIcon = Icons.Default.Refresh,
                 onAction = onRetry,
+                modifier = Modifier.height(360.dp)
+            )
+        }
+    } else if (filteredActivities.isEmpty() && kindLoading) {
+        item(key = "activity_loading", contentType = "loading") {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                AppCircularProgressIndicator()
+            }
+        }
+    } else if (filteredActivities.isEmpty() && kindFailed) {
+        item(key = "activity_kind_failed", contentType = "empty") {
+            EmptyState(
+                icon = Icons.Outlined.ErrorOutline,
+                title = stringResource(R.string.profile_activity_failed),
+                description = stringResource(R.string.profile_activity_failed_body),
+                actionLabel = stringResource(R.string.profile_try_again),
+                actionIcon = Icons.Default.Refresh,
+                onAction = onRetryKind,
                 modifier = Modifier.height(360.dp)
             )
         }

@@ -132,6 +132,10 @@ data class ProfileUiState(
     val activitiesHasNextPage: Boolean = false,
     /** True while an older activity page is being fetched (drives the inline spinner). */
     val isActivitiesPaginating: Boolean = false,
+    /** The open Status or Messages filter is still fetching the pages only it lists. */
+    val isActivityKindLoading: Boolean = false,
+    /** Those pages did not come, so the filter has nothing to show and offers another try. */
+    val isActivityKindFailed: Boolean = false,
     /** Activity currently being edited via the inline compose sheet, or null if none. */
     val editingActivity: com.anisync.android.domain.UserActivity? = null,
     val isSavingActivityEdit: Boolean = false,
@@ -426,6 +430,7 @@ sealed interface ProfileAction {
     data object RetrySocial : ProfileAction
     data class ExpandCompareSection(val key: String) : ProfileAction
     data object RetryReviews : ProfileAction
+    data object RetryActivities : ProfileAction
     data class PostStatus(val text: String) : ProfileAction
     data class SubmitActivityEdit(val text: String) : ProfileAction
     data object ConsumeActivitySnackbar : ProfileAction

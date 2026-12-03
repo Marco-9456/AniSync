@@ -13,6 +13,7 @@ import com.anisync.android.data.AppSettings
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.filterAdultActivities
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.util.AppLocale
 import com.anisync.android.domain.ADULT_GENRES
 import com.anisync.android.domain.ActivityRepository
@@ -325,6 +326,9 @@ class ProfileViewModel @Inject constructor(
 
     private val activityPaginationState = MutableStateFlow(ActivityPaginationState())
 
+    /** The Status and Messages pages, fetched when their filter first opens. */
+    private val extraActivities = MutableStateFlow(ProfileExtraActivities())
+
     // Overlay for optimistic activity subscription toggles: activityId -> isSubscribed
     private val activitySubscriptionOverrides = MutableStateFlow<Map<Int, Boolean>>(emptyMap())
 
@@ -607,12 +611,18 @@ class ProfileViewModel @Inject constructor(
 
     private val sectionsAndLists = combine(sections, listParts, ::Pair)
 
+    /** Older pages and the filters' own pages, which join the profile's feed the same way. */
+    private val laterActivities = combine(
+        activityPaginationState.map { it.appended }.distinctUntilChanged { old, new -> old === new },
+        extraActivities.map { it.activities }.distinctUntilChanged { old, new -> old === new },
+    ) { appended, extra -> if (extra.isEmpty()) appended else appended + extra }
+
     private val feedOverlays = combine(
         activitySubscriptionOverrides,
         activityLikeOverrides,
         deletedActivityIds,
         editedActivities,
-        activityPaginationState.map { it.appended }.distinctUntilChanged { old, new -> old === new },
+        laterActivities,
         ::FeedOverlays,
     )
 
@@ -712,13 +722,15 @@ class ProfileViewModel @Inject constructor(
         ::ViewerParts
     )
 
+    private val activityStreams = combine(activityPaginationState, extraActivities, ::Pair)
+
     val uiState: StateFlow<ProfileUiState> = combine(
         shownProfile,
         localState,
         sectionsAndLists,
-        activityPaginationState,
+        activityStreams,
         viewerParts,
-    ) { shown, local, partsAndLists, pagination, viewer ->
+    ) { shown, local, partsAndLists, (pagination, extra), viewer ->
         val (parts, lists) = partsAndLists
         val social = parts.social
         val reviews = parts.reviews
@@ -819,7 +831,9 @@ class ProfileViewModel @Inject constructor(
             recaps = viewer.recaps,
             viewerAvatarUrl = viewer.avatarUrl,
             activitiesHasNextPage = pagination.hasNextPage,
-            isActivitiesPaginating = pagination.isPaginating
+            isActivitiesPaginating = pagination.isPaginating,
+            isActivityKindLoading = local.selectedActivityFilter in extra.loading,
+            isActivityKindFailed = local.selectedActivityFilter in extra.failed
         )
     }.stateIn(
         scope = viewModelScope,
@@ -1137,6 +1151,8 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.ExpandCompareSection ->
                 localState.update { it.copy(compareExpanded = it.compareExpanded + action.key) }
             ProfileAction.RetryReviews -> fetchReviews(forceRefresh = true)
+            ProfileAction.RetryActivities ->
+                fetchExtraActivities(localState.value.selectedActivityFilter, forceRefresh = true)
             is ProfileAction.SelectCompareType -> {
                 localState.update { it.copy(compareType = action.type) }
                 fetchListToCompare(action.type)
@@ -1330,6 +1346,7 @@ class ProfileViewModel @Inject constructor(
         // follow, and the reader it lands under may be pages deep (#164).
         if (forceNetwork) {
             seedActivityPagination(localState.value.selectedActivityFilter.takeIf { it.isFeed } ?: ProfileActivityFilter.ALL)
+            extraActivities.update { it.cleared() }
         }
 
         viewModelScope.launch {
@@ -1374,6 +1391,8 @@ class ProfileViewModel @Inject constructor(
                                 ProfileActivityFilter.REVIEWS -> fetchReviews(forceRefresh = forceNetwork)
                                 ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS ->
                                     fetchSocialData(forceRefresh = forceNetwork, lists = SocialList.POSTS)
+                                ProfileActivityFilter.STATUS, ProfileActivityFilter.MESSAGES ->
+                                    fetchExtraActivities(localState.value.selectedActivityFilter, forceRefresh = forceNetwork)
                                 else -> Unit
                             }
                             ProfileTab.STATS -> fetchStats(forceRefresh = true)
@@ -1730,7 +1749,30 @@ class ProfileViewModel @Inject constructor(
         when (filter) {
             ProfileActivityFilter.REVIEWS -> fetchReviews()
             ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS -> fetchSocialData(lists = SocialList.POSTS)
+            ProfileActivityFilter.STATUS, ProfileActivityFilter.MESSAGES -> fetchExtraActivities(filter)
             else -> Unit
+        }
+    }
+
+    /**
+     * Asks for the activity pages [filter] lists beyond the profile's own feed. AniList charges for
+     * each page, so the profile load leaves them out and the filter asks when it first opens. An
+     * answer is kept until a pull, unless [forceRefresh].
+     */
+    private fun fetchExtraActivities(filter: ProfileActivityFilter, forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
+        val userId = uiState.value.profile?.id?.takeIf { it > 0 } ?: return
+        val roots = filter.extraRoots(own = userId == ownerId())
+        if (roots.isEmpty() || !extraActivities.value.shouldAsk(filter, forceRefresh)) return
+
+        extraActivities.update { it.asking(filter) }
+        val epoch = extraActivities.value.epoch
+        viewModelScope.launch(requestSource("profile.activities")) {
+            val policy = if (forceRefresh) CachePolicy.NetworkOnly else CachePolicy.NetworkFirst
+            when (val result = profileRepository.getUserActivityRoots(userId, roots, policy)) {
+                is Result.Success -> extraActivities.update { it.answered(filter, result.data, epoch) }
+                is Result.Error -> extraActivities.update { it.failed(filter, epoch) }
+            }
         }
     }
 

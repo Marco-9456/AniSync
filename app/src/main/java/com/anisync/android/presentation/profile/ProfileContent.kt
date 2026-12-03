@@ -726,6 +726,9 @@ internal fun LazyListScope.profileSelectedTabContent(
                 },
                 loadFailed = uiState.isActivityFailed,
                 onRetry = { onAction(ProfileAction.Refresh()) },
+                kindLoading = uiState.isActivityKindLoading,
+                kindFailed = uiState.isActivityKindFailed,
+                onRetryKind = { onAction(ProfileAction.RetryActivities) },
                 selectedActivityId = (selectedTarget as? ProfileTarget.Activity)?.id,
             )
         }

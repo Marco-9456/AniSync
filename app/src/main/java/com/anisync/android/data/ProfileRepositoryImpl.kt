@@ -182,9 +182,7 @@ class ProfileRepositoryImpl @Inject constructor(
             // profile has no activity to show the viewer, so it is not asked for.
             val isLocked = user.isLocked == true
             val activitiesResponse = if (isLocked) null else try {
-                val own = user.id == accountStore.activeAccount.value?.id
-                val pages = if (own) ActivityRoot.entries.toSet() else ActivityRoot.entries.toSet() - ActivityRoot.SENT
-                apolloClient.query(activityPagesQuery(user.id, pages))
+                apolloClient.query(activityPagesQuery(user.id, setOf(ActivityRoot.ALL)))
                     .fetchPolicy(policy)
                     .execute()
             } catch (e: CancellationException) {
