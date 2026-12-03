@@ -767,13 +767,14 @@ private fun buildExpandableInfoItems(
             )
         )
     }
-    if (details.producers.isNotEmpty()) {
+    val studios = details.studios.ifEmpty { listOfNotNull(details.studio) }
+    if (studios.isNotEmpty() || details.producers.isNotEmpty()) {
         items.add(
             InfoItem(
                 icon = Icons.Default.Factory,
-                label = stringResource(R.string.details_label_producers),
-                value = details.producers.size.toString(),
-                iconTint = Color(0xFFFF9800), // Orange, matching the Studio pill
+                label = "${stringResource(R.string.stat_studio)} & ${stringResource(R.string.details_label_producers)}",
+                value = "${studios.size} & ${details.producers.size}",
+                iconTint = Color(0xFFFF9800),
                 showChevron = true,
                 onClick = { onOpen(InfoSheetKind.PRODUCERS) }
             )
@@ -812,9 +813,11 @@ private fun InfoExpandSheet(
                 .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                 .padding(bottom = 32.dp)
         ) {
+            val studiosLabel = stringResource(R.string.stat_studio)
+            val producersLabel = stringResource(R.string.details_label_producers)
             val title = when (kind) {
                 InfoSheetKind.TITLES -> stringResource(R.string.details_label_titles)
-                InfoSheetKind.PRODUCERS -> stringResource(R.string.details_label_producers)
+                InfoSheetKind.PRODUCERS -> "$studiosLabel & $producersLabel"
             }
             Text(
                 text = title,
@@ -867,7 +870,32 @@ private fun InfoExpandSheet(
                     }
                 }
                 InfoSheetKind.PRODUCERS -> {
-                    ProducerChips(details.producers, onStudioClick)
+                    val studios = details.studios.ifEmpty { listOfNotNull(details.studio) }
+                    Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_medium))) {
+                        if (studios.isNotEmpty()) {
+                            Text(
+                                text = studiosLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            ProducerChips(studios, onStudioClick)
+                        }
+                        if (studios.isNotEmpty() && details.producers.isNotEmpty()) {
+                            androidx.compose.material3.HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                            )
+                        }
+                        if (details.producers.isNotEmpty()) {
+                            Text(
+                                text = producersLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            ProducerChips(details.producers, onStudioClick)
+                        }
+                    }
                 }
             }
         }
