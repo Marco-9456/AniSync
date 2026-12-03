@@ -499,6 +499,93 @@ private fun RichTextBlock.trimTrailingPreviewWhitespace(): RichTextBlock = when 
 }
 
 /**
+ * Removes leading line breaks and whitespace from text immediately after an AniList preview.
+ * The parser can preserve the newline after a URL as the first inline of the following text
+ * block; without trimming it, the preview-to-text gap remains even when the blocks are adjacent.
+ */
+private fun trimLeadingInlineWhitespace(inlines: List<RichTextInline>): List<RichTextInline> {
+    val result = inlines.toMutableList()
+    while (result.isNotEmpty()) {
+        when (val first = result.first()) {
+            RichTextInline.LineBreak -> result.removeAt(0)
+            is RichTextInline.Text -> {
+                val trimmed = first.value.trimStart()
+                if (trimmed.isEmpty()) result.removeAt(0)
+                else {
+                    result[0] = first.copy(value = trimmed)
+                    break
+                }
+            }
+            is RichTextInline.Bold -> {
+                val children = trimLeadingInlineWhitespace(first.children)
+                if (children.isEmpty()) result.removeAt(0)
+                else {
+                    result[0] = first.copy(children = children)
+                    break
+                }
+            }
+            is RichTextInline.Italic -> {
+                val children = trimLeadingInlineWhitespace(first.children)
+                if (children.isEmpty()) result.removeAt(0)
+                else {
+                    result[0] = first.copy(children = children)
+                    break
+                }
+            }
+            is RichTextInline.BoldItalic -> {
+                val children = trimLeadingInlineWhitespace(first.children)
+                if (children.isEmpty()) result.removeAt(0)
+                else {
+                    result[0] = first.copy(children = children)
+                    break
+                }
+            }
+            is RichTextInline.Strikethrough -> {
+                val children = trimLeadingInlineWhitespace(first.children)
+                if (children.isEmpty()) result.removeAt(0)
+                else {
+                    result[0] = first.copy(children = children)
+                    break
+                }
+            }
+            is RichTextInline.Link -> {
+                val children = trimLeadingInlineWhitespace(first.children)
+                if (children.isEmpty()) result.removeAt(0)
+                else {
+                    result[0] = first.copy(children = children)
+                    break
+                }
+            }
+            is RichTextInline.Spoiler -> {
+                val children = trimLeadingInlineWhitespace(first.children)
+                if (children.isEmpty()) result.removeAt(0)
+                else {
+                    result[0] = first.copy(children = children)
+                    break
+                }
+            }
+            else -> break
+        }
+    }
+    return result
+}
+
+private fun RichTextBlock.trimLeadingPreviewWhitespace(): RichTextBlock = when (this) {
+    is RichTextBlock.Text -> copy(inlines = trimLeadingInlineWhitespace(inlines))
+    is RichTextBlock.InlineGroup -> {
+        val trimmedChildren = children.toMutableList()
+        val firstIndex = trimmedChildren.indexOfFirst {
+            it is RichTextBlock.Text || it is RichTextBlock.InlineGroup
+        }
+        if (firstIndex >= 0) {
+            trimmedChildren[firstIndex] = trimmedChildren[firstIndex].trimLeadingPreviewWhitespace()
+        }
+        copy(children = trimmedChildren)
+    }
+    else -> this
+}
+
+/**
  * Removes parser-generated empty separators and trailing line breaks immediately before an
  * AniList media preview. The latter matters when the URL is on the next source line: the newline
  * belongs to the preceding text block, not to the gap between the text and its preview. This
@@ -524,11 +611,14 @@ private fun withoutInteriorWhitespaceSeparators(blocks: List<RichTextBlock>): Li
     }
 
     return filtered.mapIndexed { index, block ->
+        var normalized = block
         if (filtered.getOrNull(index + 1)?.isAniListPreviewBlock() == true) {
-            block.trimTrailingPreviewWhitespace()
-        } else {
-            block
+            normalized = normalized.trimTrailingPreviewWhitespace()
         }
+        if (filtered.getOrNull(index - 1)?.isAniListPreviewBlock() == true) {
+            normalized = normalized.trimLeadingPreviewWhitespace()
+        }
+        normalized
     }
 }
 
