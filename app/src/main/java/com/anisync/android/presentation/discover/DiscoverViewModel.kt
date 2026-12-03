@@ -280,13 +280,17 @@ class DiscoverViewModel @Inject constructor(
         _uiState.update { currentState.copy(isSearchActive = active) }
         if (active && currentState.searchQuery.isBlank() && !currentState.searchFilters.hasActiveFilters) {
             // Reopening the overlay reuses the selected category's already-loaded results.
+            val trigger = SearchTriggerState(
+                query = "",
+                filterHash = currentState.searchFilters.hashCode(),
+                category = currentState.activeCategory,
+                browsingStudios = currentState.activeCategory == ResultCategory.STUDIOS,
+                browsingDefault = true
+            )
             if (currentState.activeCategory !in currentState.loadedSearchCategories) {
-                searchTrigger.value = SearchTriggerState(
-                    query = "",
-                    filterHash = currentState.searchFilters.hashCode(),
-                    category = currentState.activeCategory,
-                    browsingDefault = true
-                )
+                searchTrigger.value = trigger
+            } else {
+                lastRunTrigger = trigger
             }
         } else if (!active) {
             lastRunTrigger = SearchTriggerState()
