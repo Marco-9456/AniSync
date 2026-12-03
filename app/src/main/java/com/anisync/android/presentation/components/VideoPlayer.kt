@@ -10,8 +10,8 @@ import android.media.AudioManager
 import android.view.TextureView
 import android.graphics.Matrix
 import android.content.ContextWrapper
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -664,12 +664,24 @@ fun VideoPlayer(
     }
 
     if (fullscreenOverlayVisible) {
-        Popup(
-            alignment = Alignment.TopStart,
+        // Use a real full-window dialog instead of Popup. Popup is measured against the
+        // inline player/container bounds, not the rotated display; after rotation this can leave
+        // the fullscreen surface offset or clipped to the old portrait width. It can also be
+        // dismissed while its popup window is being repositioned for a configuration change,
+        // which runs closeFullscreen() and unexpectedly restores portrait orientation.
+        Dialog(
             onDismissRequest = closeFullscreen,
-            properties = PopupProperties(focusable = true, clippingEnabled = false)
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+                dismissOnClickOutside = false
+            )
         ) {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            ) {
                 FullscreenVideoContent(
                     player = exoPlayer,
                     aspectRatio = videoAspectRatio,
