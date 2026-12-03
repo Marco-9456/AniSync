@@ -4,7 +4,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.anisync.android.data.local.entity.MediaDetailsEntity
+import com.anisync.android.data.local.withRating
 import com.anisync.android.domain.LibraryStatus
 import kotlinx.coroutines.flow.Flow
 
@@ -57,6 +59,23 @@ interface MediaDetailsDao {
         isPrivate: Boolean?,
         hiddenFromStatusLists: Boolean?
     )
+
+    /**
+     * Puts AniList's count for a review into the cached title. Read and written in one step, so a
+     * fetch of the title that lands meanwhile is not overwritten with the copy read before it.
+     */
+    @Transaction
+    suspend fun updateReviewRating(id: Int, reviewId: Int, rating: Int, ratingAmount: Int, userRating: String?) {
+        val current = getById(id) ?: return
+        insert(current.copy(reviews = current.reviews.withRating(reviewId, rating, ratingAmount, userRating)))
+    }
+
+    /** [updateReviewRating] for the title's recommendations. */
+    @Transaction
+    suspend fun updateRecommendationRating(id: Int, recommendedId: Int, rating: Int, userRating: String?) {
+        val current = getById(id) ?: return
+        insert(current.copy(recommendations = current.recommendations.withRating(recommendedId, rating, userRating)))
+    }
 
     /** Takes the viewer's entry off every cached title, since it belongs to whoever fetched it. */
     @Query(

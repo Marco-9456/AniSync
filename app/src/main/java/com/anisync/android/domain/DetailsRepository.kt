@@ -128,10 +128,15 @@ interface DetailsRepository {
 
     /**
      * Rate a media review.
+     *
+     * @param mediaId the title whose page lists the review, when the caller is that page. AniList's
+     * answer is written into that title's cached reviews, so the page shows it without refetching
+     * the title. Left out, nothing is cached and the caller applies the answer itself.
      */
     suspend fun rateReview(
         reviewId: Int,
-        rating: com.anisync.android.type.ReviewRating
+        rating: com.anisync.android.type.ReviewRating,
+        mediaId: Int? = null
     ): Result<MediaReview>
 
     /**
@@ -156,7 +161,8 @@ interface DetailsRepository {
     ): Result<Pair<List<MediaFollowingEntry>, Boolean>>
 
     /**
-     * Rate a recommendation (like/dislike/clear).
+     * Rate a recommendation (like/dislike/clear). AniList's answer is written into the source
+     * title's cached recommendations, so its page shows it without refetching the title.
      * @param mediaId The source media ID
      * @param recommendationId The recommended media ID
      * @param rating The rating to apply

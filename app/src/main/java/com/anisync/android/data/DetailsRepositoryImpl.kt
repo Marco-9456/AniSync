@@ -906,7 +906,8 @@ class DetailsRepositoryImpl @Inject constructor(
 
     override suspend fun rateReview(
         reviewId: Int,
-        rating: com.anisync.android.type.ReviewRating
+        rating: com.anisync.android.type.ReviewRating,
+        mediaId: Int?
     ): Result<MediaReview> {
         return safeApiCall {
             val response = apolloClient.mutation(
@@ -922,6 +923,16 @@ class DetailsRepositoryImpl @Inject constructor(
 
             val rateReviewData = response.data?.RateReview
                 ?: throw Exception("Failed to rate review")
+
+            mediaId?.let {
+                mediaDetailsDao.updateReviewRating(
+                    id = it,
+                    reviewId = rateReviewData.id,
+                    rating = rateReviewData.rating ?: 0,
+                    ratingAmount = rateReviewData.ratingAmount ?: 0,
+                    userRating = rateReviewData.userRating?.name
+                )
+            }
 
             MediaReview(
                 id = rateReviewData.id,
@@ -960,6 +971,13 @@ class DetailsRepositoryImpl @Inject constructor(
 
             val data = response.data?.SaveRecommendation
                 ?: throw Exception("Failed to rate recommendation")
+
+            mediaDetailsDao.updateRecommendationRating(
+                id = mediaId,
+                recommendedId = recommendationId,
+                rating = data.rating ?: 0,
+                userRating = data.userRating?.name
+            )
 
             Pair(data.rating ?: 0, data.userRating?.name)
         }
