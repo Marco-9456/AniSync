@@ -34,22 +34,30 @@ class StudioDetailsViewModel @Inject constructor(
     private var currentPage = 1
     private var currentSortIndex = 1
     private var isFetching = false
+    private var requestGeneration = 0
 
     init {
         loadStudioDetails()
     }
 
     fun loadStudioDetails() {
+        val generation = ++requestGeneration
+        val requestedSort = apiSort()
+        isFetching = false
+        currentPage = 1
         viewModelScope.launch {
             _uiState.value = StudioDetailsUiState.Loading
-            currentPage = 1
-            when (val result = detailsRepository.getStudioDetails(studioId, currentPage, apiSort())) {
+            when (val result = detailsRepository.getStudioDetails(studioId, 1, requestedSort)) {
                 is Result.Success -> {
-                    _uiState.value = StudioDetailsUiState.Success(result.data)
+                    if (generation == requestGeneration) {
+                        _uiState.value = StudioDetailsUiState.Success(result.data)
+                    }
                 }
 
                 is Result.Error -> {
-                    _uiState.value = StudioDetailsUiState.Error(result.message)
+                    if (generation == requestGeneration) {
+                        _uiState.value = StudioDetailsUiState.Error(result.message)
+                    }
                 }
             }
         }
@@ -76,25 +84,37 @@ class StudioDetailsViewModel @Inject constructor(
         val currentState = _uiState.value as? StudioDetailsUiState.Success ?: return
         if (isFetching || !currentState.details.hasNextPage) return
 
-        viewModelScope.launch {
-            isFetching = true
-            currentPage++
-            when (val result = detailsRepository.getStudioDetails(studioId, currentPage, apiSort())) {
-                is Result.Success -> {
-                    val merged = mergeMedia(currentState.details.media, result.data.media)
-                    _uiState.value = StudioDetailsUiState.Success(
-                        currentState.details.copy(
-                            media = merged,
-                            hasNextPage = result.data.hasNextPage
-                        )
-                    )
-                }
+        val generation = requestGeneration
+        val requestedPage = currentPage + 1
+        val requestedSort = apiSort()
+        currentPage = requestedPage
+        isFetching = true
 
-                is Result.Error -> {
-                    currentPage--
+        viewModelScope.launch {
+            try {
+                when (val result = detailsRepository.getStudioDetails(studioId, requestedPage, requestedSort)) {
+                    is Result.Success -> {
+                        if (generation == requestGeneration) {
+                            val latestState = _uiState.value as? StudioDetailsUiState.Success
+                            if (latestState != null) {
+                                val merged = mergeMedia(latestState.details.media, result.data.media)
+                                _uiState.value = StudioDetailsUiState.Success(
+                                    latestState.details.copy(
+                                        media = merged,
+                                        hasNextPage = result.data.hasNextPage
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    is Result.Error -> {
+                        if (generation == requestGeneration) currentPage--
+                    }
                 }
+            } finally {
+                if (generation == requestGeneration) isFetching = false
             }
-            isFetching = false
         }
     }
 
