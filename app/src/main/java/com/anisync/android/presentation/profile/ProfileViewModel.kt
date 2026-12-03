@@ -973,7 +973,7 @@ class ProfileViewModel @Inject constructor(
                 }
             }
 
-            is ProfileAction.AddToPlanning -> addToPlanning(action.mediaId)
+            is ProfileAction.AddToPlanning -> addToPlanning(action.media)
             is ProfileAction.SelectPeopleOrder -> {
                 localState.update { it.copy(peopleOrder = action.order) }
                 fetchSocialData(forceRefresh = true, lists = SocialList.PEOPLE)
@@ -1733,10 +1733,13 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /** The Library row the mutation writes through to is what turns the row's You line on. */
-    private fun addToPlanning(mediaId: Int) {
+    /**
+     * The Library row the mutation writes through to is what turns the row's You line on. The list
+     * row gives it its title half, so the save needs no details fetch.
+     */
+    private fun addToPlanning(media: LibraryEntry) {
         viewModelScope.launch {
-            val result = detailsRepository.updateMediaListEntry(mediaId, LibraryStatus.PLANNING)
+            val result = detailsRepository.updateMediaListEntry(media.mediaId, LibraryStatus.PLANNING, card = media)
             if (result is Result.Error) toastManager.showResultError(result)
         }
     }

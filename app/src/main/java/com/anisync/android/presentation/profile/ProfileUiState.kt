@@ -382,7 +382,7 @@ sealed interface ProfileAction {
     data class UpdateAbout(val about: String) : ProfileAction
     data class SelectTab(val tab: ProfileTab) : ProfileAction
     data object ClosePage : ProfileAction
-    data class AddToPlanning(val mediaId: Int) : ProfileAction
+    data class AddToPlanning(val media: LibraryEntry) : ProfileAction
     data class SelectPeopleOrder(val order: PeopleOrder) : ProfileAction
     data class TogglePersonFollow(val user: SocialUser) : ProfileAction
     data class SelectActivityFilter(val filter: ProfileActivityFilter) : ProfileAction

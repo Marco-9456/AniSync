@@ -779,7 +779,7 @@ internal fun LazyListScope.profileSelectedTabContent(
                 // List rows are wide, so 2-up is the most that stays legible.
                 listColumns = statsColumns.coerceAtMost(2),
                 gridColumns = studioColumns.coerceAtLeast(2),
-                onAddToPlanning = if (isOwnProfile) null else { mediaId -> onAction(ProfileAction.AddToPlanning(mediaId)) },
+                onAddToPlanning = if (isOwnProfile) null else { media -> onAction(ProfileAction.AddToPlanning(media)) },
                 ownerAvatar = profile.avatarUrl,
                 yourAvatar = uiState.viewerAvatarUrl,
                 onRemoveFilter = { onAction(ProfileAction.SetListFilters(it)) },
