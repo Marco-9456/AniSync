@@ -78,6 +78,7 @@ class DiscoverViewModel @Inject constructor(
     private data class SearchTriggerState(
         val query: String = "",
         val filterHash: Int = 0,
+        val category: ResultCategory = ResultCategory.ANIME,
         /** Tells the Studios chip apart from a cleared search, which carries the same query and filters. */
         val browsingStudios: Boolean = false,
         /** A blank-query browse request, fired only while the search overlay is open. */
@@ -143,6 +144,7 @@ class DiscoverViewModel @Inject constructor(
         searchTrigger.value = SearchTriggerState(
             query = query,
             filterHash = filters.hashCode(),
+            category = category,
             browsingStudios = category == ResultCategory.STUDIOS
         )
     }
@@ -210,9 +212,17 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun onCategoryChange(category: ResultCategory) {
-        _uiState.update { current ->
-            current.copy(activeCategory = category)
-        }
+        val current = _uiState.value
+        if (current.activeCategory == category || category == ResultCategory.ALL) return
+        _uiState.update { it.copy(activeCategory = category, isSearching = it.shouldSearch()) }
+        searchTrigger.value = SearchTriggerState(
+            query = current.searchQuery,
+            filterHash = current.searchFilters.hashCode(),
+            category = category,
+            browsingStudios = category == ResultCategory.STUDIOS,
+            browsingDefault = current.searchQuery.isBlank() && current.isSearchActive &&
+                !current.searchFilters.hasActiveFilters
+        )
     }
 
     private fun onMediaTypeChange(type: MediaType) {
@@ -245,6 +255,7 @@ class DiscoverViewModel @Inject constructor(
         searchTrigger.value = SearchTriggerState(
             query = query,
             filterHash = currentState.searchFilters.hashCode(),
+            category = currentState.activeCategory,
             browsingDefault = query.isBlank() && currentState.isSearchActive &&
                 !currentState.searchFilters.hasActiveFilters
         )
@@ -259,6 +270,7 @@ class DiscoverViewModel @Inject constructor(
             searchTrigger.value = SearchTriggerState(
                 query = "",
                 filterHash = currentState.searchFilters.hashCode(),
+                category = currentState.activeCategory,
                 browsingDefault = true
             )
         } else if (!active) {
@@ -268,7 +280,13 @@ class DiscoverViewModel @Inject constructor(
 
     private fun onSearch(query: String) {
         val currentState = _uiState.value
-        val trigger = SearchTriggerState(query, currentState.searchFilters.hashCode(), submitted = true)
+        val trigger = SearchTriggerState(
+            query = query,
+            filterHash = currentState.searchFilters.hashCode(),
+            category = currentState.activeCategory,
+            browsingStudios = currentState.activeCategory == ResultCategory.STUDIOS,
+            submitted = true
+        )
         val submitted = currentState.copy(searchQuery = query)
         // Spinning from the tap, since the request only starts a moment later and until then an
         // empty result list reads as No results.
@@ -295,12 +313,13 @@ class DiscoverViewModel @Inject constructor(
 
         val wantAnime = category == ResultCategory.ANIME
         val wantManga = category == ResultCategory.MANGA
-        val browsingStudios = currentState.isBrowsingStudios()
-        val wantEntities = !wantAnime && !wantManga
-        val wantStudios = wantEntities || browsingStudios
+        val wantEntities = category == ResultCategory.CHARACTERS ||
+            category == ResultCategory.STAFF || category == ResultCategory.USERS
+        val wantStudios = category == ResultCategory.STUDIOS
         val nextPage = when {
             wantAnime -> paging.animePage + 1
             wantManga -> paging.mangaPage + 1
+            wantStudios -> paging.studiosPage + 1
             else -> paging.entitiesPage + 1
         }
         val query = currentState.searchQuery
@@ -368,7 +387,8 @@ class DiscoverViewModel @Inject constructor(
                                 animeHasNext = if (wantAnime) data.animeHasNextPage else st.searchPaging.animeHasNext,
                                 mangaPage = if (wantManga) nextPage else st.searchPaging.mangaPage,
                                 mangaHasNext = if (wantManga) data.mangaHasNextPage else st.searchPaging.mangaHasNext,
-                                entitiesPage = if (wantStudios) nextPage else st.searchPaging.entitiesPage,
+                                entitiesPage = if (wantEntities) nextPage else st.searchPaging.entitiesPage,
+                                studiosPage = if (wantStudios) nextPage else st.searchPaging.studiosPage,
                                 charactersHasNext = if (wantEntities) data.charactersHasNextPage else st.searchPaging.charactersHasNext,
                                 staffHasNext = if (wantEntities) data.staffHasNextPage else st.searchPaging.staffHasNext,
                                 usersHasNext = if (wantEntities) data.usersHasNextPage else st.searchPaging.usersHasNext,
@@ -385,7 +405,12 @@ class DiscoverViewModel @Inject constructor(
         val currentState = _uiState.value
         _uiState.update { currentState.copy(searchFilters = filters) }
         appSettings.setDiscoverSearchFilters(filters)
-        searchTrigger.value = SearchTriggerState(currentState.searchQuery, filters.hashCode())
+        searchTrigger.value = SearchTriggerState(
+            query = currentState.searchQuery,
+            filterHash = filters.hashCode(),
+            category = currentState.activeCategory,
+            browsingStudios = currentState.activeCategory == ResultCategory.STUDIOS
+        )
     }
 
     /** The order is a choice about how to read the results rather than a filter, so it stays. */
@@ -411,6 +436,11 @@ class DiscoverViewModel @Inject constructor(
                 .debounce { if (it.submitted) 0L else 350L }
                 .distinctUntilChanged { old, new -> old.isSameSearch(new) }
                 .collectLatest { trigger ->
+                    val previousTrigger = lastRunTrigger
+                    val sameCriteria = previousTrigger.query == trigger.query &&
+                        previousTrigger.filterHash == trigger.filterHash &&
+                        previousTrigger.browsingStudios == trigger.browsingStudios &&
+                        previousTrigger.browsingDefault == trigger.browsingDefault
                     lastRunTrigger = trigger
                     val currentState = _uiState.value
                     val query = currentState.searchQuery
@@ -429,11 +459,28 @@ class DiscoverViewModel @Inject constructor(
                         return@collectLatest
                     }
 
-                    _uiState.update { currentState.copy(isSearching = true) }
+                    if (!sameCriteria) {
+                        _uiState.update {
+                            it.copy(
+                                searchAnime = emptyList(),
+                                searchManga = emptyList(),
+                                groupedResults = GroupedSearchResults(),
+                                searchTotals = SearchTotals(),
+                                searchPaging = SearchPaging(),
+                                searchError = null
+                            )
+                        }
+                    }
+                    _uiState.update { it.copy(isSearching = true) }
 
-                    // Blank search starts with the same browse rails as AniList:
-                    // trending anime/manga, upcoming birthdays, and favourite studios.
-                    val browsingStudios = currentState.isBrowsingStudios()
+                    // Only fetch the selected category. Character, staff and user results share
+                    // AniList's entity fields; studios are fetched separately.
+                    val category = trigger.category
+                    val wantAnime = category == ResultCategory.ANIME
+                    val wantManga = category == ResultCategory.MANGA
+                    val wantEntities = category == ResultCategory.CHARACTERS ||
+                        category == ResultCategory.STAFF || category == ResultCategory.USERS
+                    val wantStudios = category == ResultCategory.STUDIOS
                     val defaultBrowse = query.isBlank() && !filters.hasActiveFilters
                     val effectiveFilters = if (defaultBrowse) filters.copy(
                         sort = com.anisync.android.domain.SearchSort(
@@ -445,12 +492,10 @@ class DiscoverViewModel @Inject constructor(
                         query = query,
                         filters = effectiveFilters,
                         perPage = 50,
-                        // Always populate every category. Preset searches may open on
-                        // Studios or Anime, but switching tabs must still have results.
-                        wantAnime = true,
-                        wantManga = true,
-                        wantEntities = true,
-                        wantStudios = true
+                        wantAnime = wantAnime,
+                        wantManga = wantManga,
+                        wantEntities = wantEntities,
+                        wantStudios = wantStudios
                     )
 
                     val data = (result as? Result.Success)?.data
@@ -460,30 +505,38 @@ class DiscoverViewModel @Inject constructor(
                     val error = (result as? Result.Error)?.message
 
                     _uiState.update { st ->
+                        val oldGrouped = st.groupedResults
+                        val nextGrouped = oldGrouped.copy(
+                            characters = if (wantEntities) {
+                                if (defaultBrowse) grouped.characters.sortedByUpcomingBirthday() else grouped.characters
+                            } else oldGrouped.characters,
+                            staff = if (wantEntities) {
+                                if (defaultBrowse) grouped.staff.sortedByUpcomingBirthday() else grouped.staff
+                            } else oldGrouped.staff,
+                            users = if (wantEntities) grouped.users else oldGrouped.users,
+                            studios = if (wantStudios) grouped.studios else oldGrouped.studios
+                        )
                         st.copy(
-                            searchAnime = animeEntries,
-                            searchManga = mangaEntries,
-                            groupedResults = if (defaultBrowse) grouped.copy(
-                                characters = grouped.characters.sortedByUpcomingBirthday(),
-                                staff = grouped.staff.sortedByUpcomingBirthday()
-                            ) else grouped,
-                            searchTotals = SearchTotals(
-                                anime = data?.animeTotal ?: 0,
-                                manga = data?.mangaTotal ?: 0
+                            searchAnime = if (wantAnime) animeEntries else st.searchAnime,
+                            searchManga = if (wantManga) mangaEntries else st.searchManga,
+                            groupedResults = nextGrouped,
+                            searchTotals = st.searchTotals.copy(
+                                anime = if (wantAnime) data?.animeTotal ?: 0 else st.searchTotals.anime,
+                                manga = if (wantManga) data?.mangaTotal ?: 0 else st.searchTotals.manga
                             ),
                             isSearching = false,
                             searchError = error,
-                            activeCategory = st.activeCategory.clampedTo(
-                                populatedCategories(animeEntries, mangaEntries, grouped)
-                            ),
-                            // Fresh search = page 1 of every bucket.
-                            searchPaging = SearchPaging(
-                                animeHasNext = data?.animeHasNextPage ?: false,
-                                mangaHasNext = data?.mangaHasNextPage ?: false,
-                                charactersHasNext = data?.charactersHasNextPage ?: false,
-                                staffHasNext = data?.staffHasNextPage ?: false,
-                                usersHasNext = data?.usersHasNextPage ?: false,
-                                studiosHasNext = data?.studiosHasNextPage ?: false
+                            searchPaging = st.searchPaging.copy(
+                                animePage = if (wantAnime) 1 else st.searchPaging.animePage,
+                                animeHasNext = if (wantAnime) data?.animeHasNextPage ?: false else st.searchPaging.animeHasNext,
+                                mangaPage = if (wantManga) 1 else st.searchPaging.mangaPage,
+                                mangaHasNext = if (wantManga) data?.mangaHasNextPage ?: false else st.searchPaging.mangaHasNext,
+                                entitiesPage = if (wantEntities) 1 else st.searchPaging.entitiesPage,
+                                charactersHasNext = if (wantEntities) data?.charactersHasNextPage ?: false else st.searchPaging.charactersHasNext,
+                                staffHasNext = if (wantEntities) data?.staffHasNextPage ?: false else st.searchPaging.staffHasNext,
+                                usersHasNext = if (wantEntities) data?.usersHasNextPage ?: false else st.searchPaging.usersHasNext,
+                                studiosPage = if (wantStudios) 1 else st.searchPaging.studiosPage,
+                                studiosHasNext = if (wantStudios) data?.studiosHasNextPage ?: false else st.searchPaging.studiosHasNext
                             )
                         )
                     }
