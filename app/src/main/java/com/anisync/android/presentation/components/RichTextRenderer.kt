@@ -652,7 +652,9 @@ fun RichTextRenderer(
                                 val previous = blocks[index - 1]
                                 val textBeforePreview = block.isAniListPreviewBlock() &&
                                     previous.containsTextContent()
-                                if (!textBeforePreview) {
+                                val textAfterPreview = previous.isAniListPreviewBlock() &&
+                                    block.containsTextContent()
+                                if (!textBeforePreview && !textAfterPreview) {
                                     androidx.compose.foundation.layout.Spacer(
                                         Modifier.height(8.dp)
                                     )
