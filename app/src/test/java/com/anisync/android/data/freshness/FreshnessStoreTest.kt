@@ -98,6 +98,48 @@ class FreshnessStoreTest {
     }
 
     @Test
+    fun `an answer from the network marks the resource`() {
+        val w = FreshnessWorld()
+
+        w.store.recordAnswer("people.7", fromCache = false)
+
+        assertTrue(w.store.isFresh("people.7", 60.minutes))
+    }
+
+    @Test
+    fun `an answer from the cache leaves the resource as it was`() {
+        val w = FreshnessWorld()
+        w.store.markFetched("people.7")
+        w.now += 30.minutes.inWholeMilliseconds
+
+        w.store.recordAnswer("people.7", fromCache = true)
+
+        assertEquals(30.minutes.inWholeMilliseconds, w.store.ageMs("people.7"))
+    }
+
+    @Test
+    fun `a cache answer never makes a resource that was never fetched look fresh`() {
+        val w = FreshnessWorld()
+
+        w.store.recordAnswer("stats.7", fromCache = true)
+
+        assertNull(w.store.ageMs("stats.7"))
+    }
+
+    @Test
+    fun `an answer that lands after a switch marks the account it was asked under`() {
+        val w = FreshnessWorld(owner = 1)
+        val askedUnder = w.store.owner()
+        w.owner = 2
+
+        w.store.recordAnswer("profile.7", fromCache = false, owner = askedUnder)
+
+        assertFalse(w.store.isFresh("profile.7", 10.minutes))
+        w.owner = 1
+        assertTrue(w.store.isFresh("profile.7", 10.minutes))
+    }
+
+    @Test
     fun `an account 1 prefix does not swallow account 10`() {
         val w = FreshnessWorld(owner = 10)
         w.store.markFetched("airing")

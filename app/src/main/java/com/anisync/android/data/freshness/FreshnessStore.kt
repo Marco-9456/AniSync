@@ -37,6 +37,14 @@ class FreshnessStore(
         persistence.write(storageKey(owner, key), wallClock())
     }
 
+    /**
+     * Records [key] as fetched when an answer came over the network. A cache hit says nothing about
+     * how old the data is, so it leaves the time alone.
+     */
+    fun recordAnswer(key: String, fromCache: Boolean, owner: Int = owner()) {
+        if (!fromCache) markFetched(key, owner)
+    }
+
     /** Makes [key] stale at once, for a change the app knows has outdated it. */
     fun forget(key: String, owner: Int = owner()) {
         persistence.remove(storageKey(owner, key))

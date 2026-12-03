@@ -25,6 +25,7 @@ object Lifetimes {
     /** Opening the AniList options screen asks a little more often, the person is looking at them. */
     val USER_OPTIONS_SCREEN = 2.minutes
 
+    /** A profile with its activity feed, and the statistics page that carries the activity heatmap. */
     val PROFILE = 10.minutes
     val SEARCH_RESULT = 10.minutes
 
@@ -42,5 +43,6 @@ object FreshnessKey {
     const val USER_OPTIONS = "options"
     const val AIRING_SCHEDULE = "airing"
     fun profile(userId: Int) = "profile.$userId"
+    fun stats(userId: Int) = "stats.$userId"
     fun peopleCounts(userId: Int) = "people.$userId"
 }
