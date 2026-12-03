@@ -61,6 +61,7 @@ class UserOptionsRepositoryImpl @Inject constructor(
     private val accountManager: AccountManager,
     private val appSettings: AppSettings,
     private val freshness: FreshnessStore,
+    private val viewerSnapshot: ViewerSnapshot,
     @ApplicationContext private val context: Context,
 ) : UserOptionsRepository {
 
@@ -102,10 +103,21 @@ class UserOptionsRepositoryImpl @Inject constructor(
         val fresh = response.data?.Viewer?.toDomain() ?: throw Exception("Not signed in")
         reconcile(accountId, fresh)
         freshness.markFetched(FreshnessKey.USER_OPTIONS, accountId)
+        // This answer is newer than anything the unread badge fetched before it.
+        viewerSnapshot.clear()
     }
 
     override suspend fun pullIfStale(lifetime: Duration): Result<Unit> {
         if (freshness.isFresh(FreshnessKey.USER_OPTIONS, lifetime)) return Result.Success(Unit)
+        // The unread badge fetches the same viewer at the first resume, and its answer holds these
+        // options too, so one request serves both.
+        val accountId = currentAccountId()
+        val shared = if (accountId != null) viewerSnapshot.recent() else null
+        if (accountId != null && shared != null) {
+            reconcile(accountId, shared.viewer.toDomain())
+            freshness.markFetched(FreshnessKey.USER_OPTIONS, accountId)
+            return Result.Success(Unit)
+        }
         return pull()
     }
 
@@ -154,6 +166,8 @@ class UserOptionsRepositoryImpl @Inject constructor(
 
                 val now = _state.value ?: return
                 commit(accountId, now.acknowledged(fields, sent.local, updated))
+                // What the badge fetched before this push still shows the old values.
+                viewerSnapshot.clear()
             }
         }
     }
@@ -179,6 +193,7 @@ class UserOptionsRepositoryImpl @Inject constructor(
             )
         }
         commit(accountId, resolved)
+        viewerSnapshot.clear()
         if (keepLocal) scheduleFlush()
     }
 

@@ -153,6 +153,7 @@ internal class ScenarioNetwork(
          */
         fun emptyData(operation: String): String = when (operation) {
             "GetMediaFollowing", "GetForumThreads" -> """{"Page":{}}"""
+            "GetViewer" -> """{"Viewer":{"__typename":"User","id":1,"name":"scenario","avatar":null,"unreadNotificationCount":3,"options":null,"mediaListOptions":null}}"""
             else -> "{}"
         }
 

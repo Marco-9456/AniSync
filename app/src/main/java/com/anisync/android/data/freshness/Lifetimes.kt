@@ -27,7 +27,12 @@ object Lifetimes {
 
     val PROFILE = 10.minutes
     val SEARCH_RESULT = 10.minutes
+
+    /** A figure for the unread badge, from any request that carried it, before the badge asks again. */
     val UNREAD_BADGE = 2.minutes
+
+    /** The viewer the unread badge fetched, which the options pull reuses instead of asking again. */
+    val VIEWER = 2.minutes
     val PEOPLE_COUNTS = 1.hours
 }
 
@@ -36,8 +41,6 @@ object FreshnessKey {
     fun library(type: MediaType) = "library.${type.rawValue}"
     const val USER_OPTIONS = "options"
     const val AIRING_SCHEDULE = "airing"
-    const val UNREAD_BADGE = "badge"
-    const val FEED = "feed"
     fun profile(userId: Int) = "profile.$userId"
     fun peopleCounts(userId: Int) = "people.$userId"
 }
