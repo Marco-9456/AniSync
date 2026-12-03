@@ -551,7 +551,7 @@ private fun DiscoverContent(
     onReviewClick: (Int) -> Unit,
     onRecentReviewsSeeAllClick: (MediaType) -> Unit,
     onOpenCalendar: () -> Unit,
-    onAddToPlanning: (Int) -> Unit,
+    onAddToPlanning: (LibraryEntry) -> Unit,
     onRetrySection: (DiscoverSection) -> Unit,
     onRailVisible: (DiscoverSection) -> Unit,
     onReorderSections: () -> Unit,
@@ -642,7 +642,7 @@ private fun LazyListScope.discoverSection(
     onReviewClick: (Int) -> Unit,
     onRecentReviewsSeeAllClick: (MediaType) -> Unit,
     onOpenCalendar: () -> Unit,
-    onAddToPlanning: (Int) -> Unit,
+    onAddToPlanning: (LibraryEntry) -> Unit,
     onRetrySection: (DiscoverSection) -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?
@@ -710,7 +710,7 @@ private fun LazyListScope.discoverSection(
                     onClick = {
                         onMediaClick(items.first().mediaId, TransitionKeys.DISCOVER_SPOTLIGHT)
                     },
-                    onAddClick = { onAddToPlanning(items.first().mediaId) },
+                    onAddClick = { onAddToPlanning(items.first()) },
                     titleLanguage = titleLanguage,
                     modifier = Modifier.padding(horizontal = 24.dp),
                     sharedTransitionScope = sharedTransitionScope,

@@ -8,6 +8,7 @@ import com.anisync.android.domain.CalendarRepository
 import com.anisync.android.domain.DiscoverRepository
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.DiscoverSection
+import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.map
@@ -76,7 +77,7 @@ class DiscoverViewModel @Inject constructor(
             is DiscoverAction.ReorderSections -> reorderSections(action.order)
             is DiscoverAction.SetSectionVisible -> setSectionVisible(action.section, action.visible)
             is DiscoverAction.ResetSectionOrder -> resetSectionOrder()
-            is DiscoverAction.AddToPlanning -> addToPlanning(action.mediaId)
+            is DiscoverAction.AddToPlanning -> addToPlanning(action.media)
             is DiscoverAction.RetrySection -> retrySection(action.section)
             is DiscoverAction.RailVisible -> railVisible(action.section)
         }
@@ -234,11 +235,12 @@ class DiscoverViewModel @Inject constructor(
      *
      * No result handling beyond the request itself: the mutation writes through to Room, and the
      * card's own list indicator is fed by [com.anisync.android.presentation.util.LocalLibraryStatuses],
-     * so a success shows up as the status chip replacing the button.
+     * so a success shows up as the status chip replacing the button. The card gives the new row its
+     * title half, so the save needs no details fetch.
      */
-    private fun addToPlanning(mediaId: Int) {
+    private fun addToPlanning(media: LibraryEntry) {
         viewModelScope.launch(requestSource("discover.planning")) {
-            detailsRepository.updateMediaListEntry(mediaId, LibraryStatus.PLANNING)
+            detailsRepository.updateMediaListEntry(media.mediaId, LibraryStatus.PLANNING, card = media)
         }
     }
 

@@ -125,7 +125,7 @@ sealed interface DiscoverAction {
     data object ResetSectionOrder : DiscoverAction
 
     /** Spotlight's list button: put the title straight on Planning without leaving Discover. */
-    data class AddToPlanning(val mediaId: Int) : DiscoverAction
+    data class AddToPlanning(val media: LibraryEntry) : DiscoverAction
 
     /** Re-run one rail's request, rather than the whole screen's. */
     data class RetrySection(val section: DiscoverSection) : DiscoverAction
