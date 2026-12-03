@@ -1,7 +1,6 @@
 package com.anisync.android.data
 
 import com.anisync.android.GetSearchTaxonomyQuery
-import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.SearchMediaQuery
 import com.anisync.android.SearchUsersQuery
@@ -188,72 +187,6 @@ class SearchRepositoryImpl @Inject constructor(
                     )
                 } ?: emptyList()
             }
-        }
-    }
-
-    override suspend fun searchAll(query: String): Result<GroupedSearchResults> {
-        return safeApiCall {
-            val response = apolloClient.query(
-                SearchAllQuery(
-                    search = Optional.present(query),
-                    page = Optional.present(1),
-                    perPage = Optional.present(5)
-                )
-            )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
-                .doNotStore(true)
-                .execute()
-
-            val data = response.data
-
-            val characters = data?.characters?.characters?.filterNotNull()?.map { c ->
-                SearchResult.CharacterResult(
-                    id = c.id,
-                    displayName = c.name?.userPreferred ?: c.name?.full ?: "Unknown",
-                    fullName = c.name?.full,
-                    nativeName = c.name?.native,
-                    imageUrl = c.image?.medium,
-                    favourites = c.favourites
-                )
-            } ?: emptyList()
-
-            val staff = data?.staff?.staff?.filterNotNull()?.map { s ->
-                SearchResult.StaffResult(
-                    id = s.id,
-                    displayName = s.name?.userPreferred ?: s.name?.full ?: "Unknown",
-                    fullName = s.name?.full,
-                    nativeName = s.name?.native,
-                    imageUrl = s.image?.medium,
-                    primaryOccupations = s.primaryOccupations?.filterNotNull() ?: emptyList(),
-                    favourites = s.favourites
-                )
-            } ?: emptyList()
-
-            val users = data?.users?.users?.filterNotNull()?.map { u ->
-                SearchResult.UserResult(
-                    id = u.id,
-                    displayName = u.name,
-                    imageUrl = u.avatar?.medium,
-                    donatorTier = u.donatorTier ?: 0,
-                    donatorBadge = u.donatorBadge,
-                    isActiveModerator = isActiveModerator(u.moderatorRoles)
-                )
-            } ?: emptyList()
-
-            val studios = data?.studios?.studios?.filterNotNull()?.map { s ->
-                SearchResult.StudioResult(
-                    id = s.id,
-                    displayName = s.name,
-                    favourites = s.favourites
-                )
-            } ?: emptyList()
-
-            GroupedSearchResults(
-                characters = characters,
-                staff = staff,
-                users = users,
-                studios = studios
-            )
         }
     }
 

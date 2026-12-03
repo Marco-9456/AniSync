@@ -11,8 +11,6 @@ interface SearchRepository {
         perPage: Int = 20
     ): Result<SearchPage>
 
-    suspend fun searchAll(query: String): Result<GroupedSearchResults>
-
     /**
      * Members matching [query], best match first, one list for one request. The pickers that choose an
      * author read only this list. An answer is kept for a while, so the same name asked again costs nothing.
