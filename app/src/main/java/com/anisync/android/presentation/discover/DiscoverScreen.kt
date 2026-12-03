@@ -1097,7 +1097,7 @@ private fun DiscoverSearchOverlay(
 }
 
 private fun ResultCategory.hasMediaFilters(): Boolean =
-    this == ResultCategory.ALL || this == ResultCategory.ANIME || this == ResultCategory.MANGA
+    this == ResultCategory.ANIME || this == ResultCategory.MANGA
 
 @Composable
 private fun SearchResultsContent(
