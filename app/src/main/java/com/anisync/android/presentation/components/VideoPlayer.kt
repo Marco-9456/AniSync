@@ -1003,6 +1003,11 @@ internal fun PlayerSurface(
                 }
             },
             update = { view ->
+                // AndroidView keeps its TextureView instance when the surrounding player changes
+                // (server switch or Auto Next). The TextureView must be registered again for the
+                // new ExoPlayer; otherwise audio advances while the old final frame stays visible
+                // until a rotation happens to recreate the AndroidView.
+                if (textureView !== view) textureView = view
                 view.scaleX = latestStretchScaleX
                 updateTextureTransform(view)
             },
