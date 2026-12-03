@@ -85,7 +85,7 @@ interface DetailsRepository {
     /** Page 2+ of the production-roles grid. Mirror of [getStaffCharactersPage]. */
     suspend fun getStaffProductionPage(id: Int, page: Int): Result<StaffProductionMediaPage>
 
-    suspend fun getStudioDetails(id: Int, page: Int = 1): Result<StudioDetails>
+    suspend fun getStudioDetails(id: Int, page: Int = 1, sort: com.anisync.android.type.MediaSort = com.anisync.android.type.MediaSort.POPULARITY_DESC): Result<StudioDetails>
 
     /**
      * Fetch a page of this media's full character (Cast) list. The base
