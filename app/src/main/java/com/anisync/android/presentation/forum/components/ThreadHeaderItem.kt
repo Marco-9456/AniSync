@@ -44,8 +44,6 @@ import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.ForumCategory
 import com.anisync.android.domain.ForumMediaCategory
 import com.anisync.android.domain.parser.ParsedRichText
-import com.anisync.android.presentation.components.RichTextRenderer
-import com.anisync.android.presentation.profile.components.ActivityPostBody
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.NameWithDonatorBadge
 import com.anisync.android.presentation.components.UserAvatar
@@ -222,10 +220,9 @@ fun ThreadBodyItem(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
     ) {
-        ActivityPostBody(
+        ForumRichTextBody(
             html = html,
-            modifier = Modifier.padding(horizontal = 10.dp),
-            compactAdjacentMediaLinks = false
+            modifier = Modifier.padding(horizontal = 10.dp)
         )
     }
 }
@@ -246,12 +243,9 @@ fun ThreadBodyItem(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
     ) {
-        RichTextRenderer(
+        ForumRichTextBody(
             parsedData = body,
-            modifier = Modifier.padding(horizontal = 20.dp),
-            style = style,
-            color = color,
-            compactAdjacentMediaLinks = false
+            modifier = Modifier.padding(horizontal = 10.dp)
         )
     }
 }
