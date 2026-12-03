@@ -53,7 +53,6 @@ import androidx.compose.ui.util.lerp
 import com.anisync.android.R
 import com.anisync.android.domain.CommentNode
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
-import com.anisync.android.presentation.components.RichTextRenderer
 import com.anisync.android.presentation.components.rememberParsedRichText
 import com.anisync.android.presentation.forum.components.shared.AuthorRow
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
