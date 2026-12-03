@@ -450,10 +450,9 @@ class MediaDetailsViewModel @Inject constructor(
         _scorePromptEntry.value = null
         viewModelScope.launch {
             val current = libraryRepository.getEntry(mediaId) ?: prompted
-            when (val result = libraryRepository.updateEntry(current.withCompletionScore(score, advancedScores, notes))) {
-                is Result.Success -> refresh()
-                is Result.Error -> toastManager.showResultError(result)
-            }
+            // The library row the page draws is already written, there is nothing to refetch.
+            val result = libraryRepository.updateEntry(current.withCompletionScore(score, advancedScores, notes))
+            if (result is Result.Error) toastManager.showResultError(result)
         }
     }
 
@@ -518,11 +517,9 @@ class MediaDetailsViewModel @Inject constructor(
         val baseline = _draftEntry.value?.takeIf { it.mediaId == entry.mediaId }
         viewModelScope.launch {
             _isSaving.value = true
+            // The save writes the row the page draws, a new entry's too, so the page needs no refetch.
             when (val result = libraryRepository.updateEntry(entry, baseline)) {
-                is Result.Success -> {
-                    refresh()
-                    closeEditSheet()
-                }
+                is Result.Success -> closeEditSheet()
                 // The sheet is left open on a failure, with the edits still in it to try again.
                 is Result.Error -> toastManager.showResultError(result)
             }
@@ -537,32 +534,29 @@ class MediaDetailsViewModel @Inject constructor(
 
             _isSaving.value = true
 
-            when (val result = detailsRepository.deleteMediaListEntry(listEntryId, mediaId)) {
-                is Result.Success -> {
-                    // Refresh to update the UI
-                    refresh()
-                }
-                is Result.Error -> toastManager.showResultError(result)
-            }
+            // Deleting clears the library row and the copy on the title, which is all the page reads.
+            val result = detailsRepository.deleteMediaListEntry(listEntryId, mediaId)
+            if (result is Result.Error) toastManager.showResultError(result)
 
             _isSaving.value = false
         }
     }
 
-    // Coalesces rating taps so dragging through values sends one rate + one refresh
-    // instead of one pair per intermediate value. Ratings are absolute sets, so no
-    // baseline seeding is needed (a re-submit of the same value is a no-op).
+    // Coalesces rating taps so dragging through values sends one rate instead of one per
+    // intermediate value. Ratings are absolute sets, so no baseline seeding is needed (a
+    // re-submit of the same value is a no-op). The answer is written into the cached title, which
+    // is what the page draws, so nothing is refetched.
     private val reviewRatingCoalescer =
         com.anisync.android.presentation.util.MutationCoalescer<Int, com.anisync.android.type.ReviewRating>(viewModelScope) { reviewId, rating ->
-            when (val result = detailsRepository.rateReview(reviewId, rating)) {
-                is Result.Success -> { refresh(); true }
+            when (val result = detailsRepository.rateReview(reviewId, rating, mediaId)) {
+                is Result.Success -> true
                 is Result.Error -> { toastManager.showResultError(result); false }
             }
         }
     private val recommendationRatingCoalescer =
         com.anisync.android.presentation.util.MutationCoalescer<Int, com.anisync.android.type.RecommendationRating>(viewModelScope) { recId, rating ->
             when (val result = detailsRepository.rateRecommendation(mediaId, recId, rating)) {
-                is Result.Success -> { refresh(); true }
+                is Result.Success -> true
                 is Result.Error -> { toastManager.showResultError(result); false }
             }
         }
@@ -632,8 +626,9 @@ class MediaDetailsViewModel @Inject constructor(
 
     /**
      * Recommend a media as similar to the current one. Upvotes (creates) the
-     * recommendation pairing this media -> [mediaRecommendationId], then refreshes
-     * details so the new entry appears in the Recommendations section.
+     * recommendation pairing this media -> [mediaRecommendationId], then refetches the title alone
+     * so the new entry appears in the Recommendations section. The answer to the save carries only
+     * the rating, not the recommended title, so this is the one write here that cannot skip it.
      */
     fun recommendMedia(mediaRecommendationId: Int) {
         viewModelScope.launch {
@@ -643,7 +638,7 @@ class MediaDetailsViewModel @Inject constructor(
                 rating = com.anisync.android.type.RecommendationRating.RATE_UP
             )) {
                 is Result.Success -> {
-                    refresh()
+                    launch { detailsRepository.refreshMediaDetails(mediaId) }
                     toastManager.showToast(
                         type = com.anisync.android.presentation.components.alert.ToastType.SUCCESS,
                         message = R.string.recommend_added
