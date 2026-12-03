@@ -136,6 +136,7 @@ class DiscoverViewModel @Inject constructor(
             it.copy(
                 searchQuery = query,
                 searchFilters = filters,
+                loadedSearchCategories = emptySet(),
                 activeCategory = category,
                 searchOverlayRequest = it.searchOverlayRequest + 1
             )
@@ -258,7 +259,13 @@ class DiscoverViewModel @Inject constructor(
 
     private fun onSearchQueryChange(query: String) {
         val currentState = _uiState.value
-        _uiState.update { currentState.copy(searchQuery = query) }
+        _uiState.update {
+            currentState.copy(
+                searchQuery = query,
+                loadedSearchCategories = if (query != currentState.searchQuery) emptySet()
+                    else currentState.loadedSearchCategories
+            )
+        }
         searchTrigger.value = SearchTriggerState(
             query = query,
             filterHash = currentState.searchFilters.hashCode(),
@@ -297,9 +304,20 @@ class DiscoverViewModel @Inject constructor(
         val submitted = currentState.copy(searchQuery = query)
         // Spinning from the tap, since the request only starts a moment later and until then an
         // empty result list reads as No results.
-        val startsSearch = submitted.shouldSearch() && !trigger.isSameSearch(lastRunTrigger)
-        _uiState.update { submitted.copy(isSearching = submitted.isSearching || startsSearch) }
-        searchTrigger.value = trigger
+        val categoryAlreadyLoadedForQuery = query == lastRunTrigger.query &&
+            currentState.searchFilters.hashCode() == lastRunTrigger.filterHash &&
+            currentState.activeCategory in currentState.loadedSearchCategories
+        val startsSearch = submitted.shouldSearch() &&
+            !categoryAlreadyLoadedForQuery &&
+            !trigger.isSameSearch(lastRunTrigger)
+        _uiState.update {
+            submitted.copy(
+                loadedSearchCategories = if (query != currentState.searchQuery) emptySet()
+                    else currentState.loadedSearchCategories,
+                isSearching = it.isSearching || startsSearch
+            )
+        }
+        if (!categoryAlreadyLoadedForQuery) searchTrigger.value = trigger
         appSettings.addRecentSearch(SearchSurface.DISCOVER, query)
     }
 
@@ -410,7 +428,12 @@ class DiscoverViewModel @Inject constructor(
 
     private fun updateFilters(filters: SearchFilters) {
         val currentState = _uiState.value
-        _uiState.update { currentState.copy(searchFilters = filters) }
+        _uiState.update {
+            currentState.copy(
+                searchFilters = filters,
+                loadedSearchCategories = emptySet()
+            )
+        }
         appSettings.setDiscoverSearchFilters(filters)
         searchTrigger.value = SearchTriggerState(
             query = currentState.searchQuery,
