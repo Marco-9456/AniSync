@@ -44,6 +44,7 @@ class AiringScheduleWorker @AssistedInject constructor(
     private val accountStore: com.anisync.android.data.account.AccountStore,
     private val appSettings: AppSettings,
     private val freshness: FreshnessStore,
+    private val progress: AiringSyncProgress,
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
@@ -56,6 +57,9 @@ class AiringScheduleWorker @AssistedInject constructor(
          * interceptor's token bucket paces whatever is left.
          */
         private const val MAX_PAGES = 10
+
+        /** Rows dropped per statement, under the 999 variables SQLite allows on older Android. */
+        private const val DELETE_CHUNK = 500
 
         /**
          * Asks for one sync now. KEEP, so an app start does not cancel a sync that is already
@@ -94,13 +98,17 @@ class AiringScheduleWorker @AssistedInject constructor(
             // Fetch 7 days of data for future widget support
             val endOfWeekSeconds = startOfDaySeconds + (7 * 86400)
 
-            val entities = mutableListOf<AiringScheduleEntity>()
-            var page = 1
-            var hasNextPage = true
             val preferredStreamingService = appSettings.getPreferredStreamingServiceDirect()
             // -1 is the signed out owner sentinel the library rows already use.
             val ownerId = accountStore.activeAccount.value?.id ?: -1
             val freshnessOwner = freshness.owner()
+
+            val seenIds = HashSet<Int>()
+            // A sync the gate interrupted carries on from its page. The pages before it are already
+            // stored, so a resumed run cannot tell which old rows it never saw.
+            var page = progress.resumePage(ownerId, startOfDaySeconds)
+            val resumed = page > 1
+            var hasNextPage = true
 
             // Sorted by TIME, so a low cap truncates the far end of the week rather than thinning
             // it evenly. Three pages was about 150 airings, roughly the first two days globally,
@@ -168,13 +176,25 @@ class AiringScheduleWorker @AssistedInject constructor(
                     )
                 }
 
-                entities.addAll(pageEntities)
+                // Stored as it lands, so a later page the gate refuses does not cost this one again.
+                airingScheduleDao.insertAll(pageEntities)
+                progress.pageStored(ownerId, startOfDaySeconds, page)
+                pageEntities.mapTo(seenIds) { it.id }
                 hasNextPage = pageData?.pageInfo?.hasNextPage == true
                 page++
             }
 
-            airingScheduleDao.clearAll(ownerId) // Simple cache strategy: replace this account's rows
-            airingScheduleDao.insertAll(entities)
+            airingScheduleDao.deleteBefore(ownerId, startOfDaySeconds)
+            if (!resumed) {
+                // A full run saw every row the schedule still has, so the others were moved or
+                // cancelled. This replaces clearing the table first, which left widgets empty
+                // for as long as the pages took.
+                airingScheduleDao.getIds(ownerId)
+                    .filterNot { it in seenIds }
+                    .chunked(DELETE_CHUNK)
+                    .forEach { airingScheduleDao.deleteByIds(ownerId, it) }
+            }
+            progress.finished(ownerId)
             freshness.markFetched(FreshnessKey.AIRING_SCHEDULE, freshnessOwner)
 
             // The three schedule widgets read this table straight from Room.

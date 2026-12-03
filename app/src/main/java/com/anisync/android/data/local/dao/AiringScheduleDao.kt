@@ -17,6 +17,18 @@ interface AiringScheduleDao {
     @Query("DELETE FROM airing_schedule WHERE ownerId = :ownerId")
     suspend fun clearAll(ownerId: Int)
 
+    /** The ids of every row an account holds, for finding the ones a finished sync did not see. */
+    @Query("SELECT id FROM airing_schedule WHERE ownerId = :ownerId")
+    suspend fun getIds(ownerId: Int): List<Int>
+
+    /** Drops rows by id. Callers keep the list short, SQLite allows 999 variables on older Android. */
+    @Query("DELETE FROM airing_schedule WHERE ownerId = :ownerId AND id IN (:ids)")
+    suspend fun deleteByIds(ownerId: Int, ids: List<Int>)
+
+    /** Drops what aired before [time], which no widget or screen reads any more. */
+    @Query("DELETE FROM airing_schedule WHERE ownerId = :ownerId AND airingAt < :time")
+    suspend fun deleteBefore(ownerId: Int, time: Long)
+
     /**
      * Claims the rows the v23 migration left unowned for the signed in account.
      *
