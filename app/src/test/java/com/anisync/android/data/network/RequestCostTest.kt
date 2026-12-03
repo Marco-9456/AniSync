@@ -7,6 +7,8 @@ import com.anisync.android.GetUserActivitiesQuery
 import com.anisync.android.GetUserProfileQuery
 import com.anisync.android.GetUserSocialDataQuery
 import com.anisync.android.SearchEverythingQuery
+import com.anisync.android.data.activityPagesQuery
+import com.anisync.android.domain.ActivityRoot
 import com.anisync.android.ToggleUserFollowMutation
 import com.apollographql.apollo.api.CustomScalarAdapters
 import com.apollographql.apollo.api.Operation
@@ -60,8 +62,25 @@ class RequestCostTest {
         assertEquals(3, cost(GetUserActivitiesQuery(userId = Optional.present(1))))
         assertEquals(
             4,
-            cost(GetUserActivitiesQuery(userId = Optional.present(1), isViewer = Optional.present(true))),
+            cost(GetUserActivitiesQuery(userId = Optional.present(1), withSent = Optional.present(true))),
         )
+    }
+
+    @Test
+    fun `a profile load pays for the feed alone`() {
+        assertEquals(1, cost(activityPagesQuery(1, setOf(ActivityRoot.ALL))))
+    }
+
+    @Test
+    fun `the status and message filters pay for their own pages`() {
+        assertEquals(1, cost(activityPagesQuery(1, setOf(ActivityRoot.TEXT))))
+        assertEquals(1, cost(activityPagesQuery(1, setOf(ActivityRoot.RECEIVED))))
+        assertEquals(2, cost(activityPagesQuery(1, setOf(ActivityRoot.RECEIVED, ActivityRoot.SENT))))
+    }
+
+    @Test
+    fun `every activity page together still costs what the profile used to`() {
+        assertEquals(4, cost(activityPagesQuery(1, ActivityRoot.entries.toSet())))
     }
 
     @Test

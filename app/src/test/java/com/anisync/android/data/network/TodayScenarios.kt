@@ -20,7 +20,6 @@ import com.anisync.android.GetPlanningUpcomingEpisodesQuery
 import com.anisync.android.GetRecentReviewsQuery
 import com.anisync.android.GetTrendingQuery
 import com.anisync.android.GetUpcomingMediaQuery
-import com.anisync.android.GetUserActivitiesQuery
 import com.anisync.android.GetUserFollowStateQuery
 import com.anisync.android.GetUserLibraryQuery
 import com.anisync.android.GetUserPeopleCountsQuery
@@ -34,6 +33,8 @@ import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.AiringWindowMemory
 import com.anisync.android.data.NotificationBadgeStore
+import com.anisync.android.data.activityPagesQuery
+import com.anisync.android.domain.ActivityRoot
 import com.anisync.android.data.ViewerSnapshot
 import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.data.ResultMemory
@@ -520,9 +521,9 @@ private fun profile(own: Boolean) = GetFullUserProfileQuery(
     includeViewer = Optional.present(own),
 )
 
-private fun activities(own: Boolean) = GetUserActivitiesQuery(
-    userId = Optional.present(if (own) Assumed.ME else Assumed.OTHER_USER),
-    isViewer = Optional.present(own),
+private fun activities(own: Boolean) = activityPagesQuery(
+    userId = if (own) Assumed.ME else Assumed.OTHER_USER,
+    roots = if (own) ActivityRoot.entries.toSet() else ActivityRoot.entries.toSet() - ActivityRoot.SENT,
 )
 
 private suspend fun ScenarioNetwork.profileLoad(own: Boolean, policy: FetchPolicy) {

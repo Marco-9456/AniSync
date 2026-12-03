@@ -157,6 +157,17 @@ interface ProfileRepository {
     ): Result<UserActivitiesPage>
 
     /**
+     * Fetch the activity pages in [roots] and nothing else. The profile load carries
+     * [ActivityRoot.ALL], the Status and Messages filters ask for theirs when they first open. The
+     * sent page is answered for the viewer's own profile only, so it is left out for anyone else's.
+     */
+    suspend fun getUserActivityRoots(
+        userId: Int,
+        roots: Set<ActivityRoot>,
+        policy: CachePolicy = CachePolicy.NetworkFirst
+    ): Result<List<UserActivity>>
+
+    /**
      * Fetch the activities a user posted inside one day, newest-first.
      *
      * [fromEpochSeconds] and [toEpochSeconds] bound the same UTC day the Activity History

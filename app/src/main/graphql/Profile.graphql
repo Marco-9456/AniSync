@@ -333,25 +333,33 @@ fragment ActivityFields on ActivityUnion {
   }
 }
 
-# AniList answers messengerId with an empty list for anyone but the viewer, so the sent page is
-# only asked for on the viewer's own profile.
-query GetUserActivities($userId: Int, $isViewer: Boolean = false) {
-  allActivities: Page(perPage: 50) {
+# AniList charges for each of these pages on its own, so a caller asks only for the ones it shows:
+# the feed comes with the profile, the status page when the Status filter opens and the message
+# pages when the Messages filter does. AniList answers messengerId with an empty list for anyone but
+# the viewer, so the sent page is only asked for on the viewer's own profile.
+query GetUserActivities(
+  $userId: Int,
+  $withAll: Boolean = true,
+  $withText: Boolean = true,
+  $withReceived: Boolean = true,
+  $withSent: Boolean = false
+) {
+  allActivities: Page(perPage: 50) @include(if: $withAll) {
     activities(userId: $userId, sort: [PINNED, ID_DESC], type_in: [ANIME_LIST, MANGA_LIST, TEXT, MESSAGE]) {
       ...ActivityFields
     }
   }
-  textActivities: Page(perPage: 20) {
+  textActivities: Page(perPage: 20) @include(if: $withText) {
     activities(userId: $userId, sort: [PINNED, ID_DESC], type_in: [TEXT]) {
       ...ActivityFields
     }
   }
-  messageReceived: Page(perPage: 20) {
+  messageReceived: Page(perPage: 20) @include(if: $withReceived) {
     activities(userId: $userId, sort: [ID_DESC], type_in: [MESSAGE]) {
       ...ActivityFields
     }
   }
-  messageSent: Page(perPage: 20) @include(if: $isViewer) {
+  messageSent: Page(perPage: 20) @include(if: $withSent) {
     activities(messengerId: $userId, sort: [ID_DESC], type_in: [MESSAGE]) {
       ...ActivityFields
     }

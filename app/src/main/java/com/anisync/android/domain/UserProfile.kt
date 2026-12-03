@@ -75,6 +75,13 @@ enum class ActivityType {
     UNKNOWN
 }
 
+/**
+ * The pages of a profile's activity feed. AniList charges for each one on its own, so a caller asks
+ * only for the ones it shows: [ALL] comes with the profile, [TEXT] with the Status filter, [RECEIVED]
+ * and [SENT] with the Messages filter.
+ */
+enum class ActivityRoot { ALL, TEXT, RECEIVED, SENT }
+
 /** Media kind behind a MEDIA_LIST activity; drives the card's Anime/Manga type label. */
 @Serializable
 enum class ActivityMediaType { ANIME, MANGA }

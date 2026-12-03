@@ -5,7 +5,6 @@ import kotlinx.coroutines.CancellationException
 import com.anisync.android.RemoveFollowerMutation
 import com.anisync.android.data.util.InflightTracker
 import com.anisync.android.GetFullUserProfileQuery
-import com.anisync.android.GetUserActivitiesQuery
 import com.anisync.android.GetUserFavoritesQuery
 import com.anisync.android.GetUserFollowStateQuery
 import com.anisync.android.GetViewerQuery
@@ -16,12 +15,14 @@ import com.anisync.android.data.local.toDomain
 import com.anisync.android.data.local.toEntity
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toDomainStatus
+import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.fragment.FavoriteCharacterFields
 import com.anisync.android.fragment.FavoriteStaffFields
 import com.anisync.android.fragment.MediaCardFields
 import android.os.SystemClock
 import android.os.Trace
+import com.anisync.android.domain.ActivityRoot
 import com.anisync.android.domain.CachePolicy
 import com.anisync.android.domain.FollowChange
 import com.anisync.android.domain.FollowState
@@ -181,12 +182,9 @@ class ProfileRepositoryImpl @Inject constructor(
             // profile has no activity to show the viewer, so it is not asked for.
             val isLocked = user.isLocked == true
             val activitiesResponse = if (isLocked) null else try {
-                apolloClient.query(
-                    GetUserActivitiesQuery(
-                        userId = Optional.present(user.id),
-                        isViewer = Optional.present(user.id == accountStore.activeAccount.value?.id)
-                    )
-                )
+                val own = user.id == accountStore.activeAccount.value?.id
+                val pages = if (own) ActivityRoot.entries.toSet() else ActivityRoot.entries.toSet() - ActivityRoot.SENT
+                apolloClient.query(activityPagesQuery(user.id, pages))
                     .fetchPolicy(policy)
                     .execute()
             } catch (e: CancellationException) {
@@ -198,10 +196,7 @@ class ProfileRepositoryImpl @Inject constructor(
                 Trace.endSection()
             }
             val activitiesFailed = !isLocked && activitiesResponse?.data == null
-            activitiesResponse?.data?.allActivities?.activities?.filterNotNull()?.forEach { rawActivities.add(it.activityFields) }
-            activitiesResponse?.data?.textActivities?.activities?.filterNotNull()?.forEach { rawActivities.add(it.activityFields) }
-            activitiesResponse?.data?.messageReceived?.activities?.filterNotNull()?.forEach { rawActivities.add(it.activityFields) }
-            activitiesResponse?.data?.messageSent?.activities?.filterNotNull()?.forEach { rawActivities.add(it.activityFields) }
+            activitiesResponse?.data?.activityFields()?.let { rawActivities.addAll(it) }
             val activitiesMs = SystemClock.elapsedRealtime() - activitiesStart
 
             val activities = rawActivities
@@ -848,6 +843,26 @@ class ProfileRepositoryImpl @Inject constructor(
                     hasNextPage = pageData?.pageInfo?.hasNextPage == true,
                     currentPage = pageData?.pageInfo?.currentPage ?: page
                 )
+            }
+        }
+    }
+
+    override suspend fun getUserActivityRoots(
+        userId: Int,
+        roots: Set<ActivityRoot>,
+        policy: CachePolicy
+    ): Result<List<com.anisync.android.domain.UserActivity>> {
+        val asked = if (userId == accountStore.activeAccount.value?.id) roots else roots - ActivityRoot.SENT
+        if (asked.isEmpty()) return Result.Success(emptyList())
+        return dedupe("activityRoots:$userId:${asked.sorted().joinToString(",")}:$policy") {
+            safeApiCall {
+                apolloClient.query(activityPagesQuery(userId, asked))
+                    .fetchPolicy(policy.toFetchPolicy())
+                    .execute()
+                    .dataOrThrow()
+                    .activityFields()
+                    .mapNotNull { it.activityFieldsToDomain() }
+                    .distinctBy { it.id }
             }
         }
     }
