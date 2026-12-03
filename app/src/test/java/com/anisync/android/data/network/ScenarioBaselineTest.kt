@@ -287,11 +287,28 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s12EditEntryOnTitlePage() = runTest {
-        scenario("S12a", "edit a title entry on its page", 5) { s12EditEntryOnTitlePage() }
+        // Was 5, and 6 with the stats tab open (S12b): the save no longer pulls the page to refresh.
+        scenario("S12a", "edit a title entry on its page", 2) { s12EditEntryOnTitlePage() }
     }
 
-    @Test fun s12EditEntryOnTitlePageWithStats() = runTest {
-        scenario("S12b", "edit a title entry, stats tab visited", 6) { s12EditEntryOnTitlePage(statsOpen = true) }
+    @Test fun s12cAddNewEntryOnTitlePage() = runTest {
+        // Was 5, read from the code: details on open, save, then the three requests of a refresh.
+        scenario("S12c", "add a title with no library row from its page", 2) { s12cEditNewEntry() }
+    }
+
+    @Test fun s12dDeleteEntryOnTitlePage() = runTest {
+        // Was 4, read from the code: the delete, then a refresh.
+        scenario("S12d", "delete an entry from the title page", 1) { s12dDeleteEntry() }
+    }
+
+    @Test fun s12eRateReviewOnTitlePage() = runTest {
+        // Was 4, read from the code: one rate for the burst, then a refresh.
+        scenario("S12e", "rate a review or a recommendation on the title page", 1) { s12eRateReview() }
+    }
+
+    @Test fun s12fRecommendTitle() = runTest {
+        // Was 4, read from the code: the save, then a refresh. Now the title alone, which has to come back.
+        scenario("S12f", "recommend a title from the title page", 2) { s12fRecommendTitle() }
     }
 
     @Test fun s13AddToPlanningFromACard() = runTest {

@@ -12,7 +12,6 @@ import com.anisync.android.GetFullUserProfileQuery
 import com.anisync.android.GetMediaBySortQuery
 import com.anisync.android.GetMediaDetailsQuery
 import com.anisync.android.GetMediaFollowingQuery
-import com.anisync.android.GetMediaStatsQuery
 import com.anisync.android.GetNotificationsQuery
 import com.anisync.android.GetPaginatedMediaQuery
 import com.anisync.android.GetPlanningFirstEpisodesQuery
@@ -27,7 +26,10 @@ import com.anisync.android.GetUserReviewsQuery
 import com.anisync.android.GetUserStatisticsQuery
 import com.anisync.android.GetViewerListEntryQuery
 import com.anisync.android.GetViewerQuery
+import com.anisync.android.DeleteMediaListEntryMutation
+import com.anisync.android.RateReviewMutation
 import com.anisync.android.SaveMediaListEntryMutation
+import com.anisync.android.SaveRecommendationMutation
 import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.data.freshness.FreshnessKey
@@ -53,6 +55,8 @@ import com.anisync.android.type.MediaSort
 import com.anisync.android.type.MediaStatus
 import com.anisync.android.type.MediaType
 import com.anisync.android.type.NotificationType
+import com.anisync.android.type.RecommendationRating
+import com.anisync.android.type.ReviewRating
 import com.anisync.android.type.ThreadSort
 import com.apollographql.apollo.api.Optional
 import com.apollographql.apollo.api.Mutation
@@ -367,16 +371,46 @@ internal suspend fun ScenarioNetwork.s7TenProgressTaps(gapMs: Long = 300) = with
     }
 }
 
-/** DT3, DT16 or DT17. Open the sheet on a title that is in the library, save, then the page pulls to refresh. */
-internal suspend fun ScenarioNetwork.s12EditEntryOnTitlePage(statsOpen: Boolean = false) = withRequestSource("title.edit") {
+/**
+ * DT3 and DT17. Open the sheet on a title that is in the library and save. The entry check on open
+ * is the only read. The save writes the library row the page draws, so nothing is refetched, and
+ * the people lists and the stats tab are left as they were.
+ */
+internal suspend fun ScenarioNetwork.s12EditEntryOnTitlePage() = withRequestSource("title.edit") {
     prefetch("title.edit") { get(GetViewerListEntryQuery(mediaId = 11), store = false) }
     send(saveEntry(11, status = MediaListStatus.CURRENT, progress = 3))
-    coroutineScope {
-        launch { get(following(11), store = false) }
-        launch { get(mediaThreads(11), store = false) }
-        launch { get(details(11)) }
-        if (statsOpen) launch { get(GetMediaStatsQuery(id = Optional.present(11))) }
-    }
+}
+
+/**
+ * DT3 and DT16. Open the sheet on a title the library has no row for, and add it. The details
+ * fetch on open guards a blind overwrite and writes the row if AniList already has an entry. A new
+ * entry gets its row from the answer to the save, so nothing follows it.
+ */
+internal suspend fun ScenarioNetwork.s12cEditNewEntry() = withRequestSource("title.edit") {
+    get(details(11))
+    send(saveEntry(11, status = MediaListStatus.PLANNING))
+}
+
+/** DT4. Delete the entry from the title page. The row and the title's copy of it are cleared locally. */
+internal suspend fun ScenarioNetwork.s12dDeleteEntry() = withRequestSource("title.edit") {
+    send(DeleteMediaListEntryMutation(id = Optional.present(4711)))
+}
+
+/** DT7 and DT8. A burst of votes is one rate, whose answer is written into the cached title. */
+internal suspend fun ScenarioNetwork.s12eRateReview() = withRequestSource("title.rate") {
+    send(RateReviewMutation(reviewId = Optional.present(31), rating = Optional.present(ReviewRating.UP_VOTE)))
+}
+
+/** DT9. Recommend a title, then refetch the title alone, since the answer does not carry the recommended one. */
+internal suspend fun ScenarioNetwork.s12fRecommendTitle() = withRequestSource("title.rate") {
+    send(
+        SaveRecommendationMutation(
+            mediaId = Optional.present(11),
+            mediaRecommendationId = Optional.present(12),
+            rating = Optional.present(RecommendationRating.RATE_UP),
+        ),
+    )
+    get(details(11))
 }
 
 /** DI5. Add to planning from a card: the save, then the full details refetch. */
