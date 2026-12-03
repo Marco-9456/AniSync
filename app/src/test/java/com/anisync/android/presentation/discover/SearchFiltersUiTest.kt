@@ -86,7 +86,7 @@ class SearchFiltersUiTest {
     }
 
     @Test
-    fun `the rail lists all, every category with results, and the one a preset opened on`() {
+    fun `the rail omits all and keeps the individual search categories`() {
         val state = DiscoverUiState(
             searchAnime = listOf(entry(1)),
             groupedResults = GroupedSearchResults(
@@ -95,7 +95,7 @@ class SearchFiltersUiTest {
             activeCategory = ResultCategory.STUDIOS
         )
         assertEquals(
-            listOf(ResultCategory.ALL, ResultCategory.ANIME, ResultCategory.USERS, ResultCategory.STUDIOS),
+            listOf(ResultCategory.ANIME, ResultCategory.MANGA, ResultCategory.CHARACTERS, ResultCategory.STAFF, ResultCategory.USERS, ResultCategory.STUDIOS),
             state.railCategories
         )
     }
