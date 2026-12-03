@@ -72,12 +72,22 @@ interface DetailsRepository {
 
     suspend fun toggleStudioFavourite(studioId: Int, newState: Boolean): Result<Unit>
 
-    suspend fun getCharacterDetails(id: Int, page: Int = 1): Result<CharacterDetails>
+    /**
+     * A character's page. With [allowCached], a first page read within the last few minutes comes
+     * from the cache, which is what opening the page again asks for. A retry, a pull and every
+     * later page leave it off and ask the network. The staff and studio pages work the same way.
+     */
+    suspend fun getCharacterDetails(
+        id: Int,
+        page: Int = 1,
+        allowCached: Boolean = false
+    ): Result<CharacterDetails>
 
     suspend fun getStaffDetails(
         id: Int,
         page: Int = 1,
-        staffMediaPage: Int = 1
+        staffMediaPage: Int = 1,
+        allowCached: Boolean = false
     ): Result<StaffDetails>
 
     /**
@@ -90,7 +100,7 @@ interface DetailsRepository {
     /** Page 2+ of the production-roles grid. Mirror of [getStaffCharactersPage]. */
     suspend fun getStaffProductionPage(id: Int, page: Int): Result<StaffProductionMediaPage>
 
-    suspend fun getStudioDetails(id: Int, page: Int = 1): Result<StudioDetails>
+    suspend fun getStudioDetails(id: Int, page: Int = 1, allowCached: Boolean = false): Result<StudioDetails>
 
     /**
      * Fetch a page of this media's full character (Cast) list. The base

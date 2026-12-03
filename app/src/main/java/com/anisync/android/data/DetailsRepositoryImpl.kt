@@ -69,6 +69,7 @@ import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import com.apollographql.cache.normalized.isFromCache
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -116,7 +117,7 @@ class DetailsRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
     private val mediaDetailsDao: MediaDetailsDao,
     private val libraryDao: LibraryDao,
-    private val favouriteOverrideStore: FavouriteOverrideStore,
+    private val pageReads: EntityPageReads,
     private val refreshTimes: LibraryRefreshTimes,
     private val accountStore: com.anisync.android.data.account.AccountStore
 ) : DetailsRepository {
@@ -623,7 +624,8 @@ class DetailsRepositoryImpl @Inject constructor(
             // Override bridges AniList's eventual-consistency window: a follow-up
             // Character(id) query can still return the pre-toggle isFavourite for
             // several seconds. Cleared by getCharacterDetails once server catches up.
-            favouriteOverrideStore.set(FavouriteEntity.CHARACTER, characterId, newState)
+            // The cached page still holds the old flag, so it stops being served as well.
+            pageReads.toggled(FavouriteEntity.CHARACTER, characterId, newState)
         }
     }
 
@@ -648,7 +650,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 throw Exception(errorMessage)
             }
             // See toggleCharacterFavourite — paged response + EC window.
-            favouriteOverrideStore.set(FavouriteEntity.STAFF, staffId, newState)
+            pageReads.toggled(FavouriteEntity.STAFF, staffId, newState)
         }
     }
 
@@ -673,18 +675,20 @@ class DetailsRepositoryImpl @Inject constructor(
                 throw Exception(errorMessage)
             }
             // See toggleCharacterFavourite — paged response + EC window.
-            favouriteOverrideStore.set(FavouriteEntity.STUDIO, studioId, newState)
+            pageReads.toggled(FavouriteEntity.STUDIO, studioId, newState)
         }
     }
 
-    override suspend fun getCharacterDetails(id: Int, page: Int): Result<CharacterDetails> {
+    override suspend fun getCharacterDetails(id: Int, page: Int, allowCached: Boolean): Result<CharacterDetails> {
         return safeApiCall {
-            // NetworkOnly: the toggle favourite mutation does not patch the normalized
-            // cache, so CacheFirst would serve stale isFavourite on re-entry.
+            // The toggle favourite mutation does not patch the normalized cache, so the page comes
+            // from it only while EntityPageReads vouches for it.
+            val owner = pageReads.owner()
+            val firstPage = page == 1
             val response = apolloClient.query(
                 GetCharacterDetailsQuery(id = id, page = Optional.presentIfNotNull(page))
             )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .fetchPolicy(pageReads.policy(FavouriteEntity.CHARACTER, id, firstPage, allowCached, owner))
                 .execute()
 
             val charData = response.data?.Character
@@ -736,12 +740,11 @@ class DetailsRepositoryImpl @Inject constructor(
                 )
             }?.distinctBy { it.id } ?: emptyList()
 
-            val serverIsFav = charData.isFavourite ?: false
-            // Bridge AniList eventual consistency: clear override if server caught up,
-            // else apply override on top of (stale) server value.
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.CHARACTER, id, serverIsFav)
-            val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.CHARACTER, id) ?: serverIsFav
+            // Bridge AniList eventual consistency: a toggle set here wins until the server says
+            // the same, and the page counts as fetched only once it does.
+            val effectiveIsFav = pageReads.settle(
+                FavouriteEntity.CHARACTER, id, charData.isFavourite ?: false, response.isFromCache, firstPage, owner
+            )
 
             CharacterDetails(
                 id = charData.id ?: 0,
@@ -1037,10 +1040,13 @@ class DetailsRepositoryImpl @Inject constructor(
     override suspend fun getStaffDetails(
         id: Int,
         page: Int,
-        staffMediaPage: Int
+        staffMediaPage: Int,
+        allowCached: Boolean
     ): Result<StaffDetails> {
         return safeApiCall {
-            // See getCharacterDetails — favourite toggle doesn't update the cache.
+            // See getCharacterDetails for how a page comes from the cache.
+            val owner = pageReads.owner()
+            val firstPage = page == 1 && staffMediaPage == 1
             val response = apolloClient.query(
                 GetStaffDetailsQuery(
                     id = id,
@@ -1048,7 +1054,7 @@ class DetailsRepositoryImpl @Inject constructor(
                     staffMediaPage = Optional.presentIfNotNull(staffMediaPage)
                 )
             )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .fetchPolicy(pageReads.policy(FavouriteEntity.STAFF, id, firstPage, allowCached, owner))
                 .execute()
 
             val staffData = response.data?.Staff
@@ -1064,10 +1070,9 @@ class DetailsRepositoryImpl @Inject constructor(
                 ?.distinctBy { it.characterId }
                 ?: emptyList()
 
-            val serverIsFav = staffData.isFavourite ?: false
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.STAFF, id, serverIsFav)
-            val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.STAFF, id) ?: serverIsFav
+            val effectiveIsFav = pageReads.settle(
+                FavouriteEntity.STAFF, id, staffData.isFavourite ?: false, response.isFromCache, firstPage, owner
+            )
 
             val productionMedia = staffData.staffMedia?.edges
                 ?.mapNotNull { it?.staffProductionMediaFields?.toDomain() }
@@ -1154,13 +1159,15 @@ class DetailsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getStudioDetails(id: Int, page: Int): Result<StudioDetails> {
+    override suspend fun getStudioDetails(id: Int, page: Int, allowCached: Boolean): Result<StudioDetails> {
         return safeApiCall {
-            // See getCharacterDetails — favourite toggle doesn't update the cache.
+            // See getCharacterDetails for how a page comes from the cache.
+            val owner = pageReads.owner()
+            val firstPage = page == 1
             val response = apolloClient.query(
                 GetStudioDetailsQuery(id = Optional.present(id), page = Optional.present(page))
             )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .fetchPolicy(pageReads.policy(FavouriteEntity.STUDIO, id, firstPage, allowCached, owner))
                 .execute()
 
             val studioData = response.data?.Studio
@@ -1206,10 +1213,9 @@ class DetailsRepositoryImpl @Inject constructor(
                 ?.map { (_, group) -> group.firstOrNull { it.isMainStudio } ?: group.first() }
                 ?: emptyList()
 
-            val serverIsFav = studioData.isFavourite
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.STUDIO, id, serverIsFav)
-            val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.STUDIO, id) ?: serverIsFav
+            val effectiveIsFav = pageReads.settle(
+                FavouriteEntity.STUDIO, id, studioData.isFavourite, response.isFromCache, firstPage, owner
+            )
 
             StudioDetails(
                 id = studioData.id,

@@ -55,10 +55,13 @@ class StaffDetailsViewModel @Inject constructor(
     private var favourite: Boolean? = null
 
     init {
-        loadStaffDetails()
+        loadPage(allowCached = true)
     }
 
-    fun loadStaffDetails() {
+    /** The retry on the error page, which asks the network. */
+    fun loadStaffDetails() = loadPage(allowCached = false)
+
+    private fun loadPage(allowCached: Boolean) {
         viewModelScope.launch {
             // A page already drawn stays up while the network answers, and keeps it on a failure.
             when (_uiState.value) {
@@ -69,7 +72,7 @@ class StaffDetailsViewModel @Inject constructor(
                     currentStaffMediaPage = 1
                 }
             }
-            when (val result = retryRateLimited { detailsRepository.getStaffDetails(staffId, 1, 1) }) {
+            when (val result = retryRateLimited { detailsRepository.getStaffDetails(staffId, 1, 1, allowCached) }) {
                 is Result.Success -> {
                     val fresh = favourite?.let { result.data.copy(isFavourite = it) } ?: result.data
                     recentPages.staff.put(ownerId(), staffId, fresh)
