@@ -43,6 +43,8 @@ internal class ScenarioNetwork(
     limit: Int = RateLimitWindow.DEFAULT_LIMIT,
     private val latencyMs: Long = SCENARIO_LATENCY_MS,
     private val respond: (operation: String) -> String = { emptyData(it) },
+    /** Whether the gate reads the ledger's guess at what neighbours spent, as the app wires it. */
+    neighbourAware: Boolean = true,
 ) {
     private val scheduler = scope.testScheduler
 
@@ -52,12 +54,16 @@ internal class ScenarioNetwork(
     val wallClock: () -> Long = { START_OF_DAY_UTC_MS + scheduler.currentTime }
     val monitor = RateLimitMonitor()
     val server = FakeAniList(clock, limit = limit, windowStartMs = 0)
-    val gate = modelGate(clock, monitor)
     val ledger = RequestLedger(
         clock = clock,
         wallClock = wallClock,
         capacity = LEDGER_CAPACITY,
         zone = ZoneOffset.UTC,
+    )
+    val gate = modelGate(
+        clock,
+        monitor,
+        neighbours = if (neighbourAware) NeighbourSpend(ledger::unexplainedUnits) else NeighbourSpend.None,
     )
 
     /** What the app remembers between starts, on the same clock as everything else. */

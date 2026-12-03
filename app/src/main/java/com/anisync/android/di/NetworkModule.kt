@@ -1,6 +1,7 @@
 package com.anisync.android.di
 
 import com.anisync.android.data.AuthRepository
+import com.anisync.android.data.network.NeighbourSpend
 import com.anisync.android.data.network.RateLimitGate
 import com.anisync.android.data.network.RateLimitMonitor
 import com.anisync.android.data.network.LedgerPersistence
@@ -54,7 +55,13 @@ abstract class NetworkModule {
             clock: Clock,
             monitor: RateLimitMonitor,
             persistence: RateLimitPersistence,
-        ): RateLimitGate = RateLimitGate(clock, monitor, persistence)
+            ledger: RequestLedger,
+        ): RateLimitGate = RateLimitGate(
+            clock,
+            monitor,
+            persistence,
+            neighbours = NeighbourSpend(ledger::unexplainedUnits),
+        )
 
         @Provides
         @Singleton

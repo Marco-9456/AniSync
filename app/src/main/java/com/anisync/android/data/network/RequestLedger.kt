@@ -315,6 +315,15 @@ class RequestLedger(
         )
     }
 
+    /**
+     * Units over the last minute that nothing this app sent explains, read now rather than as of the
+     * last request. The gate reads it for its margin and reserves, see [NeighbourSpend].
+     */
+    fun unexplainedUnits(): Int = synchronized(lock) {
+        val now = clock.nowMs()
+        unexplained.unitsSince(now, now - UNEXPLAINED_WINDOW_MS)
+    }
+
     /** Forgets everything but the per day totals, so a walk can start from zero. */
     fun reset() {
         synchronized(lock) {

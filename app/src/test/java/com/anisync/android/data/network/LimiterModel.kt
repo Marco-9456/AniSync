@@ -154,12 +154,14 @@ internal fun modelGate(
     monitor: RateLimitMonitor,
     config: RateLimitConfig = ModelGateConfig,
     seed: Int = 0,
+    neighbours: NeighbourSpend = NeighbourSpend.None,
 ) = RateLimitGate(
     clock = clock,
     monitor = monitor,
     persistence = RateLimitPersistence.None,
     config = config,
     random = Random(seed),
+    neighbours = neighbours,
 )
 
 /** A ledger on a real clock, for tests that only need the interceptor to have one. */
