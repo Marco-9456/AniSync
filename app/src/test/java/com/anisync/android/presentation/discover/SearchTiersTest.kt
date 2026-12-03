@@ -57,6 +57,24 @@ class SearchTiersTest {
     }
 
     @Test
+    fun `a next page asks for the open category alone`() {
+        fun SearchBuckets.lists() = listOf(anime, manga, characters, staff, users, studios).count { it }
+
+        for (category in ResultCategory.entries - ResultCategory.ALL) {
+            assertEquals("$category", 1, SearchTiers.more(category)?.lists())
+        }
+        assertEquals(SearchBuckets(characters = true), SearchTiers.more(ResultCategory.CHARACTERS))
+        assertEquals(SearchBuckets(staff = true), SearchTiers.more(ResultCategory.STAFF))
+        assertEquals(SearchBuckets(users = true), SearchTiers.more(ResultCategory.USERS))
+        assertEquals(SearchBuckets.STUDIOS, SearchTiers.more(ResultCategory.STUDIOS))
+    }
+
+    @Test
+    fun `all has no pages of its own`() {
+        assertNull(SearchTiers.more(ResultCategory.ALL))
+    }
+
+    @Test
     fun `people follow at once when the titles are thin`() {
         for (total in 0 until SearchTiers.THIN_MEDIA) {
             assertEquals(SearchBuckets.PEOPLE to Duration.ZERO, SearchTiers.rest(SearchBuckets.MEDIA, "miyazaki", total))

@@ -432,7 +432,13 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s18ThreePeoplePages() = runTest {
-        scenario("S18", "three more pages of a people category", 12) { s18PeoplePages() }
+        // Was 12: a page of one people category also carried the other three lists.
+        scenario("S18", "three more pages of a people category", 3) { s18PeoplePages() }
+    }
+
+    @Test fun s18bEachPeopleChipOnce() = runTest {
+        // Was 16, read from the code: every page was four lists whichever chip was open.
+        scenario("S18b", "a second page on each of the four people chips", 4) { s18bEachPeopleCategoryOnce() }
     }
 
     @Test fun s19SameThreadTwice() = runTest {

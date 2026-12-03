@@ -579,10 +579,20 @@ internal suspend fun ScenarioNetwork.s16AuthorPicker() {
     picker.author("mika")
 }
 
-/** SE10. Three more pages of a people category, four lists per page. */
+/** SE10. Three more pages of the characters category, each asking for that list alone. */
 internal suspend fun ScenarioNetwork.s18PeoplePages() = withRequestSource("search.page") {
+    val buckets = checkNotNull(SearchTiers.more(ResultCategory.CHARACTERS))
     for (page in 2..4) {
-        get(everything("mika", SearchBuckets.PEOPLE, page), store = false)
+        get(everything("mika", buckets, page), store = false)
+        delay(3_000)
+    }
+}
+
+/** SE10. The reader opens each people chip in turn and scrolls it to a second page. */
+internal suspend fun ScenarioNetwork.s18bEachPeopleCategoryOnce() = withRequestSource("search.page") {
+    val people = listOf(ResultCategory.CHARACTERS, ResultCategory.STAFF, ResultCategory.USERS, ResultCategory.STUDIOS)
+    for (category in people) {
+        get(everything("mika", checkNotNull(SearchTiers.more(category)), 2), store = false)
         delay(3_000)
     }
 }
