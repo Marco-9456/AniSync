@@ -439,7 +439,6 @@ class DiscoverViewModel @Inject constructor(
                     val previousTrigger = lastRunTrigger
                     val sameCriteria = previousTrigger.query == trigger.query &&
                         previousTrigger.filterHash == trigger.filterHash &&
-                        previousTrigger.browsingStudios == trigger.browsingStudios &&
                         previousTrigger.browsingDefault == trigger.browsingDefault
                     lastRunTrigger = trigger
                     val currentState = _uiState.value
