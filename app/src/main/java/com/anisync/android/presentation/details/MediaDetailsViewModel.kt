@@ -9,6 +9,7 @@ import com.anisync.android.data.AppSettings
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.network.RequestPriority
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.ForumRepository
@@ -25,6 +26,7 @@ import com.anisync.android.domain.shouldAskForScore
 import com.anisync.android.domain.withCompletionScore
 import com.anisync.android.presentation.components.alert.ToastType
 import com.anisync.android.presentation.library.progressChangedElsewhere
+import com.anisync.android.presentation.util.ProgressBurst
 import com.anisync.android.presentation.util.RecentPages
 import com.anisync.android.presentation.util.retryRateLimited
 import com.anisync.android.type.MediaType
@@ -32,7 +34,10 @@ import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.anisync.android.util.ShareUtils
 import com.anisync.android.util.getTitle
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +50,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
@@ -67,6 +74,16 @@ class MediaDetailsViewModel @Inject constructor(
 
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
+
+    // A run of tracker taps becomes one check and one save of the count it settles on, as the
+    // library card does it, and the row only moves when that save goes out. The scope is not the
+    // page's, so a reader who leaves before the run settles still sends it.
+    private val progressBurst = ProgressBurst(
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + requestSource("title.progress")),
+        commit = ::commitProgress
+    )
+    // Taps queue here so the first one's row read finishes before the next counts from it.
+    private val tapLock = Mutex()
 
     // True only while an explicit pull-to-refresh network fetch is in flight (drives the PTR spinner).
     // The silent initial fetch for an uncached entry doesn't set it — DetailsUiState.Loading covers it.
@@ -193,14 +210,15 @@ class MediaDetailsViewModel @Inject constructor(
         accountStore.activeAccount.flatMapLatest { account ->
             libraryDao.observeEntry(account?.id ?: -1, mediaId)
         },
-        handoffPaletteReady
-    ) { details, libraryEntry, _ ->
+        handoffPaletteReady,
+        progressBurst.shown
+    ) { details, libraryEntry, _, tapped ->
         when {
             // Not cached yet. The card's part stays up, and the library has now said whether the
             // viewer tracks the title.
             details == null -> handoff?.asState(libraryEntry, entryChecked = true) ?: DetailsUiState.Loading
             // Only fall back to the media_details copy when the entry isn't cached for this account.
-            libraryEntry != null -> DetailsUiState.Success(details.withListEntry(libraryEntry))
+            libraryEntry != null -> DetailsUiState.Success(details.withListEntry(libraryEntry).withProgress(tapped))
             else -> DetailsUiState.Success(details)
         }
     }
@@ -369,39 +387,51 @@ class MediaDetailsViewModel @Inject constructor(
     /**
      * The tracker's +/-. Goes through the same [LibraryRepository.updateProgress] as the library
      * card's, so reaching the last episode completes the entry and dates it the same way from both.
+     * No details refetch follows, the page draws the entry from the library row that save wrote.
      */
     fun updateProgress(progress: Int) {
         viewModelScope.launch {
-            val statusBefore = currentListStatus()
-            val row = libraryRepository.getEntry(mediaId)
-            if (row != null) {
-                val elsewhere = progressChangedElsewhere(detailsRepository, libraryRepository, mediaId, row.progress)
-                if (elsewhere != null) {
-                    // The tracker counted from an older row. The page follows the row, so it shows AniList's count.
-                    toastManager.showToast(ToastType.INFO, R.string.library_progress_changed_elsewhere, elsewhere)
-                    return@launch
+            tapLock.withLock {
+                val row = libraryRepository.getEntry(mediaId)
+                if (row == null) {
+                    // Not in the local library yet (that list was never fetched), so there is no row
+                    // for the library path to update. Same rule as that path: the last one completes it.
+                    val details = shownDetails()
+                    val total = if (details?.type == MediaType.MANGA) details.chapters else details?.episodes
+                    val finished = total != null && total > 0 && progress >= total
+                    saveMediaListEntry(
+                        if (finished) LibraryStatus.COMPLETED else currentListStatus() ?: LibraryStatus.CURRENT,
+                        progress
+                    )
+                } else {
+                    progressBurst.tap(rowProgress = row.progress, target = progress)
                 }
             }
-            if (row == null) {
-                // Not in the local library yet (that list was never fetched), so there is no row
-                // for the library path to update. Same rule as that path: the last one completes it.
-                val details = shownDetails()
-                val total = if (details?.type == MediaType.MANGA) details.chapters else details?.episodes
-                val finished = total != null && total > 0 && progress >= total
-                saveMediaListEntry(
-                    if (finished) LibraryStatus.COMPLETED else statusBefore ?: LibraryStatus.CURRENT,
-                    progress
-                )
-                return@launch
+        }
+    }
+
+    /** The settled count of a run of taps. Returns what the row holds afterwards, see [ProgressBurst]. */
+    private suspend fun commitProgress(startedFrom: Int, settled: Int): Int? {
+        val statusBefore = currentListStatus()
+        _isSaving.value = true
+        try {
+            val elsewhere = progressChangedElsewhere(detailsRepository, libraryRepository, mediaId, startedFrom)
+            if (elsewhere != null) {
+                // The taps counted from an older row. The page follows the row, so it shows AniList's count.
+                toastManager.showToast(ToastType.INFO, R.string.library_progress_changed_elsewhere, elsewhere)
+                return elsewhere
             }
-            _isSaving.value = true
-            when (val result = libraryRepository.updateProgress(mediaId, progress)) {
+            return when (val result = libraryRepository.updateProgress(mediaId, settled)) {
                 is Result.Success -> {
-                    detailsRepository.refreshMediaDetails(mediaId)
                     askForScoreIfFinished(statusBefore)
+                    settled
                 }
-                is Result.Error -> toastManager.showResultError(result)
+                is Result.Error -> {
+                    toastManager.showResultError(result)
+                    libraryRepository.getEntry(mediaId)?.progress
+                }
             }
+        } finally {
             _isSaving.value = false
         }
     }
@@ -762,6 +792,9 @@ class MediaDetailsViewModel @Inject constructor(
         }
     }
 }
+
+/** The count a run of taps has reached, or the details as they are while none is running. */
+private fun MediaDetails.withProgress(tapped: Int?) = if (tapped == null) this else copy(listProgress = tapped)
 
 private fun MediaDetails.withListEntry(entry: LibraryEntryEntity) = copy(
     listEntryId = entry.id,

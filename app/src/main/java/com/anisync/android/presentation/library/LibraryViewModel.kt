@@ -753,7 +753,7 @@ class LibraryViewModel @Inject constructor(
     // what finished the entry.
     private val statusBaseline = java.util.concurrent.ConcurrentHashMap<Int, LibraryStatus>()
     private val progressCoalescer: com.anisync.android.presentation.util.MutationCoalescer<Int, Int> =
-        com.anisync.android.presentation.util.MutationCoalescer(viewModelScope, debounceMs = 600L) { mediaId, progress ->
+        com.anisync.android.presentation.util.MutationCoalescer(viewModelScope, debounceMs = com.anisync.android.presentation.util.PROGRESS_BURST_MS) { mediaId, progress ->
             val startedFrom = progressBaseline[mediaId]
             val elsewhere = startedFrom?.let {
                 progressChangedElsewhere(detailsRepository, libraryRepository, mediaId, it)
