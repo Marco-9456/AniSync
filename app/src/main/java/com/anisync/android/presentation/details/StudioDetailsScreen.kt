@@ -249,6 +249,7 @@ fun StudioDetailsScreen(
                         titleLanguage = titleLanguage,
                         onMediaClick = onMediaClick,
                         onLoadMore = viewModel::loadMoreMedia,
+                        onSortChange = viewModel::setSortIndex,
                         onBackClick = onBackClick,
                         chromeActions = chromeActions,
                         sharedTransitionScope = sharedTransitionScope,
@@ -275,6 +276,7 @@ private fun StudioDetailsContent(
     titleLanguage: TitleLanguage,
     onMediaClick: (Int) -> Unit,
     onLoadMore: () -> Unit,
+    onSortChange: (Int) -> Unit,
     onBackClick: () -> Unit,
     chromeActions: @Composable RowScope.() -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -435,7 +437,7 @@ private fun StudioDetailsContent(
                     label = sortOptions[sortIndex],
                     options = sortOptions,
                     selectedIndex = sortIndex,
-                    onSelect = { sortIndex = it },
+                    onSelect = { sortIndex = it; onSortChange(it) },
                     leadingIcon = Icons.Default.SwapVert,
                     appliedWhenNotDefault = false
                 )
