@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.material.icons.filled.Brightness6
 import android.provider.Settings as AndroidSettings
 import android.media.AudioManager
@@ -12,7 +13,7 @@ import android.graphics.Matrix
 import android.content.ContextWrapper
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.annotation.OptIn
@@ -557,24 +558,29 @@ fun VideoPlayer(
         }
     }
 
-    // Keep immersive system bars scoped to the fullscreen overlay. The host Activity and its
-    // Compose tree remain alive; orientation changes are handled by MainActivity itself.
-    DisposableEffect(fullscreenOverlayVisible, hostActivity) {
-        val window = hostActivity?.window
-        if (fullscreenOverlayVisible && window != null) {
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            WindowInsetsControllerCompat(window, window.decorView).apply {
-                hide(WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+    // System bars follow the actual display orientation, not just the fullscreen flag.
+    // MainActivity handles orientation changes without being recreated, so include the
+    // current configuration in the effect keys and re-apply immersive mode after each rotation.
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(fullscreenOverlayVisible, hostActivity, isLandscape) {
+        val window = hostActivity?.window ?: return@LaunchedEffect
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        if (fullscreenOverlayVisible && isLandscape) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
         }
+    }
+
+    // Never leave the Activity in immersive mode if the player composition is removed.
+    DisposableEffect(hostActivity) {
         onDispose {
-            if (fullscreenOverlayVisible && window != null) {
+            hostActivity?.window?.let { window ->
                 WindowInsetsControllerCompat(window, window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
-                // Orientation is restored only by closeFullscreen(). A DisposableEffect can
-                // be disposed during window/configuration changes while fullscreen is still
-                // active; restoring here would unexpectedly force the player back to portrait.
             }
         }
     }
