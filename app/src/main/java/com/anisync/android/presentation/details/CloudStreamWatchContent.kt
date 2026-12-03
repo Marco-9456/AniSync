@@ -691,7 +691,16 @@ internal fun CloudStreamWatchContent(
                 episodePopupVisible = false
             }
         }
-        ThemeSheet(onDismiss = { sheet = false; episode = null; FullscreenVideoBridge.episodeLabel.value = null }) {
+        ThemeSheet(onDismiss = {
+            // A fullscreen rotation can make Material3 report a transient sheet dismissal.
+            // Keep the episode owner mounted while fullscreen is active: the fullscreen Dialog
+            // and its player are children of this sheet, so removing it would orphan audio.
+            if (!FullscreenVideoBridge.isFullscreen) {
+                sheet = false
+                episode = null
+                FullscreenVideoBridge.episodeLabel.value = null
+            }
+        }) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
