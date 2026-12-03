@@ -33,6 +33,10 @@ import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.AiringWindowMemory
+import com.anisync.android.data.ResultMemory
+import com.anisync.android.domain.ResultCategory
+import com.anisync.android.presentation.discover.SearchBuckets
+import com.anisync.android.presentation.discover.SearchTiers
 import com.anisync.android.presentation.util.ProgressBurst
 import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.DiscoverSection
@@ -55,6 +59,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 /**
  * What the app sends today for each scenario of plan section 4, scripted from the code and run on
@@ -80,6 +85,9 @@ internal object Assumed {
     const val WORKER_PAGES = 3
     const val ONE_DAY_SECONDS = 86_400
     const val PER_PAGE_AIRING = 50
+
+    /** Titles a common name matches. Anything above the thin threshold behaves the same. */
+    const val SEARCH_TITLES = 240
 }
 
 /**
@@ -354,20 +362,67 @@ internal suspend fun ScenarioNetwork.s13AddToPlanning() = withRequestSource("dis
 
 // --- Search ---
 
-/** SE1. One submit on the combined search, all six lists. */
-internal fun everything(text: String, page: Int = 1) = SearchEverythingQuery(
+/** SE1. The combined search with the lists [buckets] asks for, each one a unit (titles) or four (people). */
+internal fun everything(text: String, buckets: SearchBuckets = SearchBuckets.ALL, page: Int = 1) = SearchEverythingQuery(
     search = Optional.present(text),
     page = Optional.present(page),
     perPage = Optional.present(20),
-    wantAnime = true,
-    wantManga = true,
-    wantEntities = true,
-    wantStudios = true,
+    wantAnime = buckets.anime,
+    wantManga = buckets.manga,
+    wantEntities = buckets.entities,
+    wantStudios = buckets.studios,
 )
 
-internal suspend fun ScenarioNetwork.s5OneSearchSubmit() = withRequestSource("search.submit") {
-    get(everything("mika"), FetchPolicy.NetworkFirst)
+/**
+ * DiscoverSearchViewModel.observeSearchQuery, through the same [ResultMemory] lifetime and
+ * [SearchTiers] the repository and view model use. The fake network cannot say how many titles a
+ * query matches, so [mediaTotal] stands for what the titles came back with.
+ */
+internal class SearchScript(private val net: ScenarioNetwork) {
+    private val memory = ResultMemory<SearchEverythingQuery, Unit>(
+        lifetime = Lifetimes.SEARCH_RESULT,
+        capacity = 24,
+        wallClock = net.wallClock,
+    )
+
+    /**
+     * One submit, then the reader looks at the results for [stay] before leaving them for a title or
+     * a new query. The people lists follow only if the reader is still there when they are due.
+     */
+    suspend fun submit(
+        text: String,
+        category: ResultCategory = ResultCategory.ALL,
+        mediaTotal: Int = Assumed.SEARCH_TITLES,
+        stay: Duration = Duration.ZERO,
+    ) = withRequestSource("search.submit") {
+        val first = SearchTiers.first(text, browsingStudios = false, activeCategory = category)
+        ask(text, first)
+        val (rest, wait) = SearchTiers.rest(first, text, mediaTotal) ?: return@withRequestSource
+        if (wait > stay) return@withRequestSource
+        delay(wait)
+        withRequestSource("search.people") {
+            if (wait > Duration.ZERO) {
+                withRequestPriority(RequestPriority.Prefetch) { ask(text, rest) }
+            } else {
+                ask(text, rest)
+            }
+        }
+    }
+
+    private suspend fun ask(text: String, buckets: SearchBuckets) {
+        val operation = everything(text, buckets)
+        memory.load(operation) {
+            if (net.get(operation, FetchPolicy.NetworkFirst)) DomainResult.Success(Unit) else DomainResult.Error("failed")
+        }
+    }
 }
+
+/** SE1. One submit. The reader opens a title at once, or stays on the results for [stay]. */
+internal suspend fun ScenarioNetwork.s5OneSearchSubmit(
+    category: ResultCategory = ResultCategory.ALL,
+    mediaTotal: Int = Assumed.SEARCH_TITLES,
+    stay: Duration = Duration.ZERO,
+) = SearchScript(this).submit("mika", category, mediaTotal, stay)
 
 /** SE3. The author picker asks after each pause in typing, four lists each time. */
 internal suspend fun ScenarioNetwork.s16AuthorPicker() = withRequestSource("picker.author") {

@@ -1,6 +1,7 @@
 package com.anisync.android.data.network
 
 import com.anisync.android.domain.DiscoverSection
+import com.anisync.android.domain.ResultCategory
 import com.anisync.android.type.MediaType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -12,7 +13,9 @@ import org.junit.Test
 import java.io.File
 import java.util.Locale
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Today's cost of every scenario in plan section 4, measured on the real request stack.
@@ -124,7 +127,47 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s5OneSearchSubmit() = runTest {
-        scenario("S5", "one search submit", 6) { s5OneSearchSubmit() }
+        scenario("S5", "one search submit, the reader opens a title", 2) { s5OneSearchSubmit() }
+    }
+
+    @Test fun s5bSearchLookedAtForAMoment() = runTest {
+        scenario("S5b", "one search submit, the reader stays on the results", 6) { s5OneSearchSubmit(stay = 2.seconds) }
+    }
+
+    @Test fun s5cSameSearchInsideTheLifetime() = runTest {
+        val net = network()
+        val search = SearchScript(net)
+        search.submit("mika", stay = 2.seconds)
+        delay(5.minutes)
+        val measure = net.measured { search.submit("mika", stay = 2.seconds) }
+        record("S5c", "the same search again after five minutes", measure)
+        assertEquals("S5c units", 0, measure.units)
+    }
+
+    @Test fun s5dSameSearchAfterTheLifetime() = runTest {
+        val net = network()
+        val search = SearchScript(net)
+        search.submit("mika", stay = 2.seconds)
+        delay(11.minutes)
+        val measure = net.measured { search.submit("mika", stay = 2.seconds) }
+        record("S5d", "the same search again after eleven minutes", measure)
+        assertEquals("S5d units", 6, measure.units)
+    }
+
+    @Test fun s5eNameSearchAsksForPeopleAtOnce() = runTest {
+        scenario("S5e", "a name, thin titles, the people come at once", 6) { s5OneSearchSubmit(mediaTotal = 1) }
+    }
+
+    @Test fun s5fPeopleCategoryOpen() = runTest {
+        scenario("S5f", "the Characters category is open", 6) { s5OneSearchSubmit(category = ResultCategory.CHARACTERS) }
+    }
+
+    @Test fun s5gQueryRefinedBeforeTheMomentPasses() = runTest {
+        scenario("S5g", "a query refined before the moment passes, then looked at", 8) {
+            val search = SearchScript(this)
+            search.submit("mik", stay = 600.milliseconds)
+            search.submit("mika", stay = 2.seconds)
+        }
     }
 
     @Test fun s6CalendarOpenAndTwoWeekSteps() = runTest {
@@ -249,7 +292,8 @@ class ScenarioBaselineTest {
             s7TenProgressTaps()
         }
         record("ACC", "S1, S3, S4 to S7 back to back", measure)
-        assertEquals("ACC asked", 36, measure.askedUnits)
-        assertEquals("ACC charged", 35, measure.units)
+        assertEquals("ACC asked", 32, measure.askedUnits)
+        // Two Prefetch requests are deferred at the end of the minute, see the progress notes.
+        assertEquals("ACC charged", 30, measure.units)
     }
 }
