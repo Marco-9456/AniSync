@@ -33,6 +33,7 @@ import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.AiringWindowMemory
+import com.anisync.android.presentation.util.ProgressBurst
 import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.DiscoverSection
 import com.anisync.android.presentation.discover.DiscoverRailMemory
@@ -311,16 +312,24 @@ internal suspend fun ScenarioNetwork.s4ThreeTitles(inLibrary: Boolean) {
     }
 }
 
-/** DT6. Each tap checks the entry, saves, then refetches the details. Ten taps a second apart. */
-internal suspend fun ScenarioNetwork.s7TenProgressTaps() = withRequestSource("title.progress") {
+/**
+ * DT6. Ten taps on the tracker, [gapMs] apart. A run becomes one entry check and one save of the
+ * count it settled on, through the same [ProgressBurst] the title page uses. There is no details
+ * refetch afterwards, the page draws the library row the save wrote.
+ */
+internal suspend fun ScenarioNetwork.s7TenProgressTaps(gapMs: Long = 300) = withRequestSource("title.progress") {
     coroutineScope {
+        val burst = ProgressBurst(this) { _, settled ->
+            prefetch("title.progress") { get(GetViewerListEntryQuery(mediaId = 11), store = false) }
+            send(saveEntry(11, progress = settled))
+            settled
+        }
+        var row = 0
         repeat(10) { tap ->
-            launch {
-                delay(tap * 1_000L)
-                prefetch("title.progress") { get(GetViewerListEntryQuery(mediaId = 11), store = false) }
-                send(saveEntry(11, progress = tap + 1))
-                get(details(11))
-            }
+            burst.tap(rowProgress = row, target = tap + 1)
+            delay(gapMs)
+            // The row moves when a save lands, so a slow tap starts its run from the new count.
+            if (burst.shown.value == null) row = tap + 1
         }
     }
 }

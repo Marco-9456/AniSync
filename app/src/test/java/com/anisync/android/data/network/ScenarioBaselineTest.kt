@@ -165,7 +165,11 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s7TenProgressTapsOnATitlePage() = runTest {
-        scenario("S7", "ten progress taps on a title page", 28) { s7TenProgressTaps() }
+        scenario("S7", "ten progress taps on a title page", 2) { s7TenProgressTaps() }
+    }
+
+    @Test fun s7bTenSlowProgressTaps() = runTest {
+        scenario("S7b", "ten progress taps two seconds apart", 20) { s7TenProgressTaps(gapMs = 2_000) }
     }
 
     @Test fun s8OwnProfileOpen() = runTest {
@@ -245,7 +249,7 @@ class ScenarioBaselineTest {
             s7TenProgressTaps()
         }
         record("ACC", "S1, S3, S4 to S7 back to back", measure)
-        assertEquals("ACC asked", 64, measure.askedUnits)
-        assertEquals("ACC charged", 60, measure.units)
+        assertEquals("ACC asked", 36, measure.askedUnits)
+        assertEquals("ACC charged", 35, measure.units)
     }
 }
