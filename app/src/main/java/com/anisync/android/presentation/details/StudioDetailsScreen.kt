@@ -436,6 +436,7 @@ private fun StudioDetailsContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp)
             ) {
                 PersonDropdownChip(
                     label = sortOptions[sortIndex],
