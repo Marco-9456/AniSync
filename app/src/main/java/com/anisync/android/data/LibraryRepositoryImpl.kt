@@ -9,6 +9,7 @@ import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.local.dao.LibraryDao
+import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.MediaTagsDao
 import com.anisync.android.data.local.entity.MediaTagsEntity
 import com.anisync.android.data.local.toDomain
@@ -27,7 +28,9 @@ import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ListSaves
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.map
 import com.anisync.android.domain.Tag
+import com.anisync.android.fragment.ViewerListEntryFields
 import com.anisync.android.type.MediaListStatus
 import com.anisync.android.type.MediaType
 import com.anisync.android.widget.core.WidgetRefresh
@@ -64,6 +67,7 @@ internal fun mapScoreFormat(name: String?): com.anisync.android.domain.ScoreForm
 class LibraryRepositoryImpl @Inject constructor(
     private val apolloClientLazy: Lazy<ApolloClient>,
     private val libraryDao: LibraryDao,
+    private val mediaDetailsDao: MediaDetailsDao,
     private val mediaTagsDao: MediaTagsDao,
     private val appSettings: AppSettings,
     private val accountStore: AccountStore,
@@ -434,6 +438,7 @@ class LibraryRepositoryImpl @Inject constructor(
         if (edits != null && edits.isEmpty) return Result.Success(Unit)
 
         val local = if (current != null && edits != null) edits.applyTo(current, updatedEntry) else updatedEntry
+        val askedAt = System.currentTimeMillis()
         libraryDao.updateEntry(local.toEntity(local.type ?: MediaType.ANIME).copy(ownerId = owner))
 
         val result = safeApiCall {
@@ -441,15 +446,33 @@ class LibraryRepositoryImpl @Inject constructor(
                 listEntryMutation(updatedEntry, edits, advancedScoresFor(updatedEntry))
             ).execute()
 
-            if (response.data?.SaveMediaListEntry == null || response.hasErrors()) {
+            val saved = response.data?.SaveMediaListEntry
+            if (saved == null || response.hasErrors()) {
                 val errorMessage = response.errors?.firstOrNull()?.message ?: "Sync failed"
                 throw Exception(errorMessage)
             }
+            saved.asViewerEntry()
         }
         // AniList still has the old entry, and a later edit would otherwise count from this one.
         if (result is Result.Error && stored != null) libraryDao.updateEntry(stored)
-        if (result is Result.Success) listSaves.note()
-        return result
+        if (result is Result.Success) {
+            listSaves.note()
+            if (stored == null) insertSavedEntry(owner, updatedEntry, result.data, askedAt)
+        }
+        return result.map { }
+    }
+
+    /**
+     * The row for an entry AniList did not have before this save, which the update above could not
+     * write because it only changes rows that exist. Built from the details already cached for the
+     * title and the answer to the save, and held to the same rule as any other answer: a row that
+     * landed meanwhile, say from a list sync that already knew the entry, is left alone.
+     */
+    private suspend fun insertSavedEntry(owner: Int, draft: LibraryEntry, saved: ViewerListEntryFields, askedAt: Long) {
+        val current = libraryDao.getEntry(owner, draft.mediaId)
+        if (planListEntrySync(localWhenAsked = null, local = current, server = saved, askedAt = askedAt) !is ListEntrySync.Take) return
+        val media = mediaDetailsDao.getById(draft.mediaId)?.toLibraryEntry() ?: draft
+        libraryDao.replaceEntry(media.withListEntry(saved).toEntity(media.type ?: MediaType.ANIME).copy(ownerId = owner))
     }
 
     /**
