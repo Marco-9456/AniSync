@@ -365,10 +365,14 @@ private fun StudioDetailsContent(
             }
             .filter { !onListOnly || listStatuses.containsKey(it.mediaId) }
             .filter { formatIndex == 0 || it.format == formats.getOrNull(formatIndex - 1) }
-        // The API pages studio works by popularity. Keep that order for the default
-        // Popularity option; alternate sorts are applied to the loaded catalogue.
+        // Upcoming titles must be shown before already released titles in "Newest".
+        // The API request is also ordered by START_DATE_DESC, preserving release-date
+        // order within each status group across the paginated catalogue.
         when (sortIndex) {
-            1 -> filtered.sortedByDescending { it.year ?: 0 }
+            1 -> filtered.sortedWith(
+                compareByDescending<StudioMediaEntry> { it.status == "NOT_YET_RELEASED" }
+                    .thenByDescending { it.year ?: 0 }
+            )
             2 -> filtered.sortedByDescending { it.averageScore ?: 0 }
             3 -> filtered.sortedBy { it.getTitle(titleLanguage).lowercase() }
             else -> filtered
