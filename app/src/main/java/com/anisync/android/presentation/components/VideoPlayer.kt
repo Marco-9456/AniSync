@@ -566,7 +566,9 @@ fun VideoPlayer(
             if (fullscreenOverlayVisible && window != null) {
                 WindowInsetsControllerCompat(window, window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
-                hostActivity?.requestedOrientation = originalRequestedOrientation
+                // Orientation is restored only by closeFullscreen(). A DisposableEffect can
+                // be disposed during window/configuration changes while fullscreen is still
+                // active; restoring here would unexpectedly force the player back to portrait.
             }
         }
     }
