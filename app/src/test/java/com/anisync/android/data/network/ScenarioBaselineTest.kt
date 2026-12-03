@@ -225,25 +225,57 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s8OwnProfileOpen() = runTest {
-        scenario("S8", "own profile open", 8) { s8OwnProfile() }
+        // Was 8: the profile and its feed were loaded twice and the list was fetched by username.
+        scenario("S8", "own profile open", 6) { s8OwnProfile() }
+    }
+
+    @Test fun s8rOwnProfileOpenWithTheReviewCardInView() = runTest {
+        scenario("S8r", "own profile open, review card in view", 7) { s8OwnProfile(reviewsInView = true) }
+    }
+
+    @Test fun s8eOwnProfileReopenedInsideItsLifetime() = runTest {
+        val net = network()
+        net.s8OwnProfile()
+        delay(2.minutes)
+        val measure = net.measured { openProfileAgain(own = true) }
+        record("S8e", "own profile reopened two minutes later", measure)
+        assertEquals("S8e units: the profile, its stats and its counts are all inside their lifetimes", 0, measure.units)
+    }
+
+    @Test fun s8fOwnProfileReopenedAfterItsLifetime() = runTest {
+        val net = network()
+        net.s8OwnProfile()
+        delay(11.minutes)
+        val measure = net.measured { openProfileAgain(own = true) }
+        record("S8f", "own profile reopened eleven minutes later", measure)
+        assertEquals("S8f units: the profile and its feed, then the stats, the counts stand for an hour", 4, measure.units)
+    }
+
+    @Test fun s8gOwnProfileReopenedAfterAnHour() = runTest {
+        val net = network()
+        net.s8OwnProfile()
+        delay(70.minutes)
+        val measure = net.measured { openProfileAgain(own = true) }
+        record("S8g", "own profile reopened seventy minutes later", measure)
+        assertEquals("S8g units: everything is due again", 6, measure.units)
     }
 
     @Test fun s8bOwnProfileThenStatus() = runTest {
-        scenario("S8b", "own profile open, then its Status filter", 9) {
+        scenario("S8b", "own profile open, then its Status filter", 7) {
             s8OwnProfile()
             profileActivityFilters(own = true, filters = listOf(ProfileActivityFilter.STATUS))
         }
     }
 
     @Test fun s8cOwnProfileThenMessages() = runTest {
-        scenario("S8c", "own profile open, then its Messages filter", 10) {
+        scenario("S8c", "own profile open, then its Messages filter", 8) {
             s8OwnProfile()
             profileActivityFilters(own = true, filters = listOf(ProfileActivityFilter.MESSAGES))
         }
     }
 
     @Test fun s8dOwnProfileEveryFilterTwice() = runTest {
-        scenario("S8d", "own profile open, every activity filter twice", 11) {
+        scenario("S8d", "own profile open, every activity filter twice", 9) {
             s8OwnProfile()
             val filters = listOf(
                 ProfileActivityFilter.STATUS,
@@ -276,11 +308,30 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s11OtherProfileFirstOpen() = runTest {
-        scenario("S11", "another user's profile, first visit", 11) { s11OtherProfile() }
+        // Was 11: the profile and its feed twice, the follow state twice, the latest review on open.
+        scenario("S11", "another user's profile, first visit", 7) { s11OtherProfile() }
+    }
+
+    @Test fun s11cOtherProfileRevisitedInsideItsLifetime() = runTest {
+        val net = network()
+        net.s11OtherProfile()
+        delay(2.minutes)
+        val measure = net.measured { openProfileAgain(own = false) }
+        record("S11c", "another user's profile revisited two minutes later", measure)
+        assertEquals("S11c units: only the follow state, which is the viewer's and is asked once", 1, measure.units)
+    }
+
+    @Test fun s11dOtherProfileRevisitedAfterItsLifetime() = runTest {
+        val net = network()
+        net.s11OtherProfile()
+        delay(11.minutes)
+        val measure = net.measured { openProfileAgain(own = false) }
+        record("S11d", "another user's profile revisited eleven minutes later", measure)
+        assertEquals("S11d units: the profile and its feed, the stats and the follow state", 4, measure.units)
     }
 
     @Test fun s11bOtherProfileThenMessages() = runTest {
-        scenario("S11b", "another user's profile, then its Messages filter", 12) {
+        scenario("S11b", "another user's profile, then its Messages filter", 8) {
             s11OtherProfile()
             profileActivityFilters(own = false, filters = listOf(ProfileActivityFilter.MESSAGES))
         }

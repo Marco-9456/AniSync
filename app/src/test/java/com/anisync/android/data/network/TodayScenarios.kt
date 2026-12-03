@@ -64,9 +64,11 @@ import com.apollographql.apollo.api.Query
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import com.apollographql.cache.normalized.isFromCache
 import com.anisync.android.domain.Result as DomainResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -564,40 +566,112 @@ private fun activities(own: Boolean) = activityPagesQuery(
     roots = setOf(ActivityRoot.ALL),
 )
 
-private suspend fun ScenarioNetwork.profileLoad(own: Boolean, policy: FetchPolicy) {
-    get(profile(own), policy)
-    get(activities(own), policy)
+/** [get], recording the fetch under [key] when the answer came over the network, as the repositories do. */
+private suspend fun <D : Query.Data> ScenarioNetwork.getRecording(
+    query: Query<D>,
+    policy: FetchPolicy,
+    key: String,
+): Boolean = attempt {
+    val owner = freshness.owner()
+    val response = client.query(query).fetchPolicy(policy).execute()
+    val ok = response.exception == null && !response.hasErrors()
+    if (ok) freshness.recordAnswer(key, response.isFromCache, owner)
+    ok
+}
+
+private fun profileTarget(own: Boolean) = if (own) Assumed.ME else Assumed.OTHER_USER
+
+/**
+ * ProfileRepositoryImpl.fetchUserProfile. The profile and its feed count as fetched when both
+ * answers came over the network, a cache hit or a missing feed leaves the time alone.
+ */
+private suspend fun ScenarioNetwork.profileLoad(own: Boolean, policy: FetchPolicy): Boolean = attempt {
+    val owner = freshness.owner()
+    val profileAnswer = client.query(profile(own)).fetchPolicy(policy).execute()
+    val feedAnswer = client.query(activities(own)).fetchPolicy(policy).execute()
+    val ok = profileAnswer.exception == null && feedAnswer.exception == null
+    if (ok) {
+        freshness.recordAnswer(
+            FreshnessKey.profile(profileTarget(own)),
+            fromCache = profileAnswer.isFromCache || feedAnswer.isFromCache,
+            owner = owner,
+        )
+    }
+    ok
+}
+
+/** ProfileViewModel.fetchStats. Inside its lifetime the cached page stands, after it the network is asked. */
+private suspend fun ScenarioNetwork.statsLoad(target: Int) = withRequestSource("profile.stats") {
+    val key = FreshnessKey.stats(target)
+    val policy = if (freshness.isFresh(key, Lifetimes.PROFILE)) FetchPolicy.CacheFirst else FetchPolicy.NetworkFirst
+    getRecording(GetUserStatisticsQuery(userId = Optional.present(target)), policy, key)
+}
+
+/** ProfileRepositoryImpl.getPeopleCounts. An hour inside the cache, the network after it. */
+private suspend fun ScenarioNetwork.peopleCountsLoad(target: Int) = withRequestSource("profile.counts") {
+    val key = FreshnessKey.peopleCounts(target)
+    val policy = if (freshness.isFresh(key, Lifetimes.PEOPLE_COUNTS)) FetchPolicy.CacheFirst else FetchPolicy.NetworkFirst
+    getRecording(GetUserPeopleCountsQuery(userId = target), policy, key)
 }
 
 /**
- * PR1 to PR5. Open a profile: the cache first load, a forced network load 500 ms later, the stats it
- * ticks, people counts, the list, reviews and for another user the follow state, twice.
+ * PR1 to PR5. ProfileViewModel at open. The soft refresh at composition reads the profile and its feed
+ * from the cache, or asks for them when the cache holds nothing, and the stats, the people counts and
+ * the follow state go with it. Your own list comes from Room and costs nothing, another member's is
+ * asked for. The latest review waits for the Overview to reach its card, [reviewsInView]. A profile
+ * older than its lifetime is loaded again once, 500 ms later and behind the loads still on their way.
+ *
+ * @param cachedAlready the Apollo cache holds the profile from an earlier visit, so the soft load is
+ *   a hit that costs nothing.
  */
-internal suspend fun ScenarioNetwork.openProfile(own: Boolean, cachedAlready: Boolean) = withRequestSource("profile.open") {
-    val target = if (own) Assumed.ME else Assumed.OTHER_USER
+internal suspend fun ScenarioNetwork.openProfile(
+    own: Boolean,
+    cachedAlready: Boolean,
+    reviewsInView: Boolean = false,
+) {
+    val target = profileTarget(own)
     coroutineScope {
-        launch { profileLoad(own, if (cachedAlready) FetchPolicy.CacheOnly else FetchPolicy.CacheFirst) }
+        val first = async {
+            withRequestSource("profile.open") {
+                profileLoad(own, if (cachedAlready) FetchPolicy.CacheOnly else FetchPolicy.CacheFirst)
+            }
+        }
+        val stats = launch { statsLoad(target) }
+        // Your own profile is on screen at once from Room, another member's once the first load lands.
+        launch {
+            if (!own) first.await()
+            peopleCountsLoad(target)
+        }
+        launch {
+            if (!own) first.await()
+            if (!own) {
+                withRequestSource("profile.list") {
+                    get(GetUserLibraryQuery(username = Optional.present("someone"), type = MediaType.ANIME), FetchPolicy.CacheFirst)
+                }
+                withRequestSource("profile.follow") { get(GetUserFollowStateQuery(userId = target), FetchPolicy.NetworkFirst) }
+            }
+            if (reviewsInView) withRequestSource("profile.reviews") { get(GetUserReviewsQuery(userId = target)) }
+        }
         launch {
             delay(500)
-            profileLoad(own, FetchPolicy.NetworkOnly)
-            get(GetUserStatisticsQuery(userId = Optional.present(target)))
-            if (!own) get(GetUserFollowStateQuery(userId = target), FetchPolicy.NetworkOnly)
-        }
-        launch { get(GetUserPeopleCountsQuery(userId = target), FetchPolicy.NetworkFirst) }
-        launch {
-            delay(450)
-            get(GetUserLibraryQuery(username = Optional.present("someone"), type = MediaType.ANIME), FetchPolicy.CacheFirst)
-            get(GetUserReviewsQuery(userId = target))
-            if (!own) get(GetUserFollowStateQuery(userId = target), FetchPolicy.NetworkOnly)
+            if (!own) first.await()
+            stats.join()
+            if (!freshness.isFresh(FreshnessKey.profile(target), Lifetimes.PROFILE)) {
+                withRequestSource("profile.open") { profileLoad(own, FetchPolicy.NetworkOnly) }
+            }
         }
     }
 }
 
-/** S8. Your own profile, first open in this process, the Apollo cache already warm. */
-internal suspend fun ScenarioNetwork.s8OwnProfile() = openProfile(own = true, cachedAlready = true)
+/** S8. Your own profile, first open of the day, the Apollo cache already warm. */
+internal suspend fun ScenarioNetwork.s8OwnProfile(reviewsInView: Boolean = false) =
+    openProfile(own = true, cachedAlready = true, reviewsInView = reviewsInView)
 
 /** S11. Someone else's profile, first visit. */
 internal suspend fun ScenarioNetwork.s11OtherProfile() = openProfile(own = false, cachedAlready = false)
+
+/** The same visit again, with the answers the first one left in the Apollo cache. */
+internal suspend fun ScenarioNetwork.openProfileAgain(own: Boolean) = openProfile(own = own, cachedAlready = true)
 
 /**
  * PR1, the Activity tab. The reader opens [filters] in turn. Status and Messages ask for the pages
