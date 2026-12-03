@@ -389,7 +389,42 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s16AuthorPickerWithTwoPauses() = runTest {
-        scenario("S16", "type mika in the author picker, two pauses", 8) { s16AuthorPicker() }
+        // Was 8: two searches of four lists each, of which only the members were read.
+        scenario("S16", "type mika in the author picker, two pauses", 2) { s16AuthorPicker() }
+    }
+
+    @Test fun s16bTheSameNameAskedAgain() = runTest {
+        val net = network()
+        val picker = PickerScript(net)
+        picker.author("mika")
+        delay(3.minutes)
+        val measure = net.measured { picker.author("Mika ") }
+        record("S16b", "the author picker asked for the same name again", measure)
+        assertEquals("S16b units: the name is remembered, whatever its case", 0, measure.units)
+    }
+
+    @Test fun s16cATitleInAMediaPicker() = runTest {
+        scenario("S16c", "a title in a media picker", 1) { PickerScript(this).title("frieren") }
+    }
+
+    @Test fun s16dTheSameTitleInAnotherPicker() = runTest {
+        val net = network()
+        val picker = PickerScript(net)
+        picker.title("frieren")
+        delay(2.minutes)
+        val measure = net.measured { picker.title("frieren") }
+        record("S16d", "the same title asked for in another picker", measure)
+        assertEquals("S16d units: one memory serves every picker", 0, measure.units)
+    }
+
+    @Test fun s16eTheSameTitleAfterItsLifetime() = runTest {
+        val net = network()
+        val picker = PickerScript(net)
+        picker.title("frieren")
+        delay(11.minutes)
+        val measure = net.measured { picker.title("frieren") }
+        record("S16e", "the same title asked for after ten minutes", measure)
+        assertEquals("S16e units", 1, measure.units)
     }
 
     @Test fun s17SameCharacterTwice() = runTest {

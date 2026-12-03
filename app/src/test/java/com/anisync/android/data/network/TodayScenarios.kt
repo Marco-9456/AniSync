@@ -30,8 +30,9 @@ import com.anisync.android.DeleteMediaListEntryMutation
 import com.anisync.android.RateReviewMutation
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.SaveRecommendationMutation
-import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
+import com.anisync.android.SearchMediaQuery
+import com.anisync.android.SearchUsersQuery
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.AiringWindowMemory
 import com.anisync.android.data.NotificationBadgeStore
@@ -183,10 +184,18 @@ internal fun saveEntry(id: Int, status: MediaListStatus? = null, progress: Int? 
     progress = progress?.let { Optional.present(it) } ?: Optional.absent(),
 )
 
-internal fun searchAll(text: String, page: Int = 1) = SearchAllQuery(
+internal fun searchUsers(text: String) = SearchUsersQuery(
     search = Optional.present(text),
-    page = Optional.present(page),
+    page = Optional.present(1),
     perPage = Optional.present(5),
+)
+
+internal fun searchTitles(text: String) = SearchMediaQuery(
+    search = Optional.present(text),
+    type = Optional.present(MediaType.ANIME),
+    page = Optional.present(1),
+    perPage = Optional.present(20),
+    sort = Optional.present(listOf(MediaSort.SEARCH_MATCH)),
 )
 
 private suspend fun ScenarioNetwork.prefetch(source: String, block: suspend CoroutineScope.() -> Unit) =
@@ -539,17 +548,39 @@ internal suspend fun ScenarioNetwork.s5OneSearchSubmit(
     stay: Duration = Duration.ZERO,
 ) = SearchScript(this).submit("mika", category, mediaTotal, stay)
 
-/** SE3. The author picker asks after each pause in typing, four lists each time. */
-internal suspend fun ScenarioNetwork.s16AuthorPicker() = withRequestSource("picker.author") {
-    get(searchAll("mi"), store = false)
+/**
+ * SE3 to SE8. The pickers that search while the reader types. A search goes out after a pause, and
+ * its answer is kept for the universal search's lifetime, as SearchRepositoryImpl keeps it. The
+ * author pickers ask for one list of members, the media pickers for one page of titles.
+ */
+internal class PickerScript(private val net: ScenarioNetwork) {
+    private val authors = ResultMemory<String, Unit>(Lifetimes.SEARCH_RESULT, 24, net.wallClock)
+    private val titles = ResultMemory<String, Unit>(Lifetimes.SEARCH_RESULT, 24, net.wallClock)
+
+    suspend fun author(text: String) = withRequestSource("picker.author") {
+        authors.load(text.trim().lowercase()) { answered(net.get(searchUsers(text.trim()), store = false)) }
+    }
+
+    suspend fun title(text: String) = withRequestSource("picker.media") {
+        titles.load(text.trim()) { answered(net.get(searchTitles(text.trim()), store = false)) }
+    }
+
+    private fun answered(ok: Boolean): DomainResult<Unit> =
+        if (ok) DomainResult.Success(Unit) else DomainResult.Error("failed")
+}
+
+/** SE3. The author picker, typed as "mi" and then "mika" with a pause after each. */
+internal suspend fun ScenarioNetwork.s16AuthorPicker() {
+    val picker = PickerScript(this)
+    picker.author("mi")
     delay(1_500)
-    get(searchAll("mika"), store = false)
+    picker.author("mika")
 }
 
 /** SE10. Three more pages of a people category, four lists per page. */
 internal suspend fun ScenarioNetwork.s18PeoplePages() = withRequestSource("search.page") {
     for (page in 2..4) {
-        get(searchAll("mika", page), store = false)
+        get(everything("mika", SearchBuckets.PEOPLE, page), store = false)
         delay(3_000)
     }
 }
