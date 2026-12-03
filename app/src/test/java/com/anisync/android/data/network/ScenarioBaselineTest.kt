@@ -128,7 +128,40 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s6CalendarOpenAndTwoWeekSteps() = runTest {
-        scenario("S6", "calendar open and two week steps", 9) { s6CalendarThreeWeeks() }
+        scenario("S6", "calendar on my list, open and two week steps", 3) { s6CalendarThreeWeeks() }
+    }
+
+    @Test fun s6bCalendarOnEverything() = runTest {
+        scenario("S6b", "calendar on everything, open and two week steps", 9) { s6CalendarThreeWeeks(mine = false) }
+    }
+
+    @Test fun s6cCalendarReopenedInsideTheLifetime() = runTest {
+        scenario("S6c", "calendar opened twice, 20 minutes apart", 1) {
+            val calendar = CalendarScript(this)
+            calendar.openWeek(0)
+            delay(20.minutes)
+            calendar.openWeek(0)
+        }
+    }
+
+    @Test fun s6dCalendarToggledToEverythingAndBack() = runTest {
+        scenario("S6d", "calendar on my list, everything, my list again", 4) {
+            val calendar = CalendarScript(this)
+            calendar.openWeek(0)
+            calendar.showMine(false)
+            calendar.openWeek(0)
+            calendar.showMine(true)
+            calendar.openWeek(0)
+        }
+    }
+
+    @Test fun s6eCalendarPulledToRefresh() = runTest {
+        scenario("S6e", "calendar on my list, then a pull", 2) {
+            val calendar = CalendarScript(this)
+            calendar.openWeek(0)
+            delay(10_000)
+            calendar.openWeek(0, refresh = true)
+        }
     }
 
     @Test fun s7TenProgressTapsOnATitlePage() = runTest {
@@ -212,7 +245,7 @@ class ScenarioBaselineTest {
             s7TenProgressTaps()
         }
         record("ACC", "S1, S3, S4 to S7 back to back", measure)
-        assertEquals("ACC asked", 70, measure.askedUnits)
-        assertEquals("ACC charged", 64, measure.units)
+        assertEquals("ACC asked", 64, measure.askedUnits)
+        assertEquals("ACC charged", 60, measure.units)
     }
 }

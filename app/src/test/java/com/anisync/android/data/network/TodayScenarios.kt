@@ -32,6 +32,7 @@ import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.AiringWindowMemory
 import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.DiscoverSection
 import com.anisync.android.presentation.discover.DiscoverRailMemory
@@ -47,6 +48,7 @@ import com.apollographql.apollo.api.Query
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import com.anisync.android.domain.Result as DomainResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -71,6 +73,9 @@ internal object Assumed {
     const val OTHER_USER = 2
     const val DAY_PAGES = 1
     const val WEEK_PAGES = 3
+
+    /** A page of 50 holds a viewer's own week unless they follow a great deal. An assumption, not a measurement. */
+    const val VIEWER_WEEK_PAGES = 1
     const val WORKER_PAGES = 3
     const val ONE_DAY_SECONDS = 86_400
     const val PER_PAGE_AIRING = 50
@@ -102,11 +107,17 @@ internal suspend fun <D : Mutation.Data> ScenarioNetwork.send(mutation: Mutation
     response.exception == null && !response.hasErrors()
 }
 
-internal fun airingPage(page: Int, from: Int = 0, to: Int = Assumed.ONE_DAY_SECONDS) = AiringScheduleQuery(
+internal fun airingPage(
+    page: Int,
+    from: Int = 0,
+    to: Int = Assumed.ONE_DAY_SECONDS,
+    mediaIds: List<Int>? = null,
+) = AiringScheduleQuery(
     page = Optional.present(page),
     perPage = Optional.present(Assumed.PER_PAGE_AIRING),
     airingAtGreater = Optional.present(from),
     airingAtLesser = Optional.present(to),
+    mediaIds = if (mediaIds == null) Optional.absent() else Optional.present(mediaIds),
 )
 
 internal fun library(type: MediaType, owner: Int = Assumed.ME) =
@@ -366,13 +377,53 @@ internal suspend fun ScenarioNetwork.s18PeoplePages() = withRequestSource("searc
 
 // --- Calendar ---
 
-/** CalendarViewModel.loadWeek. Open the calendar, then step to the next week twice. */
-internal suspend fun ScenarioNetwork.s6CalendarThreeWeeks() = withRequestSource("calendar.week") {
-    val week = 7 * Assumed.ONE_DAY_SECONDS
-    for (offset in listOf(0, 1, 2)) {
-        repeat(Assumed.WEEK_PAGES) { page ->
-            get(airingPage(page + 1, offset * week, (offset + 1) * week), FetchPolicy.NetworkFirst)
+/**
+ * CalendarViewModel.loadWeek, through the same [AiringWindowMemory] the repository uses: a week
+ * shown lately comes from memory, the viewer's list is one query on their ids and everything is the
+ * whole schedule.
+ */
+internal class CalendarScript(
+    private val net: ScenarioNetwork,
+    private var mine: Boolean = true,
+) {
+    private val memory = AiringWindowMemory(lifetime = Lifetimes.CALENDAR, wallClock = net.wallClock)
+
+    /** The viewer's list or everything, as the toggle in the top bar chooses. */
+    fun showMine(value: Boolean) {
+        mine = value
+    }
+
+    /** The week [offset] weeks from this one. */
+    suspend fun openWeek(offset: Int, refresh: Boolean = false) = withRequestSource("calendar.week") {
+        val week = 7 * Assumed.ONE_DAY_SECONDS
+        val key = AiringWindowMemory.Key(
+            owner = Assumed.ME,
+            mine = mine,
+            showAdult = false,
+            startSec = offset * week.toLong(),
+            endSec = (offset + 1) * week.toLong(),
+        )
+        memory.load(key, refresh) {
+            var complete = true
+            val pages = if (mine) Assumed.VIEWER_WEEK_PAGES else Assumed.WEEK_PAGES
+            repeat(pages) { page ->
+                val query = airingPage(page + 1, offset * week, (offset + 1) * week, if (mine) VIEWER_IDS else null)
+                complete = (if (mine) net.get(query, FetchPolicy.NetworkOnly, store = false) else net.get(query, FetchPolicy.NetworkFirst)) && complete
+            }
+            if (complete) DomainResult.Success(emptyList()) else DomainResult.Error("failed")
         }
+    }
+
+    private companion object {
+        val VIEWER_IDS = listOf(101, 102, 103, 104, 105)
+    }
+}
+
+/** CalendarViewModel.loadWeek. Open the calendar, then step to the next week twice. */
+internal suspend fun ScenarioNetwork.s6CalendarThreeWeeks(mine: Boolean = true) {
+    val calendar = CalendarScript(this, mine)
+    for (offset in listOf(0, 1, 2)) {
+        calendar.openWeek(offset)
         delay(4_000)
     }
 }
