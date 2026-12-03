@@ -214,7 +214,14 @@ class DiscoverViewModel @Inject constructor(
     private fun onCategoryChange(category: ResultCategory) {
         val current = _uiState.value
         if (current.activeCategory == category || category == ResultCategory.ALL) return
-        _uiState.update { it.copy(activeCategory = category, isSearching = it.shouldSearch()) }
+        val alreadyLoaded = category in current.loadedSearchCategories
+        _uiState.update {
+            it.copy(
+                activeCategory = category,
+                isSearching = !alreadyLoaded && it.shouldSearch()
+            )
+        }
+        if (alreadyLoaded) return
         searchTrigger.value = SearchTriggerState(
             query = current.searchQuery,
             filterHash = current.searchFilters.hashCode(),
@@ -451,6 +458,7 @@ class DiscoverViewModel @Inject constructor(
                                 searchAnime = emptyList(),
                                 searchManga = emptyList(),
                                 groupedResults = GroupedSearchResults(),
+                                loadedSearchCategories = emptySet(),
                                 isSearching = false,
                                 searchError = null
                             )
@@ -465,6 +473,7 @@ class DiscoverViewModel @Inject constructor(
                                 searchManga = emptyList(),
                                 groupedResults = GroupedSearchResults(),
                                 searchTotals = SearchTotals(),
+                                loadedSearchCategories = emptySet(),
                                 searchPaging = SearchPaging(),
                                 searchError = null
                             )
@@ -519,6 +528,19 @@ class DiscoverViewModel @Inject constructor(
                             searchAnime = if (wantAnime) animeEntries else st.searchAnime,
                             searchManga = if (wantManga) mangaEntries else st.searchManga,
                             groupedResults = nextGrouped,
+                            loadedSearchCategories = if (result is Result.Success) {
+                                st.loadedSearchCategories + when {
+                                    wantAnime -> setOf(ResultCategory.ANIME)
+                                    wantManga -> setOf(ResultCategory.MANGA)
+                                    wantEntities -> setOf(
+                                        ResultCategory.CHARACTERS,
+                                        ResultCategory.STAFF,
+                                        ResultCategory.USERS
+                                    )
+                                    wantStudios -> setOf(ResultCategory.STUDIOS)
+                                    else -> emptySet()
+                                }
+                            } else st.loadedSearchCategories,
                             searchTotals = st.searchTotals.copy(
                                 anime = if (wantAnime) data?.animeTotal ?: 0 else st.searchTotals.anime,
                                 manga = if (wantManga) data?.mangaTotal ?: 0 else st.searchTotals.manga
