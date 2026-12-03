@@ -1152,11 +1152,11 @@ class DetailsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getStudioDetails(id: Int, page: Int): Result<StudioDetails> {
+    override suspend fun getStudioDetails(id: Int, page: Int, sort: com.anisync.android.type.MediaSort): Result<StudioDetails> {
         return safeApiCall {
             // See getCharacterDetails — favourite toggle doesn't update the cache.
             val response = apolloClient.query(
-                GetStudioDetailsQuery(id = Optional.present(id), page = Optional.present(page))
+                GetStudioDetailsQuery(\n                    id = Optional.present(id),\n                    page = Optional.present(page),\n                    sort = Optional.present(listOf(sort))\n                )
             )
                 .fetchPolicy(FetchPolicy.NetworkOnly)
                 .execute()
