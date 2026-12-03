@@ -10,6 +10,9 @@ import com.anisync.android.GetUserFollowStateQuery
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.ToggleUserFollowMutation
 import com.anisync.android.data.account.AccountStore
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.local.dao.UserProfileDao
 import com.anisync.android.data.local.toDomain
 import com.anisync.android.data.local.toEntity
@@ -38,6 +41,7 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
+import com.apollographql.cache.normalized.isFromCache
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -57,7 +61,8 @@ class ProfileRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
     private val userProfileDao: UserProfileDao,
     private val notificationBadgeStore: NotificationBadgeStore,
-    private val accountStore: AccountStore
+    private val accountStore: AccountStore,
+    private val freshness: FreshnessStore
 ) : ProfileRepository {
 
     /**
@@ -99,6 +104,7 @@ class ProfileRepositoryImpl @Inject constructor(
         dedupe("profile:${username}:$forceNetwork") {
         safeApiCall {
             val isOwnProfile = username.isBlank()
+            val owner = freshness.owner()
 
             // Resolve the userId up front when we can. The own profile reuses its
             // cached id; a cold first launch with no cache pays a one-time
@@ -300,6 +306,10 @@ class ProfileRepositoryImpl @Inject constructor(
                 favoritesPageCount = 1
             )
             if (isOwnProfile) ownTakesRequests.update { it + (profile.id to profile.takesFollowRequests) }
+            // A profile counts as fetched when it and its feed both came over the network. A cache hit
+            // or a feed that failed leaves the time alone, so the next open revalidates it (#88).
+            val fromCache = response.isFromCache || activitiesFailed || activitiesResponse?.isFromCache == true
+            freshness.recordAnswer(FreshnessKey.profile(profile.id), fromCache, owner)
             LoadedProfile(profile, activitiesFailed, timings)
         }
     }

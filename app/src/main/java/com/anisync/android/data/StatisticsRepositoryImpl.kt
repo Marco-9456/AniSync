@@ -7,6 +7,8 @@ import com.anisync.android.domain.PeopleSort
 import com.anisync.android.domain.PersonStat
 import com.anisync.android.type.UserStatisticsSort
 import com.anisync.android.GetUserStatisticsQuery
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.ActivityHistoryDay
@@ -32,10 +34,12 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
+import com.apollographql.cache.normalized.isFromCache
 import javax.inject.Inject
 
 class StatisticsRepositoryImpl @Inject constructor(
-    private val apolloClient: ApolloClient
+    private val apolloClient: ApolloClient,
+    private val freshness: FreshnessStore
 ) : StatisticsRepository {
 
     @Suppress("DEPRECATION") // User.stats is deprecated but is the only source of activityHistory
@@ -44,12 +48,14 @@ class StatisticsRepositoryImpl @Inject constructor(
         policy: CachePolicy
     ): Result<UserStatistics> {
         return safeApiCall {
+            val owner = freshness.owner()
             val response = apolloClient.query(
                 GetUserStatisticsQuery(userId = Optional.present(userId))
             ).fetchPolicy(policy.toFetchPolicy()).execute()
 
             val user = response.dataOrThrow().User
                 ?: throw Exception("User not found")
+            freshness.recordAnswer(FreshnessKey.stats(userId), response.isFromCache, owner)
 
             val animeApi = user.statistics?.anime
                 ?: throw Exception("No anime statistics available")

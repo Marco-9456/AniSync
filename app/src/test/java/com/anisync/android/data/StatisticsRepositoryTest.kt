@@ -1,5 +1,7 @@
 package com.anisync.android.data
 
+import com.anisync.android.data.freshness.FreshnessPersistence
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.network.AniListErrorInterceptor
 import com.anisync.android.data.network.AniListHttpInterceptor
 import com.anisync.android.data.network.testLedger
@@ -66,7 +68,7 @@ class StatisticsRepositoryTest {
             .addInterceptor(RequestCoalescer(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
             .addInterceptor(AniListErrorInterceptor(Session, gate, retry), ApolloInterceptor.InsertionPoint.BeforeNetwork)
             .build()
-        return StatisticsRepositoryImpl(apollo)
+        return StatisticsRepositoryImpl(apollo, FreshnessStore(FreshnessPersistence.None, ownerId = { 1 }))
     }
 
     private fun rateLimited() = MockResponse.Builder()

@@ -11,8 +11,10 @@ interface StatisticsRepository {
      * @param policy Cache strategy. Defaults to [CachePolicy.NetworkFirst] so the
      *   activity-history heatmap (which rides this payload) stays fresh; callers pass
      *   [CachePolicy.NetworkOnly] on an explicit pull-to-refresh. A cache-only default
-     *   would freeze the heatmap at first fetch — the SQLite normalized cache never
-     *   revalidates on its own.
+     *   would freeze the heatmap at first fetch, the SQLite normalized cache never
+     *   revalidates on its own. A caller that knows the last network answer is inside its
+     *   lifetime may pass [CachePolicy.CacheFirst], every answer that came over the network
+     *   is recorded under `FreshnessKey.stats` for that.
      * @return Result containing UserStatistics or an error
      */
     suspend fun getUserStatistics(
