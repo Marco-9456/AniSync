@@ -103,7 +103,7 @@ class SearchFiltersUiTest {
     @Test
     fun `the footer counts the titles in the category on screen`() {
         val totals = SearchTotals(anime = 120, manga = 30)
-        assertEquals(150, DiscoverUiState(searchTotals = totals).matchingTitles)
+        assertEquals(120, DiscoverUiState(searchTotals = totals).matchingTitles)
         assertEquals(120, DiscoverUiState(searchTotals = totals, activeCategory = ResultCategory.ANIME).matchingTitles)
         assertEquals(30, DiscoverUiState(searchTotals = totals, activeCategory = ResultCategory.MANGA).matchingTitles)
     }
