@@ -576,6 +576,8 @@ class DetailsRepositoryImpl @Inject constructor(
 
             if (response.data?.DeleteMediaListEntry?.deleted == true && !response.hasErrors()) {
                 libraryDao.deleteByMediaId(currentOwnerId(), mediaId)
+                // The page reads this copy once the library has no row, so it has to agree.
+                mediaDetailsDao.updateListEntry(mediaId, null, null, null, null, null, null)
             } else {
                 val errorMessage = response.errors?.firstOrNull()?.message ?: "Delete failed"
                 throw Exception(errorMessage)
