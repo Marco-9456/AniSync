@@ -14,6 +14,7 @@ import com.anisync.android.GetMediaDetailsQuery
 import com.anisync.android.GetMediaFollowingQuery
 import com.anisync.android.GetMediaStatsQuery
 import com.anisync.android.GetNotificationsQuery
+import com.anisync.android.GetPaginatedMediaQuery
 import com.anisync.android.GetPlanningFirstEpisodesQuery
 import com.anisync.android.GetPlanningUpcomingEpisodesQuery
 import com.anisync.android.GetRecentReviewsQuery
@@ -32,6 +33,8 @@ import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.domain.DiscoverSection
+import com.anisync.android.presentation.discover.DiscoverRailMemory
 import com.anisync.android.type.MediaListStatus
 import com.anisync.android.type.MediaSort
 import com.anisync.android.type.MediaStatus
@@ -157,48 +160,73 @@ private suspend fun ScenarioNetwork.background(source: String, block: suspend Co
 
 // --- Discover ---
 
-/** DI1. The six rails of the anime tab, hidden ones included, none stored. */
-internal suspend fun ScenarioNetwork.openDiscoverAnime() = withRequestSource("discover.rails") {
-    coroutineScope {
-        launch { get(mediaBySort(MediaSort.TRENDING_DESC, MediaType.ANIME), store = false) }
-        launch { get(mediaBySort(MediaSort.POPULARITY_DESC, MediaType.ANIME), store = false) }
-        launch { get(upcoming(MediaType.ANIME), store = false) }
-        launch { get(mediaBySort(MediaSort.ID_DESC, MediaType.ANIME), store = false) }
-        launch { get(recentReviews(MediaType.ANIME), store = false) }
-        launch {
-            repeat(Assumed.DAY_PAGES) { get(airingPage(it + 1), FetchPolicy.NetworkFirst) }
-        }
+/** The request a rail makes, as the repositories send it. True when it came back. */
+private suspend fun ScenarioNetwork.loadRail(type: MediaType, section: DiscoverSection): Boolean = when (section) {
+    DiscoverSection.TRENDING -> get(mediaBySort(MediaSort.TRENDING_DESC, type), store = false)
+    DiscoverSection.POPULAR -> get(mediaBySort(MediaSort.POPULARITY_DESC, type), store = false)
+    DiscoverSection.NOT_YET_RELEASED -> get(upcoming(type), store = false)
+    DiscoverSection.NEWLY_ADDED -> get(mediaBySort(MediaSort.ID_DESC, type), store = false)
+    DiscoverSection.REVIEWS -> get(recentReviews(type), store = false)
+    DiscoverSection.AIRING_TODAY -> {
+        var complete = true
+        repeat(Assumed.DAY_PAGES) { complete = get(airingPage(it + 1), FetchPolicy.NetworkFirst) && complete }
+        complete
     }
+    DiscoverSection.RELEASING_NOW -> get(releasingNow(type), store = false)
 }
 
-/** DI2. The manga tab has releasing now where anime has airing today, and no airing pages. */
-internal suspend fun ScenarioNetwork.openDiscoverManga() = withRequestSource("discover.rails") {
-    coroutineScope {
-        launch { get(mediaBySort(MediaSort.TRENDING_DESC, MediaType.MANGA), store = false) }
-        launch { get(mediaBySort(MediaSort.POPULARITY_DESC, MediaType.MANGA), store = false) }
-        launch { get(upcoming(MediaType.MANGA), store = false) }
-        launch { get(mediaBySort(MediaSort.ID_DESC, MediaType.MANGA), store = false) }
-        launch { get(recentReviews(MediaType.MANGA), store = false) }
-        launch {
-            get(
-                GetMediaBySortQuery(
-                    sort = Optional.present(listOf(MediaSort.UPDATED_AT_DESC)),
-                    type = Optional.present(MediaType.MANGA),
-                    perPage = Optional.present(20),
-                ),
-                store = false,
-            )
+private fun releasingNow(type: MediaType) = GetPaginatedMediaQuery(
+    page = Optional.present(1),
+    perPage = Optional.present(20),
+    sort = Optional.present(listOf(MediaSort.TRENDING_DESC)),
+    type = Optional.present(type),
+    status = Optional.present(MediaStatus.RELEASING),
+)
+
+/**
+ * DI1 to DI3. The Discover screen as `DiscoverViewModel` drives it, through the same
+ * [DiscoverRailMemory]: the first three rails of the viewer's order when a tab opens, the others
+ * when the list reaches them, hidden rails never, and nothing the memory already holds.
+ */
+internal class DiscoverScript(
+    private val net: ScenarioNetwork,
+    private val hidden: Set<DiscoverSection> = emptySet(),
+) {
+    private val memory = DiscoverRailMemory(wallClock = net.wallClock)
+
+    private fun order(type: MediaType) = DiscoverSection.defaultOrder(type).filterNot { it in hidden }
+
+    /** The screen opens or the tab changes. */
+    suspend fun open(type: MediaType) = load(type, memory.dueOnOpen(type, order(type)))
+
+    /** The list scrolls until these rails are on screen or next. */
+    suspend fun scrollTo(type: MediaType, vararg sections: DiscoverSection) =
+        load(type, memory.dueWhenSeen(type, sections.toList()))
+
+    /** A pull to refresh. */
+    suspend fun pull(type: MediaType) = load(type, memory.dueOnPull(type, order(type)))
+
+    private suspend fun load(type: MediaType, sections: List<DiscoverSection>) =
+        withRequestSource("discover.rails") {
+            coroutineScope {
+                for (section in sections.filter { memory.begin(type, it) }) {
+                    launch { memory.end(type, section, net.loadRail(type, section)) }
+                }
+            }
         }
-    }
 }
 
-/** S2, S3. Anime, then manga, then anime again, as the toggle forgets the other type. */
+/** DI1. The anime tab opens. */
+internal suspend fun ScenarioNetwork.openDiscoverAnime() = DiscoverScript(this).open(MediaType.ANIME)
+
+/** S2, S3. Anime, then manga, then anime again, a few seconds apart. */
 internal suspend fun ScenarioNetwork.s3DiscoverToggle() {
-    openDiscoverAnime()
+    val discover = DiscoverScript(this)
+    discover.open(MediaType.ANIME)
     delay(5_000)
-    openDiscoverManga()
+    discover.open(MediaType.MANGA)
     delay(5_000)
-    openDiscoverAnime()
+    discover.open(MediaType.ANIME)
 }
 
 // --- Start ---

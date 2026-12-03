@@ -1,5 +1,7 @@
 package com.anisync.android.data.network
 
+import com.anisync.android.domain.DiscoverSection
+import com.anisync.android.type.MediaType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -78,11 +80,39 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s2DiscoverAnimeFirstOpen() = runTest {
-        scenario("S2", "Discover anime first open", 6) { openDiscoverAnime() }
+        scenario("S2", "Discover anime first open", 3) { openDiscoverAnime() }
     }
 
     @Test fun s3DiscoverAnimeMangaAnime() = runTest {
-        scenario("S3", "Discover anime, manga, anime", 18) { s3DiscoverToggle() }
+        scenario("S3", "Discover anime, manga, anime", 6) { s3DiscoverToggle() }
+    }
+
+    @Test fun s3bDiscoverAnimeScrolledToTheLastRail() = runTest {
+        scenario("S3b", "Discover anime, scrolled to the last rail", 6) {
+            DiscoverScript(this).apply {
+                open(MediaType.ANIME)
+                scrollTo(MediaType.ANIME, DiscoverSection.NOT_YET_RELEASED, DiscoverSection.NEWLY_ADDED, DiscoverSection.REVIEWS)
+            }
+        }
+    }
+
+    @Test fun s3cDiscoverBackToAnimeAfterTheLifetime() = runTest {
+        scenario("S3c", "Discover anime, manga, anime after 31 minutes", 9) {
+            val discover = DiscoverScript(this)
+            discover.open(MediaType.ANIME)
+            discover.open(MediaType.MANGA)
+            delay(31.minutes)
+            discover.open(MediaType.ANIME)
+        }
+    }
+
+    @Test fun s3dDiscoverPullAfterOpening() = runTest {
+        scenario("S3d", "Discover anime, then a pull", 6) {
+            val discover = DiscoverScript(this)
+            discover.open(MediaType.ANIME)
+            delay(10_000)
+            discover.pull(MediaType.ANIME)
+        }
     }
 
     @Test fun s4ThreeUnseenTitlesNotInLibrary() = runTest {
@@ -182,7 +212,7 @@ class ScenarioBaselineTest {
             s7TenProgressTaps()
         }
         record("ACC", "S1, S3, S4 to S7 back to back", measure)
-        assertEquals("ACC asked", 80, measure.askedUnits)
+        assertEquals("ACC asked", 70, measure.askedUnits)
         assertEquals("ACC charged", 64, measure.units)
     }
 }

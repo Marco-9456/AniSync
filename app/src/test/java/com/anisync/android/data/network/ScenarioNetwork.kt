@@ -47,12 +47,15 @@ internal class ScenarioNetwork(
     private val scheduler = scope.testScheduler
 
     val clock = Clock { scheduler.currentTime }
+
+    /** Epoch milliseconds on the scenario's clock, for anything that records when it happened. */
+    val wallClock: () -> Long = { START_OF_DAY_UTC_MS + scheduler.currentTime }
     val monitor = RateLimitMonitor()
     val server = FakeAniList(clock, limit = limit, windowStartMs = 0)
     val gate = modelGate(clock, monitor)
     val ledger = RequestLedger(
         clock = clock,
-        wallClock = { START_OF_DAY_UTC_MS + scheduler.currentTime },
+        wallClock = wallClock,
         capacity = LEDGER_CAPACITY,
         zone = ZoneOffset.UTC,
     )
@@ -61,7 +64,7 @@ internal class ScenarioNetwork(
     val freshness = FreshnessStore(
         persistence = InMemoryFreshness(),
         ownerId = { Assumed.ME },
-        wallClock = { START_OF_DAY_UTC_MS + scheduler.currentTime },
+        wallClock = wallClock,
     )
 
     /** Every operation name AniList was asked for, in the order it saw them, 429s included. */
