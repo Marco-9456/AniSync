@@ -22,7 +22,6 @@ import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toApiStatus
 import com.anisync.android.data.mapper.toCardHeader
 import com.anisync.android.data.mapper.toDomainStatus
-import com.anisync.android.data.mapper.todayUtcMillis
 import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.CharacterDetails
@@ -63,7 +62,6 @@ import com.anisync.android.fragment.PersonHeightFields
 import com.anisync.android.fragment.StaffProductionMediaFields
 import com.anisync.android.fragment.StaffVoicedCharacterFields
 import com.anisync.android.fragment.ViewerListEntryFields
-import com.anisync.android.type.MediaSeason
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.stripHtml
 import com.apollographql.apollo.ApolloClient
@@ -504,66 +502,32 @@ class DetailsRepositoryImpl @Inject constructor(
     override suspend fun updateMediaListEntry(
         mediaId: Int,
         status: LibraryStatus,
-        progress: Int?
+        progress: Int?,
+        card: LibraryEntry?
     ): Result<Unit> {
+        val owner = accountStore.activeAccount.value?.id
         return safeApiCall {
+            val rowWhenAsked = owner?.let { libraryDao.getEntry(it, mediaId) }
+            val askedAt = System.currentTimeMillis()
             val response = apolloClient.mutation(listStatusMutation(mediaId, status, progress)).execute()
+            val saved = response.data?.SaveMediaListEntry
+            if (saved == null || response.hasErrors()) {
+                throw Exception(response.errors?.firstOrNull()?.message ?: "Update failed")
+            }
+            // After a switch while the save was out, the rows belong to the other account.
+            if (owner == null || accountStore.activeAccount.value?.id != owner) return@safeApiCall
 
-            if (response.data?.SaveMediaListEntry != null && !response.hasErrors()) {
-                refreshMediaDetails(mediaId)
-                val owner = currentOwnerId()
-                val existingEntry = libraryDao.getEntry(owner, mediaId)
-
-                if (existingEntry != null) {
-                    libraryDao.updateStatusAndProgress(owner, mediaId, status, progress ?: existingEntry.progress)
-                } else {
-                    val savedEntry = response.data?.SaveMediaListEntry
-                    val cachedMedia = mediaDetailsDao.getById(mediaId)
-
-                    if (cachedMedia != null) {
-                        val newEntry = com.anisync.android.data.local.entity.LibraryEntryEntity(
-                            id = savedEntry?.id ?: 0,
-                            ownerId = owner,
-                            mediaId = mediaId,
-                            titleRomaji = cachedMedia.titleRomaji,
-                            titleEnglish = cachedMedia.titleEnglish,
-                            titleNative = cachedMedia.titleNative,
-                            titleUserPreferred = cachedMedia.titleUserPreferred,
-                            coverUrl = cachedMedia.coverUrl,
-                            progress = progress ?: savedEntry?.progress ?: 0,
-                            totalEpisodes = cachedMedia.episodes,
-                            totalChapters = cachedMedia.chapters,
-                            totalVolumes = cachedMedia.volumes,
-                            mediaType = cachedMedia.mediaType,
-                            status = status,
-                            nextAiringEpisode = cachedMedia.nextAiringEpisode,
-                            timeUntilAiring = null,
-                            mediaStatus = cachedMedia.status,
-                            nextAiringEpisodeTime = cachedMedia.nextAiringEpisodeTime,
-                            score = 0.0,
-                            rewatches = 0,
-                            notes = null,
-                            startedAt = if (status == LibraryStatus.CURRENT) todayUtcMillis() else null,
-                            completedAt = null,
-                            updatedAt = System.currentTimeMillis(),
-                            createdAt = System.currentTimeMillis(),
-                            mediaStartDate = null,
-                            averageScore = cachedMedia.score,
-                            coverColor = cachedMedia.coverColor,
-                            bannerUrl = cachedMedia.bannerUrl,
-                            trailerId = cachedMedia.trailer?.id,
-                            trailerSite = cachedMedia.trailer?.site,
-                            trailerThumbnail = cachedMedia.trailer?.thumbnail,
-                            season = cachedMedia.season?.let { MediaSeason.safeValueOf(it) },
-                            duration = cachedMedia.duration,
-                            headerFetched = true
-                        )
-                        libraryDao.insertOrReplace(newEntry)
-                    }
-                }
+            // The save answers with the entry, so only the title's half of the row is missing. The
+            // details fetch that used to supply it is paid for when nothing else knows the title.
+            val media = mediaHalfForSave(rowWhenAsked, mediaDetailsDao.getById(mediaId), card)
+            if (media != null) {
+                syncLibraryEntry(owner, media, rowWhenAsked, saved.asViewerEntry(), askedAt)
             } else {
-                val errorMessage = response.errors?.firstOrNull()?.message ?: "Update failed"
-                throw Exception(errorMessage)
+                refreshMediaDetails(mediaId)
+            }
+            // A change made in the same second leaves the row on the older status, so it takes this one.
+            libraryDao.getEntry(owner, mediaId)?.takeIf { it.status != status }?.let { row ->
+                libraryDao.updateStatusAndProgress(owner, mediaId, status, progress ?: row.progress)
             }
         }
     }

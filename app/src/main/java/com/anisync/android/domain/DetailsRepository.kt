@@ -42,11 +42,16 @@ interface DetailsRepository {
      * Sets the viewer's status on [mediaId], adding the title when it is not on a list. A null
      * [progress] leaves AniList's as it is, so adding a title the library has not synced yet keeps
      * the progress logged on it elsewhere.
+     *
+     * The answer to the save is written to the library row without fetching the title again. The
+     * row's title half comes from the library, from the cached details or from [card], the title as
+     * the caller shows it. The details are fetched only when none of them knows the title.
      */
     suspend fun updateMediaListEntry(
         mediaId: Int,
         status: LibraryStatus,
-        progress: Int? = null
+        progress: Int? = null,
+        card: LibraryEntry? = null
     ): Result<Unit>
 
     /**
