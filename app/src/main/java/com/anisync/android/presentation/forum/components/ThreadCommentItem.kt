@@ -367,7 +367,7 @@ fun ThreadCommentItem(
                                 lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
-                            compactAdjacentMediaLinks = true
+                            compactAdjacentMediaLinks = false
                         )
                     }
 
