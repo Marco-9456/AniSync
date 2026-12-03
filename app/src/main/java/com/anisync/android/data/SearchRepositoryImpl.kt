@@ -7,7 +7,10 @@ import com.anisync.android.SearchMediaQuery
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toMediaSort
 import com.anisync.android.data.mapper.withHeader
+import com.anisync.android.data.account.AccountStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.util.InflightTracker
+import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.GroupedSearchResults
 import com.anisync.android.domain.LibraryEntry
@@ -36,6 +39,7 @@ import javax.inject.Singleton
 class SearchRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
     private val appSettings: AppSettings,
+    private val accountStore: AccountStore,
 ) : SearchRepository {
 
     /**
@@ -63,6 +67,18 @@ class SearchRepositoryImpl @Inject constructor(
 
     /** A re-triggered identical search joins the request in flight instead of issuing a second. */
     private val inflight = InflightTracker()
+
+    /**
+     * Pages of the universal search kept for [Lifetimes.SEARCH_RESULT], so the same query with the
+     * same filters and buckets costs nothing the second time. The key is the operation itself, which
+     * holds every variable sent, so a changed filter, sort language or adult setting is another
+     * search. The account is in it because the cards carry the viewer's list status.
+     */
+    private val everything = ResultMemory<Pair<Int, SearchEverythingQuery>, SearchEverythingResult>(
+        lifetime = Lifetimes.SEARCH_RESULT,
+        capacity = MAX_REMEMBERED_PAGES,
+        wallClock = System::currentTimeMillis
+    )
 
     private suspend fun <T> dedupe(key: String, block: suspend () -> T): T =
         inflight.deduplicate(key, block = block)
@@ -199,57 +215,65 @@ class SearchRepositoryImpl @Inject constructor(
         wantEntities: Boolean,
         wantStudios: Boolean
     ): Result<SearchEverythingResult> {
-        val key = "all:$query:${filters.hashCode()}:$page:$perPage:$wantAnime:$wantManga:$wantEntities:$wantStudios"
+        val operation = SearchEverythingQuery(
+            search = if (query.isBlank()) Optional.absent() else Optional.present(query),
+            page = Optional.present(page),
+            perPage = Optional.present(perPage),
+            wantAnime = wantAnime,
+            wantManga = wantManga,
+            wantEntities = wantEntities,
+            wantStudios = wantStudios,
+            animeSort = Optional.present(listOf(filters.sortFor(MediaType.ANIME, query))),
+            mangaSort = Optional.present(listOf(filters.sortFor(MediaType.MANGA, query))),
+            genre_in = filters.genresIncluded.toOptionalList(),
+            genre_not_in = filters.genresExcluded.toOptionalList(),
+            tag_in = filters.tagsIncluded.toOptionalList(),
+            tag_not_in = filters.tagsExcluded.toOptionalList(),
+            format_in = filters.formats.toOptionalList(),
+            status_in = filters.statuses.toOptionalList(),
+            source_in = filters.sources.toOptionalList(),
+            startDate_greater = filters.startDateFloor(),
+            startDate_lesser = filters.startDateCeiling(),
+            season = filters.season?.let { Optional.present(it) } ?: Optional.absent(),
+            seasonYear = filters.seasonYear()?.let { Optional.present(it) } ?: Optional.absent(),
+            weightedScore = filters.score.exact(),
+            weightedScore_greater = filters.score.greater(),
+            weightedScore_lesser = filters.score.lesser(),
+            episodes = filters.episodes.exact(),
+            episodes_greater = filters.episodes.greater(),
+            episodes_lesser = filters.episodes.lesser(),
+            chapters = filters.chapters.exact(),
+            chapters_greater = filters.chapters.greater(),
+            chapters_lesser = filters.chapters.lesser(),
+            countryOfOrigin = filters.country?.let { Optional.present(it.code) }
+                ?: Optional.absent(),
+            isAdult = resolveAdultFilter(filters.adultMode, quickSearch = false)
+        )
+        val owner = accountStore.activeOwnerId()
+        return everything.load(owner to operation) { fetchEverything(owner, operation) }
+    }
+
+    private suspend fun fetchEverything(
+        owner: Int,
+        operation: SearchEverythingQuery
+    ): Result<SearchEverythingResult> {
+        val key = "all:$owner:${operation.hashCode()}"
         return dedupe(key) {
             safeApiCall {
-                val response = apolloClient.query(
-                    SearchEverythingQuery(
-                        search = if (query.isBlank()) Optional.absent() else Optional.present(query),
-                        page = Optional.present(page),
-                        perPage = Optional.present(perPage),
-                        wantAnime = wantAnime,
-                        wantManga = wantManga,
-                        wantEntities = wantEntities,
-                        wantStudios = wantStudios,
-                        animeSort = Optional.present(listOf(filters.sortFor(MediaType.ANIME, query))),
-                        mangaSort = Optional.present(listOf(filters.sortFor(MediaType.MANGA, query))),
-                        genre_in = filters.genresIncluded.toOptionalList(),
-                        genre_not_in = filters.genresExcluded.toOptionalList(),
-                        tag_in = filters.tagsIncluded.toOptionalList(),
-                        tag_not_in = filters.tagsExcluded.toOptionalList(),
-                        format_in = filters.formats.toOptionalList(),
-                        status_in = filters.statuses.toOptionalList(),
-                        source_in = filters.sources.toOptionalList(),
-                        startDate_greater = filters.startDateFloor(),
-                        startDate_lesser = filters.startDateCeiling(),
-                        season = filters.season?.let { Optional.present(it) } ?: Optional.absent(),
-                        seasonYear = filters.seasonYear()?.let { Optional.present(it) } ?: Optional.absent(),
-                        weightedScore = filters.score.exact(),
-                        weightedScore_greater = filters.score.greater(),
-                        weightedScore_lesser = filters.score.lesser(),
-                        episodes = filters.episodes.exact(),
-                        episodes_greater = filters.episodes.greater(),
-                        episodes_lesser = filters.episodes.lesser(),
-                        chapters = filters.chapters.exact(),
-                        chapters_greater = filters.chapters.greater(),
-                        chapters_lesser = filters.chapters.lesser(),
-                        countryOfOrigin = filters.country?.let { Optional.present(it.code) }
-                            ?: Optional.absent(),
-                        isAdult = resolveAdultFilter(filters.adultMode, quickSearch = false)
-                    )
-                )
+                val response = apolloClient.query(operation)
                     .fetchPolicy(FetchPolicy.NetworkFirst)
                     .execute()
+                // A failure with nothing cached has no data. It must not come back as a search with
+                // no results, because memory would keep that answer for the whole lifetime.
+                val data = response.data ?: response.dataOrThrow()
 
-                val data = response.data
-
-                val animeEntries = data?.anime?.media?.filterNotNull()
+                val animeEntries = data.anime?.media?.filterNotNull()
                     ?.map { it.mediaCardFields.toSearchEntry() }.orEmpty()
 
-                val mangaEntries = data?.manga?.media?.filterNotNull()
+                val mangaEntries = data.manga?.media?.filterNotNull()
                     ?.map { it.mediaCardFields.toSearchEntry() }.orEmpty()
 
-                val characters = data?.characters?.characters?.filterNotNull()?.map { c ->
+                val characters = data.characters?.characters?.filterNotNull()?.map { c ->
                     SearchResult.CharacterResult(
                         id = c.id,
                         displayName = c.name?.userPreferred ?: c.name?.full ?: "Unknown",
@@ -260,7 +284,7 @@ class SearchRepositoryImpl @Inject constructor(
                     )
                 } ?: emptyList()
 
-                val staff = data?.staff?.staff?.filterNotNull()?.map { s ->
+                val staff = data.staff?.staff?.filterNotNull()?.map { s ->
                     SearchResult.StaffResult(
                         id = s.id,
                         displayName = s.name?.userPreferred ?: s.name?.full ?: "Unknown",
@@ -272,7 +296,7 @@ class SearchRepositoryImpl @Inject constructor(
                     )
                 } ?: emptyList()
 
-                val users = data?.users?.users?.filterNotNull()?.map { u ->
+                val users = data.users?.users?.filterNotNull()?.map { u ->
                     SearchResult.UserResult(
                         id = u.id,
                         displayName = u.name,
@@ -283,7 +307,7 @@ class SearchRepositoryImpl @Inject constructor(
                     )
                 } ?: emptyList()
 
-                val studios = data?.studios?.studios?.filterNotNull()?.map { s ->
+                val studios = data.studios?.studios?.filterNotNull()?.map { s ->
                     SearchResult.StudioResult(
                         id = s.id,
                         displayName = s.name,
@@ -294,14 +318,14 @@ class SearchRepositoryImpl @Inject constructor(
                 SearchEverythingResult(
                     anime = animeEntries,
                     manga = mangaEntries,
-                    animeHasNextPage = data?.anime?.pageInfo?.hasNextPage ?: false,
-                    mangaHasNextPage = data?.manga?.pageInfo?.hasNextPage ?: false,
-                    animeTotal = data?.anime?.pageInfo?.total ?: animeEntries.size,
-                    mangaTotal = data?.manga?.pageInfo?.total ?: mangaEntries.size,
-                    charactersHasNextPage = data?.characters?.pageInfo?.hasNextPage ?: false,
-                    staffHasNextPage = data?.staff?.pageInfo?.hasNextPage ?: false,
-                    usersHasNextPage = data?.users?.pageInfo?.hasNextPage ?: false,
-                    studiosHasNextPage = data?.studios?.pageInfo?.hasNextPage ?: false,
+                    animeHasNextPage = data.anime?.pageInfo?.hasNextPage ?: false,
+                    mangaHasNextPage = data.manga?.pageInfo?.hasNextPage ?: false,
+                    animeTotal = data.anime?.pageInfo?.total ?: animeEntries.size,
+                    mangaTotal = data.manga?.pageInfo?.total ?: mangaEntries.size,
+                    charactersHasNextPage = data.characters?.pageInfo?.hasNextPage ?: false,
+                    staffHasNextPage = data.staff?.pageInfo?.hasNextPage ?: false,
+                    usersHasNextPage = data.users?.pageInfo?.hasNextPage ?: false,
+                    studiosHasNextPage = data.studios?.pageInfo?.hasNextPage ?: false,
                     grouped = GroupedSearchResults(
                         characters = characters,
                         staff = staff,
@@ -439,3 +463,6 @@ class SearchRepositoryImpl @Inject constructor(
 /** A moderator still serving. AniList's website shows their role where a donator badge would go. */
 private fun isActiveModerator(roles: List<ModRole?>?): Boolean =
     !roles.isNullOrEmpty() && ModRole.RETIRED !in roles
+
+/** A few searches with their people lists, and a page or two of each. */
+private const val MAX_REMEMBERED_PAGES = 24
