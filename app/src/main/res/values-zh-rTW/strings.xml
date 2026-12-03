@@ -842,7 +842,7 @@
     <string name="notification_channel_activity_reply">動態回覆</string>
     <string name="notification_channel_activity_reply_desc">當有人回覆了你的動態</string>
     <plurals name="notification_activity_replies">
-        <item quantity="other">動態回覆</item>
+        <item quantity="other">你的動態（ %2$s ）有 %1$d 條新回覆</item>
     </plurals>
     <string name="activity_detail_replies">回覆 （%d）</string>
     <string name="activity_detail_no_replies">暫無回復</string>
@@ -870,7 +870,7 @@
     <string name="notification_channel_activity_message_desc">當有人傳送給你私信時</string>
     <string name="notification_channel_activity_message">私信</string>
     <plurals name="notification_activity_messages">
-        <item quantity="other">私信</item>
+        <item quantity="other">來自 %1$d 的新私信</item>
     </plurals>
     <string name="notification_channel_activity_mention">動態提及</string>
     <string name="notification_channel_activity_like">動態被讚</string>
