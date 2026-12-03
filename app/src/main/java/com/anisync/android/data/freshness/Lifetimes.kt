@@ -15,6 +15,10 @@ object Lifetimes {
     val DISCOVER_RAILS = 30.minutes
     val AIRING_SCHEDULE = 3.hours
     val FEED_REVISIT = 2.minutes
+
+    /** A calendar week or month, and Discover's airing today, held in memory. */
+    val CALENDAR = 1.hours
+
     val LIBRARY = 15.minutes
     val USER_OPTIONS = 30.minutes
 
