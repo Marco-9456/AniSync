@@ -37,6 +37,12 @@ object Lifetimes {
     /** The viewer the unread badge fetched, which the options pull reuses instead of asking again. */
     val VIEWER = 2.minutes
     val PEOPLE_COUNTS = 1.hours
+
+    /**
+     * A character, staff or studio page, served from the cache inside this window. It carries the
+     * viewer's own favourite and list marks, so the window is short.
+     */
+    val ENTITY_PAGE = 10.minutes
 }
 
 /** The keys under which [FreshnessStore] records each resource. */
@@ -47,4 +53,7 @@ object FreshnessKey {
     fun profile(userId: Int) = "profile.$userId"
     fun stats(userId: Int) = "stats.$userId"
     fun peopleCounts(userId: Int) = "people.$userId"
+    fun character(id: Int) = "character.$id"
+    fun staff(id: Int) = "staff.$id"
+    fun studio(id: Int) = "studio.$id"
 }
