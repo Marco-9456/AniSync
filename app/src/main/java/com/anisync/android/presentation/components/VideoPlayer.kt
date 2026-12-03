@@ -2032,13 +2032,15 @@ internal fun VideoControlsOverlay(
 
                     Spacer(Modifier.width(4.dp))
 
-                    IconButton(onClick = { poke(); onToggleFullscreen() }) {
-                        Icon(
-                            imageVector = if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                            contentDescription = if (isFullscreen) stringResource(R.string.cd_exit_fullscreen) else stringResource(R.string.cd_fullscreen),
-                            tint = Color.White,
-                            modifier = Modifier.size(if (wide) 28.dp else 22.dp)
-                        )
+                    if (openInYouTubeVideoId.isNullOrBlank()) {
+                        IconButton(onClick = { poke(); onToggleFullscreen() }) {
+                            Icon(
+                                imageVector = if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                                contentDescription = if (isFullscreen) stringResource(R.string.cd_exit_fullscreen) else stringResource(R.string.cd_fullscreen),
+                                tint = Color.White,
+                                modifier = Modifier.size(if (wide) 28.dp else 22.dp)
+                            )
+                        }
                     }
                 }
             }
