@@ -33,6 +33,9 @@ import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.AiringWindowMemory
+import com.anisync.android.data.NotificationBadgeStore
+import com.anisync.android.data.ViewerSnapshot
+import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.data.ResultMemory
 import com.anisync.android.domain.ResultCategory
 import com.anisync.android.presentation.discover.SearchBuckets
@@ -264,11 +267,17 @@ private suspend fun ScenarioNetwork.refreshLibraryIfStale(type: MediaType) {
  * app can put off goes only once it is older than its lifetime, and records when it came down.
  */
 internal suspend fun ScenarioNetwork.s1Start() = coroutineScope {
+    // A start is a new process, so the viewer the badge fetched and the figure it holds begin empty.
+    val viewer = ViewerSnapshot(client, { Assumed.ME }, wallClock)
+    val badge = NotificationBadgeStore(viewer, wallClock)
     launch {
         delay(2_000)
         if (!freshness.isFresh(FreshnessKey.USER_OPTIONS, Lifetimes.USER_OPTIONS)) {
             val owner = freshness.owner()
-            val pulled = withRequestSource("options.pull") { get(GetViewerQuery(), FetchPolicy.NetworkFirst) }
+            // UserOptionsRepositoryImpl.pullIfStale: the viewer the badge fetched a moment ago holds
+            // the options too, so it stands in for the pull.
+            val pulled = viewer.recent() != null ||
+                withRequestSource("options.pull") { get(GetViewerQuery(), FetchPolicy.NetworkFirst) }
             if (pulled) freshness.markFetched(FreshnessKey.USER_OPTIONS, owner)
         }
     }
@@ -296,7 +305,19 @@ internal suspend fun ScenarioNetwork.s1Start() = coroutineScope {
     }
     launch {
         delay(600)
-        background("badge.refresh") { get(GetViewerQuery(), store = false) }
+        badge.refresh()
+    }
+}
+
+/**
+ * ST4. The reader returns to the app [resumes] times, [gapSeconds] apart, and each return asks the
+ * real [NotificationBadgeStore] for its figure, which answers from the last one inside its lifetime.
+ */
+internal suspend fun ScenarioNetwork.s21Resumes(resumes: Int = 3, gapSeconds: Long = 20) {
+    val badge = NotificationBadgeStore(ViewerSnapshot(client, { Assumed.ME }, wallClock), wallClock)
+    repeat(resumes) {
+        badge.refresh()
+        delay(gapSeconds * 1_000)
     }
 }
 
@@ -543,22 +564,39 @@ internal suspend fun ScenarioNetwork.s11OtherProfile() = openProfile(own = false
 
 private fun feedPage1() = GetActivityFeedQuery(page = 1, perPage = 25)
 
-internal suspend fun ScenarioNetwork.openFeed() = withRequestSource("feed.page") { get(feedPage1(), store = false) }
+/**
+ * FeedViewModel.onScreenVisible and load, through the same [RevisitCooldown] and lifetime. A return
+ * inside [Lifetimes.FEED_REVISIT] of the last page 1 shows what is drawn and asks for nothing.
+ */
+internal class FeedScript(private val net: ScenarioNetwork) {
+    private val revisit = RevisitCooldown(Lifetimes.FEED_REVISIT, net.wallClock)
 
-/** FE2. Every return to the Feed costs one, whatever just happened. Returns are twenty seconds apart. */
-internal suspend fun ScenarioNetwork.s9FeedReturns(returns: Int = 5) {
+    suspend fun open() = page1()
+
+    /** The reader comes back to the Feed from a post, a profile or another tab. */
+    suspend fun returns() {
+        if (revisit.due()) page1()
+    }
+
+    private suspend fun page1() = withRequestSource("feed.page") {
+        if (net.get(feedPage1(), store = false)) revisit.fetched()
+    }
+}
+
+/** FE2. Returns to the Feed [gapSeconds] apart, each one asking only once the last page 1 is old enough. */
+internal suspend fun ScenarioNetwork.s9FeedReturns(feed: FeedScript, returns: Int = 5, gapSeconds: Long = 20) {
     repeat(returns) {
-        delay(20_000)
-        withRequestSource("feed.page") { get(feedPage1(), store = false) }
+        delay(gapSeconds * 1_000)
+        feed.returns()
     }
 }
 
 /** S14. The same, reading a post between each return. */
-internal suspend fun ScenarioNetwork.s14FeedWithPosts(posts: Int = 5) {
+internal suspend fun ScenarioNetwork.s14FeedWithPosts(feed: FeedScript, posts: Int = 5) {
     repeat(posts) { index ->
         withRequestSource("activity.open") { get(GetActivityQuery(id = 100 + index), store = false) }
         delay(20_000)
-        withRequestSource("feed.page") { get(feedPage1(), store = false) }
+        feed.returns()
     }
 }
 

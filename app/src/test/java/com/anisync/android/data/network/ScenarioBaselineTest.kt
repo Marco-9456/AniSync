@@ -52,7 +52,7 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s1FirstStartWithNothingRemembered() = runTest {
-        scenario("S1a", "first start, nothing remembered", 7) { s1Start() }
+        scenario("S1a", "first start, nothing remembered", 6) { s1Start() }
     }
 
     @Test fun s1StartTenMinutesAfterTheLast() = runTest {
@@ -70,7 +70,7 @@ class ScenarioBaselineTest {
         delay(40.minutes)
         val measure = net.measured { s1Start() }
         record("S1c", "start forty minutes after the last", measure)
-        assertEquals("S1c units: both libraries, options, badge", 4, measure.units)
+        assertEquals("S1c units: both libraries, then one viewer for options and badge", 3, measure.units)
     }
 
     @Test fun s1StartFourHoursAfterTheLast() = runTest {
@@ -79,7 +79,15 @@ class ScenarioBaselineTest {
         delay(4.hours)
         val measure = net.measured { s1Start() }
         record("S1d", "start four hours after the last", measure)
-        assertEquals("S1d units: everything is due again", 7, measure.units)
+        assertEquals("S1d units: everything is due again", 6, measure.units)
+    }
+
+    @Test fun s21ThreeReturnsInsideTwoMinutes() = runTest {
+        scenario("S21", "three returns to the app, twenty seconds apart", 1) { s21Resumes() }
+    }
+
+    @Test fun s21bThreeReturnsThreeMinutesApart() = runTest {
+        scenario("S21b", "three returns to the app, three minutes apart", 3) { s21Resumes(gapSeconds = 180) }
     }
 
     @Test fun s2DiscoverAnimeFirstOpen() = runTest {
@@ -221,8 +229,14 @@ class ScenarioBaselineTest {
 
     @Test fun s9FiveFeedRevisits() = runTest {
         val net = network()
-        net.openFeed()
-        record("S9", "five Feed revisits", net.measured { s9FeedReturns() }.also { assertEquals("S9 units", 5, it.units) })
+        val feed = FeedScript(net).also { it.open() }
+        record("S9", "five Feed revisits, twenty seconds apart", net.measured { s9FeedReturns(feed) }.also { assertEquals("S9 units", 0, it.units) })
+    }
+
+    @Test fun s9bFiveFeedRevisitsFortySecondsApart() = runTest {
+        val net = network()
+        val feed = FeedScript(net).also { it.open() }
+        record("S9b", "five Feed revisits, forty seconds apart", net.measured { s9FeedReturns(feed, gapSeconds = 40) }.also { assertEquals("S9b units", 1, it.units) })
     }
 
     @Test fun s10BackgroundDayTypical() = runTest {
@@ -251,8 +265,8 @@ class ScenarioBaselineTest {
 
     @Test fun s14ReadFivePostsFromTheFeed() = runTest {
         val net = network()
-        net.openFeed()
-        record("S14", "five posts from the Feed", net.measured { s14FeedWithPosts() }.also { assertEquals("S14 units", 10, it.units) })
+        val feed = FeedScript(net).also { it.open() }
+        record("S14", "five posts from the Feed", net.measured { s14FeedWithPosts(feed) }.also { assertEquals("S14 units", 5, it.units) })
     }
 
     @Test fun s15FiveNotificationFilters() = runTest {
@@ -292,8 +306,8 @@ class ScenarioBaselineTest {
             s7TenProgressTaps()
         }
         record("ACC", "S1, S3, S4 to S7 back to back", measure)
-        assertEquals("ACC asked", 32, measure.askedUnits)
-        // Two Prefetch requests are deferred at the end of the minute, see the progress notes.
+        assertEquals("ACC asked", 31, measure.askedUnits)
+        // One Prefetch request is deferred at the end of the minute, see the progress notes.
         assertEquals("ACC charged", 30, measure.units)
     }
 }
