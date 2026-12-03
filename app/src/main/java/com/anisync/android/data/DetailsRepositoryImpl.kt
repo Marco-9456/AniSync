@@ -1156,7 +1156,11 @@ class DetailsRepositoryImpl @Inject constructor(
         return safeApiCall {
             // See getCharacterDetails — favourite toggle doesn't update the cache.
             val response = apolloClient.query(
-                GetStudioDetailsQuery(\n                    id = Optional.present(id),\n                    page = Optional.present(page),\n                    sort = Optional.present(listOf(sort))\n                )
+                GetStudioDetailsQuery(
+                    id = Optional.present(id),
+                    page = Optional.present(page),
+                    sort = Optional.present(listOf(sort))
+                )
             )
                 .fetchPolicy(FetchPolicy.NetworkOnly)
                 .execute()
