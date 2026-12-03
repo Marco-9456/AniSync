@@ -60,6 +60,21 @@ object SearchTiers {
         return SearchBuckets.PEOPLE to wait
     }
 
+    /**
+     * What the next page of [category] asks for, which is its own list and nothing else. A page of
+     * characters used to carry staff, users and studios as well, four units for the one list that
+     * was being scrolled. All has no pages of its own.
+     */
+    fun more(category: ResultCategory): SearchBuckets? = when (category) {
+        ResultCategory.ANIME -> SearchBuckets(anime = true)
+        ResultCategory.MANGA -> SearchBuckets(manga = true)
+        ResultCategory.CHARACTERS -> SearchBuckets(characters = true)
+        ResultCategory.STAFF -> SearchBuckets(staff = true)
+        ResultCategory.USERS -> SearchBuckets(users = true)
+        ResultCategory.STUDIOS -> SearchBuckets.STUDIOS
+        ResultCategory.ALL -> null
+    }
+
     private val ResultCategory.isPeople: Boolean
         get() = this == ResultCategory.CHARACTERS || this == ResultCategory.STAFF ||
             this == ResultCategory.USERS || this == ResultCategory.STUDIOS

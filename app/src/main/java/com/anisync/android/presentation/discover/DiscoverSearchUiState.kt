@@ -18,9 +18,8 @@ import com.anisync.android.type.MediaType
 data class SearchTotals(val anime: Int = 0, val manga: Int = 0)
 
 /**
- * Pagination bookkeeping for the universal search. Media buckets page
- * independently, while the four entity buckets ride one shared request (and thus
- * one shared page counter), each keeping its own hasNext flag.
+ * Pagination bookkeeping for the universal search. Every category pages on its own, with its own
+ * page counter and hasNext flag, because a page of one is a request for that list alone.
  */
 @Stable
 data class SearchPaging(
@@ -28,10 +27,13 @@ data class SearchPaging(
     val animeHasNext: Boolean = false,
     val mangaPage: Int = 1,
     val mangaHasNext: Boolean = false,
-    val entitiesPage: Int = 1,
+    val charactersPage: Int = 1,
     val charactersHasNext: Boolean = false,
+    val staffPage: Int = 1,
     val staffHasNext: Boolean = false,
+    val usersPage: Int = 1,
     val usersHasNext: Boolean = false,
+    val studiosPage: Int = 1,
     val studiosHasNext: Boolean = false,
     val isLoadingMore: Boolean = false
 ) {
@@ -43,6 +45,28 @@ data class SearchPaging(
         ResultCategory.USERS -> usersHasNext
         ResultCategory.STUDIOS -> studiosHasNext
         ResultCategory.ALL -> false
+    }
+
+    /** The last page of [category] that is in, which is the first until it has been paged. */
+    fun pageFor(category: ResultCategory): Int = when (category) {
+        ResultCategory.ANIME -> animePage
+        ResultCategory.MANGA -> mangaPage
+        ResultCategory.CHARACTERS -> charactersPage
+        ResultCategory.STAFF -> staffPage
+        ResultCategory.USERS -> usersPage
+        ResultCategory.STUDIOS -> studiosPage
+        ResultCategory.ALL -> 1
+    }
+
+    /** [category] once [page] of it is in and whether another follows. The others stay as they are. */
+    fun loaded(category: ResultCategory, page: Int, hasNext: Boolean): SearchPaging = when (category) {
+        ResultCategory.ANIME -> copy(animePage = page, animeHasNext = hasNext)
+        ResultCategory.MANGA -> copy(mangaPage = page, mangaHasNext = hasNext)
+        ResultCategory.CHARACTERS -> copy(charactersPage = page, charactersHasNext = hasNext)
+        ResultCategory.STAFF -> copy(staffPage = page, staffHasNext = hasNext)
+        ResultCategory.USERS -> copy(usersPage = page, usersHasNext = hasNext)
+        ResultCategory.STUDIOS -> copy(studiosPage = page, studiosHasNext = hasNext)
+        ResultCategory.ALL -> this
     }
 }
 

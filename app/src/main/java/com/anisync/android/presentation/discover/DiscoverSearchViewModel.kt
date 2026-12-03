@@ -202,10 +202,9 @@ class DiscoverSearchViewModel @Inject constructor(
     }
 
     /**
-     * Appends the next page of the active category's results. Media buckets page
-     * independently, while the four entity buckets share one request/page counter, so
-     * paging one entity category also grows the other three. Studios listed before
-     * a name is typed page alone. A fresh search (new
+     * Appends the next page of the active category's results. Every category pages on its own,
+     * and a page asks for that category's list alone (see [SearchTiers.more]), because each list
+     * costs a unit and the other chips have not been scrolled to. A fresh search (new
      * trigger) resets the paging state wholesale, which implicitly invalidates any
      * in-flight append: the guard re-reads the state after the response and drops
      * the page if the query/filters changed underneath it.
@@ -216,34 +215,14 @@ class DiscoverSearchViewModel @Inject constructor(
         val category = currentState.activeCategory
         if (paging.isLoadingMore || !paging.hasNextFor(category)) return
 
-        val wantAnime = category == ResultCategory.ANIME
-        val wantManga = category == ResultCategory.MANGA
-        val browsingStudios = currentState.isBrowsingStudios()
-        val wantEntities = !wantAnime && !wantManga && !browsingStudios
-        val wantStudios = wantEntities || browsingStudios
-        val nextPage = when {
-            wantAnime -> paging.animePage + 1
-            wantManga -> paging.mangaPage + 1
-            else -> paging.entitiesPage + 1
-        }
+        val buckets = SearchTiers.more(category) ?: return
+        val nextPage = paging.pageFor(category) + 1
         val query = currentState.searchQuery
         val filters = currentState.searchFilters
 
         _uiState.update { currentState.copy(searchPaging = paging.copy(isLoadingMore = true)) }
         viewModelScope.launch(requestSource("search.page")) {
-            val result = searchLists(
-                query = query,
-                filters = filters,
-                buckets = SearchBuckets(
-                    anime = wantAnime,
-                    manga = wantManga,
-                    characters = wantEntities,
-                    staff = wantEntities,
-                    users = wantEntities,
-                    studios = wantStudios
-                ),
-                page = nextPage
-            )
+            val result = searchLists(query, filters, buckets, nextPage)
 
             // Outside the update block, which re-runs under contention. The results already on
             // screen are kept either way, so the toast is the only thing saying the next page
@@ -279,18 +258,9 @@ class DiscoverSearchViewModel @Inject constructor(
                                 users = (grouped.users + appended.users).distinctBy { it.id },
                                 studios = (grouped.studios + appended.studios).distinctBy { it.id }
                             ),
-                            searchPaging = st.searchPaging.copy(
-                                isLoadingMore = false,
-                                animePage = if (wantAnime) nextPage else st.searchPaging.animePage,
-                                animeHasNext = if (wantAnime) data.animeHasNextPage else st.searchPaging.animeHasNext,
-                                mangaPage = if (wantManga) nextPage else st.searchPaging.mangaPage,
-                                mangaHasNext = if (wantManga) data.mangaHasNextPage else st.searchPaging.mangaHasNext,
-                                entitiesPage = if (wantStudios) nextPage else st.searchPaging.entitiesPage,
-                                charactersHasNext = if (wantEntities) data.charactersHasNextPage else st.searchPaging.charactersHasNext,
-                                staffHasNext = if (wantEntities) data.staffHasNextPage else st.searchPaging.staffHasNext,
-                                usersHasNext = if (wantEntities) data.usersHasNextPage else st.searchPaging.usersHasNext,
-                                studiosHasNext = if (wantStudios) data.studiosHasNextPage else st.searchPaging.studiosHasNext
-                            )
+                            searchPaging = st.searchPaging
+                                .loaded(category, nextPage, data.hasNextPageFor(category))
+                                .copy(isLoadingMore = false)
                         )
                     }
                 }

@@ -35,4 +35,15 @@ data class SearchEverythingResult(
     val usersHasNextPage: Boolean = false,
     val studiosHasNextPage: Boolean = false,
     val grouped: GroupedSearchResults = GroupedSearchResults()
-)
+) {
+    /** Whether the list [category] shows has another page behind the one that came back. */
+    fun hasNextPageFor(category: ResultCategory): Boolean = when (category) {
+        ResultCategory.ANIME -> animeHasNextPage
+        ResultCategory.MANGA -> mangaHasNextPage
+        ResultCategory.CHARACTERS -> charactersHasNextPage
+        ResultCategory.STAFF -> staffHasNextPage
+        ResultCategory.USERS -> usersHasNextPage
+        ResultCategory.STUDIOS -> studiosHasNextPage
+        ResultCategory.ALL -> false
+    }
+}
