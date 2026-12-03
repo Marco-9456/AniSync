@@ -3,6 +3,7 @@ package com.anisync.android.presentation.calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.CalendarRepository
 import com.anisync.android.domain.Result
@@ -30,18 +31,17 @@ class CalendarViewModel @Inject constructor(
 
     private val zoneId: ZoneId = ZoneId.systemDefault()
 
-    // Unfiltered episodes for the displayed week — kept so the "following only" toggle
-    // can re-bucket locally without a network round trip.
-    private var rawEpisodes: List<AiringEpisode> = emptyList()
-
-    // Same, for the expanded-width month grid (a wider 6-week window).
-    private var rawMonthEpisodes: List<AiringEpisode> = emptyList()
-
     private val _uiState = MutableStateFlow(CalendarUiState(weekStart = currentWeekStart()))
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
     init {
-        loadWeek(_uiState.value.weekStart)
+        viewModelScope.launch(requestSource("calendar.week")) {
+            // Opens on the viewer's own list when it has anime, which costs a page or two where the
+            // whole schedule costs several. Everything is one tap away, and the only view without a list.
+            val mine = calendarRepository.hasListedAnime()
+            _uiState.update { it.copy(followingOnly = mine) }
+            loadWeek(_uiState.value.weekStart)
+        }
     }
 
     fun onAction(action: CalendarAction) {
@@ -53,16 +53,12 @@ class CalendarViewModel @Inject constructor(
                 if (_uiState.value.weekStart != thisWeek) changeWeek(thisWeek)
             }
 
-            CalendarAction.ToggleFollowingOnly -> _uiState.update { state ->
-                val following = !state.followingOnly
-                state.copy(
-                    followingOnly = following,
-                    days = buildDays(state.weekStart, zoneId, rawEpisodes, following),
-                    // Re-bucket the month grid too so its dots + selected-day list stay in sync.
-                    month = state.month?.copy(
-                        days = buildDayBuckets(state.month.gridStart, GRID_DAYS, zoneId, rawMonthEpisodes, following)
-                    )
-                )
+            CalendarAction.ToggleFollowingOnly -> {
+                // The two views are different queries, so a toggle loads the other one. Either is
+                // answered from memory when it was shown lately.
+                _uiState.update { it.copy(followingOnly = !it.followingOnly, days = emptyList()) }
+                loadWeek(_uiState.value.weekStart)
+                _uiState.value.month?.let { loadMonth(it.monthAnchor, it.selectedDate) }
             }
 
             CalendarAction.Refresh -> loadWeek(_uiState.value.weekStart, isRefresh = true)
@@ -104,18 +100,22 @@ class CalendarViewModel @Inject constructor(
     }
 
     private fun loadWeek(weekStart: LocalDate, isRefresh: Boolean = false) {
-        viewModelScope.launch {
+        val mine = _uiState.value.followingOnly
+        viewModelScope.launch(requestSource("calendar.week")) {
             _uiState.update { it.copy(isLoading = !isRefresh, isRefreshing = isRefresh, error = null) }
 
             val startSec = weekStart.atStartOfDay(zoneId).toEpochSecond()
             val endSec = weekStart.plusWeeks(1).atStartOfDay(zoneId).toEpochSecond()
 
-            when (val result = calendarRepository.getWeekSchedule(startSec, endSec)) {
+            val result = schedule(mine, startSec, endSec, isRefresh)
+            // Another week or the other view was chosen while this one was out, so it is not wanted.
+            if (_uiState.value.weekStart != weekStart || _uiState.value.followingOnly != mine) return@launch
+
+            when (result) {
                 is Result.Success -> {
-                    rawEpisodes = result.data
                     _uiState.update { state ->
                         state.copy(
-                            days = buildDays(weekStart, zoneId, rawEpisodes, state.followingOnly),
+                            days = buildDays(weekStart, zoneId, result.data, state.followingOnly),
                             isLoading = false,
                             isRefreshing = false,
                             error = null
@@ -124,7 +124,6 @@ class CalendarViewModel @Inject constructor(
                 }
 
                 is Result.Error -> {
-                    rawEpisodes = emptyList()
                     _uiState.update {
                         it.copy(
                             days = buildDays(weekStart, zoneId, emptyList(), it.followingOnly),
@@ -167,21 +166,21 @@ class CalendarViewModel @Inject constructor(
             )
         }
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("calendar.month")) {
             val startSec = gridStart.atStartOfDay(zoneId).toEpochSecond()
             val endSec = gridStart.plusDays(GRID_DAYS.toLong()).atStartOfDay(zoneId).toEpochSecond()
 
-            val result = calendarRepository.getWeekSchedule(startSec, endSec)
-            // Drop the result if a newer month nav has since replaced the in-flight one.
-            if (_uiState.value.month?.monthAnchor != anchor) return@launch
+            val mine = _uiState.value.followingOnly
+            val result = schedule(mine, startSec, endSec, isRefresh)
+            // Drop the result if a newer month nav or the other view has since replaced the in-flight one.
+            if (_uiState.value.month?.monthAnchor != anchor || _uiState.value.followingOnly != mine) return@launch
 
             when (result) {
                 is Result.Success -> {
-                    rawMonthEpisodes = result.data
                     _uiState.update { state ->
                         state.copy(
                             month = state.month?.copy(
-                                days = buildDayBuckets(gridStart, GRID_DAYS, zoneId, rawMonthEpisodes, state.followingOnly),
+                                days = buildDayBuckets(gridStart, GRID_DAYS, zoneId, result.data, state.followingOnly),
                                 isLoading = false,
                                 isRefreshing = false,
                                 error = null
@@ -191,7 +190,6 @@ class CalendarViewModel @Inject constructor(
                 }
 
                 is Result.Error -> {
-                    rawMonthEpisodes = emptyList()
                     _uiState.update { state ->
                         state.copy(
                             month = state.month?.copy(
@@ -206,6 +204,13 @@ class CalendarViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun schedule(mine: Boolean, startSec: Long, endSec: Long, refresh: Boolean) =
+        if (mine) {
+            calendarRepository.getViewerSchedule(startSec, endSec, refresh)
+        } else {
+            calendarRepository.getWeekSchedule(startSec, endSec, refresh)
+        }
 
     /** Default selected day for a month: today when today falls in it, otherwise the 1st. */
     private fun defaultSelectionFor(monthAnchor: LocalDate): LocalDate {
