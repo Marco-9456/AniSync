@@ -2,6 +2,7 @@ package com.anisync.android.data.network
 
 import com.anisync.android.domain.DiscoverSection
 import com.anisync.android.domain.ResultCategory
+import com.anisync.android.presentation.profile.ProfileActivityFilter
 import com.anisync.android.type.MediaType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -224,7 +225,34 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s8OwnProfileOpen() = runTest {
-        scenario("S8", "own profile open", 11) { s8OwnProfile() }
+        scenario("S8", "own profile open", 8) { s8OwnProfile() }
+    }
+
+    @Test fun s8bOwnProfileThenStatus() = runTest {
+        scenario("S8b", "own profile open, then its Status filter", 9) {
+            s8OwnProfile()
+            profileActivityFilters(own = true, filters = listOf(ProfileActivityFilter.STATUS))
+        }
+    }
+
+    @Test fun s8cOwnProfileThenMessages() = runTest {
+        scenario("S8c", "own profile open, then its Messages filter", 10) {
+            s8OwnProfile()
+            profileActivityFilters(own = true, filters = listOf(ProfileActivityFilter.MESSAGES))
+        }
+    }
+
+    @Test fun s8dOwnProfileEveryFilterTwice() = runTest {
+        scenario("S8d", "own profile open, every activity filter twice", 11) {
+            s8OwnProfile()
+            val filters = listOf(
+                ProfileActivityFilter.STATUS,
+                ProfileActivityFilter.MESSAGES,
+                ProfileActivityFilter.LISTS,
+                ProfileActivityFilter.ALL,
+            )
+            profileActivityFilters(own = true, filters = filters + filters)
+        }
     }
 
     @Test fun s9FiveFeedRevisits() = runTest {
@@ -248,7 +276,14 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s11OtherProfileFirstOpen() = runTest {
-        scenario("S11", "another user's profile, first visit", 15) { s11OtherProfile() }
+        scenario("S11", "another user's profile, first visit", 11) { s11OtherProfile() }
+    }
+
+    @Test fun s11bOtherProfileThenMessages() = runTest {
+        scenario("S11b", "another user's profile, then its Messages filter", 12) {
+            s11OtherProfile()
+            profileActivityFilters(own = false, filters = listOf(ProfileActivityFilter.MESSAGES))
+        }
     }
 
     @Test fun s12EditEntryOnTitlePage() = runTest {

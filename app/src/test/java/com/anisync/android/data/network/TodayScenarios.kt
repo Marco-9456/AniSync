@@ -35,6 +35,9 @@ import com.anisync.android.data.AiringWindowMemory
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.activityPagesQuery
 import com.anisync.android.domain.ActivityRoot
+import com.anisync.android.presentation.profile.ProfileActivityFilter
+import com.anisync.android.presentation.profile.ProfileExtraActivities
+import com.anisync.android.presentation.profile.extraRoots
 import com.anisync.android.data.ViewerSnapshot
 import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.data.ResultMemory
@@ -521,9 +524,10 @@ private fun profile(own: Boolean) = GetFullUserProfileQuery(
     includeViewer = Optional.present(own),
 )
 
+/** The profile load asks for the feed alone, the Status and Messages pages wait for their filter. */
 private fun activities(own: Boolean) = activityPagesQuery(
     userId = if (own) Assumed.ME else Assumed.OTHER_USER,
-    roots = if (own) ActivityRoot.entries.toSet() else ActivityRoot.entries.toSet() - ActivityRoot.SENT,
+    roots = setOf(ActivityRoot.ALL),
 )
 
 private suspend fun ScenarioNetwork.profileLoad(own: Boolean, policy: FetchPolicy) {
@@ -560,6 +564,26 @@ internal suspend fun ScenarioNetwork.s8OwnProfile() = openProfile(own = true, ca
 
 /** S11. Someone else's profile, first visit. */
 internal suspend fun ScenarioNetwork.s11OtherProfile() = openProfile(own = false, cachedAlready = false)
+
+/**
+ * PR1, the Activity tab. The reader opens [filters] in turn. Status and Messages ask for the pages
+ * only they list, once, through the same [ProfileExtraActivities] and filter roots the view model uses.
+ */
+internal suspend fun ScenarioNetwork.profileActivityFilters(own: Boolean, filters: List<ProfileActivityFilter>) {
+    val target = if (own) Assumed.ME else Assumed.OTHER_USER
+    var extra = ProfileExtraActivities()
+    for (filter in filters) {
+        val roots = filter.extraRoots(own)
+        if (roots.isNotEmpty() && extra.shouldAsk(filter)) {
+            extra = extra.asking(filter)
+            val answered = withRequestSource("profile.activities") {
+                get(activityPagesQuery(target, roots), FetchPolicy.NetworkFirst)
+            }
+            extra = if (answered) extra.answered(filter, emptyList(), extra.epoch) else extra.failed(filter, extra.epoch)
+        }
+        delay(2_000)
+    }
+}
 
 // --- Feed and notifications ---
 
