@@ -32,6 +32,7 @@ data class SearchPaging(
     val mangaPage: Int = 1,
     val mangaHasNext: Boolean = false,
     val entitiesPage: Int = 1,
+    val studiosPage: Int = 1,
     val charactersHasNext: Boolean = false,
     val staffHasNext: Boolean = false,
     val usersHasNext: Boolean = false,
@@ -136,7 +137,7 @@ data class DiscoverUiState(
     val searchFilters: SearchFilters = SearchFilters(),
     val searchError: String? = null,
     val viewModes: Map<ResultCategory, DiscoverViewMode> = emptyMap(),
-    val activeCategory: ResultCategory = ResultCategory.ALL,
+    val activeCategory: ResultCategory = ResultCategory.ANIME,
     val searchPaging: SearchPaging = SearchPaging(),
     val recentSearches: List<String> = emptyList(),
     /**
@@ -165,12 +166,9 @@ data class DiscoverUiState(
     val viewMode: DiscoverViewMode
         get() = viewModes[activeCategory] ?: DiscoverViewMode.LIST
 
-    /**
-     * The rail's categories: All, every category with results, and the one a preset opened on even
-     * before its results arrive, so the rail already says what is being searched.
-     */
+    /** Search categories are requested on demand; there is no combined "All" tab. */
     val railCategories: List<ResultCategory>
-        get() = ResultCategory.entries
+        get() = ResultCategory.entries.filterNot { it == ResultCategory.ALL }
 
     /** Titles the filters leave in the category on screen, for a filter sheet's footer. */
     val matchingTitles: Int
