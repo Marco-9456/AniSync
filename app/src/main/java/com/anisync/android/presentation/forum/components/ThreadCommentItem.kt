@@ -360,14 +360,9 @@ fun ThreadCommentItem(
                     // container already supplies the content inset, so adding the header's
                     // 4dp inset here made text and media previews narrower than Feed.
                     parsedCommentBody?.let { body ->
-                        RichTextRenderer(
+                        ForumRichTextBody(
                             parsedData = body,
-                            modifier = Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            compactAdjacentMediaLinks = false
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
 
