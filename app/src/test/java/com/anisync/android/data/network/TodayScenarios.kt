@@ -37,10 +37,14 @@ import com.anisync.android.data.AiringWindowMemory
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.activityPagesQuery
 import com.anisync.android.domain.ActivityRoot
+import com.anisync.android.domain.LibraryEntry
+import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.presentation.profile.ProfileActivityFilter
 import com.anisync.android.presentation.profile.ProfileExtraActivities
 import com.anisync.android.presentation.profile.extraRoots
 import com.anisync.android.data.ViewerSnapshot
+import com.anisync.android.data.local.entity.LibraryEntryEntity
+import com.anisync.android.data.mediaHalfForSave
 import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.data.ResultMemory
 import com.anisync.android.domain.ResultCategory
@@ -415,11 +419,61 @@ internal suspend fun ScenarioNetwork.s12fRecommendTitle() = withRequestSource("t
     get(details(11))
 }
 
-/** DI5. Add to planning from a card: the save, then the full details refetch. */
-internal suspend fun ScenarioNetwork.s13AddToPlanning() = withRequestSource("discover.planning") {
-    send(saveEntry(21, status = MediaListStatus.PLANNING))
-    get(details(21))
-}
+/** A title as Discover and Search draw it on a card: its own half, with nothing of the viewer's. */
+private fun shownCard(mediaId: Int, type: MediaType? = MediaType.ANIME) = LibraryEntry(
+    id = 0,
+    mediaId = mediaId,
+    titleRomaji = "A title",
+    titleEnglish = null,
+    titleNative = null,
+    titleUserPreferred = "A title",
+    coverUrl = "https://img/cover.jpg",
+    progress = 0,
+    totalEpisodes = 12,
+    totalChapters = null,
+    totalVolumes = null,
+    type = type,
+    status = LibraryStatus.UNKNOWN,
+)
+
+/** The library's row for a title on Planning, which is what the notification's action finds. */
+private fun planningRow(mediaId: Int) = LibraryEntryEntity(
+    id = 4711,
+    ownerId = 1,
+    mediaId = mediaId,
+    titleRomaji = "A title",
+    titleEnglish = null,
+    titleNative = null,
+    titleUserPreferred = "A title",
+    coverUrl = "https://img/cover.jpg",
+    progress = 0,
+    totalEpisodes = 12,
+    totalChapters = null,
+    totalVolumes = null,
+    mediaType = MediaType.ANIME,
+    status = LibraryStatus.PLANNING,
+    nextAiringEpisode = null,
+    timeUntilAiring = null,
+    mediaStatus = null,
+)
+
+/**
+ * DI5. Add to planning from a card. The save answers with the entry, so a title the card, the cached
+ * details or the library already knows costs the save alone. The details are fetched after it only for
+ * a title nothing knows, which [mediaHalfForSave] decides as the repository does.
+ */
+internal suspend fun ScenarioNetwork.s13AddToPlanning(card: LibraryEntry? = shownCard(21)) =
+    withRequestSource("discover.planning") {
+        send(saveEntry(21, status = MediaListStatus.PLANNING))
+        if (mediaHalfForSave(row = null, details = null, card = card) == null) get(details(21))
+    }
+
+/** WK7. Add to Watching from the planning notification, on the active account, where the title is on Planning already. */
+internal suspend fun ScenarioNetwork.s13cAddToWatchingFromNotification() =
+    withRequestSource("receiver.addToWatching") {
+        send(saveEntry(21, status = MediaListStatus.CURRENT))
+        if (mediaHalfForSave(row = planningRow(21), details = null, card = null) == null) get(details(21))
+    }
 
 // --- Search ---
 

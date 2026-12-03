@@ -363,7 +363,17 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s13AddToPlanningFromACard() = runTest {
-        scenario("S13", "add to planning from a Discover card", 2) { s13AddToPlanning() }
+        // Was 2: the save, then the title's full details.
+        scenario("S13", "add to planning from a Discover card", 1) { s13AddToPlanning() }
+    }
+
+    @Test fun s13bAddToPlanningForATitleNothingKnows() = runTest {
+        scenario("S13b", "add to planning, the title known nowhere", 2) { s13AddToPlanning(card = null) }
+    }
+
+    @Test fun s13cAddToWatchingFromTheNotification() = runTest {
+        // Was 2: the save, then the title's full details.
+        scenario("S13c", "add to watching from the planning notification", 1) { s13cAddToWatchingFromNotification() }
     }
 
     @Test fun s14ReadFivePostsFromTheFeed() = runTest {
