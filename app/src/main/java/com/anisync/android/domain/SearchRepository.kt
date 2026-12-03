@@ -14,6 +14,12 @@ interface SearchRepository {
     suspend fun searchAll(query: String): Result<GroupedSearchResults>
 
     /**
+     * Members matching [query], best match first, one list for one request. The pickers that choose an
+     * author read only this list. An answer is kept for a while, so the same name asked again costs nothing.
+     */
+    suspend fun searchUsers(query: String): Result<List<SearchResult.UserResult>>
+
+    /**
      * Universal search in a single request. Collapses the former 3-request fan-out
      * (anime media + manga media + entity lookup) into one operation. The caller
      * passes which buckets it wants; unrequested buckets are skipped server-side

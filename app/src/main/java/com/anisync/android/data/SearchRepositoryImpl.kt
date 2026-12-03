@@ -4,6 +4,7 @@ import com.anisync.android.GetSearchTaxonomyQuery
 import com.anisync.android.SearchAllQuery
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.SearchMediaQuery
+import com.anisync.android.SearchUsersQuery
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toMediaSort
 import com.anisync.android.data.mapper.withHeader
@@ -32,6 +33,7 @@ import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -80,6 +82,23 @@ class SearchRepositoryImpl @Inject constructor(
         wallClock = System::currentTimeMillis
     )
 
+    /**
+     * What the pickers asked for, kept as long as the universal search's pages. A reader who types the
+     * same title or name again, or asks for it in another picker, costs nothing. The account is in
+     * the media key the way it is in the universal search's.
+     */
+    private val mediaPicks = ResultMemory<Pair<Int, SearchMediaQuery>, SearchPage>(
+        lifetime = Lifetimes.SEARCH_RESULT,
+        capacity = MAX_REMEMBERED_PICKS,
+        wallClock = System::currentTimeMillis
+    )
+
+    private val userPicks = ResultMemory<String, List<SearchResult.UserResult>>(
+        lifetime = Lifetimes.SEARCH_RESULT,
+        capacity = MAX_REMEMBERED_PICKS,
+        wallClock = System::currentTimeMillis
+    )
+
     private suspend fun <T> dedupe(key: String, block: suspend () -> T): T =
         inflight.deduplicate(key, block = block)
 
@@ -90,52 +109,85 @@ class SearchRepositoryImpl @Inject constructor(
         page: Int,
         perPage: Int
     ): Result<SearchPage> {
-        return safeApiCall {
-            val response = apolloClient.query(
-                SearchMediaQuery(
-                    search = if (query.isBlank()) Optional.absent() else Optional.present(query),
-                    type = Optional.present(type),
-                    page = Optional.present(page),
-                    perPage = Optional.present(perPage),
-                    sort = Optional.present(listOf(filters.sortFor(type, query))),
-                    genre_in = filters.genresIncluded.toOptionalList(),
-                    genre_not_in = filters.genresExcluded.toOptionalList(),
-                    tag_in = filters.tagsIncluded.toOptionalList(),
-                    tag_not_in = filters.tagsExcluded.toOptionalList(),
-                    format_in = filters.formats.toOptionalList(),
-                    status_in = filters.statuses.toOptionalList(),
-                    source_in = filters.sources.toOptionalList(),
-                    startDate_greater = filters.startDateFloor(),
-                    startDate_lesser = filters.startDateCeiling(),
-                    season = filters.season?.let { Optional.present(it) } ?: Optional.absent(),
-                    seasonYear = filters.seasonYear()?.let { Optional.present(it) } ?: Optional.absent(),
-                    weightedScore = filters.score.exact(),
-                    weightedScore_greater = filters.score.greater(),
-                    weightedScore_lesser = filters.score.lesser(),
-                    episodes = filters.episodes.exact(),
-                    episodes_greater = filters.episodes.greater(),
-                    episodes_lesser = filters.episodes.lesser(),
-                    chapters = filters.chapters.exact(),
-                    chapters_greater = filters.chapters.greater(),
-                    chapters_lesser = filters.chapters.lesser(),
-                    countryOfOrigin = filters.country?.let { Optional.present(it.code) }
-                        ?: Optional.absent(),
-                    isAdult = resolveAdultFilter(filters.adultMode, quickSearch = true)
-                )
-            )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
-                .doNotStore(true)
-                .execute()
+        val text = query.trim()
+        val operation = SearchMediaQuery(
+            search = if (text.isEmpty()) Optional.absent() else Optional.present(text),
+            type = Optional.present(type),
+            page = Optional.present(page),
+            perPage = Optional.present(perPage),
+            sort = Optional.present(listOf(filters.sortFor(type, text))),
+            genre_in = filters.genresIncluded.toOptionalList(),
+            genre_not_in = filters.genresExcluded.toOptionalList(),
+            tag_in = filters.tagsIncluded.toOptionalList(),
+            tag_not_in = filters.tagsExcluded.toOptionalList(),
+            format_in = filters.formats.toOptionalList(),
+            status_in = filters.statuses.toOptionalList(),
+            source_in = filters.sources.toOptionalList(),
+            startDate_greater = filters.startDateFloor(),
+            startDate_lesser = filters.startDateCeiling(),
+            season = filters.season?.let { Optional.present(it) } ?: Optional.absent(),
+            seasonYear = filters.seasonYear()?.let { Optional.present(it) } ?: Optional.absent(),
+            weightedScore = filters.score.exact(),
+            weightedScore_greater = filters.score.greater(),
+            weightedScore_lesser = filters.score.lesser(),
+            episodes = filters.episodes.exact(),
+            episodes_greater = filters.episodes.greater(),
+            episodes_lesser = filters.episodes.lesser(),
+            chapters = filters.chapters.exact(),
+            chapters_greater = filters.chapters.greater(),
+            chapters_lesser = filters.chapters.lesser(),
+            countryOfOrigin = filters.country?.let { Optional.present(it.code) }
+                ?: Optional.absent(),
+            isAdult = resolveAdultFilter(filters.adultMode, quickSearch = true)
+        )
+        return mediaPicks.load(accountStore.activeOwnerId() to operation) {
+            safeApiCall {
+                val response = apolloClient.query(operation)
+                    .fetchPolicy(FetchPolicy.NetworkOnly)
+                    .doNotStore(true)
+                    .execute()
 
-            val pageData = response.data?.Page
-            val pageInfo = pageData?.pageInfo
-            val entries = pageData?.media?.filterNotNull()?.map { it.toLibraryEntry() } ?: emptyList()
-            SearchPage(
-                entries = entries,
-                total = pageInfo?.total ?: entries.size,
-                hasNextPage = pageInfo?.hasNextPage ?: false,
-                currentPage = pageInfo?.currentPage ?: page
-            )
+                // A failure has no data. It must not come back as a search with no results, because
+                // memory would keep that answer for the whole lifetime.
+                val pageData = (response.data ?: response.dataOrThrow()).Page
+                val pageInfo = pageData?.pageInfo
+                val entries = pageData?.media?.filterNotNull()?.map { it.toLibraryEntry() } ?: emptyList()
+                SearchPage(
+                    entries = entries,
+                    total = pageInfo?.total ?: entries.size,
+                    hasNextPage = pageInfo?.hasNextPage ?: false,
+                    currentPage = pageInfo?.currentPage ?: page
+                )
+            }
+        }
+    }
+
+    override suspend fun searchUsers(query: String): Result<List<SearchResult.UserResult>> {
+        val text = query.trim()
+        return userPicks.load(text.lowercase(Locale.ROOT)) {
+            safeApiCall {
+                val response = apolloClient.query(
+                    SearchUsersQuery(
+                        search = Optional.present(text),
+                        page = Optional.present(1),
+                        perPage = Optional.present(5)
+                    )
+                )
+                    .fetchPolicy(FetchPolicy.NetworkOnly)
+                    .doNotStore(true)
+                    .execute()
+
+                (response.data ?: response.dataOrThrow()).Page?.users?.filterNotNull()?.map { u ->
+                    SearchResult.UserResult(
+                        id = u.id,
+                        displayName = u.name,
+                        imageUrl = u.avatar?.medium,
+                        donatorTier = u.donatorTier ?: 0,
+                        donatorBadge = u.donatorBadge,
+                        isActiveModerator = isActiveModerator(u.moderatorRoles)
+                    )
+                } ?: emptyList()
+            }
         }
     }
 
@@ -466,3 +518,6 @@ private fun isActiveModerator(roles: List<ModRole?>?): Boolean =
 
 /** A few searches with their people lists, and a page or two of each. */
 private const val MAX_REMEMBERED_PAGES = 24
+
+/** Picker searches are short, so fewer of them are worth keeping. */
+private const val MAX_REMEMBERED_PICKS = 24

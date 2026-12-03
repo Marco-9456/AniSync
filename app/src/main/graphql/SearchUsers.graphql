@@ -1,0 +1,14 @@
+query SearchUsers($search: String, $page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    users(search: $search, sort: [SEARCH_MATCH]) {
+      id
+      name
+      donatorTier
+      donatorBadge
+      moderatorRoles
+      avatar {
+        medium
+      }
+    }
+  }
+}

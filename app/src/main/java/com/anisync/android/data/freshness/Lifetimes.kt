@@ -27,6 +27,8 @@ object Lifetimes {
 
     /** A profile with its activity feed, and the statistics page that carries the activity heatmap. */
     val PROFILE = 10.minutes
+
+    /** A search's answer, the universal search's pages and the pickers' lists alike. */
     val SEARCH_RESULT = 10.minutes
 
     /** A figure for the unread badge, from any request that carried it, before the badge asks again. */
