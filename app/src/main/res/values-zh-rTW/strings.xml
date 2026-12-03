@@ -2118,4 +2118,5 @@
     <string name="stats_best_format_novel_theirs">看起來他更偏愛輕小說</string>
     <string name="stats_best_format_one_shot_theirs">看起來他更偏愛短篇</string>
     <string name="stats_best_format_other_theirs">看起來這種媒體類型更受他偏愛</string>
+    <string name="profile_list_empty_other">%1$s 的 %2$s 空空如也</string>
 </resources>
