@@ -38,6 +38,10 @@ interface LibraryDao {
     @Query("SELECT mediaId FROM library_entries WHERE ownerId = :ownerId AND mediaType = :type")
     suspend fun getMediaIdsByType(ownerId: Int, type: MediaType): List<Int>
 
+    /** Whether the account has any entry of [type], without reading the entries. */
+    @Query("SELECT EXISTS(SELECT 1 FROM library_entries WHERE ownerId = :ownerId AND mediaType = :type)")
+    suspend fun hasAny(ownerId: Int, type: MediaType): Boolean
+
     /**
      * Get "Up Next" entries for an account: Watching status and not completed.
      * Sorted by last updated to show most recently watched first.

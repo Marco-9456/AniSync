@@ -136,7 +136,7 @@ class DiscoverViewModel @Inject constructor(
         }
         viewModelScope.launch(requestSource("discover.rails")) {
             val startTime = System.currentTimeMillis()
-            begun.map { section -> launch { loadRail(type, section, keepOnError) } }.forEach { it.join() }
+            begun.map { section -> launch { loadRail(type, section, keepOnError, isRefresh) } }.forEach { it.join() }
 
             if (isRefresh) {
                 // The pull-to-refresh spinner reads as a glitch if it vanishes instantly.
@@ -160,7 +160,12 @@ class DiscoverViewModel @Inject constructor(
         if (!showing) parked[type] = change(parked[type] ?: DiscoverFeeds())
     }
 
-    private suspend fun loadRail(type: MediaType, section: DiscoverSection, keepOnError: Boolean) {
+    private suspend fun loadRail(
+        type: MediaType,
+        section: DiscoverSection,
+        keepOnError: Boolean,
+        isRefresh: Boolean
+    ) {
         when (section) {
             DiscoverSection.TRENDING -> settle(
                 type, section, discoverRepository.getTrending(type), keepOnError,
@@ -183,7 +188,7 @@ class DiscoverViewModel @Inject constructor(
                 { it.releasing }, { f, v -> f.copy(releasing = v) }
             )
             DiscoverSection.AIRING_TODAY -> settle(
-                type, section, airingToday(), keepOnError,
+                type, section, airingToday(isRefresh), keepOnError,
                 { it.airingToday }, { f, v -> f.copy(airingToday = v) }
             )
             DiscoverSection.REVIEWS -> settle(
@@ -211,16 +216,17 @@ class DiscoverViewModel @Inject constructor(
     /**
      * Today's airing schedule, in the device's own day. `airingSchedules` is sorted by TIME, so the
      * list arrives in the order the timeline draws it. Manga has no counterpart, which is why this
-     * only runs on the Anime tab.
+     * only runs on the Anime tab. A window shown within the last hour comes from memory unless the
+     * viewer pulled.
      */
-    private suspend fun airingToday(): Result<List<AiringEpisode>> {
+    private suspend fun airingToday(isRefresh: Boolean): Result<List<AiringEpisode>> {
         val dayStart = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis / 1000
-        return calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
+        return calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS, refresh = isRefresh)
     }
 
     /**
