@@ -279,14 +279,15 @@ class DiscoverViewModel @Inject constructor(
         val currentState = _uiState.value
         _uiState.update { currentState.copy(isSearchActive = active) }
         if (active && currentState.searchQuery.isBlank() && !currentState.searchFilters.hasActiveFilters) {
-            // Use a stable trigger for the default browse. Reopening the overlay should reuse
-            // the results already on screen instead of issuing the same network request again.
-            searchTrigger.value = SearchTriggerState(
-                query = "",
-                filterHash = currentState.searchFilters.hashCode(),
-                category = currentState.activeCategory,
-                browsingDefault = true
-            )
+            // Reopening the overlay reuses the selected category's already-loaded results.
+            if (currentState.activeCategory !in currentState.loadedSearchCategories) {
+                searchTrigger.value = SearchTriggerState(
+                    query = "",
+                    filterHash = currentState.searchFilters.hashCode(),
+                    category = currentState.activeCategory,
+                    browsingDefault = true
+                )
+            }
         } else if (!active) {
             lastRunTrigger = SearchTriggerState()
         }
