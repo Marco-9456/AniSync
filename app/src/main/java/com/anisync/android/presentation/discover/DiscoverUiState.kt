@@ -137,6 +137,8 @@ data class DiscoverUiState(
     val searchFilters: SearchFilters = SearchFilters(),
     val searchError: String? = null,
     val viewModes: Map<ResultCategory, DiscoverViewMode> = emptyMap(),
+    /** Categories already fetched for the current query/filter pair, including empty results. */
+    val loadedSearchCategories: Set<ResultCategory> = emptySet(),
     val activeCategory: ResultCategory = ResultCategory.ANIME,
     val searchPaging: SearchPaging = SearchPaging(),
     val recentSearches: List<String> = emptyList(),
