@@ -1,13 +1,16 @@
 package com.anisync.android.data
 
 import com.anisync.android.SaveMediaListEntryMutation
+import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.local.entity.MediaDetailsEntity
+import com.anisync.android.data.local.toDomain
 import com.anisync.android.domain.CoverImage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.fragment.ViewerListEntryFields
 import com.anisync.android.type.MediaFormat
 import com.anisync.android.type.MediaSeason
+import com.anisync.android.type.MediaStatus
 
 /**
  * What a save answered, in the shape every other answer about the viewer's entry has, so a saved
@@ -69,3 +72,21 @@ internal fun MediaDetailsEntity.toLibraryEntry(): LibraryEntry = LibraryEntry(
     duration = duration,
     headerFetched = true,
 )
+
+/**
+ * The title's half of the row a save writes, from the first of these that knows the title: the row
+ * the library already holds, the details cached for it, or [card], the title as the caller shows it.
+ * Null when none does, and the caller fetches the title instead.
+ *
+ * A card with no type is ignored, because the row would be filed under the wrong one. A media status
+ * that is not one of AniList's is dropped, since Discover tags its upcoming rails with its own.
+ */
+internal fun mediaHalfForSave(
+    row: LibraryEntryEntity?,
+    details: MediaDetailsEntity?,
+    card: LibraryEntry?,
+): LibraryEntry? = row?.toDomain()
+    ?: details?.toLibraryEntry()
+    ?: card?.takeIf { it.type != null }?.let { shown ->
+        shown.copy(mediaStatus = shown.mediaStatus?.takeIf { name -> MediaStatus.entries.any { it.name == name } })
+    }

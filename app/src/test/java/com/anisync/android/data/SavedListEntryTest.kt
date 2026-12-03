@@ -3,6 +3,7 @@ package com.anisync.android.data
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.local.entity.MediaDetailsEntity
+import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.Trailer
 import com.anisync.android.fragment.ViewerListEntryFields
@@ -189,5 +190,76 @@ class SavedListEntryTest {
         )
 
         assertEquals(ListEntrySync.Keep, plan)
+    }
+
+    /** A title as another member's list shows it, with their entry on it. */
+    private fun card(type: MediaType? = MediaType.MANGA, mediaStatus: String? = "FINISHED") = LibraryEntry(
+        id = 99,
+        mediaId = 120377,
+        titleRomaji = "Chainsaw Man",
+        titleEnglish = null,
+        titleNative = null,
+        titleUserPreferred = "Chainsaw Man",
+        coverUrl = "https://img/card.jpg",
+        progress = 40,
+        totalEpisodes = null,
+        totalChapters = 97,
+        totalVolumes = 11,
+        type = type,
+        status = LibraryStatus.COMPLETED,
+        mediaStatus = mediaStatus,
+        score = 9.0,
+    )
+
+    @Test
+    fun `the row the library holds is the title's half before anything else`() {
+        val half = mediaHalfForSave(existingRow(lastUpdated = askedAt), cachedTitle(), card())
+
+        assertEquals("Cyberpunk: Edgerunners", half?.titleUserPreferred)
+        assertEquals(4711, half?.id)
+    }
+
+    @Test
+    fun `the cached details come before a card`() {
+        val half = mediaHalfForSave(null, cachedTitle(), card())
+
+        assertEquals(MediaType.ANIME, half?.type)
+        assertEquals("https://img/extra.jpg", half?.coverUrl)
+    }
+
+    @Test
+    fun `a card is the title's half when nothing else knows the title`() {
+        val half = mediaHalfForSave(null, null, card())
+
+        assertEquals(MediaType.MANGA, half?.type)
+        assertEquals(97, half?.totalChapters)
+        assertEquals("FINISHED", half?.mediaStatus)
+    }
+
+    @Test
+    fun `the answer replaces the list half a card came with`() {
+        val row = mediaHalfForSave(null, null, card())!!
+            .withListEntry(saved(id = 4711, status = MediaListStatus.PLANNING, progress = 0, score = 0.0).asViewerEntry())
+
+        assertEquals(4711, row.id)
+        assertEquals(LibraryStatus.PLANNING, row.status)
+        assertEquals(0, row.progress)
+        assertEquals(0.0, row.score ?: 0.0, 0.0)
+        assertEquals("Chainsaw Man", row.titleUserPreferred)
+    }
+
+    @Test
+    fun `a card with no type is not used`() {
+        assertNull(mediaHalfForSave(null, null, card(type = null)))
+    }
+
+    @Test
+    fun `a media status that is not AniList's is dropped from a card`() {
+        assertNull(mediaHalfForSave(null, null, card(mediaStatus = "UPCOMING"))?.mediaStatus)
+    }
+
+    @Test
+    fun `nothing known gives no half`() {
+        assertNull(mediaHalfForSave(null, null, null))
     }
 }
