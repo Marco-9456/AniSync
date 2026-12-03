@@ -51,6 +51,8 @@ data class RateLimitStats(
     val refused: Long = 0,
     val retried: Long = 0,
     val rateLimited: Long = 0,
+    /** How much longer background and prefetch work is paused after AniList answered 403. */
+    val apiPausedForMs: Long = 0,
 )
 
 /**

@@ -45,6 +45,8 @@ internal class ScenarioNetwork(
     private val respond: (operation: String) -> String = { emptyData(it) },
     /** Whether the gate reads the ledger's guess at what neighbours spent, as the app wires it. */
     neighbourAware: Boolean = true,
+    /** Reshapes what the fake AniList answers, for a scenario that needs a status it never gives. */
+    chaos: Chaos = Chaos.None,
 ) {
     private val scheduler = scope.testScheduler
 
@@ -53,7 +55,7 @@ internal class ScenarioNetwork(
     /** Epoch milliseconds on the scenario's clock, for anything that records when it happened. */
     val wallClock: () -> Long = { START_OF_DAY_UTC_MS + scheduler.currentTime }
     val monitor = RateLimitMonitor()
-    val server = FakeAniList(clock, limit = limit, windowStartMs = 0)
+    val server = FakeAniList(clock, limit = limit, windowStartMs = 0, chaos = chaos)
     val ledger = RequestLedger(
         clock = clock,
         wallClock = wallClock,

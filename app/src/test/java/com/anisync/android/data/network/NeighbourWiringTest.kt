@@ -2,10 +2,12 @@ package com.anisync.android.data.network
 
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.data.util.ApiError
+import com.apollographql.apollo.exception.ApolloException
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -35,6 +37,8 @@ class NeighbourWiringTest {
             viewer(priority)
         } catch (_: ApiError) {
             // The ledger holds what happened.
+        } catch (_: ApolloException) {
+            // A status the app does not turn into an ApiError until a repository sees it.
         }
         return ledger.state.value.recent.first().outcome
     }
@@ -106,5 +110,36 @@ class NeighbourWiringTest {
         repeat(24) { net.viewer() }
 
         assertEquals(RequestOutcome.Ok, net.outcomeOf())
+    }
+
+    @Test
+    fun `a 403 from the server pauses background work, and the user's next answer ends it`() = runTest {
+        var forbidden = true
+        val net = ScenarioNetwork(
+            this,
+            chaos = Chaos { if (forbidden) Answer(403, it.limit, it.remaining, null) else it },
+        )
+
+        assertEquals(RequestOutcome.Failed, net.outcomeOf())
+        forbidden = false
+
+        assertEquals(RequestOutcome.Deferred, net.outcomeOf(RequestPriority.Background))
+        assertEquals(RequestOutcome.Ok, net.outcomeOf())
+        assertEquals(RequestOutcome.Ok, net.outcomeOf(RequestPriority.Background))
+    }
+
+    @Test
+    fun `a 403 pause ends by itself after the backoff`() = runTest {
+        var forbidden = true
+        val net = ScenarioNetwork(
+            this,
+            chaos = Chaos { if (forbidden) Answer(403, it.limit, it.remaining, null) else it },
+        )
+        net.outcomeOf()
+        forbidden = false
+
+        delay(5 * 60_000L + 1)
+
+        assertEquals(RequestOutcome.Ok, net.outcomeOf(RequestPriority.Background))
     }
 }

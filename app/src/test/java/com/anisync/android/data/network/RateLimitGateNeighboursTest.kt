@@ -3,6 +3,7 @@ package com.anisync.android.data.network
 import com.anisync.android.data.util.ApiError
 import com.anisync.android.data.util.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -154,5 +155,85 @@ class RateLimitGateNeighboursTest {
         neighbourUnits = 3
 
         gate.take(RequestPriority.Background)
+    }
+
+    @Test
+    fun `a 403 pauses background and prefetch for several minutes`() = runTest {
+        val gate = gate()
+        gate.onResponse(statusCode = 403, limit = 30, remaining = 29, retryAfterSeconds = null)
+
+        assertEquals(300, gate.assertDeferred(RequestPriority.Background).retryAfterSeconds)
+        assertEquals(300, gate.assertDeferred(RequestPriority.Prefetch).retryAfterSeconds)
+    }
+
+    @Test
+    fun `the user is still served while the API is off`() = runTest {
+        val gate = gate()
+        gate.onResponse(statusCode = 403, limit = 30, remaining = 29, retryAfterSeconds = null)
+
+        gate.take()
+    }
+
+    @Test
+    fun `the pause counts down and ends`() = runTest {
+        val gate = gate()
+        gate.onResponse(statusCode = 403, limit = 30, remaining = 29, retryAfterSeconds = null)
+
+        delay(200_000)
+        assertEquals(100, gate.assertDeferred(RequestPriority.Background).retryAfterSeconds)
+
+        delay(100_001)
+        gate.take(RequestPriority.Background)
+    }
+
+    @Test
+    fun `an answer from the API ends the pause at once`() = runTest {
+        val gate = gate()
+        gate.onResponse(statusCode = 403, limit = 30, remaining = 29, retryAfterSeconds = null)
+        gate.onResponse(statusCode = 200, limit = 30, remaining = 28, retryAfterSeconds = null)
+
+        gate.take(RequestPriority.Background)
+    }
+
+    @Test
+    fun `another 403 restarts the pause`() = runTest {
+        val gate = gate()
+        gate.onResponse(statusCode = 403, limit = 30, remaining = 29, retryAfterSeconds = null)
+        delay(200_000)
+        gate.onResponse(statusCode = 403, limit = 30, remaining = 29, retryAfterSeconds = null)
+
+        assertEquals(300, gate.assertDeferred(RequestPriority.Background).retryAfterSeconds)
+    }
+
+    @Test
+    fun `a failure that is not a 403 pauses nothing`() = runTest {
+        val gate = gate()
+        gate.onResponse(statusCode = 500, limit = 30, remaining = 29, retryAfterSeconds = null)
+
+        gate.take(RequestPriority.Background)
+    }
+
+    @Test
+    fun `a pause of zero turns the backoff off`() = runTest {
+        val gate = gate(RateLimitConfig(jitterMs = 0, apiDisabledBackoffMs = 0))
+        gate.onResponse(statusCode = 403, limit = 30, remaining = 29, retryAfterSeconds = null)
+
+        gate.take(RequestPriority.Background)
+    }
+
+    @Test
+    fun `the monitor reports how long background work is paused`() = runTest {
+        val monitor = RateLimitMonitor()
+        val gate = RateLimitGate(
+            clock = Clock { testScheduler.currentTime },
+            monitor = monitor,
+            persistence = RateLimitPersistence.None,
+            config = RateLimitConfig(jitterMs = 0),
+            random = Random(0),
+        )
+
+        gate.onResponse(statusCode = 403, limit = 30, remaining = 29, retryAfterSeconds = null)
+
+        assertEquals(300_000L, monitor.stats.value.apiPausedForMs)
     }
 }

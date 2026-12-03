@@ -45,6 +45,15 @@ data class RateLimitConfig(
      */
     val probeTimeoutMs: Long = 10_000L,
 
+    /**
+     * How long background and prefetch work stays off after AniList answers 403.
+     *
+     * AniList documents 403 as the whole API being switched off, which an outage or maintenance does
+     * not end in seconds. A worker asking again on its next run can only add load, while the user
+     * still gets the message when they ask. Zero turns the pause off.
+     */
+    val apiDisabledBackoffMs: Long = 5 * 60_000L,
+
     /** From this many units spent by others over the last minute, neighbours count as heavy. */
     val heavyNeighbourUnits: Int = 10,
 
@@ -88,7 +97,7 @@ fun interface NeighbourSpend {
  * 4. **A shared window.** AniList counts per network address, so the window can shrink under the
  *    app. When the ledger sees others spending, the user keeps one or two units back, because
  *    waiting seconds for the window beats a 429 that costs a minute, and background and prefetch
- *    leave more.
+ *    leave more. When AniList answers 403, background and prefetch stop for minutes.
  *
  * When a request cannot go now, what happens depends on who is asking.
  * [RequestPriority.Interactive] waits, bounded, because someone is watching a spinner.
@@ -128,6 +137,10 @@ class RateLimitGate(
 
     private var lastIssuedAtMs = Long.MIN_VALUE
     private var restored = false
+
+    /** Until when background and prefetch stay off, after a 403. Written under [mutex], read by [publish]. */
+    @Volatile
+    private var apiDisabledUntilMs = 0L
 
     private val inFlight = AtomicInteger(0)
     private val admitted = AtomicLong(0)
@@ -209,6 +222,14 @@ class RateLimitGate(
     ) {
         mutex.withLock {
             window.onHeaders(limit, remaining, cost)
+            when (statusCode) {
+                HTTP_FORBIDDEN -> if (config.apiDisabledBackoffMs > 0) {
+                    apiDisabledUntilMs = clock.nowMs() + config.apiDisabledBackoffMs
+                    NetLog.w(TAG) { "AniSyncNet event=api_disabled pause_ms=${config.apiDisabledBackoffMs}" }
+                }
+                // The API answered, so whatever switched it off is over.
+                in 200..299 -> apiDisabledUntilMs = 0L
+            }
             if (statusCode == HTTP_TOO_MANY_REQUESTS) {
                 rateLimited.incrementAndGet()
                 window.onRateLimited(retryAfterSeconds)
@@ -242,6 +263,16 @@ class RateLimitGate(
         // because the refill rides on a response and the gate is holding the request that would
         // fetch one.
         window.rolloverIfElapsed()
+
+        // The user goes on asking and gets AniList's own message back. Everything else stays away
+        // until the pause ends, since a worker gains nothing from asking an API that is off.
+        if (priority != RequestPriority.Interactive) {
+            val pausedFor = apiDisabledUntilMs - clock.nowMs()
+            if (pausedFor > 0) {
+                NetLog.d(TAG) { "AniSyncNet event=deferred priority=$priority wait_s=${ceilSeconds(pausedFor)} api_disabled=true" }
+                return Decision.Refuse(ApiError.Deferred(ceilSeconds(pausedFor)))
+            }
+        }
 
         val blockedFor = window.blockedForMs()
         if (blockedFor > 0) return holdOrRefuse(priority, blockedFor, blocked = true)
@@ -393,6 +424,7 @@ class RateLimitGate(
                 refused = refused.get(),
                 retried = retried.get(),
                 rateLimited = rateLimited.get(),
+                apiPausedForMs = (apiDisabledUntilMs - now).coerceAtLeast(0),
             ),
         )
     }
@@ -406,6 +438,7 @@ class RateLimitGate(
     companion object {
         private const val TAG = "RateLimitGate"
         const val HTTP_TOO_MANY_REQUESTS = 429
+        const val HTTP_FORBIDDEN = 403
 
         private fun ceilSeconds(ms: Long): Long = (ms + 999) / 1000
     }
