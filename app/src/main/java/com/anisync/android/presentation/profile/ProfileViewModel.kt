@@ -864,8 +864,9 @@ class ProfileViewModel @Inject constructor(
                 }
             }
         }
-        // Overview shows what they are watching, their latest review and, on someone else's
-        // profile, how their list compares, so the anime list and reviews load with the profile.
+        // Overview shows what they are watching and, on someone else's profile, how their list
+        // compares, so the anime list loads with the profile. The latest review is asked for when
+        // the Overview reaches its card (LoadOverviewReviews), it is the last block on a phone.
         viewModelScope.launch {
             uiState.first { it.profile != null }
             fetchUserAnimeList()
@@ -1138,6 +1139,8 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.ToggleActivityLike -> toggleActivityLike(action.activityId)
             is ProfileAction.DeleteActivity -> deleteActivity(action.activityId)
             is ProfileAction.EditActivity -> openActivityEdit(action.activityId)
+            // A failed first ask is not repeated by scrolling back to the card, the Reviews filter has Retry.
+            ProfileAction.LoadOverviewReviews -> if (reviewsState.value.reviewsErrorMessage == null) fetchReviews()
             is ProfileAction.DismissActivityEdit -> {
                 if (!localState.value.isSavingActivityEdit) {
                     localState.update { it.copy(editingActivity = null) }

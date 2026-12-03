@@ -420,6 +420,9 @@ sealed interface ProfileAction {
     data object ConfirmRemoveFollower : ProfileAction
     data object DismissRemoveFollower : ProfileAction
     data object LoadMoreReviews : ProfileAction
+
+    /** The Overview reached its review card, which is what asks for the latest review. */
+    data object LoadOverviewReviews : ProfileAction
     data class ToggleActivitySubscription(val activityId: Int) : ProfileAction
     data class ToggleActivityLike(val activityId: Int) : ProfileAction
     data class DeleteActivity(val activityId: Int) : ProfileAction

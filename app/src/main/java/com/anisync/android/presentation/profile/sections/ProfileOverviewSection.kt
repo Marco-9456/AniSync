@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -55,7 +56,9 @@ internal class OverviewBlocks(
     val onEditActivity: ((Int) -> Unit)?,
     val onOpenWatching: () -> Unit,
     val onOpenReviews: () -> Unit,
-    val onReviewClick: (MediaReview) -> Unit
+    val onReviewClick: (MediaReview) -> Unit,
+    /** The Overview reached the place the latest review shows, which is what asks for it. */
+    val onReviewsNeeded: () -> Unit
 ) {
     val pinned = profile.activities.firstOrNull { it.isPinned }
     val updates = profile.activities.filter { it.type == ActivityType.MEDIA_LIST && !it.isPinned }.take(RECENT_UPDATES)
@@ -103,12 +106,17 @@ internal fun LazyListScope.profileOverviewBlocks(blocks: OverviewBlocks) {
     if (blocks.latestReview != null) {
         item(key = "overview_review", contentType = "overview_review") { OverviewReview(blocks, blocks.latestReview) }
     }
-    item(key = "overview_end", contentType = "overview_end") { Spacer(modifier = Modifier.height(16.dp)) }
+    item(key = "overview_end", contentType = "overview_end") {
+        Spacer(modifier = Modifier.height(16.dp))
+        // The latest review is the last block, so it is asked for once the list gets this far.
+        LaunchedEffect(Unit) { blocks.onReviewsNeeded() }
+    }
 }
 
 /** The blocks T1 and T3 put in the first column of a wide pane, under whatever leads it. */
 @Composable
 internal fun OverviewColumnA(blocks: OverviewBlocks) {
+    LaunchedEffect(Unit) { blocks.onReviewsNeeded() }
     Column {
         if (blocks.updates.isNotEmpty()) OverviewUpdates(blocks)
         if (blocks.latestReview != null) OverviewReview(blocks, blocks.latestReview)
