@@ -2144,6 +2144,23 @@ class ProfileViewModel @Inject constructor(
             }
     }
 
+    /**
+     * Your own list is in Room already, kept current by the Library and by every edit, so it is read
+     * from there and costs nothing. Someone else's list, and your own before the Library has synced
+     * it, comes from AniList.
+     */
+    private suspend fun loadList(type: MediaType, username: String): Result<List<LibraryEntry>> {
+        if (targetUsername.isNullOrBlank()) {
+            val rows = libraryRepository.observeLibrary(username, type).first()
+            if (rows.isNotEmpty()) return Result.Success(rows)
+        }
+        return if (type == MediaType.MANGA) {
+            profileRepository.getUserMangaList(username)
+        } else {
+            profileRepository.getUserAnimeList(username)
+        }
+    }
+
     private fun fetchUserAnimeList(forceRefresh: Boolean = false) {
         if (profileIsLocked()) return
         if (mediaListState.value.isUserAnimeListLoading) return
@@ -2157,7 +2174,7 @@ class ProfileViewModel @Inject constructor(
                 return@launch
             }
 
-            when (val result = profileRepository.getUserAnimeList(username)) {
+            when (val result = loadList(MediaType.ANIME, username)) {
                 is Result.Success -> {
                     val counts = statusCounts(result.data)
                     mediaListState.update {
@@ -2190,7 +2207,7 @@ class ProfileViewModel @Inject constructor(
                 return@launch
             }
 
-            when (val result = profileRepository.getUserMangaList(username)) {
+            when (val result = loadList(MediaType.MANGA, username)) {
                 is Result.Success -> {
                     val counts = statusCounts(result.data)
                     mediaListState.update {
