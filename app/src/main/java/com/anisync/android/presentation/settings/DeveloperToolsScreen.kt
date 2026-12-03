@@ -389,6 +389,10 @@ fun DeveloperToolsScreen(
                         (stats.blockedForMs / 1000).toString() + "s",
                         R.string.debug_rate_limit_blocked,
                     )
+                    RateLimitReadout(
+                        (stats.apiPausedForMs / 1000).toString() + "s",
+                        R.string.debug_rate_limit_api_paused,
+                    )
                     RateLimitReadout(stats.admitted.toString(), R.string.debug_rate_limit_admitted)
                     RateLimitReadout(stats.paced.toString(), R.string.debug_rate_limit_paced)
                     RateLimitReadout(stats.deferred.toString(), R.string.debug_rate_limit_deferred)

@@ -2409,6 +2409,7 @@
     <string name="debug_rate_limit_in_flight">In flight</string>
     <string name="debug_rate_limit_window">Window resets in</string>
     <string name="debug_rate_limit_blocked">Blocked for</string>
+    <string name="debug_rate_limit_api_paused">Background paused for</string>
     <string name="debug_rate_limit_admitted">Admitted</string>
     <string name="debug_rate_limit_paced">Paced</string>
     <string name="debug_rate_limit_deferred">Deferred</string>
