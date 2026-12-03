@@ -94,6 +94,9 @@ class DiscoverViewModel @Inject constructor(
     /** The search the results on screen came from. */
     private var lastRunTrigger = SearchTriggerState()
 
+    /** Preset launches choose their own category and must not be overridden by the browse mode. */
+    private var preserveNextSearchCategory = false
+
     init {
         observeSectionOrder()
         loadDiscoveryData()
@@ -131,6 +134,7 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private fun openPresetSearch(filters: SearchFilters, category: ResultCategory, query: String = "") {
+        preserveNextSearchCategory = true
         appSettings.setDiscoverSearchFilters(filters)
         _uiState.update {
             it.copy(
@@ -277,23 +281,49 @@ class DiscoverViewModel @Inject constructor(
 
     private fun onSearchActiveChange(active: Boolean) {
         val currentState = _uiState.value
-        _uiState.update { currentState.copy(isSearchActive = active) }
-        if (active && currentState.searchQuery.isBlank() && !currentState.searchFilters.hasActiveFilters) {
-            // Reopening the overlay reuses the selected category's already-loaded results.
-            val trigger = SearchTriggerState(
-                query = "",
-                filterHash = currentState.searchFilters.hashCode(),
-                category = currentState.activeCategory,
-                browsingStudios = currentState.activeCategory == ResultCategory.STUDIOS,
-                browsingDefault = true
-            )
-            if (currentState.activeCategory !in currentState.loadedSearchCategories) {
-                searchTrigger.value = trigger
+        if (active) {
+            // A normal search opened from Discover follows the currently selected
+            // Anime/Manga browse mode. Explicit preset launches retain their own category.
+            val category = if (preserveNextSearchCategory) {
+                currentState.activeCategory
             } else {
-                lastRunTrigger = trigger
+                when (currentState.mediaType) {
+                    MediaType.ANIME -> ResultCategory.ANIME
+                    MediaType.MANGA -> ResultCategory.MANGA
+                }
             }
-        } else if (!active) {
+            preserveNextSearchCategory = false
+            val categoryChanged = category != currentState.activeCategory
+            val updatedState = currentState.copy(
+                isSearchActive = true,
+                activeCategory = category,
+                loadedSearchCategories = if (categoryChanged) emptySet() else currentState.loadedSearchCategories
+            )
+            _uiState.value = updatedState
+            if (updatedState.searchQuery.isBlank() && !updatedState.searchFilters.hasActiveFilters) {
+                // Reopening the overlay reuses results already loaded for this category.
+                val trigger = SearchTriggerState(
+                    query = "",
+                    filterHash = updatedState.searchFilters.hashCode(),
+                    category = category,
+                    browsingDefault = true
+                )
+                if (category !in updatedState.loadedSearchCategories) {
+                    searchTrigger.value = trigger
+                } else {
+                    lastRunTrigger = trigger
+                }
+            } else if (categoryChanged) {
+                searchTrigger.value = SearchTriggerState(
+                    query = updatedState.searchQuery,
+                    filterHash = updatedState.searchFilters.hashCode(),
+                    category = category
+                )
+            }
+        } else {
+            _uiState.update { currentState.copy(isSearchActive = false) }
             lastRunTrigger = SearchTriggerState()
+            preserveNextSearchCategory = false
         }
     }
 
