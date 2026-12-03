@@ -231,14 +231,18 @@ class DiscoverSearchViewModel @Inject constructor(
 
         _uiState.update { currentState.copy(searchPaging = paging.copy(isLoadingMore = true)) }
         viewModelScope.launch(requestSource("search.page")) {
-            val result = searchRepository.searchEverything(
+            val result = searchLists(
                 query = query,
                 filters = filters,
-                page = nextPage,
-                wantAnime = wantAnime,
-                wantManga = wantManga,
-                wantEntities = wantEntities,
-                wantStudios = wantStudios
+                buckets = SearchBuckets(
+                    anime = wantAnime,
+                    manga = wantManga,
+                    characters = wantEntities,
+                    staff = wantEntities,
+                    users = wantEntities,
+                    studios = wantStudios
+                ),
+                page = nextPage
             )
 
             // Outside the update block, which re-runs under contention. The results already on
@@ -293,6 +297,23 @@ class DiscoverSearchViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun searchLists(
+        query: String,
+        filters: SearchFilters,
+        buckets: SearchBuckets,
+        page: Int = 1
+    ) = searchRepository.searchEverything(
+        query = query,
+        filters = filters,
+        page = page,
+        wantAnime = buckets.anime,
+        wantManga = buckets.manga,
+        wantCharacters = buckets.characters,
+        wantStaff = buckets.staff,
+        wantUsers = buckets.users,
+        wantStudios = buckets.studios
+    )
 
     /** A filter narrows what is typed, so changing one runs the search for it as well. */
     private fun updateFilters(filters: SearchFilters) {
@@ -349,14 +370,7 @@ class DiscoverSearchViewModel @Inject constructor(
                     // looked at for a moment (see SearchTiers). The Studios chip is the exception
                     // and lists the most favourited studios until a name narrows them.
                     val first = SearchTiers.first(query, currentState.isBrowsingStudios(), currentState.activeCategory)
-                    val result = searchRepository.searchEverything(
-                        query = query,
-                        filters = filters,
-                        wantAnime = first.anime,
-                        wantManga = first.manga,
-                        wantEntities = first.entities,
-                        wantStudios = first.studios
-                    )
+                    val result = searchLists(query, filters, first)
 
                     val data = (result as? Result.Success)?.data
                     val animeEntries = data?.anime.orEmpty()
@@ -414,14 +428,7 @@ class DiscoverSearchViewModel @Inject constructor(
             _uiState.subscriptionCount.first { it > 0 }
         }
         val people = withRequestSource("search.people") {
-            suspend fun ask() = searchRepository.searchEverything(
-                query = query,
-                filters = filters,
-                wantAnime = false,
-                wantManga = false,
-                wantEntities = true,
-                wantStudios = true
-            )
+            suspend fun ask() = searchLists(query, filters, SearchBuckets.PEOPLE)
             if (speculative) withRequestPriority(RequestPriority.Prefetch) { ask() } else ask()
         }
         val data = (people as? Result.Success)?.data

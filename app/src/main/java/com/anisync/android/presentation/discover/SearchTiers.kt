@@ -6,16 +6,24 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** The buckets one `SearchEverything` request asks for. Each list in it costs a unit. */
 data class SearchBuckets(
-    val anime: Boolean,
-    val manga: Boolean,
-    val entities: Boolean,
-    val studios: Boolean,
+    val anime: Boolean = false,
+    val manga: Boolean = false,
+    val characters: Boolean = false,
+    val staff: Boolean = false,
+    val users: Boolean = false,
+    val studios: Boolean = false,
 ) {
+    /** Any of the lists that are found by a name, which studios are not asked for with. */
+    val people: Boolean
+        get() = characters || staff || users
+
     companion object {
-        val MEDIA = SearchBuckets(anime = true, manga = true, entities = false, studios = false)
-        val PEOPLE = SearchBuckets(anime = false, manga = false, entities = true, studios = true)
-        val STUDIOS = SearchBuckets(anime = false, manga = false, entities = false, studios = true)
-        val ALL = SearchBuckets(anime = true, manga = true, entities = true, studios = true)
+        val MEDIA = SearchBuckets(anime = true, manga = true)
+        val PEOPLE = SearchBuckets(characters = true, staff = true, users = true, studios = true)
+        val STUDIOS = SearchBuckets(studios = true)
+        val ALL = SearchBuckets(
+            anime = true, manga = true, characters = true, staff = true, users = true, studios = true
+        )
     }
 }
 
@@ -47,7 +55,7 @@ object SearchTiers {
      * wait before asking. Null when the first request carried everything the query needs.
      */
     fun rest(first: SearchBuckets, query: String, mediaTotal: Int): Pair<SearchBuckets, Duration>? {
-        if (query.isBlank() || first.entities || first.studios) return null
+        if (query.isBlank() || first.people || first.studios) return null
         val wait = if (mediaTotal < THIN_MEDIA) Duration.ZERO else PEOPLE_MOMENT
         return SearchBuckets.PEOPLE to wait
     }

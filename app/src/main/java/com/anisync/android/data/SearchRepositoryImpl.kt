@@ -197,7 +197,9 @@ class SearchRepositoryImpl @Inject constructor(
         perPage: Int,
         wantAnime: Boolean,
         wantManga: Boolean,
-        wantEntities: Boolean,
+        wantCharacters: Boolean,
+        wantStaff: Boolean,
+        wantUsers: Boolean,
         wantStudios: Boolean
     ): Result<SearchEverythingResult> {
         val operation = SearchEverythingQuery(
@@ -206,7 +208,9 @@ class SearchRepositoryImpl @Inject constructor(
             perPage = Optional.present(perPage),
             wantAnime = wantAnime,
             wantManga = wantManga,
-            wantEntities = wantEntities,
+            wantCharacters = wantCharacters,
+            wantStaff = wantStaff,
+            wantUsers = wantUsers,
             wantStudios = wantStudios,
             animeSort = Optional.present(listOf(filters.sortFor(MediaType.ANIME, query))),
             mangaSort = Optional.present(listOf(filters.sortFor(MediaType.MANGA, query))),

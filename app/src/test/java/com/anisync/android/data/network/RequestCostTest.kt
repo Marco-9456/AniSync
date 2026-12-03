@@ -100,17 +100,29 @@ class RequestCostTest {
 
     @Test
     fun `search pays for the buckets it asks for`() {
-        fun search(anime: Boolean, manga: Boolean, entities: Boolean, studios: Boolean) = cost(
+        fun search(
+            anime: Boolean = false,
+            manga: Boolean = false,
+            characters: Boolean = false,
+            staff: Boolean = false,
+            users: Boolean = false,
+            studios: Boolean = false,
+        ) = cost(
             SearchEverythingQuery(
                 wantAnime = anime,
                 wantManga = manga,
-                wantEntities = entities,
+                wantCharacters = characters,
+                wantStaff = staff,
+                wantUsers = users,
                 wantStudios = studios,
             ),
         )
-        assertEquals(6, search(anime = true, manga = true, entities = true, studios = true))
-        assertEquals(1, search(anime = true, manga = false, entities = false, studios = false))
-        assertEquals(3, search(anime = false, manga = false, entities = true, studios = false))
-        assertEquals(1, search(anime = false, manga = false, entities = false, studios = true))
+        assertEquals(6, search(anime = true, manga = true, characters = true, staff = true, users = true, studios = true))
+        assertEquals(1, search(anime = true))
+        assertEquals(3, search(characters = true, staff = true, users = true))
+        assertEquals(1, search(studios = true))
+        assertEquals("a people category on its own is one list", 1, search(characters = true))
+        assertEquals(1, search(staff = true))
+        assertEquals(1, search(users = true))
     }
 }

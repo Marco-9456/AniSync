@@ -493,7 +493,9 @@ internal fun everything(text: String, buckets: SearchBuckets = SearchBuckets.ALL
     perPage = Optional.present(20),
     wantAnime = buckets.anime,
     wantManga = buckets.manga,
-    wantEntities = buckets.entities,
+    wantCharacters = buckets.characters,
+    wantStaff = buckets.staff,
+    wantUsers = buckets.users,
     wantStudios = buckets.studios,
 )
 
