@@ -2378,10 +2378,12 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String, malStats: c
             fontWeight = FontWeight.Bold,
             color = scoreTint
         )
-        val combinedPopularity = if (details.popularity != null && malStats?.members != null) {
-            details.popularity + malStats.members
-        } else null
-        if (combinedPopularity != null) {
+        // Show AniList popularity immediately; replace it with the combined
+        // AniList + MAL member count as soon as the MAL request succeeds.
+        val displayedPopularity = details.popularity?.let { aniListPopularity ->
+            aniListPopularity + (malStats?.members ?: 0)
+        }
+        if (displayedPopularity != null) {
             Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Icon(
                 imageVector = Icons.Rounded.Visibility,
@@ -2390,7 +2392,7 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String, malStats: c
                 modifier = Modifier.size(15.dp)
             )
             Text(
-                text = NumberFormat.getIntegerInstance(Locale("id", "ID")).format(combinedPopularity),
+                text = NumberFormat.getIntegerInstance(Locale("id", "ID")).format(displayedPopularity),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
