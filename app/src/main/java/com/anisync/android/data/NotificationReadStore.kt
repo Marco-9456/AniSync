@@ -131,7 +131,7 @@ class NotificationReadStore @Inject constructor(
     private suspend fun pushReset(accountId: Int) {
         if (accountId != activeAccountId()) return
         val result = notificationRepository.getNotificationsPage(
-            page = 1,
+            step = 1,
             typeFilter = null,
             resetUnreadCount = true
         )

@@ -57,13 +57,14 @@ class NotificationsViewModel @Inject constructor(
     )
     val uiState: StateFlow<NotificationsUiState> = _uiState.asStateFlow()
 
-    private var nextPage = 1
+    /** The next request's step in the page schedule, counting from 1. */
+    private var nextStep = 1
     private var loadJob: Job? = null
 
     private data class FilterSnapshot(
         val items: List<Notification>,
         val entries: List<NotificationEntry>,
-        val nextPage: Int,
+        val nextStep: Int,
         val hasNextPage: Boolean
     )
 
@@ -233,14 +234,14 @@ class NotificationsViewModel @Inject constructor(
             snapshots[current.filter] = FilterSnapshot(
                 items = current.items,
                 entries = current.entries,
-                nextPage = nextPage,
+                nextStep = nextStep,
                 hasNextPage = current.hasNextPage
             )
         }
 
         val cached = snapshots[filter]
         if (cached != null) {
-            nextPage = cached.nextPage
+            nextStep = cached.nextStep
             _uiState.update {
                 it.copy(
                     filter = filter,
@@ -255,7 +256,7 @@ class NotificationsViewModel @Inject constructor(
             // Silent background refresh, no spinner, unless the page came back inside its window.
             if (fetchedFor(filter).due()) load(reset = true, isInitial = false, quiet = true)
         } else {
-            nextPage = 1
+            nextStep = 1
             _uiState.update {
                 it.copy(
                     filter = filter,
@@ -278,7 +279,7 @@ class NotificationsViewModel @Inject constructor(
         quiet: Boolean = false
     ) {
         loadJob?.cancel()
-        if (reset) nextPage = 1
+        if (reset) nextStep = 1
 
         if (!quiet) {
             _uiState.update {
@@ -301,7 +302,7 @@ class NotificationsViewModel @Inject constructor(
 
         loadJob = viewModelScope.launch {
             val result = getNotifications.getPage(
-                page = nextPage,
+                step = nextStep,
                 typeFilter = filter.types,
                 resetUnreadCount = resetCount
             )
@@ -344,10 +345,10 @@ class NotificationsViewModel @Inject constructor(
                     snapshots[filter] = FilterSnapshot(
                         items = merged,
                         entries = _uiState.value.entries,
-                        nextPage = if (page.hasNextPage) nextPage + 1 else nextPage,
+                        nextStep = if (page.hasNextPage) nextStep + 1 else nextStep,
                         hasNextPage = page.hasNextPage
                     )
-                    if (page.hasNextPage) nextPage++
+                    if (page.hasNextPage) nextStep++
                     markOnOpenIfRequested(filter, merged)
                 }
                 is Result.Error -> {

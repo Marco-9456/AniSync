@@ -27,6 +27,7 @@ import com.anisync.android.domain.MediaSubmissionUpdateNotification
 import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationPage
 import com.anisync.android.domain.NotificationRepository
+import com.anisync.android.domain.PageSchedule
 import com.anisync.android.domain.RelatedMediaAdditionNotification
 import com.anisync.android.domain.StaffSubmissionUpdateNotification
 import com.anisync.android.domain.Result
@@ -90,15 +91,16 @@ class NotificationRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getNotificationsPage(
-        page: Int,
+        step: Int,
         typeFilter: List<NotificationType>?,
         resetUnreadCount: Boolean
     ): Result<NotificationPage> {
         return safeApiCall {
+            val request = PageSchedule.request(step)
             val response = apolloClient.query(
                 GetNotificationsQuery(
-                    page = Optional.present(page),
-                    perPage = Optional.present(25),
+                    page = Optional.present(request.page),
+                    perPage = Optional.present(request.perPage),
                     typeIn = if (typeFilter.isNullOrEmpty())
                         Optional.present(NotificationType.knownEntries)
                     else
@@ -116,7 +118,7 @@ class NotificationRepositoryImpl @Inject constructor(
             NotificationPage(
                 items = items,
                 hasNextPage = info?.hasNextPage == true,
-                currentPage = info?.currentPage ?: page
+                currentPage = info?.currentPage ?: request.page
             )
         }
     }

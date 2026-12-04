@@ -11,10 +11,10 @@ class GetNotificationsUseCase @Inject constructor(
     }
 
     suspend fun getPage(
-        page: Int,
+        step: Int,
         typeFilter: List<NotificationType>? = null,
         resetUnreadCount: Boolean = false
     ): Result<NotificationPage> {
-        return repository.getNotificationsPage(page, typeFilter, resetUnreadCount)
+        return repository.getNotificationsPage(step, typeFilter, resetUnreadCount)
     }
 }
