@@ -731,15 +731,6 @@ internal fun FullscreenVideoHost() {
     val player = FullscreenVideoBridge.player
     if (!FullscreenVideoBridge.isFullscreen || player == null) return
 
-    val context = LocalContext.current
-    val hostActivity = remember(context) {
-        var current: Context = context
-        while (current !is Activity && current is ContextWrapper) current = current.baseContext
-        current as? Activity
-    }
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
     Dialog(
         onDismissRequest = {},
         properties = DialogProperties(
