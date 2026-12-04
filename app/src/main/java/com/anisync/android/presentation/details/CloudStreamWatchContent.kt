@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,19 +114,6 @@ internal fun CloudStreamWatchContent(
         },
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
-    // ModalBottomSheet owns a separate platform window. During the inline-to-fullscreen
-    // orientation switch Android can briefly drive that window's sheet state to Hidden even
-    // though the Activity itself handles configuration changes. Keep the episode owner mounted
-    // and explicitly restore the expanded sheet after the new orientation has settled.
-    val currentConfiguration = LocalConfiguration.current
-    LaunchedEffect(currentConfiguration.orientation, episodeFullscreenActive) {
-        if (episodeFullscreenActive || FullscreenVideoBridge.isFullscreen) {
-            delay(180)
-            if (sheet && (episodeFullscreenActive || FullscreenVideoBridge.isFullscreen)) {
-                runCatching { episodeSheetState.expand() }
-            }
-        }
-    }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
     var autoNextHandledEpisode by remember { mutableStateOf<String?>(null) }
     var autoNextFullscreen by remember { mutableStateOf(false) }
