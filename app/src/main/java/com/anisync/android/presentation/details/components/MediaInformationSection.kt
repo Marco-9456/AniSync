@@ -96,7 +96,6 @@ import java.util.Locale
 @Composable
 fun MediaInformationSection(
     details: MediaDetails,
-    malStats: com.anisync.android.domain.MalAnimeStats? = null,
     modifier: Modifier = Modifier,
     onStudioClick: (Int) -> Unit = {},
     onRankingClick: (MediaRanking) -> Unit = {},
@@ -119,9 +118,6 @@ fun MediaInformationSection(
     )
     val expandableItems = buildExpandableInfoItems(details) { activeSheet = it }
     val headlineRankings = details.rankings.take(2)
-    val combinedMembers = listOfNotNull(details.popularity, malStats?.members)
-        .takeIf { it.isNotEmpty() }?.sum()
-
     if (infoItems.isEmpty() && expandableItems.isEmpty() && headlineRankings.isEmpty()) return
 
     Column(modifier = modifier) {
@@ -131,40 +127,6 @@ fun MediaInformationSection(
         )
 
         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-
-        if (combinedMembers != null || malStats?.popularityRank != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
-                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_medium))
-            ) {
-                if (combinedMembers != null) {
-                    InfoPill(
-                        icon = Icons.Rounded.Visibility,
-                        iconResId = null,
-                        label = "Popularitas gabungan",
-                        value = NumberFormat.getNumberInstance(Locale("id", "ID")).format(combinedMembers),
-                        iconTint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (malStats?.popularityRank != null) {
-                    InfoPill(
-                        icon = Icons.Rounded.Star,
-                        iconResId = null,
-                        label = "Peringkat popularitas MAL",
-                        value = "#${malStats.popularityRank}",
-                        iconTint = Color(0xFFFFC107),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (combinedMembers != null && malStats?.popularityRank == null) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
-        }
 
         // Headline community rankings (AniList orders the all-time pair first).
         // Tapping opens Discover search scoped to the ranking.
