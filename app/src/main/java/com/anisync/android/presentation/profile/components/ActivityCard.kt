@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.profile.components
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -164,14 +163,10 @@ fun ActivityCard(
             pressedElevation = 4.dp
         )
     ) {
-        // Smoothly animate any height change — an embedded image/video finishing load, or an
-        // expand/collapse — so the card grows/shrinks gracefully instead of snapping, which is what
-        // made the lazy list lurch between posts mid-scroll. Collapsed cards are already a fixed
-        // height, so this only animates the residual (sub-cap images, the Read more toggle).
-        Column(modifier = Modifier
-            .animateContentSize()
-            .padding(16.dp)
-        ) {
+        // Keep the card's measured height in sync with the collapsed body immediately.
+        // Animating the whole LazyColumn item height during "Show less" can shift the list's
+        // scroll anchor and make following posts appear to be skipped.
+        Column(modifier = Modifier.padding(16.dp)) {
             val labelled = pinnedLabel && activity.isPinned
             if (labelled) {
                 Row(
