@@ -535,8 +535,12 @@ fun VideoPlayer(
         }
         FullscreenVideoBridge.onAutoNextChange = { currentOnAutoNextChange(it) }
         onDispose {
-            FullscreenVideoBridge.onPlaybackEnded = null
-            FullscreenVideoBridge.onAutoNextChange = null
+            // The parent fullscreen host may outlive the sheet's platform window during rotation.
+            // Keep callbacks alive for the handed-off player until fullscreen actually exits.
+            if (!isHandedOff) {
+                FullscreenVideoBridge.onPlaybackEnded = null
+                FullscreenVideoBridge.onAutoNextChange = null
+            }
         }
     }
 
@@ -571,7 +575,12 @@ fun VideoPlayer(
         hostActivity?.requestedOrientation = originalRequestedOrientation
         if (FullscreenVideoBridge.ownerDisposed) {
             FullscreenVideoBridge.ownerDisposed = false
-            exoPlayer.release()
+            FullscreenVideoBridge.onPlaybackEnded = null
+            FullscreenVideoBridge.onAutoNextChange = null
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                { exoPlayer.release() },
+                180L
+            )
         }
         onFullscreenExited()
     }
