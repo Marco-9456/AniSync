@@ -420,11 +420,17 @@ fun VideoPlayer(
             // retaining the bridge reference would leave an audio-only orphan playing underneath
             // the next episode. Auto Next replaces the bridge player before the old effect disposes,
             // so the previous player still follows the normal release path.
-            if (FullscreenVideoBridge.player === exoPlayer) {
-                FullscreenVideoBridge.player = null
-                FullscreenVideoBridge.isFullscreen = false
+            if (FullscreenVideoBridge.player === exoPlayer && isHandedOff) {
+                // The fullscreen host lives outside the episode sheet. If rotation disposes the
+                // sheet window, keep the decoder alive for that host instead of orphaning playback.
+                FullscreenVideoBridge.ownerDisposed = true
+            } else {
+                if (FullscreenVideoBridge.player === exoPlayer) {
+                    FullscreenVideoBridge.player = null
+                    FullscreenVideoBridge.isFullscreen = false
+                }
+                if (playerCache == null || useWsolaAudio) exoPlayer.release() else exoPlayer.pause()
             }
-            if (playerCache == null || useWsolaAudio) exoPlayer.release() else exoPlayer.pause()
         }
     }
 
@@ -561,12 +567,20 @@ fun VideoPlayer(
         handedOff = false
         FullscreenVideoBridge.isFullscreen = false
         FullscreenVideoBridge.player = null
+        FullscreenVideoBridge.requestCloseFullscreen = null
         hostActivity?.requestedOrientation = originalRequestedOrientation
+        if (FullscreenVideoBridge.ownerDisposed) {
+            FullscreenVideoBridge.ownerDisposed = false
+            exoPlayer.release()
+        }
         onFullscreenExited()
     }
     val onEnterFullscreen: () -> Unit = {
         if (!fullscreenOverlayVisible) {
             FullscreenVideoBridge.player = exoPlayer
+            FullscreenVideoBridge.aspectRatio.floatValue = videoAspectRatio
+            FullscreenVideoBridge.ownerDisposed = false
+            FullscreenVideoBridge.requestCloseFullscreen = closeFullscreen
             FullscreenVideoBridge.isFullscreen = true
             handedOff = true
             fullscreenOverlayVisible = true
@@ -693,71 +707,79 @@ fun VideoPlayer(
         }
     }
 
-    if (fullscreenOverlayVisible) {
-        // Use a real full-window dialog instead of Popup. Popup is measured against the
-        // inline player/container bounds, not the rotated display; after rotation this can leave
-        // the fullscreen surface offset or clipped to the old portrait width. It can also be
-        // dismissed while its popup window is being repositioned for a configuration change,
-        // which runs closeFullscreen() and unexpectedly restores portrait orientation.
-        Dialog(
-            // A platform dialog can report dismissal while its window is being re-created
-            // for the portrait-to-landscape configuration change. That is not a user exit:
-            // closing here would detach the player and dismiss the episode sheet mid-rotation.
-            // Handle Back explicitly below; ignore transient platform dismiss callbacks.
-            onDismissRequest = {},
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
-                dismissOnClickOutside = false,
-                dismissOnBackPress = false
-            )
-        ) {
-            BackHandler(enabled = true, onBack = closeFullscreen)
-            val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
-            val dialogConfiguration = LocalConfiguration.current
-            val dialogIsLandscape = dialogConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            DisposableEffect(dialogWindow, dialogIsLandscape) {
-                val window = dialogWindow
-                if (window != null && dialogIsLandscape) {
-                    val controller = WindowInsetsControllerCompat(window, window.decorView)
-                    controller.systemBarsBehavior =
-                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    controller.hide(WindowInsetsCompat.Type.systemBars())
-                } else if (window != null) {
+
+}
+
+/**
+ * Activity-composition sibling for episode sheets. Keeping this Dialog outside the
+ * ModalBottomSheet's platform window prevents a rotation from disposing the fullscreen player
+ * together with the sheet. The sheet can remain visually/modal underneath without owning this
+ * window or its decoder surface.
+ */
+@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
+@Composable
+internal fun FullscreenVideoHost() {
+    val player = FullscreenVideoBridge.player
+    if (!FullscreenVideoBridge.isFullscreen || player == null) return
+
+    val context = LocalContext.current
+    val hostActivity = remember(context) {
+        var current: Context = context
+        while (current !is Activity && current is ContextWrapper) current = current.baseContext
+        current as? Activity
+    }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnClickOutside = false,
+            dismissOnBackPress = false
+        )
+    ) {
+        BackHandler(enabled = true) {
+            FullscreenVideoBridge.requestCloseFullscreen?.invoke()
+        }
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        val dialogConfiguration = LocalConfiguration.current
+        val dialogIsLandscape = dialogConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        DisposableEffect(dialogWindow, dialogIsLandscape) {
+            val window = dialogWindow
+            if (window != null && dialogIsLandscape) {
+                val controller = WindowInsetsControllerCompat(window, window.decorView)
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else if (window != null) {
+                WindowInsetsControllerCompat(window, window.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+            }
+            onDispose {
+                if (window != null) {
                     WindowInsetsControllerCompat(window, window.decorView)
                         .show(WindowInsetsCompat.Type.systemBars())
                 }
-                onDispose {
-                    if (window != null) {
-                        WindowInsetsControllerCompat(window, window.decorView)
-                            .show(WindowInsetsCompat.Type.systemBars())
-                    }
+            }
+        }
+        LaunchedEffect(dialogWindow, dialogIsLandscape) {
+            val window = dialogWindow ?: return@LaunchedEffect
+            if (dialogIsLandscape) {
+                repeat(4) {
+                    WindowInsetsControllerCompat(window, window.decorView)
+                        .hide(WindowInsetsCompat.Type.systemBars())
+                    delay(250L)
                 }
             }
-            // Some Android builds re-show the navigation/status bars while the Dialog window
-            // is resized for the portrait-to-landscape transition. Re-apply immersive mode after
-            // the window has settled, not only at the first composition.
-            LaunchedEffect(dialogWindow, dialogIsLandscape) {
-                val window = dialogWindow ?: return@LaunchedEffect
-                if (dialogIsLandscape) {
-                    repeat(4) {
-                        WindowInsetsControllerCompat(window, window.decorView)
-                            .hide(WindowInsetsCompat.Type.systemBars())
-                        delay(250L)
-                    }
-                }
-            }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color.Black)
-            ) {
-                FullscreenVideoContent(
-                    player = exoPlayer,
-                    aspectRatio = videoAspectRatio,
-                    onClose = closeFullscreen
-                )
-            }
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            FullscreenVideoContent(
+                player = player,
+                aspectRatio = FullscreenVideoBridge.aspectRatio.floatValue,
+                onClose = { FullscreenVideoBridge.requestCloseFullscreen?.invoke() }
+            )
         }
     }
 }
