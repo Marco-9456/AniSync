@@ -112,6 +112,8 @@ fun ActivityCard(
     showOverflow: Boolean = true,
     postTitle: String? = null,
     onCollapseHeightChange: ((Int) -> Unit)? = null,
+    /** Returns true when this card is fully above the feed viewport at toggle time. */
+    onStatusExpansionChange: ((Boolean) -> Boolean)? = null,
     postFooter: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     if (activity.type == ActivityType.MEDIA_LIST) {
@@ -143,7 +145,7 @@ fun ActivityCard(
 
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     var statusExpanded by rememberSaveable(activity.id) { mutableStateOf(false) }
-    var pendingCollapseCompensation by remember(activity.id) { mutableStateOf(false) }
+    var pendingScrollCompensation by remember(activity.id) { mutableStateOf(false) }
     val cardClick: () -> Unit = {
         if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) {
             statusExpanded = !statusExpanded
@@ -166,17 +168,18 @@ fun ActivityCard(
             pressedElevation = 4.dp
         )
     ) {
-        // Preserve the original size animation, and report its final height reduction so
-        // the feed can compensate when this card is above the current viewport.
+        // Preserve the original size animation. The feed captures whether this card is
+        // above the viewport at the instant of the toggle, then compensates the signed
+        // height delta after the animation (positive = expand, negative = collapse).
         Column(
             modifier = Modifier
                 .animateContentSize(
                     finishedListener = { initialValue, targetValue ->
-                        val collapsedBy = initialValue.height - targetValue.height
-                        if (pendingCollapseCompensation && collapsedBy > 0) {
-                            onCollapseHeightChange?.invoke(collapsedBy)
-                            pendingCollapseCompensation = false
+                        val heightDelta = targetValue.height - initialValue.height
+                        if (pendingScrollCompensation && heightDelta != 0) {
+                            onCollapseHeightChange?.invoke(heightDelta)
                         }
+                        pendingScrollCompensation = false
                     }
                 )
                 .padding(16.dp)
@@ -247,9 +250,8 @@ fun ActivityCard(
                         onBodyClick = cardClick,
                         expanded = if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) statusExpanded else null,
                         onExpandedChange = { expanded ->
-                            if (statusExpanded && !expanded) {
-                                pendingCollapseCompensation = true
-                            }
+                            pendingScrollCompensation =
+                                onStatusExpansionChange?.invoke(expanded) == true
                             statusExpanded = expanded
                         },
                         preserveEmbeddedClicks = false
