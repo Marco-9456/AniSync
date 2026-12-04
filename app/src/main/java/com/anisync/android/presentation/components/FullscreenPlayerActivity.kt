@@ -141,7 +141,15 @@ internal object FullscreenVideoBridge {
     var player: ExoPlayer?
         get() = activePlayer.value
         set(value) { activePlayer.value = value }
-    @Volatile var isFullscreen: Boolean = false
+    private val fullscreenState = mutableStateOf(false)
+    var isFullscreen: Boolean
+        get() = fullscreenState.value
+        set(value) { fullscreenState.value = value }
+    // The sheet's VideoPlayer can be disposed while its parent fullscreen host remains mounted.
+    // In that case the host temporarily owns the player until fullscreen is explicitly closed.
+    var ownerDisposed: Boolean = false
+    var requestCloseFullscreen: (() -> Unit)? = null
+    val aspectRatio = mutableFloatStateOf(DEFAULT_VIDEO_ASPECT)
     var closeFullscreen: (() -> Unit)? = null
     var onPlaybackEnded: (() -> Unit)? = null
     var onAutoNextChange: ((Boolean) -> Unit)? = null
