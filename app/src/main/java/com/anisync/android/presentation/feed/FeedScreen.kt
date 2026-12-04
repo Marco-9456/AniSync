@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.feed
 
-import androidx.compose.foundation.gestures.scroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
