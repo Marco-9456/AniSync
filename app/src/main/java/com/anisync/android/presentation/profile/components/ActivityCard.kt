@@ -442,7 +442,8 @@ private fun CollapsibleActivityBody(
             ReadMoreToggle(
                 expanded = expanded,
                 onToggle = { setExpanded(!expanded) },
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 8.dp),
+                suppressRipple = true
             )
         }
     }
