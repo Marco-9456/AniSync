@@ -279,7 +279,7 @@ fun VideoPlayer(
         // effect below performs the transition in-place, which is essential while the fullscreen
         // Dialog owns the decoder surface; recreating the player here can strand fullscreen on
         // the old surface until a rotation forces it to reconnect.
-        remember(headers, httpClient, mimeType, useWsolaAudio, selectedAudioRenderer) {
+        remember(headers, httpClient, mimeType, useWsolaAudio, selectedAudioRenderer, startMuted, loop, autoPlay) {
             buildVideoExoPlayer(
                 context.applicationContext,
                 url,
