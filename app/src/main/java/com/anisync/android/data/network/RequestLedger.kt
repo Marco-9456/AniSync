@@ -252,6 +252,11 @@ class RequestLedger(
 
         if (ring.size == capacity) ring.removeLast()
         ring.addFirst(entry)
+        NetLog.d(TAG) {
+            "AniSyncNet event=request op=${entry.operation} source=${entry.source} " +
+                "priority=${entry.priority} cost=${entry.cost} outcome=${entry.outcome} " +
+                "left=${entry.remaining} waited_ms=${entry.waitedMs}"
+        }
 
         val repeated = charged && (entry.repeatGapMs ?: Long.MAX_VALUE) < REPEAT_WINDOW_MS
         sources.getOrPut(entry.source) { MutableTotals() }.add(entry, repeated)
