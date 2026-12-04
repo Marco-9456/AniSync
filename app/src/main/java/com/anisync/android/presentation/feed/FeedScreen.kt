@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.feed
 
+import androidx.compose.foundation.gestures.scroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -300,7 +301,19 @@ fun FeedScreen(
                                         },
                                         onLikeClick = cardLike,
                                         onDeleteClick = cardDelete,
-                                        onEditClick = cardEdit
+                                        onEditClick = cardEdit,
+                                        onCollapseHeightChange = { collapsedBy ->
+                                            val firstVisibleIndex =
+                                                listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index
+                                                    ?: listState.firstVisibleItemIndex
+                                            if (index < firstVisibleIndex) {
+                                                coroutineScope.launch {
+                                                    listState.scroll {
+                                                        scrollBy(-collapsedBy.toFloat())
+                                                    }
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             }
