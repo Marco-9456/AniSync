@@ -1920,7 +1920,6 @@
     <string name="profile_favorites_title_own">Favoritmu</string>
     <string name="profile_favorites_order">Dalam urutan %1$s</string>
     <string name="profile_favorites_order_own">Dalam urutanmu</string>
-    <string name="profile_about_label">Tentang</string>
     <string name="profile_about_title">Tentang %1$s</string>
     <string name="profile_about_title_own">Tentangmu</string>
     <string name="profile_about_empty">Belum ada yang ditulis di sini</string>
@@ -1930,10 +1929,8 @@
     <string name="profile_previous_names">Nama sebelumnya</string>
     <string name="profile_previous_names_changed">Diubah di %1$s</string>
     <string name="profile_details">Detail</string>
-    <string name="profile_bio_details">Detail profil</string>
     <string name="profile_username_hint">Nama pengguna · tahan lama untuk menyalin</string>
     <string name="profile_read_more">Selengkapnya</string>
-    <string name="profile_bio_open">Buka</string>
     <string name="profile_post_status">Posting status</string>
     <string name="profile_overview_watching">Menonton</string>
     <string name="profile_row_finished">selesai %1$s</string>
