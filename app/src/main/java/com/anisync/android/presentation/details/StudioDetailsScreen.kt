@@ -442,7 +442,10 @@ private fun StudioDetailsContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
+                    // Keep the scroll viewport full-bleed: a leading inset shifts the first
+                    // chip right, while an outer inset clips the first/last chip during drag.
+                    // Only retain trailing content space after the final chip.
+                    .padding(end = 24.dp)
             ) {
                 PersonDropdownChip(
                     label = sortOptions[sortIndex],
