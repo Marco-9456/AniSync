@@ -80,6 +80,7 @@ import com.anisync.android.domain.Result as DomainResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -814,6 +815,11 @@ internal class FeedScript(private val net: ScenarioNetwork) {
         if (revisit.due()) page1()
     }
 
+    /** The pull gesture, turned down while the page is seconds old. */
+    suspend fun pull() {
+        if (revisit.due(Lifetimes.PULL_COOLDOWN)) page1()
+    }
+
     private suspend fun page1() = withRequestSource("feed.page") {
         if (net.get(feedPage1(), store = false)) revisit.fetched()
     }
@@ -836,12 +842,41 @@ internal suspend fun ScenarioNetwork.s14FeedWithPosts(feed: FeedScript, posts: I
     }
 }
 
-/** NO2. Each filter chip tap shows the snapshot and asks for page 1 anyway. */
-internal suspend fun ScenarioNetwork.openInbox() = withRequestSource("inbox.page") {
-    get(GetNotificationsQuery(page = Optional.present(1), perPage = Optional.present(25)), store = false)
+/**
+ * NO2. The inbox as NotificationsViewModel drives it. A chip asks for its first page the first time
+ * it is tapped and shows the page it holds when tapped again inside [Lifetimes.INBOX_FILTER], through
+ * the same [RevisitCooldown] per filter. A pull right after a page asks for nothing.
+ */
+internal class InboxScript(private val net: ScenarioNetwork) {
+    private val fetched = mutableMapOf<NotificationType?, RevisitCooldown>()
+
+    private fun cooldown(type: NotificationType?) =
+        fetched.getOrPut(type) { RevisitCooldown(Lifetimes.INBOX_FILTER, net.wallClock) }
+
+    /** The inbox opens on All. */
+    suspend fun open() = page1(null)
+
+    suspend fun tap(type: NotificationType?) {
+        if (cooldown(type).due()) page1(type)
+    }
+
+    /** The pull gesture on the filter that is open. */
+    suspend fun pull(type: NotificationType?) {
+        if (cooldown(type).due(Lifetimes.PULL_COOLDOWN)) page1(type)
+    }
+
+    private suspend fun page1(type: NotificationType?) = withRequestSource("inbox.page") {
+        val query = GetNotificationsQuery(
+            page = Optional.present(1),
+            perPage = Optional.present(25),
+            typeIn = if (type == null) Optional.absent() else Optional.present(listOf(type)),
+        )
+        if (net.get(query, store = false)) cooldown(type).fetched()
+    }
 }
 
-internal suspend fun ScenarioNetwork.s15NotificationFilters() = withRequestSource("inbox.page") {
+/** Five filters, each tapped for the first time, three seconds apart. */
+internal suspend fun ScenarioNetwork.s15NotificationFilters(inbox: InboxScript) {
     val filters = listOf(
         NotificationType.AIRING,
         NotificationType.FOLLOWING,
@@ -851,14 +886,17 @@ internal suspend fun ScenarioNetwork.s15NotificationFilters() = withRequestSourc
     )
     for (filter in filters) {
         delay(3_000)
-        get(
-            GetNotificationsQuery(
-                page = Optional.present(1),
-                perPage = Optional.present(25),
-                typeIn = Optional.present(listOf(filter)),
-            ),
-            store = false,
-        )
+        inbox.tap(filter)
+    }
+}
+
+/** NO2. Airing and All three times over, each tap a revisit but the first. */
+internal suspend fun ScenarioNetwork.s15bFlipBetweenTwoFilters(inbox: InboxScript) {
+    repeat(3) {
+        delay(3_000)
+        inbox.tap(NotificationType.AIRING)
+        delay(3_000)
+        inbox.tap(null)
     }
 }
 
@@ -962,36 +1000,87 @@ internal suspend fun ScenarioNetwork.s19ThreadTwice() {
     openThread(41)
 }
 
-/** FO1. Three sections, one of them usually free from the cache. Then a pull a few seconds later. */
-internal suspend fun ScenarioNetwork.openForumOverview() = withRequestSource("forum.overview") {
-    coroutineScope {
-        launch { get(GetForumOverviewQuery(page = Optional.present(1), perPage = Optional.present(15))) }
-        launch {
-            get(
-                GetForumThreadsQuery(
-                    page = Optional.present(1),
-                    perPage = Optional.present(15),
-                    categoryId = Optional.present(5),
-                ),
-                FetchPolicy.CacheFirst,
-            )
+/**
+ * FO1. The Forum hub as ForumViewModel drives its Overview: three sections, one of them usually free
+ * from the cache. A return to the Overview inside [Lifetimes.FORUM_OVERVIEW] shows them as they
+ * are, and a pull inside [Lifetimes.PULL_COOLDOWN] of the sections coming back is turned down.
+ * The sections count as fetched only when all three came back, through the same [RevisitCooldown].
+ */
+internal class ForumOverviewScript(private val net: ScenarioNetwork) {
+    private val fetched = RevisitCooldown(Lifetimes.FORUM_OVERVIEW, net.wallClock)
+
+    suspend fun open() = load()
+
+    /** The feed is switched from another one back to the Overview. */
+    suspend fun switchBack() {
+        if (fetched.due()) load()
+    }
+
+    suspend fun pull() {
+        if (fetched.due(Lifetimes.PULL_COOLDOWN)) load()
+    }
+
+    /** Another feed of the hub, one page of threads. */
+    suspend fun openRecent() = withRequestSource("forum.feed") {
+        net.get(GetForumThreadsQuery(page = Optional.present(1), perPage = Optional.present(20)))
+    }
+
+    /**
+     * A section came back unless its request threw, which is how the repository hands a failure to
+     * the view model. Its data is not looked at: the fake answers with none, and a cache-first read
+     * of that reports a miss that the repository, which reads `data`, never sees as a failure.
+     */
+    private suspend fun <D : Query.Data> came(query: Query<D>, policy: FetchPolicy = FetchPolicy.NetworkOnly) =
+        attempt {
+            net.client.query(query).fetchPolicy(policy).execute()
+            true
         }
-        launch {
-            get(
-                GetForumOverviewQuery(
-                    page = Optional.present(1),
-                    perPage = Optional.present(15),
-                    sort = Optional.present(listOf(ThreadSort.CREATED_AT_DESC)),
-                ),
-            )
+
+    private suspend fun load() = withRequestSource("forum.overview") {
+        val allCameBack = coroutineScope {
+            listOf(
+                async { came(GetForumOverviewQuery(page = Optional.present(1), perPage = Optional.present(15))) },
+                async {
+                    came(
+                        GetForumThreadsQuery(
+                            page = Optional.present(1),
+                            perPage = Optional.present(15),
+                            categoryId = Optional.present(5),
+                        ),
+                        FetchPolicy.CacheFirst,
+                    )
+                },
+                async {
+                    came(
+                        GetForumOverviewQuery(
+                            page = Optional.present(1),
+                            perPage = Optional.present(15),
+                            sort = Optional.present(listOf(ThreadSort.CREATED_AT_DESC)),
+                        ),
+                    )
+                },
+            ).awaitAll().all { it }
         }
+        if (allCameBack) fetched.fetched()
     }
 }
 
-internal suspend fun ScenarioNetwork.s20ForumOverviewThenPull() {
-    openForumOverview()
-    delay(6_000)
-    openForumOverview()
+/** FO1, UX1. The Overview, then a pull six seconds later. */
+internal suspend fun ScenarioNetwork.s20ForumOverviewThenPull(gapMs: Long = 6_000) {
+    val overview = ForumOverviewScript(this)
+    overview.open()
+    delay(gapMs)
+    overview.pull()
+}
+
+/** FO1. The Overview, another feed, and back to the Overview half a minute later. */
+internal suspend fun ScenarioNetwork.s20bOverviewFeedSwitch() {
+    val overview = ForumOverviewScript(this)
+    overview.open()
+    delay(10_000)
+    overview.openRecent()
+    delay(30_000)
+    overview.switchBack()
 }
 
 // --- Background ---

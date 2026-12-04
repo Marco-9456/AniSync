@@ -127,6 +127,16 @@ class ScenarioBaselineTest {
         }
     }
 
+    @Test fun s3eDiscoverPullFiveSecondsAfterOpening() = runTest {
+        // Was 6: a pull asked for every rail again. The three rails came back five seconds ago.
+        scenario("S3e", "Discover anime, then a pull five seconds later", 3) {
+            val discover = DiscoverScript(this)
+            discover.open(MediaType.ANIME)
+            delay(5_000)
+            discover.pull(MediaType.ANIME)
+        }
+    }
+
     @Test fun s4ThreeUnseenTitlesNotInLibrary() = runTest {
         scenario("S4a", "three unseen titles, not in the library", 9) { s4ThreeTitles(inLibrary = false) }
     }
@@ -299,6 +309,25 @@ class ScenarioBaselineTest {
         record("S9b", "five Feed revisits, forty seconds apart", net.measured { s9FeedReturns(feed, gapSeconds = 40) }.also { assertEquals("S9b units", 1, it.units) })
     }
 
+    @Test fun s9cFeedPullSecondsAfterOpening() = runTest {
+        // Was 2: a pull always asked for page 1 again.
+        scenario("S9c", "open the Feed, then a pull six seconds later", 1) {
+            val feed = FeedScript(this)
+            feed.open()
+            delay(6_000)
+            feed.pull()
+        }
+    }
+
+    @Test fun s9dFeedPullAfterTheWindow() = runTest {
+        scenario("S9d", "open the Feed, then a pull half a minute later", 2) {
+            val feed = FeedScript(this)
+            feed.open()
+            delay(30_000)
+            feed.pull()
+        }
+    }
+
     @Test fun s10BackgroundDayTypical() = runTest {
         scenario("S10a", "background day, 3 starts and 10 resumes", 330) { s10BackgroundDay(starts = 3, resumes = 10) }
     }
@@ -383,9 +412,28 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s15FiveNotificationFilters() = runTest {
+        // Five filters, each tapped for the first time, so each one asks. The plan's target of 1 does
+        // not follow from skipping a revisit, see S15b for what that saves.
         val net = network()
-        net.openInbox()
-        record("S15", "five notification filters", net.measured { s15NotificationFilters() }.also { assertEquals("S15 units", 5, it.units) })
+        val inbox = InboxScript(net).also { it.open() }
+        record("S15", "five notification filters", net.measured { s15NotificationFilters(inbox) }.also { assertEquals("S15 units", 5, it.units) })
+    }
+
+    @Test fun s15bFlipBetweenTwoFilters() = runTest {
+        // Was 6, read from the code: the first Airing tap asked, and so did each of the five taps after it.
+        val net = network()
+        val inbox = InboxScript(net).also { it.open() }
+        record("S15b", "flip between Airing and All six times", net.measured { s15bFlipBetweenTwoFilters(inbox) }.also { assertEquals("S15b units", 1, it.units) })
+    }
+
+    @Test fun s15cInboxPullSecondsAfterOpening() = runTest {
+        // Was 2: a pull always asked for page 1 again.
+        scenario("S15c", "open the inbox, then a pull six seconds later", 1) {
+            val inbox = InboxScript(this)
+            inbox.open()
+            delay(6_000)
+            inbox.pull(null)
+        }
     }
 
     @Test fun s16AuthorPickerWithTwoPauses() = runTest {
@@ -461,7 +509,17 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s20ForumOverviewThenAPull() = runTest {
-        scenario("S20", "Forum overview, then a pull", 5) { s20ForumOverviewThenPull() }
+        // Was 5: the pull asked for the sections again, the release threads from the cache.
+        scenario("S20", "Forum overview, then a pull six seconds later", 3) { s20ForumOverviewThenPull() }
+    }
+
+    @Test fun s20bForumOverviewFeedSwitch() = runTest {
+        // Was 6, read from the code: the way back to the Overview asked for its sections again.
+        scenario("S20b", "Forum overview, another feed, and back", 4) { s20bOverviewFeedSwitch() }
+    }
+
+    @Test fun s20cForumPullAfterTheWindow() = runTest {
+        scenario("S20c", "Forum overview, then a pull half a minute later", 5) { s20ForumOverviewThenPull(gapMs = 30_000) }
     }
 
     @Test fun acceptanceRunToday() = runTest {
