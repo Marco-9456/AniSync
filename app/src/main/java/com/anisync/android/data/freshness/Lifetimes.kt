@@ -63,6 +63,12 @@ object Lifetimes {
      * to the thread ends it at once.
      */
     val THREAD_PAGE = 2.minutes
+
+    /**
+     * An open activity page, when a reply of the viewer's is saved. Inside it nobody else is likely
+     * to have replied, so the page is not read again to find out.
+     */
+    val ACTIVITY_PAGE = 2.minutes
 }
 
 /** The keys under which [FreshnessStore] records each resource. */
