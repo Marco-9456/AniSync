@@ -19,6 +19,8 @@ import com.anisync.android.domain.GetMediaDetailsUseCase
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.MalAnimeStats
+import com.anisync.android.data.MalAnimeStatsProvider
 import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaFollowingEntry
 import com.anisync.android.domain.Result
@@ -30,6 +32,7 @@ import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.anisync.android.util.ShareUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -58,6 +61,7 @@ class MediaDetailsViewModel @Inject constructor(
     private val forumRepository: ForumRepository,
     private val discoverSearchLauncher: com.anisync.android.domain.DiscoverSearchLauncher,
     private val artworkSchemes: MediaArtworkSchemes,
+    private val malAnimeStatsProvider: MalAnimeStatsProvider,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -122,6 +126,12 @@ class MediaDetailsViewModel @Inject constructor(
     val stats: StateFlow<MediaStatsState> = _stats.asStateFlow()
     private var statsLoading = false
 
+    // MAL is fetched separately so the Room/AniList media schema stays untouched.
+    private val _malAnimeStats = MutableStateFlow<MalAnimeStats?>(null)
+    val malAnimeStats: StateFlow<MalAnimeStats?> = _malAnimeStats.asStateFlow()
+    private var requestedMalId: Int? = null
+    private var malStatsJob: Job? = null
+
     val userScoreFormat: StateFlow<ScoreFormat> = appSettings.userScoreFormat
     
     val animeCustomLists: StateFlow<List<String>> = appSettings.animeListOrder
@@ -181,6 +191,26 @@ class MediaDetailsViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = DetailsUiState.Loading
         )
+
+    /**
+     * Fetch MAL community counters once per anime page. Jikan caches upstream data for 24 hours;
+     * the provider also keeps a small in-memory cache for quick revisits.
+     */
+    fun loadMalAnimeStats(malId: Int?) {
+        if (malId == null || malId <= 0) {
+            malStatsJob?.cancel()
+            requestedMalId = null
+            _malAnimeStats.value = null
+            return
+        }
+        if (requestedMalId == malId) return
+        requestedMalId = malId
+        malStatsJob?.cancel()
+        _malAnimeStats.value = null
+        malStatsJob = viewModelScope.launch {
+            _malAnimeStats.value = malAnimeStatsProvider.getStats(malId)
+        }
+    }
 
     init {
         // Offline-first + stale-while-revalidate: the Room-backed uiState flow renders the cached
