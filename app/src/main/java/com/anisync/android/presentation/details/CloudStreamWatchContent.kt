@@ -733,7 +733,8 @@ internal fun CloudStreamWatchContent(
                             useWsolaAudio = true,
                             onAutoNextChange = { autoNextEnabled = it },
                             autoEnterFullscreen = autoNextFullscreen,
-                            onFullscreenEntered = { autoNextFullscreen = false },
+                            onFullscreenEntered = { episodeFullscreenActive = true; autoNextFullscreen = false },
+                            onFullscreenExited = { episodeFullscreenActive = false; autoNextFullscreen = false },
                             preloadUrl = preloadStream?.get("url")?.toString(),
                             preloadHeaders = (preloadStream?.get("headers") as? Map<*, *>)?.entries?.associate {
                                 it.key.toString() to it.value.toString()
