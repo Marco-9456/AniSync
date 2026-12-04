@@ -302,14 +302,18 @@ fun FeedScreen(
                                         onDeleteClick = cardDelete,
                                         onEditClick = cardEdit,
                                         onStatusExpansionChange = { _ ->
-                                            // Preserve the viewport only when the changed post is
-                                            // completely above it. Posts currently on screen must
-                                            // not be forcibly repositioned; posts below it naturally
-                                            // follow the height change.
+                                            // Capture the card's relation to the viewport BEFORE
+                                            // its size animation starts. A partially visible card is
+                                            // not above the viewport and must not move the feed.
                                             val layoutInfo = listState.layoutInfo
-                                            val isVisible = layoutInfo.visibleItemsInfo
-                                                .any { it.index == index }
-                                            !isVisible && index < listState.firstVisibleItemIndex
+                                            val visibleItem = layoutInfo.visibleItemsInfo
+                                                .firstOrNull { it.index == index }
+                                            if (visibleItem != null) {
+                                                visibleItem.offset + visibleItem.size <=
+                                                    layoutInfo.viewportStartOffset
+                                            } else {
+                                                index < listState.firstVisibleItemIndex
+                                            }
                                         },
                                         onStatusHeightChange = { heightDelta ->
                                             // Positive height deltas (expand) and negative deltas
