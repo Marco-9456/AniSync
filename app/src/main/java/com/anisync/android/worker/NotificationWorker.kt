@@ -74,6 +74,7 @@ class NotificationWorker @AssistedInject constructor(
     private val accountStore: AccountStore,
     private val notificationPreferences: com.anisync.android.data.NotificationPreferences,
     private val premiereStore: PlanningPremiereStore,
+    private val scheduler: NotificationScheduler,
 ) : CoroutineWorker(appContext, workerParams) {
 
     /** Per-iteration account context threaded through the checks + notification builders. */
@@ -110,10 +111,14 @@ class NotificationWorker @AssistedInject constructor(
     /** The tray slot a social notification lands in; events sharing a slot collapse to one entry. */
     private data class SocialSlot(val category: String, val id: Int)
 
-    override suspend fun doWork(): androidx.work.ListenableWorker.Result =
+    override suspend fun doWork(): androidx.work.ListenableWorker.Result {
+        // An install nobody opens polls less often, and stops after a month. The poll moves its own
+        // schedule before it spends anything, so a paused one costs nothing.
+        if (!scheduler.adjust()) return androidx.work.ListenableWorker.Result.success()
         // Every request this run makes yields to whatever the user is doing. When the
         // budget is short the gate refuses instead of waiting, and WorkManager reruns us.
-        withRequestPriority(RequestPriority.Background, source = "worker.notifications") { pollAccounts() }
+        return withRequestPriority(RequestPriority.Background, source = "worker.notifications") { pollAccounts() }
+    }
 
     private suspend fun pollAccounts(): androidx.work.ListenableWorker.Result {
         // Poll every signed-in account that still has a (non-expired) token.
