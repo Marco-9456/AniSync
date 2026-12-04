@@ -20,6 +20,7 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MalAnimeStats
+import com.anisync.android.domain.MalMediaStatusDistribution
 import com.anisync.android.data.MalAnimeStatsProvider
 import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaFollowingEntry
@@ -32,6 +33,7 @@ import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.anisync.android.util.ShareUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,6 +126,8 @@ class MediaDetailsViewModel @Inject constructor(
     // Lazily fetched the first time the tab is opened; kept for the screen's lifetime.
     private val _stats = MutableStateFlow(MediaStatsState())
     val stats: StateFlow<MediaStatsState> = _stats.asStateFlow()
+    private val _malStatusDistribution = MutableStateFlow<MalMediaStatusDistribution?>(null)
+    val malStatusDistribution: StateFlow<MalMediaStatusDistribution?> = _malStatusDistribution.asStateFlow()
     private var statsLoading = false
 
     // MAL is fetched separately so the Room/AniList media schema stays untouched.
@@ -716,6 +720,23 @@ class MediaDetailsViewModel @Inject constructor(
         statsLoading = true
         _stats.update { it.copy(isLoading = true, isError = false) }
         viewModelScope.launch {
+            // Run the matching MAL request alongside AniList's media statistics.
+            // The MAL ID is already supplied by the AniList media details response.
+            val malStatusRequest = async {
+                val malId = requestedMalId
+                val mediaType = requestedMalType
+                if (malId != null && malId > 0 &&
+                    (mediaType == MediaType.ANIME || mediaType == MediaType.MANGA)
+                ) {
+                    malAnimeStatsProvider.getStatusDistribution(
+                        malId = malId,
+                        isManga = mediaType == MediaType.MANGA
+                    )
+                } else {
+                    null
+                }
+            }
+
             when (val result = detailsRepository.getMediaStats(mediaId)) {
                 is Result.Success -> _stats.value = MediaStatsState(
                     stats = result.data,
@@ -726,6 +747,7 @@ class MediaDetailsViewModel @Inject constructor(
                     it.copy(isLoading = false, isError = true)
                 }
             }
+            _malStatusDistribution.value = malStatusRequest.await()
             statsLoading = false
         }
     }
