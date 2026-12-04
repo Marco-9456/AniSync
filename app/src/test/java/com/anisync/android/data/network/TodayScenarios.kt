@@ -42,6 +42,8 @@ import com.anisync.android.data.AiringWindowMemory
 import com.anisync.android.data.EntityPageReads
 import com.anisync.android.data.FavouriteEntity
 import com.anisync.android.data.FavouriteOverrideStore
+import com.anisync.android.data.BatchWindow
+import com.anisync.android.data.LinkPreviewNetwork
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.ThreadPageMemory
 import com.anisync.android.data.activityPagesQuery
@@ -50,6 +52,7 @@ import com.anisync.android.domain.ForumComment
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.PageRequest
 import com.anisync.android.domain.PageSchedule
+import com.anisync.android.domain.parser.LinkPreviewKey
 import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
@@ -92,6 +95,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * What the app sends today for each scenario of plan section 4, scripted from the code and run on
@@ -1243,6 +1247,53 @@ internal suspend fun ScenarioNetwork.s20bOverviewFeedSwitch() {
     overview.openRecent()
     delay(30_000)
     overview.switchBack()
+}
+
+// --- Link previews ---
+
+/**
+ * UX2. The bodies of a thread page as LinkPreviewProviderImpl looks their links up: Room answers
+ * nothing, so every link goes through the same [BatchWindow] and [LinkPreviewNetwork]. A body links
+ * one title and one character, and [bodiesTogether] of them compose in the same frame.
+ */
+internal class LinkPreviewScript(private val net: ScenarioNetwork) {
+    private val batch = BatchWindow(
+        window = 100.milliseconds,
+        scope = net.appScope,
+        fetch = LinkPreviewNetwork(dagger.Lazy { net.client })::fetch,
+    )
+
+    /** One body composes, asking for the links it holds. */
+    suspend fun body(index: Int) {
+        batch.get(listOf(LinkPreviewKey("anime", 1_000 + index), LinkPreviewKey("character", 2_000 + index)))
+    }
+
+    /** [count] bodies compose in the same frame. */
+    suspend fun together(count: Int, from: Int = 0) = coroutineScope {
+        (from until from + count).map { async { body(it) } }.awaitAll()
+    }
+}
+
+/** UX2. Twelve comments with a link each compose together, as the first screen of a thread does. */
+internal suspend fun ScenarioNetwork.s26TwelveBodiesTogether() = LinkPreviewScript(this).together(12)
+
+/** UX2. The same twelve, four at a time as the reader scrolls, two seconds apart. */
+internal suspend fun ScenarioNetwork.s26bTwelveBodiesScrolled() {
+    val bodies = LinkPreviewScript(this)
+    for (group in 0 until 3) {
+        bodies.together(4, from = group * 4)
+        delay(2_000)
+    }
+}
+
+/** UX2. One body that links [titles] different titles, more than a page of the query holds. */
+internal suspend fun ScenarioNetwork.s26cOneBodyWithManyTitles(titles: Int) {
+    val batch = BatchWindow(
+        window = 100.milliseconds,
+        scope = appScope,
+        fetch = LinkPreviewNetwork(dagger.Lazy { client })::fetch,
+    )
+    batch.get((1..titles).map { LinkPreviewKey("anime", it) })
 }
 
 // --- Scrolling ---

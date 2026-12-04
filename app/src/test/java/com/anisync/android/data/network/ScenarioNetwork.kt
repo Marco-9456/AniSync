@@ -12,6 +12,8 @@ import com.apollographql.apollo.network.http.HttpEngine
 import com.apollographql.apollo.network.http.HttpInterceptor
 import com.apollographql.apollo.network.http.HttpInterceptorChain
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -54,6 +56,9 @@ internal class ScenarioNetwork(
 
     /** Epoch milliseconds on the scenario's clock, for anything that records when it happened. */
     val wallClock: () -> Long = { START_OF_DAY_UTC_MS + scheduler.currentTime }
+
+    /** A scope that outlives any one script step and runs on the scenario's clock, as an app scope would. */
+    val appScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler))
     val monitor = RateLimitMonitor()
     val server = FakeAniList(clock, limit = limit, windowStartMs = 0, chaos = chaos)
     val ledger = RequestLedger(
@@ -161,6 +166,7 @@ internal class ScenarioNetwork(
          */
         fun emptyData(operation: String): String = when (operation) {
             "GetMediaFollowing", "GetForumThreads" -> """{"Page":{}}"""
+            "GetLinkPreviews" -> """{"mediaPage":{},"characterPage":{},"staffPage":{}}"""
             "GetViewer" -> """{"Viewer":{"__typename":"User","id":1,"name":"scenario","avatar":null,"unreadNotificationCount":3,"options":null,"mediaListOptions":null}}"""
             else -> "{}"
         }

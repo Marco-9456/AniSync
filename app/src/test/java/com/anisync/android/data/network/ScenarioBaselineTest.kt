@@ -574,6 +574,21 @@ class ScenarioBaselineTest {
         scenario("S25b", "scroll a See all grid to 50 titles", 2) { s25SeeAllScroll(50) }
     }
 
+    @Test fun s26TwelveBodiesComposedTogether() = runTest {
+        // Was 24, read from the code: each body asked for its title and its character on its own.
+        scenario("S26", "twelve comments with a link each compose together", 2) { s26TwelveBodiesTogether() }
+    }
+
+    @Test fun s26bTwelveBodiesScrolledInThreeGroups() = runTest {
+        // Was 24, read from the code.
+        scenario("S26b", "the same twelve comments scroll in, four at a time", 6) { s26bTwelveBodiesScrolled() }
+    }
+
+    @Test fun s26cOneBodyWithThirtyTitles() = runTest {
+        // Was 1 and lost five of the thirty: the query's page holds 25.
+        scenario("S26c", "one comment links thirty titles", 2) { s26cOneBodyWithManyTitles(30) }
+    }
+
     @Test fun s20ForumOverviewThenAPull() = runTest {
         // Was 5: the pull asked for the sections again, the release threads from the cache.
         scenario("S20", "Forum overview, then a pull six seconds later", 3) { s20ForumOverviewThenPull() }
