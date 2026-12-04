@@ -28,6 +28,7 @@ import com.anisync.android.GetUserReviewsQuery
 import com.anisync.android.GetUserStatisticsQuery
 import com.anisync.android.GetViewerListEntryQuery
 import com.anisync.android.GetViewerQuery
+import com.anisync.android.CreateForumCommentMutation
 import com.anisync.android.DeleteMediaListEntryMutation
 import com.anisync.android.RateReviewMutation
 import com.anisync.android.SaveMediaListEntryMutation
@@ -42,8 +43,12 @@ import com.anisync.android.data.EntityPageReads
 import com.anisync.android.data.FavouriteEntity
 import com.anisync.android.data.FavouriteOverrideStore
 import com.anisync.android.data.NotificationBadgeStore
+import com.anisync.android.data.ThreadPageMemory
 import com.anisync.android.data.activityPagesQuery
 import com.anisync.android.domain.ActivityRoot
+import com.anisync.android.domain.ForumComment
+import com.anisync.android.domain.ForumThread
+import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.presentation.profile.ProfileActivityFilter
@@ -292,6 +297,23 @@ private suspend fun ScenarioNetwork.refreshLibraryIfStale(type: MediaType) {
 }
 
 /**
+ * UX1. The Library pull as LibraryViewModel sends it: the whole list again, unless it came down
+ * within [Lifetimes.PULL_COOLDOWN], which the view model reads from the same freshness record.
+ */
+internal suspend fun ScenarioNetwork.pullLibrary(type: MediaType) {
+    if (freshness.isFresh(FreshnessKey.library(type), Lifetimes.PULL_COOLDOWN)) return
+    val owner = freshness.owner()
+    if (get(library(type))) freshness.markFetched(FreshnessKey.library(type), owner)
+}
+
+/** UX1. The Library list comes down on its first visit and is pulled [gapSeconds] later. */
+internal suspend fun ScenarioNetwork.s22LibraryPull(gapSeconds: Long) {
+    refreshLibraryIfStale(MediaType.ANIME)
+    delay(gapSeconds * 1_000)
+    pullLibrary(MediaType.ANIME)
+}
+
+/**
  * S1. A process start with Library as the first tab.
  * ST1 options pull, ST2 airing worker, ST3 and LB1 both libraries, ST4 unread badge. Each fetch the
  * app can put off goes only once it is older than its lifetime, and records when it came down.
@@ -368,6 +390,35 @@ internal suspend fun ScenarioNetwork.s4ThreeTitles(inLibrary: Boolean) {
     for (id in listOf(11, 12, 13)) {
         openTitle(id, inLibrary)
         delay(8_000)
+    }
+}
+
+/**
+ * UX1. A pull on a title page as MediaDetailsViewModel.refresh sends it: the details and both
+ * previews, asked for whatever the cache holds. One that comes seconds after a pull that came back is
+ * turned down.
+ */
+internal class TitlePullScript(private val net: ScenarioNetwork) {
+    private val pulled = RevisitCooldown(Lifetimes.PULL_COOLDOWN, net.wallClock)
+
+    suspend fun pull(id: Int) {
+        if (!pulled.due()) return
+        withRequestSource("title.pull") {
+            coroutineScope {
+                launch { net.get(following(id)) }
+                launch { net.get(mediaThreads(id)) }
+                launch { if (net.get(details(id))) pulled.fetched() }
+            }
+        }
+    }
+}
+
+/** UX1. An impatient reader pulls a title page [pulls] times, [gapSeconds] apart. */
+internal suspend fun ScenarioNetwork.s4cTitlePulls(pulls: Int = 3, gapSeconds: Long = 2) {
+    val title = TitlePullScript(this)
+    repeat(pulls) {
+        delay(gapSeconds * 1_000)
+        title.pull(11)
     }
 }
 
@@ -774,6 +825,23 @@ internal suspend fun ScenarioNetwork.s8OwnProfile(reviewsInView: Boolean = false
 /** S11. Someone else's profile, first visit. */
 internal suspend fun ScenarioNetwork.s11OtherProfile() = openProfile(own = false, cachedAlready = false)
 
+/**
+ * UX1. The pull gesture on a profile as ProfileViewModel sends it: the profile and its feed again,
+ * unless both came over the network within [Lifetimes.PULL_COOLDOWN], which it reads from the same
+ * freshness record.
+ */
+internal suspend fun ScenarioNetwork.pullProfile(own: Boolean) {
+    if (freshness.isFresh(FreshnessKey.profile(profileTarget(own)), Lifetimes.PULL_COOLDOWN)) return
+    withRequestSource("profile.open") { profileLoad(own, FetchPolicy.NetworkOnly) }
+}
+
+/** UX1. Your own profile opens, and is pulled [gapSeconds] later. */
+internal suspend fun ScenarioNetwork.s8hOwnProfileThenPull(gapSeconds: Long) {
+    s8OwnProfile()
+    delay(gapSeconds * 1_000)
+    pullProfile(own = true)
+}
+
 /** The same visit again, with the answers the first one left in the Apollo cache. */
 internal suspend fun ScenarioNetwork.openProfileAgain(own: Boolean) = openProfile(own = own, cachedAlready = true)
 
@@ -986,18 +1054,110 @@ internal suspend fun ScenarioNetwork.s17dReopenAfterItsLifetime() {
     pages.character(31)
 }
 
-/** FO3. A thread opens with the thread and its first page of comments. */
-internal suspend fun ScenarioNetwork.openThread(id: Int) = withRequestSource("thread.open") {
-    coroutineScope {
-        launch { get(GetForumThreadQuery(id = id)) }
-        launch { get(GetForumCommentsQuery(threadId = id, page = Optional.present(1), perPage = Optional.present(25))) }
+/**
+ * FO3. A thread as ThreadDetailViewModel opens it, through the same [ThreadPageMemory] the repository
+ * reads with: the thread and its first page of comments, from memory inside [Lifetimes.THREAD_PAGE].
+ * A pull always asks, and a second pull inside [Lifetimes.PULL_COOLDOWN] of the last is turned down.
+ * A change the viewer makes drops what is remembered of the thread, before and after the request.
+ */
+internal class ThreadPagesScript(private val net: ScenarioNetwork) {
+    private val memory = ThreadPageMemory(net.wallClock)
+    private val pulled = RevisitCooldown(Lifetimes.PULL_COOLDOWN, net.wallClock)
+
+    suspend fun open(id: Int) = withRequestSource("thread.open") { read(id, allowCached = true) }
+
+    suspend fun pull(id: Int) {
+        if (!pulled.due()) return
+        withRequestSource("thread.open") { if (read(id, allowCached = false)) pulled.fetched() }
+    }
+
+    /** A comment posted to the thread. */
+    suspend fun reply(id: Int) = withRequestSource("thread.reply") {
+        memory.changed(id)
+        net.send(CreateForumCommentMutation(threadId = id, comment = "a reply"))
+        memory.changed(id)
+    }
+
+    private suspend fun read(id: Int, allowCached: Boolean): Boolean = coroutineScope {
+        val thread = async {
+            memory.thread(Assumed.ME, id, allowCached) { net.answered(GetForumThreadQuery(id = id), aThread(id)) }
+        }
+        val comments = async {
+            memory.comments(Assumed.ME, id, newestFirst = false, allowCached = allowCached) {
+                net.answered(
+                    GetForumCommentsQuery(threadId = id, page = Optional.present(1), perPage = Optional.present(25)),
+                    aFirstPage(),
+                )
+            }
+        }
+        thread.await() is DomainResult.Success && comments.await() is DomainResult.Success
     }
 }
 
+/** The request went out and came back, which is all the memory needs to keep an answer. */
+private suspend fun <D : Query.Data, V> ScenarioNetwork.answered(query: Query<D>, value: V): DomainResult<V> =
+    if (get(query)) DomainResult.Success(value) else DomainResult.Error("the request did not come back")
+
+private fun aThread(id: Int) = ForumThread(
+    id = id,
+    title = "thread $id",
+    body = null,
+    replyCount = 0,
+    viewCount = 0,
+    likeCount = 0,
+    isLiked = false,
+    isSubscribed = false,
+    isLocked = false,
+    authorId = 1,
+    authorName = "author",
+    authorAvatarUrl = null,
+    categories = emptyList(),
+    createdAt = 0,
+    updatedAt = 0,
+    siteUrl = null,
+)
+
+private fun aFirstPage() = PaginatedResult<ForumComment>(
+    items = emptyList(),
+    hasNextPage = false,
+    currentPage = 1,
+    totalPages = 1,
+)
+
+/** FO3. The same thread opened twice, half a minute apart. */
 internal suspend fun ScenarioNetwork.s19ThreadTwice() {
-    openThread(41)
+    val thread = ThreadPagesScript(this)
+    thread.open(41)
     delay(30_000)
-    openThread(41)
+    thread.open(41)
+}
+
+/** FO3. A reply in between makes the remembered copy out of date, so the reopen asks. */
+internal suspend fun ScenarioNetwork.s19bOpenReplyReopen() {
+    val thread = ThreadPagesScript(this)
+    thread.open(41)
+    delay(20_000)
+    thread.reply(41)
+    delay(20_000)
+    thread.open(41)
+}
+
+/** FO3. The thread opened again once its lifetime is over. */
+internal suspend fun ScenarioNetwork.s19cOpenAfterTheLifetime() {
+    val thread = ThreadPagesScript(this)
+    thread.open(41)
+    delay(Lifetimes.THREAD_PAGE.inWholeMilliseconds + 30_000)
+    thread.open(41)
+}
+
+/** UX1. An impatient reader pulls the thread page [pulls] times, [gapSeconds] apart. */
+internal suspend fun ScenarioNetwork.s19dThreadPulls(pulls: Int = 3, gapSeconds: Long = 2) {
+    val thread = ThreadPagesScript(this)
+    thread.open(41)
+    repeat(pulls) {
+        delay(gapSeconds * 1_000)
+        thread.pull(41)
+    }
 }
 
 /**

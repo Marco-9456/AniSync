@@ -137,6 +137,15 @@ class ScenarioBaselineTest {
         }
     }
 
+    @Test fun s4cTitlePulledThreeTimes() = runTest {
+        // Was 9, read from the code: every pull asked for the details and both previews.
+        scenario("S4c", "a title page pulled three times, two seconds apart", 3) { s4cTitlePulls() }
+    }
+
+    @Test fun s4dTitlePulledAfterTheCooldown() = runTest {
+        scenario("S4d", "a title page pulled twice, a quarter of a minute apart", 6) { s4cTitlePulls(pulls = 2, gapSeconds = 15) }
+    }
+
     @Test fun s4ThreeUnseenTitlesNotInLibrary() = runTest {
         scenario("S4a", "three unseen titles, not in the library", 9) { s4ThreeTitles(inLibrary = false) }
     }
@@ -268,6 +277,15 @@ class ScenarioBaselineTest {
         val measure = net.measured { openProfileAgain(own = true) }
         record("S8g", "own profile reopened seventy minutes later", measure)
         assertEquals("S8g units: everything is due again", 6, measure.units)
+    }
+
+    @Test fun s8hOwnProfilePulledFiveSecondsLater() = runTest {
+        // Was 9: the pull asked for the profile and its feed again.
+        scenario("S8h", "own profile open, then a pull five seconds later", 6) { s8hOwnProfileThenPull(gapSeconds = 5) }
+    }
+
+    @Test fun s8iOwnProfilePulledAfterTheCooldown() = runTest {
+        scenario("S8i", "own profile open, then a pull fifteen seconds later", 9) { s8hOwnProfileThenPull(gapSeconds = 15) }
     }
 
     @Test fun s8bOwnProfileThenStatus() = runTest {
@@ -505,7 +523,31 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s19SameThreadTwice() = runTest {
-        scenario("S19", "open the same thread twice", 4) { s19ThreadTwice() }
+        // Was 4: the thread and its first comments were asked for on every open.
+        scenario("S19", "open the same thread twice", 2) { s19ThreadTwice() }
+    }
+
+    @Test fun s19bThreadOpenedReplyReopened() = runTest {
+        // Was 5 too. The reply makes the remembered copy out of date, so the reopen asks.
+        scenario("S19b", "open a thread, reply, open it again", 5) { s19bOpenReplyReopen() }
+    }
+
+    @Test fun s19cThreadOpenedAfterItsLifetime() = runTest {
+        scenario("S19c", "open the same thread again after two and a half minutes", 4) { s19cOpenAfterTheLifetime() }
+    }
+
+    @Test fun s19dThreadPulledThreeTimes() = runTest {
+        // Was 8: the open and then three pulls of two requests each.
+        scenario("S19d", "open a thread, pull it three times two seconds apart", 4) { s19dThreadPulls() }
+    }
+
+    @Test fun s22aLibraryPulledFiveSecondsAfterTheList() = runTest {
+        // Was twice the list's cost: the pull fetched all of it again.
+        scenario("S22a", "the Library list, then a pull five seconds later", 1) { s22LibraryPull(gapSeconds = 5) }
+    }
+
+    @Test fun s22bLibraryPulledAfterTheCooldown() = runTest {
+        scenario("S22b", "the Library list, then a pull fifteen seconds later", 2) { s22LibraryPull(gapSeconds = 15) }
     }
 
     @Test fun s20ForumOverviewThenAPull() = runTest {
