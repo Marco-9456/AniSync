@@ -301,26 +301,27 @@ fun FeedScreen(
                                         onLikeClick = cardLike,
                                         onDeleteClick = cardDelete,
                                         onEditClick = cardEdit,
-                                        onStatusExpansionChange = { _ ->
-                                            // Capture the card's relation to the viewport BEFORE
-                                            // its size animation starts. Checking after collapse is
-                                            // too late: the shrinking card may have moved back into
-                                            // the visible range by then.
-                                            val layoutInfo = listState.layoutInfo
-                                            val visibleItem = layoutInfo.visibleItemsInfo
-                                                .firstOrNull { it.index == index }
-                                            if (visibleItem != null) {
-                                                visibleItem.offset + visibleItem.size <=
-                                                    layoutInfo.viewportStartOffset
+                                        onStatusExpansionChange = { expanded ->
+                                            // Only compensate on collapse. When the card is visible,
+                                            // anchoring its bottom edge keeps every following post
+                                            // at the same screen position while the card shrinks.
+                                            // Cards fully above the viewport still need the same
+                                            // compensation to prevent a scroll-position jump.
+                                            if (expanded) {
+                                                false
                                             } else {
-                                                index < listState.firstVisibleItemIndex
+                                                val layoutInfo = listState.layoutInfo
+                                                val visibleItem = layoutInfo.visibleItemsInfo
+                                                    .firstOrNull { it.index == index }
+                                                visibleItem != null ||
+                                                    index < listState.firstVisibleItemIndex
                                             }
                                         },
                                         onCollapseHeightChange = { heightDelta ->
-                                            // Keep the same feed content at the same screen
-                                            // position when a card above the viewport grows or
-                                            // shrinks. The delta is signed: expand is positive,
-                                            // collapse is negative.
+                                            // A negative delta on collapse scrolls the list back by
+                                            // exactly the lost height: the collapsing card's bottom
+                                            // edge and all posts after it remain anchored. Expanding
+                                            // deliberately keeps the normal list behavior.
                                             coroutineScope.launch {
                                                 listState.scroll {
                                                     scrollBy(heightDelta.toFloat())
