@@ -258,6 +258,7 @@ fun MediaDetailsScreen(
     val cast by viewModel.cast.collectAsStateWithLifecycle()
     val staff by viewModel.staff.collectAsStateWithLifecycle()
     val mediaStats by viewModel.stats.collectAsStateWithLifecycle()
+    val malStatusDistribution by viewModel.malStatusDistribution.collectAsStateWithLifecycle()
 
     // AnimeThemes only carries anime, so the lookup waits until the page says which it is.
     val isAnime = (uiState as? DetailsUiState.Success)?.details?.type == com.anisync.android.type.MediaType.ANIME
@@ -1519,6 +1520,7 @@ fun DetailsPageContent(
                         state = mediaStats,
                         meanScore = details.meanScore,
                         isManga = details.type == com.anisync.android.type.MediaType.MANGA,
+                        malStatusDistribution = malStatusDistribution,
                         onRetry = onRetryStats,
                         onRankingClick = onRankingClick
                     )
