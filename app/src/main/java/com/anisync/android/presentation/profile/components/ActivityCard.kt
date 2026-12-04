@@ -143,6 +143,7 @@ fun ActivityCard(
 
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     var statusExpanded by rememberSaveable(activity.id) { mutableStateOf(false) }
+    var pendingCollapseCompensation by remember(activity.id) { mutableStateOf(false) }
     val cardClick: () -> Unit = {
         if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) {
             statusExpanded = !statusExpanded
@@ -172,7 +173,10 @@ fun ActivityCard(
                 .animateContentSize(
                     finishedListener = { initialValue, targetValue ->
                         val collapsedBy = initialValue.height - targetValue.height
-                        if (collapsedBy > 0) onCollapseHeightChange?.invoke(collapsedBy)
+                        if (pendingCollapseCompensation && collapsedBy > 0) {
+                            onCollapseHeightChange?.invoke(collapsedBy)
+                            pendingCollapseCompensation = false
+                        }
                     }
                 )
                 .padding(16.dp)
@@ -242,7 +246,12 @@ fun ActivityCard(
                         // the original media/link interactions are restored.
                         onBodyClick = cardClick,
                         expanded = if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) statusExpanded else null,
-                        onExpandedChange = { statusExpanded = it },
+                        onExpandedChange = { expanded ->
+                            if (statusExpanded && !expanded) {
+                                pendingCollapseCompensation = true
+                            }
+                            statusExpanded = expanded
+                        },
                         preserveEmbeddedClicks = false
                     ) {
                         ActivityCardBody(
