@@ -5,6 +5,7 @@ import android.content.Context
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.NotificationBadgeStore
+import com.anisync.android.data.PlanningPremiereStore
 import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.local.dao.AiringScheduleDao
 import com.anisync.android.data.local.dao.LibraryDao
@@ -63,6 +64,7 @@ class AccountManager @Inject constructor(
     private val tokenedClientFactory: Lazy<TokenedApolloClientFactory>,
     private val accountMemory: Lazy<AccountMemory>,
     private val freshness: Lazy<FreshnessStore>,
+    private val planningPremieres: Lazy<PlanningPremiereStore>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -142,6 +144,7 @@ class AccountManager @Inject constructor(
                 preferencesRepository.get().clearForAccount(id)
                 accountMemory.get().forget(id)
                 freshness.get().forgetOwner(id)
+                planningPremieres.get().forget(id)
                 // Recaps hold the account's whole list history, so they leave with it.
                 runCatching { recapRepository.get().clearOwner(id) }
                 recapNotices.get().clear(id)
