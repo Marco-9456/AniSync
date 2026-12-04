@@ -968,8 +968,8 @@ internal fun PlayerSurface(
             var disposed = false
 
             fun captureLatestFrame() {
-                if (disposed || buffers.isEmpty() || bufferIndex !in buffers.indices ||
-                    !exoPlayer.isPlaying || !view.isAvailable || view.width <= 0 || view.height <= 0
+                if (disposed || !exoPlayer.isPlaying || !view.isAvailable ||
+                    view.width <= 0 || view.height <= 0
                 ) return
                 val width = (view.width / 4).coerceAtLeast(1)
                 val height = (view.height / 4).coerceAtLeast(1)
@@ -987,8 +987,12 @@ internal fun PlayerSurface(
                     bufferHeight = height
                     bufferIndex = 0
                 }
-                val target = buffers[bufferIndex] ?: return
+                // Snapshot the array before indexing: onDispose can replace the shared
+                // reference with an empty array while a frame callback is being dispatched.
+                val currentBuffers = buffers
+                val target = currentBuffers.getOrNull(bufferIndex) ?: return
                 val frame = runCatching { view.getBitmap(target) }.getOrNull() ?: return
+                if (disposed) return
                 backgroundFrame = frame
                 bufferIndex = 1 - bufferIndex
             }
