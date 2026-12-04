@@ -550,6 +550,30 @@ class ScenarioBaselineTest {
         scenario("S22b", "the Library list, then a pull fifteen seconds later", 2) { s22LibraryPull(gapSeconds = 15) }
     }
 
+    @Test fun s23aFeedScrolledToAHundredAndFiftyPosts() = runTest {
+        // Was 6, read from the code: pages of 25 all the way down.
+        scenario("S23a", "scroll the Feed to 150 posts", 4) { s23FeedScroll(150) }
+    }
+
+    @Test fun s23bFeedScrolledToFiftyPosts() = runTest {
+        scenario("S23b", "scroll the Feed to 50 posts", 2) { s23FeedScroll(50) }
+    }
+
+    @Test fun s24InboxScrolledToAHundredAndFiftyNotifications() = runTest {
+        // Was 6, read from the code.
+        scenario("S24", "scroll the inbox to 150 notifications", 4) { s24InboxScroll(150) }
+    }
+
+    @Test fun s25aSeeAllScrolledToAHundredAndFiftyTitles() = runTest {
+        // Was 8, read from the code: pages of 20.
+        scenario("S25a", "scroll a See all grid to 150 titles", 4) { s25SeeAllScroll(150) }
+    }
+
+    @Test fun s25bSeeAllScrolledToFiftyTitles() = runTest {
+        // Was 3: pages of 20.
+        scenario("S25b", "scroll a See all grid to 50 titles", 2) { s25SeeAllScroll(50) }
+    }
+
     @Test fun s20ForumOverviewThenAPull() = runTest {
         // Was 5: the pull asked for the sections again, the release threads from the cache.
         scenario("S20", "Forum overview, then a pull six seconds later", 3) { s20ForumOverviewThenPull() }

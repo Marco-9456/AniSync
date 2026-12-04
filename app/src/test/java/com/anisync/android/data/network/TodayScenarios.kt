@@ -48,6 +48,8 @@ import com.anisync.android.data.activityPagesQuery
 import com.anisync.android.domain.ActivityRoot
 import com.anisync.android.domain.ForumComment
 import com.anisync.android.domain.ForumThread
+import com.anisync.android.domain.PageRequest
+import com.anisync.android.domain.PageSchedule
 import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
@@ -1242,6 +1244,59 @@ internal suspend fun ScenarioNetwork.s20bOverviewFeedSwitch() {
     delay(30_000)
     overview.switchBack()
 }
+
+// --- Scrolling ---
+
+/**
+ * UX3. A list the reader scrolls down until [items] are on screen, one request after another in the
+ * sizes [PageSchedule] gives, as the view models ask for them.
+ */
+private suspend fun ScenarioNetwork.scrollTo(
+    items: Int,
+    source: String,
+    ask: suspend (PageRequest) -> Unit,
+) {
+    var covered = 0
+    var step = 1
+    while (covered < items) {
+        val request = PageSchedule.request(step)
+        withRequestSource(source) { ask(request) }
+        covered = request.page * request.perPage
+        step++
+        delay(3_000)
+    }
+}
+
+/** UX3. The Feed scrolled down to [items] posts. */
+internal suspend fun ScenarioNetwork.s23FeedScroll(items: Int) =
+    scrollTo(items, "feed.page") { get(GetActivityFeedQuery(page = it.page, perPage = it.perPage), store = false) }
+
+/** UX3. The inbox on All scrolled down to [items] notifications. */
+internal suspend fun ScenarioNetwork.s24InboxScroll(items: Int) =
+    scrollTo(items, "inbox.page") {
+        get(
+            GetNotificationsQuery(
+                page = Optional.present(it.page),
+                perPage = Optional.present(it.perPage),
+                typeIn = Optional.absent(),
+            ),
+            store = false,
+        )
+    }
+
+/** UX3. A See all grid scrolled down to [items] titles. */
+internal suspend fun ScenarioNetwork.s25SeeAllScroll(items: Int) =
+    scrollTo(items, "discover.grid") {
+        get(
+            GetPaginatedMediaQuery(
+                page = Optional.present(it.page),
+                perPage = Optional.present(it.perPage),
+                sort = Optional.present(listOf(MediaSort.TRENDING_DESC)),
+                type = Optional.present(MediaType.ANIME),
+            ),
+            store = false,
+        )
+    }
 
 // --- Background ---
 
