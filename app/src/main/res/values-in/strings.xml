@@ -2122,7 +2122,7 @@
     <string name="recap_opener_across">%1$s dari %2$s.</string>
     <string name="recap_opener_year_busy">%1$s, %2$s, dan %3$s yang sangat sibuk.</string>
     <string name="recap_time_eyebrow">Di %1$s kamu menonton</string>
-    <string name="recap_time_across">Sepanjang %1$ pada %2$ bulan ini.</string>
+    <string name="recap_time_across">Sepanjang %1$s pada %2$s bulan ini.</string>
     <string name="recap_compare_almost_twice">Hampir dua kali lipat %1$s</string>
     <string name="recap_compare_twice">Dua kali lipat %1$s</string>
     <string name="recap_compare_more_than_twice">Lebih dari dua kali lipat %1$s</string>
