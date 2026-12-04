@@ -353,6 +353,7 @@ class ActivityRepositoryImpl @Inject constructor(
             return ActivityDetail(
                 id = m.id,
                 body = m.message.orEmpty(),
+                bodyMarkdown = m.rawMessage,
                 createdAt = m.createdAt.toLong(),
                 likeCount = m.likeCount,
                 isLiked = m.isLiked == true,

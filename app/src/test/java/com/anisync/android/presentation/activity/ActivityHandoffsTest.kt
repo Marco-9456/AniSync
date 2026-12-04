@@ -107,4 +107,13 @@ class ActivityHandoffsTest {
 
         assertNull(ActivityHandoffs.takeEdit(70_004))
     }
+
+    @Test
+    fun `a message with its raw text is offered like a status`() {
+        val message = aPost(id = 70_005, markdown = "see you **tomorrow**", isMessage = true)
+
+        ActivityHandoffs.offerEdit(message)
+
+        assertEquals(message, ActivityHandoffs.takeEdit(70_005))
+    }
 }
