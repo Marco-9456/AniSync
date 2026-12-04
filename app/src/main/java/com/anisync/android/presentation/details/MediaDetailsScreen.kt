@@ -560,7 +560,7 @@ fun MediaDetailsScreen(
                                     mediaStats = mediaStats,
                                     malStatusDistribution = malStatusDistribution,
                                     malAnimeStats = malAnimeStats,
-                                    onEnsureStatsLoaded = viewModel::ensureStatsLoaded,
+                                    onEnsureStatsLoaded = { viewModel.ensureStatsLoaded(state.details.idMal, state.details.type) },
                                     onRetryStats = viewModel::retryStats,
                                     onRankingClick = { ranking ->
                                         viewModel.openDiscoverSearch(
