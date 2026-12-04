@@ -294,20 +294,21 @@ private fun StudioDetailsContent(
     val uriHandler = LocalUriHandler.current
     val listStatuses = LocalLibraryStatuses.current
 
-    // A studio has no banner of its own, so the hero borrows the banner from its
-    // fifth-most-popular work (the API catalogue is already ordered by popularity).
-    val backdrop = remember(studio.media, titleLanguage) {
-        studio.media.getOrNull(4)
+    // Keep hero artwork tied to the popularity-ordered catalogue, never to the active works sort.
+    val popularMedia = studio.popularMedia.ifEmpty { studio.media }
+    val backdrop = remember(popularMedia, titleLanguage) {
+        popularMedia.getOrNull(4)
             ?.takeIf { it.bannerUrl != null }
             ?.let { it.bannerUrl to it.getTitle(titleLanguage) }
     }
-    // Work the studio led comes first: a co-production is a poor face for the studio, and the
-    // API already hands the list over in popularity order.
-    val markSources = remember(studio.media) { studio.media.sortedByDescending { it.isMainStudio } }
+    // Prefer main-studio works while preserving popularity order within each group.
+    val markSources = remember(popularMedia) {
+        popularMedia.sortedByDescending { it.isMainStudio }
+    }
     val markCovers = markSources.take(4).mapNotNull { work ->
         (work.cover.url() ?: work.coverUrl)?.let { url -> url to work.mediaId }
     }
-    val bannerAnimeId = studio.media.getOrNull(4)?.mediaId
+    val bannerAnimeId = popularMedia.getOrNull(4)?.mediaId
 
     // Exact from the API for a short catalogue, exact from what is loaded once the last page is
     // in, and absent while AniList is only willing to say "500".
