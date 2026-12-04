@@ -47,16 +47,43 @@ class StudioDetailsViewModel @Inject constructor(
         currentPage = 1
         viewModelScope.launch {
             _uiState.value = StudioDetailsUiState.Loading
-            when (val result = detailsRepository.getStudioDetails(studioId, 1, requestedSort)) {
+
+            // The studio hero must always use popularity order, regardless of the selected
+            // works-list sort. Fetch that stable first page separately.
+            when (val popularResult = detailsRepository.getStudioDetails(
+                studioId, 1, MediaSort.POPULARITY_DESC
+            )) {
                 is Result.Success -> {
-                    if (generation == requestGeneration) {
-                        _uiState.value = StudioDetailsUiState.Success(result.data)
+                    if (generation != requestGeneration) return@launch
+                    val popularDetails = popularResult.data
+                    if (requestedSort == MediaSort.POPULARITY_DESC) {
+                        _uiState.value = StudioDetailsUiState.Success(
+                            popularDetails.copy(popularMedia = popularDetails.media)
+                        )
+                    } else {
+                        when (val sortedResult = detailsRepository.getStudioDetails(
+                            studioId, 1, requestedSort
+                        )) {
+                            is Result.Success -> {
+                                if (generation == requestGeneration) {
+                                    _uiState.value = StudioDetailsUiState.Success(
+                                        sortedResult.data.copy(popularMedia = popularDetails.media)
+                                    )
+                                }
+                            }
+                            is Result.Error -> {
+                                if (generation == requestGeneration) {
+                                    _uiState.value = StudioDetailsUiState.Success(
+                                        popularDetails.copy(popularMedia = popularDetails.media)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-
                 is Result.Error -> {
                     if (generation == requestGeneration) {
-                        _uiState.value = StudioDetailsUiState.Error(result.message)
+                        _uiState.value = StudioDetailsUiState.Error(popularResult.message)
                     }
                 }
             }
@@ -66,7 +93,40 @@ class StudioDetailsViewModel @Inject constructor(
     fun setSortIndex(index: Int) {
         if (currentSortIndex == index) return
         currentSortIndex = index
-        loadStudioDetails()
+
+        val current = _uiState.value as? StudioDetailsUiState.Success
+        if (current == null) {
+            loadStudioDetails()
+            return
+        }
+
+        val generation = ++requestGeneration
+        val requestedSort = apiSort()
+        currentPage = 1
+        isFetching = true
+
+        // Keep the existing page visible while only the works list is refreshed.
+        viewModelScope.launch {
+            try {
+                when (val result = detailsRepository.getStudioDetails(studioId, 1, requestedSort)) {
+                    is Result.Success -> {
+                        if (generation == requestGeneration) {
+                            val latest = _uiState.value as? StudioDetailsUiState.Success
+                            if (latest != null) {
+                                _uiState.value = StudioDetailsUiState.Success(
+                                    result.data.copy(popularMedia = latest.details.popularMedia)
+                                )
+                            }
+                        }
+                    }
+                    is Result.Error -> {
+                        // Keep the last successful content visible if a sort request fails.
+                    }
+                }
+            } finally {
+                if (generation == requestGeneration) isFetching = false
+            }
+        }
     }
 
     private fun apiSort(): MediaSort = when (currentSortIndex) {
