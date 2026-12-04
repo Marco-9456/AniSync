@@ -498,6 +498,8 @@
     <string name="details_score_average_ranked">rata-rata · #%1$d sepanjang masa</string>
     <string name="cd_change_list_status">Ubah status daftar</string>
     <string name="media_stats_rankings">Peringkat</string>
+    <string name="media_stats_combined_popularity">Popularitas gabungan</string>
+    <string name="media_stats_combined_popularity_caption">Jumlah anggota AniList dan MyAnimeList digabung</string>
     <string name="media_stats_activity_per_day">Aktivitas terbaru per hari</string>
     <string name="media_stats_score_progression">Perkembangan skor tayang</string>
     <string name="media_stats_watchers_progression">Perkembangan penonton tayang</string>
