@@ -1116,6 +1116,7 @@ fun DetailsPageContent(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     titleLanguage = titleLanguage,
+                    enableSharedTransitions = page == initialPagerPage,
                     malStats = malAnimeStats,
                     onTrailerClick = { videoId -> youtubeVideoId = videoId },
                     onCoverClick = {
@@ -1834,6 +1835,7 @@ fun PageHeaderSection(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
+    enableSharedTransitions: Boolean = true,
     malStats: com.anisync.android.domain.MalAnimeStats? = null,
     onTrailerClick: (String) -> Unit = {},
     onCoverClick: () -> Unit = {},
@@ -1886,6 +1888,7 @@ fun PageHeaderSection(
             coverKey = coverKey,
             titleKey = titleKey,
             cacheKey = cacheKey,
+            enableSharedTransitions = enableSharedTransitions,
             coverShape = coverShape,
             spatialSpec = spatialSpec,
             sharedTransitionScope = sharedTransitionScope,
@@ -2113,6 +2116,7 @@ private fun ContentRow(
     coverKey: Any,
     titleKey: Any,
     cacheKey: Any,
+    enableSharedTransitions: Boolean,
     coverShape: RoundedCornerShape,
     spatialSpec: FiniteAnimationSpec<Rect>,
     sharedTransitionScope: SharedTransitionScope,
@@ -2157,11 +2161,15 @@ private fun ContentRow(
                     // sharedBounds (not sharedElement) to match the library card's cover, which
                     // also uses sharedBounds for this key — mixing the two APIs on one key made the
                     // cover mis-size mid-flight.
-                    .sharedBounds(
-                        sharedContentState = rememberSharedContentState(key = coverKey),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spatialSpec },
-                        clipInOverlayDuringTransition = OverlayClip(coverShape)
+                    .then(
+                        if (enableSharedTransitions) {
+                            Modifier.sharedBounds(
+                                sharedContentState = rememberSharedContentState(key = coverKey),
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                boundsTransform = { _, _ -> spatialSpec },
+                                clipInOverlayDuringTransition = OverlayClip(coverShape)
+                            )
+                        } else Modifier
                     ),
                 shape = coverShape,
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
@@ -2198,11 +2206,15 @@ private fun ContentRow(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = titleKey),
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            boundsTransform = { _, _ -> spatialSpec },
-                            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
+                        .then(
+                            if (enableSharedTransitions) {
+                                Modifier.sharedBounds(
+                                    sharedContentState = rememberSharedContentState(key = titleKey),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = { _, _ -> spatialSpec },
+                                    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
+                                )
+                            } else Modifier
                         )
                         .copyOnLongPress(
                             displayTitle.orEmpty(), titleClipLabel, copiedTitleMessage,
