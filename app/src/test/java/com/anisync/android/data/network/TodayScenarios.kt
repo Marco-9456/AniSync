@@ -31,8 +31,10 @@ import com.anisync.android.GetViewerQuery
 import com.anisync.android.CreateForumCommentMutation
 import com.anisync.android.DeleteMediaListEntryMutation
 import com.anisync.android.RateReviewMutation
+import com.anisync.android.SaveActivityReplyMutation
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.SaveRecommendationMutation
+import com.anisync.android.SaveTextActivityMutation
 import com.anisync.android.ToggleFavouriteMutation
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.SearchMediaQuery
@@ -56,6 +58,7 @@ import com.anisync.android.domain.parser.LinkPreviewKey
 import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.presentation.activity.ReplyRefetch
 import com.anisync.android.presentation.profile.ProfileActivityFilter
 import com.anisync.android.presentation.profile.ProfileExtraActivities
 import com.anisync.android.presentation.profile.extraRoots
@@ -914,6 +917,90 @@ internal suspend fun ScenarioNetwork.s14FeedWithPosts(feed: FeedScript, posts: I
         delay(20_000)
         feed.returns()
     }
+}
+
+/**
+ * FE9. The activity page as ActivityDetailViewModel drives it. The page is read when opened and
+ * again after a saved reply only when [ReplyRefetch] says so. [subscribed] is the bell the page
+ * shows for the viewer.
+ */
+internal class ActivityPageScript(private val net: ScenarioNetwork, private val subscribed: Boolean) {
+    private val refetch = ReplyRefetch(wallClock = net.wallClock)
+
+    suspend fun open(id: Int) {
+        val came = withRequestSource("activity.open") { net.get(GetActivityQuery(id = id), store = false) }
+        if (came) refetch.pageRead()
+    }
+
+    suspend fun reply(id: Int) {
+        val saved = withRequestSource("activity.save") {
+            net.send(SaveActivityReplyMutation(id = Optional.absent(), activityId = id, text = "a reply"))
+        }
+        if (saved && refetch.afterReply(subscribed)) open(id)
+    }
+
+    suspend fun editReply(id: Int, replyId: Int) {
+        val saved = withRequestSource("activity.save") {
+            net.send(SaveActivityReplyMutation(id = Optional.present(replyId), activityId = id, text = "an edit"))
+        }
+        if (saved && refetch.afterReplyEdit()) open(id)
+    }
+}
+
+/** FE9. Someone else's activity, bell off: open it and reply twenty seconds later. */
+internal suspend fun ScenarioNetwork.s27aReplyToSomeoneElse() {
+    val page = ActivityPageScript(this, subscribed = false)
+    page.open(300)
+    delay(20_000)
+    page.reply(300)
+}
+
+/** FE9. An activity the viewer is subscribed to: open it and reply twenty seconds later. */
+internal suspend fun ScenarioNetwork.s27bReplyToASubscribedActivity() {
+    val page = ActivityPageScript(this, subscribed = true)
+    page.open(300)
+    delay(20_000)
+    page.reply(300)
+}
+
+/** FE9. Bell off, two replies twenty seconds apart. */
+internal suspend fun ScenarioNetwork.s27cTwoReplies() {
+    val page = ActivityPageScript(this, subscribed = false)
+    page.open(300)
+    delay(20_000)
+    page.reply(300)
+    delay(20_000)
+    page.reply(300)
+}
+
+/** FE9. Open an activity and edit the viewer's own reply twenty seconds later. */
+internal suspend fun ScenarioNetwork.s27dEditAReply() {
+    val page = ActivityPageScript(this, subscribed = false)
+    page.open(300)
+    delay(20_000)
+    page.editReply(300, replyId = 7)
+}
+
+/** FE9. A reply sent once the page has outlived [Lifetimes.ACTIVITY_PAGE], when others may have replied. */
+internal suspend fun ScenarioNetwork.s27eReplyToAnOldPage() {
+    val page = ActivityPageScript(this, subscribed = true)
+    page.open(300)
+    delay(Lifetimes.ACTIVITY_PAGE.inWholeMilliseconds + 60_000)
+    page.reply(300)
+}
+
+/**
+ * FE11. A status opened and then edited on its own screen, as EditActivityViewModel drives it. The
+ * page offers its copy of the post, so the editor reads nothing, and the save's answer carries the
+ * new body so nothing is read after it. [offered] is false when the offer was not there to take,
+ * which sends the editor to read the post itself.
+ */
+internal suspend fun ScenarioNetwork.s28EditOnItsOwnScreen(offered: Boolean) {
+    val id = 301
+    withRequestSource("activity.open") { get(GetActivityQuery(id = id), store = false) }
+    delay(20_000)
+    if (!offered) withRequestSource("activity.open") { get(GetActivityQuery(id = id), store = false) }
+    withRequestSource("activity.save") { send(SaveTextActivityMutation(id = Optional.present(id), text = "an edit")) }
 }
 
 /**

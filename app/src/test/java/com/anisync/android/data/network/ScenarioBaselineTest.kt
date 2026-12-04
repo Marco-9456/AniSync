@@ -589,6 +589,41 @@ class ScenarioBaselineTest {
         scenario("S26c", "one comment links thirty titles", 2) { s26cOneBodyWithManyTitles(30) }
     }
 
+    @Test fun s27aReplyToSomeoneElsesActivity() = runTest {
+        // Unchanged at 3: a first reply from a page showing the bell off still reads, see ReplyRefetch.
+        scenario("S27a", "open someone else's activity and reply", 3) { s27aReplyToSomeoneElse() }
+    }
+
+    @Test fun s27bReplyToASubscribedActivity() = runTest {
+        // Was 3, read from the code: the page was read again after every save.
+        scenario("S27b", "open a subscribed activity and reply", 2) { s27bReplyToASubscribedActivity() }
+    }
+
+    @Test fun s27cTwoReplies() = runTest {
+        // Was 5, read from the code.
+        scenario("S27c", "open an activity and reply twice, twenty seconds apart", 4) { s27cTwoReplies() }
+    }
+
+    @Test fun s27dEditAReply() = runTest {
+        // Was 3, read from the code.
+        scenario("S27d", "open an activity and edit your own reply", 2) { s27dEditAReply() }
+    }
+
+    @Test fun s27eReplyToAnOldPage() = runTest {
+        // Unchanged at 3: others may have replied while the page sat open.
+        scenario("S27e", "reply to an activity page open for three minutes", 3) { s27eReplyToAnOldPage() }
+    }
+
+    @Test fun s28EditAStatusOnItsOwnScreen() = runTest {
+        // Was 4, read from the code: the page, the editor's read, the save and a read after it.
+        scenario("S28", "open a status and edit it on its own screen", 2) { s28EditOnItsOwnScreen(offered = true) }
+    }
+
+    @Test fun s28bEditorWithoutTheOffer() = runTest {
+        // Was 4, read from the code.
+        scenario("S28b", "the same when the editor must read the status itself", 3) { s28EditOnItsOwnScreen(offered = false) }
+    }
+
     @Test fun s20ForumOverviewThenAPull() = runTest {
         // Was 5: the pull asked for the sections again, the release threads from the cache.
         scenario("S20", "Forum overview, then a pull six seconds later", 3) { s20ForumOverviewThenPull() }
