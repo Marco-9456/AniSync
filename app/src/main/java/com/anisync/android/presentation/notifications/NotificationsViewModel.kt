@@ -6,6 +6,7 @@ import com.anisync.android.R
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.NotificationPreferences
 import com.anisync.android.data.NotificationReadStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowRequestRepository
 import com.anisync.android.domain.GetNotificationsUseCase
@@ -15,6 +16,7 @@ import com.anisync.android.domain.NotificationReadState
 import com.anisync.android.domain.Result
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.util.RevisitCooldown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,6 +70,16 @@ class NotificationsViewModel @Inject constructor(
     private val snapshots = mutableMapOf<NotificationFilter, FilterSnapshot>()
 
     /**
+     * When each filter's first page last came back. A chip tapped again inside
+     * [Lifetimes.INBOX_FILTER] shows the page it holds and asks for nothing, and a pull right after
+     * a page has nothing newer to bring.
+     */
+    private val fetched = mutableMapOf<NotificationFilter, RevisitCooldown>()
+
+    private fun fetchedFor(filter: NotificationFilter) =
+        fetched.getOrPut(filter) { RevisitCooldown(Lifetimes.INBOX_FILTER) }
+
+    /**
      * The unfiltered list. Placing the watermark is only ever done from this one: a filtered page
      * is a subset of the same ids, so a count taken over the whole inbox would land in the wrong
      * place on it.
@@ -107,7 +119,11 @@ class NotificationsViewModel @Inject constructor(
     fun onAction(action: NotificationsAction) {
         when (action) {
             is NotificationsAction.SetFilter -> selectFilter(action.filter)
-            NotificationsAction.Refresh -> load(reset = true, isInitial = false, refreshing = true)
+            NotificationsAction.Refresh -> {
+                if (fetchedFor(_uiState.value.filter).due(Lifetimes.PULL_COOLDOWN)) {
+                    load(reset = true, isInitial = false, refreshing = true)
+                }
+            }
             NotificationsAction.LoadNextPage -> {
                 val s = _uiState.value
                 if (!s.hasNextPage || s.isLoading || s.isPaginating || s.isRefreshing) return
@@ -236,8 +252,8 @@ class NotificationsViewModel @Inject constructor(
                     errorMessage = null
                 ).withEntries(cached.entries)
             }
-            // Silent background refresh; UI shows cached data immediately, no spinner.
-            load(reset = true, isInitial = false, quiet = true)
+            // Silent background refresh, no spinner, unless the page came back inside its window.
+            if (fetchedFor(filter).due()) load(reset = true, isInitial = false, quiet = true)
         } else {
             nextPage = 1
             _uiState.update {
@@ -296,6 +312,7 @@ class NotificationsViewModel @Inject constructor(
                 is Result.Success -> {
                     val page = result.data
                     val state = _uiState.value
+                    if (reset) fetchedFor(filter).fetched()
                     // Dedupe by id: new notifications push older ones across page boundaries, so a
                     // page can re-deliver an item already held. Ungrouped rows key off "single_<id>",
                     // and a duplicate id crashes the LazyColumn with a duplicate key.
