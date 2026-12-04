@@ -333,7 +333,7 @@ class MediaDetailsViewModel @Inject constructor(
      * stale-while-revalidate — current data stays on screen until replaced.
      */
     fun refresh() {
-        if (_stats.value.initialized && !statsLoading) loadStats()
+        if (_stats.value.initialized && !statsLoading) loadStats(requestedMalId, requestedMalType)
         // Pull-to-refresh is the user asking for current data, so the previews skip the cache
         // here even though entering the screen accepts a cached answer.
         loadFollowingPreview(allowCached = false)
@@ -722,7 +722,7 @@ class MediaDetailsViewModel @Inject constructor(
     /** Explicit retry from the Stats tab error state. */
     fun retryStats() {
         if (statsLoading) return
-        loadStats()
+        loadStats(requestedMalId, requestedMalType)
     }
 
     private fun loadStats(malId: Int?, mediaType: MediaType?) {
