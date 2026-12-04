@@ -1144,7 +1144,10 @@ fun DetailsPageContent(
                         showTitlesSheet = true
                     },
                     onMetadataFilterClick = onHeaderMetadataFilterClick,
-                    onEnglishTitleClick = onEnglishTitleClick,
+                    onEnglishTitleClick = {
+                        onTabSelected(DetailsTab.OVERVIEW)
+                        showTitlesSheet = true
+                    },
                     onStudioClick = onStudioClick
                 )
             }
