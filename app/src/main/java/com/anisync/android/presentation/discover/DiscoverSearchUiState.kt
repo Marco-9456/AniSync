@@ -96,7 +96,11 @@ data class DiscoverSearchUiState(
      * page opened on a ranking does, since a ranking of all time by popularity asks for nothing
      * but the default order.
      */
-    val listsWhenEmpty: Boolean = false
+    val listsWhenEmpty: Boolean = false,
+    /** The people lists were left out of this search and a chip offers them, see [SearchTiers.waitsForTap]. */
+    val peopleOffered: Boolean = false,
+    /** The chip was tapped and the lists are on their way. */
+    val peopleLoading: Boolean = false
 ) {
     val hasSearchResults: Boolean
         get() = searchAnime.isNotEmpty() || searchManga.isNotEmpty() || !groupedResults.isEmpty
@@ -144,6 +148,7 @@ sealed interface DiscoverSearchAction {
     data object LoadTaxonomy : DiscoverSearchAction
     data class OnViewModeChange(val mode: DiscoverViewMode) : DiscoverSearchAction
     data class OnCategoryChange(val category: ResultCategory) : DiscoverSearchAction
+    data object LoadPeople : DiscoverSearchAction
 
     data class RemoveRecentSearch(val query: String) : DiscoverSearchAction
     data object ClearRecentSearches : DiscoverSearchAction

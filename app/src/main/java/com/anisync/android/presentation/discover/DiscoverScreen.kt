@@ -989,6 +989,10 @@ private fun SearchResultsContent(
                 activeCategory = category,
                 isGrid = isGrid,
                 onCategoryChange = { onAction(DiscoverSearchAction.OnCategoryChange(it)) },
+                onLoadPeople = if (state.peopleOffered) {
+                    { onAction(DiscoverSearchAction.LoadPeople) }
+                } else null,
+                peopleLoading = state.peopleLoading,
                 onGridChange = { grid ->
                     onAction(
                         DiscoverSearchAction.OnViewModeChange(

@@ -57,6 +57,17 @@ class SearchTiersTest {
     }
 
     @Test
+    fun `the people lists wait for a tap only when prefetch is off and they are the follow up`() {
+        val later = SearchBuckets.PEOPLE to SearchTiers.PEOPLE_MOMENT
+        val atOnce = SearchBuckets.PEOPLE to Duration.ZERO
+
+        assertEquals(true, SearchTiers.waitsForTap(later, prefetch = false))
+        assertEquals(false, SearchTiers.waitsForTap(later, prefetch = true))
+        assertEquals(false, SearchTiers.waitsForTap(atOnce, prefetch = false))
+        assertEquals(false, SearchTiers.waitsForTap(null, prefetch = false))
+    }
+
+    @Test
     fun `a next page asks for the open category alone`() {
         fun SearchBuckets.lists() = listOf(anime, manga, characters, staff, users, studios).count { it }
 

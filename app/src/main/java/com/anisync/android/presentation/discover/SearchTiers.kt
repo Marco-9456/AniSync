@@ -61,6 +61,14 @@ object SearchTiers {
     }
 
     /**
+     * True when [rest] is the speculative follow-up and the refresh mode does not allow speculative
+     * requests. The people lists then wait behind a chip and a reader who wants them taps it. A
+     * name search asks for them at once as its answer, so that never waits.
+     */
+    fun waitsForTap(rest: Pair<SearchBuckets, Duration>?, prefetch: Boolean): Boolean =
+        rest != null && rest.second > Duration.ZERO && !prefetch
+
+    /**
      * What the next page of [category] asks for, which is its own list and nothing else. A page of
      * characters used to carry staff, users and studios as well, four units for the one list that
      * was being scrolled. All has no pages of its own.

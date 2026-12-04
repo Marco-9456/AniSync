@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.SearchSurface
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.network.RequestPriority
 import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.network.withRequestPriority
@@ -31,6 +32,7 @@ import com.anisync.android.type.MediaFormat
 import com.anisync.android.type.MediaType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,6 +84,9 @@ class DiscoverSearchViewModel @Inject constructor(
 
     /** The search the results on screen came from. */
     private var lastRunTrigger = SearchTriggerState()
+
+    /** The people lists a tap asked for, dropped when a newer search replaces the results. */
+    private var peopleJob: Job? = null
 
     init {
         observeSearchQuery()
@@ -167,6 +172,7 @@ class DiscoverSearchViewModel @Inject constructor(
             is DiscoverSearchAction.LoadTaxonomy -> loadTaxonomyIfNeeded()
             is DiscoverSearchAction.OnViewModeChange -> appSettings.setDiscoverSearchViewMode(action.mode)
             is DiscoverSearchAction.OnCategoryChange -> onCategoryChange(action.category)
+            is DiscoverSearchAction.LoadPeople -> loadPeopleOnTap()
             is DiscoverSearchAction.RemoveRecentSearch ->
                 appSettings.removeRecentSearch(SearchSurface.DISCOVER, action.query)
             is DiscoverSearchAction.ClearRecentSearches -> appSettings.clearRecentSearches(SearchSurface.DISCOVER)
@@ -316,6 +322,7 @@ class DiscoverSearchViewModel @Inject constructor(
                 .distinctUntilChanged { old, new -> old.isSameSearch(new) }
                 .collectLatest { trigger ->
                     lastRunTrigger = trigger
+                    peopleJob?.cancel()
                     val currentState = _uiState.value
                     val query = currentState.searchQuery
                     val filters = currentState.searchFilters
@@ -327,13 +334,15 @@ class DiscoverSearchViewModel @Inject constructor(
                                 searchManga = emptyList(),
                                 groupedResults = GroupedSearchResults(),
                                 isSearching = false,
-                                searchError = null
+                                searchError = null,
+                                peopleOffered = false,
+                                peopleLoading = false
                             )
                         }
                         return@collectLatest
                     }
 
-                    _uiState.update { currentState.copy(isSearching = true) }
+                    _uiState.update { currentState.copy(isSearching = true, peopleOffered = false, peopleLoading = false) }
 
                     // Titles come first. Characters, staff, users and studios are found by name
                     // alone, so they need a query, and they follow once the results have been
@@ -348,6 +357,8 @@ class DiscoverSearchViewModel @Inject constructor(
                     val grouped = data?.grouped ?: GroupedSearchResults()
                     val error = (result as? Result.Error)?.message
                     val rest = data?.let { SearchTiers.rest(first, query, it.animeTotal + it.mangaTotal) }
+                    // Data saver and Manual do not guess that the people lists will be wanted.
+                    val peopleOnTap = SearchTiers.waitsForTap(rest, Lifetimes.prefetch)
                     // Nothing found yet and the people lists due at once: keep the spinner, or No
                     // results would show for the moment it takes them to arrive.
                     val peopleDueNow = rest != null && rest.second == Duration.ZERO &&
@@ -363,6 +374,7 @@ class DiscoverSearchViewModel @Inject constructor(
                                 manga = data?.mangaTotal ?: 0
                             ),
                             isSearching = peopleDueNow,
+                            peopleOffered = peopleOnTap,
                             searchError = error,
                             activeCategory = st.activeCategory.clampedTo(
                                 populatedCategories(animeEntries, mangaEntries, grouped)
@@ -379,7 +391,7 @@ class DiscoverSearchViewModel @Inject constructor(
                         )
                     }
 
-                    if (rest != null) loadPeople(rest.second, query, filters)
+                    if (rest != null && !peopleOnTap) loadPeople(rest.second, query, filters)
                 }
         }
     }
@@ -391,7 +403,7 @@ class DiscoverSearchViewModel @Inject constructor(
      * at prefetch priority, because nothing waits on it. Thin titles mean a name was searched, so
      * those people are asked for at once as the answer.
      */
-    private suspend fun loadPeople(wait: Duration, query: String, filters: SearchFilters) {
+    private suspend fun loadPeople(wait: Duration, query: String, filters: SearchFilters): Result<*> {
         val speculative = wait > Duration.ZERO
         if (speculative) {
             delay(wait)
@@ -407,6 +419,9 @@ class DiscoverSearchViewModel @Inject constructor(
             st.copy(
                 groupedResults = grouped,
                 isSearching = false,
+                // A failed tap leaves the chip, which is its retry.
+                peopleOffered = st.peopleOffered && data == null,
+                peopleLoading = false,
                 // The titles stay either way. Only a search with nothing at all reports the failure.
                 searchError = if (data == null && !st.hasSearchResults) (people as? Result.Error)?.message else st.searchError,
                 activeCategory = st.activeCategory.clampedTo(
@@ -419,6 +434,23 @@ class DiscoverSearchViewModel @Inject constructor(
                     studiosHasNext = data?.studiosHasNextPage ?: false
                 )
             )
+        }
+        return people
+    }
+
+    /** The chip that offers the people lists, which this refresh mode did not ask for on its own. */
+    private fun loadPeopleOnTap() {
+        val state = _uiState.value
+        if (!state.peopleOffered || state.peopleLoading) return
+        val query = state.searchQuery
+        val filters = state.searchFilters
+        _uiState.update { it.copy(peopleLoading = true) }
+        peopleJob = viewModelScope.launch {
+            val people = loadPeople(Duration.ZERO, query, filters)
+            val latest = _uiState.value
+            if (people is Result.Error && latest.searchQuery == query && latest.searchFilters == filters) {
+                toastManager.showResultError(people, toastManager.retryAction { loadPeopleOnTap() })
+            }
         }
     }
 
