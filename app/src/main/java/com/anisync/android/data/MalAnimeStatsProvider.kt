@@ -23,6 +23,8 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
     private val cache = ConcurrentHashMap<String, Cached>()
     // Jikan applies a strict per-IP request limit. Serialize calls from the header and Stats tab.
     private val requestMutex = Mutex()
+    // First request can go out immediately. Only subsequent calls are spaced to respect Jikan.
+    private var lastRequestAt = 0L
     private data class CachedStatus(val distribution: MalMediaStatusDistribution, val fetchedAt: Long)
     private val statusCache = ConcurrentHashMap<String, CachedStatus>()
 
@@ -113,10 +115,39 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
         request: Request,
         block: (okhttp3.Response) -> T
     ): T = requestMutex.withLock {
-        // Keep requests comfortably below Jikan's public rate limit, including when
-        // the header counters and Stats tab are requested at the same time.
-        delay(1_100L)
-        MediaHttp.imageClient.newCall(request).execute().use(block)
+        var attempt = 0
+        while (true) {
+            // Do not add an artificial delay to the first lookup. Only space later requests.
+            val waitMs = (1_100L - (System.currentTimeMillis() - lastRequestAt)).coerceAtLeast(0L)
+            if (waitMs > 0L) delay(waitMs)
+
+            val response = try {
+                MediaHttp.imageClient.newCall(request).execute()
+            } catch (error: java.io.IOException) {
+                if (attempt >= 2) throw error
+                attempt++
+                delay(900L * attempt)
+                continue
+            }
+            lastRequestAt = System.currentTimeMillis()
+
+            // Jikan can temporarily rate-limit or return a gateway error. Retry those responses
+            // instead of turning one transient failure into a permanently empty MAL section.
+            if ((response.code == 429 || response.code == 408 || response.code in 500..599) && attempt < 2) {
+                val retryAfterMs = response.header("Retry-After")
+                    ?.toLongOrNull()
+                    ?.times(1_000L)
+                    ?: (1_200L * (attempt + 1))
+                response.close()
+                attempt++
+                delay(retryAfterMs.coerceIn(1_000L, 8_000L))
+                continue
+            }
+
+            return@withLock response.use(block)
+        }
+        @Suppress("UNREACHABLE_CODE")
+        null as T
     }
 
     private companion object {
