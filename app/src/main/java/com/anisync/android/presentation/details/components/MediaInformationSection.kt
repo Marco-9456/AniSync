@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +81,8 @@ import com.anisync.android.presentation.util.rememberCopyToClipboard
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.type.MediaType
 import kotlinx.coroutines.delay
+import java.text.NumberFormat
+import java.util.Locale
 
 /**
  * The Information block: two headline rankings, then every scalar fact in one static two-column
@@ -93,6 +96,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun MediaInformationSection(
     details: MediaDetails,
+    malStats: com.anisync.android.domain.MalAnimeStats? = null,
     modifier: Modifier = Modifier,
     onStudioClick: (Int) -> Unit = {},
     onRankingClick: (MediaRanking) -> Unit = {},
@@ -115,6 +119,9 @@ fun MediaInformationSection(
     )
     val expandableItems = buildExpandableInfoItems(details) { activeSheet = it }
     val headlineRankings = details.rankings.take(2)
+    val combinedMembers = if (details.type == MediaType.ANIME) {
+        listOfNotNull(details.popularity, malStats?.members).takeIf { it.isNotEmpty() }?.sum()
+    } else null
 
     if (infoItems.isEmpty() && expandableItems.isEmpty() && headlineRankings.isEmpty()) return
 
@@ -125,6 +132,40 @@ fun MediaInformationSection(
         )
 
         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+
+        if (combinedMembers != null || (details.type == MediaType.ANIME && malStats?.popularityRank != null)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
+                horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_medium))
+            ) {
+                if (combinedMembers != null) {
+                    InfoPill(
+                        icon = Icons.Rounded.Visibility,
+                        iconResId = null,
+                        label = "Popularitas gabungan",
+                        value = NumberFormat.getNumberInstance(Locale("id", "ID")).format(combinedMembers),
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (details.type == MediaType.ANIME && malStats?.popularityRank != null) {
+                    InfoPill(
+                        icon = Icons.Rounded.Star,
+                        iconResId = null,
+                        label = "Peringkat popularitas MAL",
+                        value = "#${malStats.popularityRank}",
+                        iconTint = Color(0xFFFFC107),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (combinedMembers != null && malStats?.popularityRank == null) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
+        }
 
         // Headline community rankings (AniList orders the all-time pair first).
         // Tapping opens Discover search scoped to the ranking.
