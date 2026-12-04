@@ -243,6 +243,14 @@ fun VideoPlayer(
     val currentOnAutoNextChange by rememberUpdatedState(onAutoNextChange)
     val currentOnBufferComplete by rememberUpdatedState(onBufferComplete)
     var bufferCompletionNotified by remember(url) { mutableStateOf(false) }
+    var previousVideoUrl by remember { mutableStateOf(url) }
+    var inlineMediaTransitionKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(url) {
+        if (previousVideoUrl != url) {
+            inlineMediaTransitionKey++
+            previousVideoUrl = url
+        }
+    }
     LaunchedEffect(url, aniskipMalId, aniskipEpisodeNumber, durationMs) {
         aniSkipSegments = emptyList()
         FullscreenVideoBridge.aniSkipSegments.value = emptyList()
@@ -674,7 +682,8 @@ fun VideoPlayer(
                 onBack = null,
                 openInYouTubeVideoId = youtubeVideoId,
                 youtubeQuality = preferredVideoHeight.takeIf { !youtubeVideoId.isNullOrBlank() },
-                onYouTubeQualityChange = onPreferredVideoHeightChange
+                onYouTubeQualityChange = onPreferredVideoHeightChange,
+                controlsTransitionKey = inlineMediaTransitionKey
             )
         }
     }
