@@ -15,3 +15,11 @@ internal fun ThreadUpdate.applyTo(thread: ForumThread): ForumThread = thread.cop
     isSubscribed = isSubscribed ?: thread.isSubscribed,
     replyCount = replyCount ?: thread.replyCount
 )
+
+/**
+ * Whether the update changes something a thread card shows. A bookmark does not, it only moves
+ * the thread in or out of the saved set.
+ */
+internal val ThreadUpdate.changesWhatACardShows: Boolean
+    get() = deleted || isLiked != null || likeCount != null || isSubscribed != null ||
+        replyCount != null || bodyHtml != null || bodyMarkdown != null

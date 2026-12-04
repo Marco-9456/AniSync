@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.SearchSurface
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.network.requestSource
 import com.anisync.android.presentation.util.PickerSearch
+import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.ForumSearchFilters
 import com.anisync.android.domain.ForumThread
@@ -118,6 +120,12 @@ class ForumViewModel @Inject constructor(
     private var searchPaginationJob: Job? = null
     private var loadJob: Job? = null
 
+    /**
+     * When the Overview's sections last all came back. A return to it inside
+     * [Lifetimes.FORUM_OVERVIEW] shows them as they are, and a pull right after has nothing newer.
+     */
+    private val overviewFetched = RevisitCooldown(Lifetimes.FORUM_OVERVIEW)
+
     init {
         loadSavedIds()
         observeForumSearch()
@@ -141,6 +149,9 @@ class ForumViewModel @Inject constructor(
     private fun observeThreadEvents() {
         viewModelScope.launch {
             threadEventBus.events.collect { u ->
+                // The Overview's sections are not patched by these events, so a change to one of
+                // their cards ends the window and the next visit loads them again.
+                if (u.changesWhatACardShows) overviewFetched.forget()
                 _uiState.update { state ->
                     state.copy(
                         threads = if (u.deleted) {
@@ -184,6 +195,14 @@ class ForumViewModel @Inject constructor(
                 load(page = 1, replaceExisting = true)
             }
 
+            is ForumAction.PullRefresh -> {
+                // The Overview is up to three requests, and a pull right after it came back has nothing newer.
+                if (_uiState.value.feed == ForumFeed.OVERVIEW &&
+                    !overviewFetched.due(Lifetimes.PULL_COOLDOWN)
+                ) return
+                onAction(ForumAction.Refresh)
+            }
+
             is ForumAction.LoadMore -> {
                 if (!_uiState.value.hasNextPage || _uiState.value.isLoading || _uiState.value.isPaginating) return
                 _uiState.update { it.copy(isPaginating = true) }
@@ -193,17 +212,24 @@ class ForumViewModel @Inject constructor(
             is ForumAction.OnFeedChange -> {
                 if (_uiState.value.feed == action.feed) return
                 appSettings.setForumFeed(action.feed.name)
+                // Its sections are still the ones the state holds, so there is nothing to load.
+                val showsAsItIs = action.feed == ForumFeed.OVERVIEW && !overviewFetched.due()
+                if (showsAsItIs) loadJob?.cancel()
                 _uiState.update {
                     it.copy(
                         feed = action.feed,
                         // Recent and New are orderings, so picking one seeds the sort. It is a
                         // starting point, not a lock: every feed still honours the sort control.
                         hubFilters = it.hubFilters.copy(sort = action.feed.defaultSort),
-                        isRefreshing = true,
+                        isLoading = it.isLoading && !showsAsItIs,
+                        isRefreshing = !showsAsItIs,
+                        isPaginating = it.isPaginating && !showsAsItIs,
+                        hasNextPage = it.hasNextPage && !showsAsItIs,
+                        errorMessage = if (showsAsItIs) null else it.errorMessage,
                         openSheet = null
                     )
                 }
-                load(page = 1, replaceExisting = true)
+                if (!showsAsItIs) load(page = 1, replaceExisting = true)
             }
 
             is ForumAction.TogglePinnedExpanded ->
@@ -650,7 +676,9 @@ class ForumViewModel @Inject constructor(
             }
         }
         // The first section already rendered, so a failure in the other two leaves the Overview
-        // short rather than empty, and is not worth a full-screen error.
+        // short rather than empty, and is not worth a full-screen error. A short one is not
+        // recorded, so the next visit or pull asks again.
+        if (release is Result.Success && newly is Result.Success) overviewFetched.fetched()
         return null
     }
 
