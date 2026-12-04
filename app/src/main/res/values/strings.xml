@@ -712,6 +712,8 @@
     <string name="cd_change_list_status">Change list status</string>
     <!-- Media details Stats tab -->
     <string name="media_stats_rankings">Rankings</string>
+    <string name="media_stats_combined_popularity">Combined popularity</string>
+    <string name="media_stats_combined_popularity_caption">AniList and MyAnimeList members combined</string>
     <string name="media_stats_activity_per_day">Recent Activity Per Day</string>
     <string name="media_stats_score_progression">Airing Score Progression</string>
     <string name="media_stats_watchers_progression">Airing Watchers Progression</string>
