@@ -45,9 +45,9 @@ sealed interface EditActivityEvent {
 /**
  * Backs the full-screen [EditActivityScreen]. Loads the activity (for its current body, plus the
  * message/recipient context the save mutation needs), submits the new body via
- * [ActivityRepository.saveTextActivity] / [ActivityRepository.saveMessageActivity], then re-fetches
- * to obtain the rendered HTML and publishes a body [ActivityUpdate] so the still-alive activity
- * detail patches itself in place — no refetch there — before emitting [EditActivityEvent.Saved].
+ * [ActivityRepository.saveTextActivity] / [ActivityRepository.saveMessageActivity], then publishes
+ * a body [ActivityUpdate] from the save's answer so the still-alive activity detail patches itself
+ * in place, with no refetch, before emitting [EditActivityEvent.Saved].
  */
 @HiltViewModel
 class EditActivityViewModel @Inject constructor(
@@ -131,14 +131,13 @@ class EditActivityViewModel @Inject constructor(
             }
             when (result) {
                 is Result.Success -> {
-                    // The save mutation returns no body, so re-fetch the rendered HTML before
-                    // publishing; the open detail then patches its body in place.
-                    val freshHtml = (repository.getActivity(activityId) as? Result.Success)?.data?.body
+                    // The answer carries the rendered body and the raw text.
+                    val saved = result.data
                     activityEventBus.publish(
                         ActivityUpdate(
                             id = activityId,
-                            bodyHtml = freshHtml,
-                            bodyMarkdown = trimmed
+                            bodyHtml = saved.text,
+                            bodyMarkdown = saved.bodyMarkdown ?: trimmed
                         )
                     )
                     _uiState.update { it.copy(isSubmitting = false) }
