@@ -110,7 +110,7 @@ internal fun CloudStreamWatchContent(
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
-            target != SheetValue.Hidden || !episodeFullscreenActive
+            target != SheetValue.Hidden || episodeFullscreenActive || FullscreenVideoBridge.isFullscreen
         },
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
