@@ -75,6 +75,7 @@ import com.anisync.android.domain.MediaRankingType
 import com.anisync.android.domain.MediaScoreSlice
 import com.anisync.android.domain.MediaStats
 import com.anisync.android.domain.MediaStatusSlice
+import com.anisync.android.domain.MalMediaStatusDistribution
 import com.anisync.android.domain.MediaTrendPoint
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.HeaderLevel
@@ -101,6 +102,7 @@ fun LazyListScope.mediaStatsTabContent(
     state: MediaStatsState,
     meanScore: Int?,
     isManga: Boolean,
+    malStatusDistribution: MalMediaStatusDistribution? = null,
     onRetry: () -> Unit,
     onRankingClick: (MediaRanking) -> Unit = {}
 ) {
@@ -124,7 +126,7 @@ fun LazyListScope.mediaStatsTabContent(
         return
     }
 
-    if (stats == null || stats.isEmpty) {
+    if (stats == null || (stats.isEmpty && (malStatusDistribution?.totalEntries ?: 0) == 0)) {
         item(key = "stats_empty") { StatsMessageBox(isError = false, onRetry = null) }
         return
     }
@@ -159,10 +161,14 @@ fun LazyListScope.mediaStatsTabContent(
         }
     }
 
-    if (stats.statusDistribution.any { it.amount > 0 }) {
+    if (stats.statusDistribution.any { it.amount > 0 } || (malStatusDistribution?.totalEntries ?: 0) > 0) {
         item(key = "stats_status_distribution") {
             StatsSectionSpacer()
-            StatusDistributionSection(slices = stats.statusDistribution, isManga = isManga)
+            StatusDistributionSection(
+                slices = stats.statusDistribution,
+                malDistribution = malStatusDistribution,
+                isManga = isManga
+            )
         }
     }
 
@@ -761,10 +767,26 @@ private fun TrendLineChart(
 private val STATUS_ORDER = listOf("CURRENT", "PLANNING", "COMPLETED", "DROPPED", "PAUSED", "REPEATING")
 
 @Composable
-private fun StatusDistributionSection(slices: List<MediaStatusSlice>, isManga: Boolean) {
+private fun StatusDistributionSection(
+    slices: List<MediaStatusSlice>,
+    malDistribution: MalMediaStatusDistribution?,
+    isManga: Boolean
+) {
     val expressive = LocalExpressiveTypography.current
-    val ordered = remember(slices) {
-        slices.filter { it.amount > 0 }
+    val ordered = remember(slices, malDistribution) {
+        val malCounts = mapOf(
+            "CURRENT" to (malDistribution?.current ?: 0),
+            "COMPLETED" to (malDistribution?.completed ?: 0),
+            "PAUSED" to (malDistribution?.paused ?: 0),
+            "DROPPED" to (malDistribution?.dropped ?: 0),
+            "PLANNING" to (malDistribution?.planning ?: 0)
+        )
+        (slices.map { it.status } + malCounts.keys).distinct()
+            .mapNotNull { status ->
+                val amount = (slices.firstOrNull { it.status == status }?.amount ?: 0) +
+                    (malCounts[status] ?: 0)
+                if (amount > 0) MediaStatusSlice(status = status, amount = amount) else null
+            }
             .sortedBy { STATUS_ORDER.indexOf(it.status).let { i -> if (i == -1) STATUS_ORDER.size else i } }
     }
     val total = remember(ordered) { ordered.sumOf { it.amount } }
@@ -1117,7 +1139,11 @@ private fun WatchersProgressionDarkPreview() {
 @Composable
 private fun StatusDistributionPreview() {
     StatPreviewSurface(isDark = false) {
-        StatusDistributionSection(slices = previewMediaStats.statusDistribution, isManga = false)
+        StatusDistributionSection(
+            slices = previewMediaStats.statusDistribution,
+            malDistribution = null,
+            isManga = false
+        )
     }
 }
 
