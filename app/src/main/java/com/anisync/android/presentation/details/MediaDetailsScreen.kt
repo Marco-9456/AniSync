@@ -9,9 +9,6 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,7 +39,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -87,7 +83,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -110,7 +105,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -125,6 +119,7 @@ import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.util.Locale
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -320,7 +315,6 @@ fun MediaDetailsScreen(
     // the previous pinnedScrollBehavior bookkeeping also reacted to pull-to-refresh drag
     // deltas, so any pull surfaced the opaque app bar over the PTR indicator while the
     // list was still at rest at the top. Real positions can't lie about overlap.
-    val overlapRampPx = with(LocalDensity.current) { 64.dp.toPx() }
     val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f } }
 
     // While the banner is showing behind a transparent app bar (Loading/Success, unscrolled), the
@@ -1024,7 +1018,7 @@ fun DetailsPageContent(
     LaunchedEffect(activeListState, effectiveTab) {
         snapshotFlow {
             if (activeListState.firstVisibleItemIndex > 0) 1f
-            else (activeListState.firstVisibleItemScrollOffset / overlapRampPx).coerceIn(0f, 1f)
+            else (activeListState.firstVisibleItemScrollOffset / scrollOverlapRampPx).coerceIn(0f, 1f)
         }.collect(onScrollFractionChanged)
     }
 
@@ -1081,10 +1075,9 @@ fun DetailsPageContent(
     // the inset again parked the pinned strip a status bar below the app bar with content showing
     // through the gap (issue #145).
     val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
+    val scrollOverlapRampPx = with(density) { 64.dp.toPx() }
     var contentTopWindow by remember { mutableFloatStateOf(0f) }
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    var inlineTabsBottomWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    var pinnedTabsBottomWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     // Coming back to the page below the tabs never lays the in-list strip out, so its top is never
     // measured and the pinned copy goes by the list's position instead. The tabs are item 2.
     val tabsDocked by remember(activeListState) {
@@ -1100,7 +1093,6 @@ fun DetailsPageContent(
                 contentTopWindow = it.boundsInWindow().top
             }
     ) {
-        val fallbackTabsBottom = dockPx + with(density) { 56.dp.toPx() }
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
@@ -1201,8 +1193,7 @@ fun DetailsPageContent(
                         .onGloballyPositioned {
                             if (page == pagerState.currentPage) {
                                 inlineTabsTopWindow = it.boundsInWindow().top
-                                inlineTabsBottomWindow = it.boundsInWindow().bottom
-                            }
+                                }
                         }
                 ) {
                     DetailsTabsButtonGroup(
@@ -1687,7 +1678,6 @@ fun DetailsPageContent(
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .graphicsLayer { translationY = overlayY }
-                    .onGloballyPositioned { pinnedTabsBottomWindow = it.boundsInWindow().bottom }
             ) {
                 DetailsTabsButtonGroup(
                     tabs = availableTabs,
