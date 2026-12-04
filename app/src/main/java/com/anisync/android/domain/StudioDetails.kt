@@ -14,7 +14,9 @@ data class StudioDetails(
     val media: List<StudioMediaEntry>,
     val hasNextPage: Boolean,
     /** AniList's own count for the catalogue, or null while it only reports its 500 cap. */
-    val mediaTotal: Int? = null
+    val mediaTotal: Int? = null,
+    /** First page in popularity order, kept stable for the studio hero and cover mark. */
+    val popularMedia: List<StudioMediaEntry> = emptyList()
 )
 
 @Immutable
