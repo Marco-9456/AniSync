@@ -971,9 +971,11 @@ internal fun PlayerSurface(
                 val width = (view.width / 4).coerceAtLeast(1)
                 val height = (view.height / 4).coerceAtLeast(1)
                 if (width != bufferWidth || height != bufferHeight) {
-                    buffers.forEach { bitmap ->
-                        if (bitmap != null && !bitmap.isRecycled) bitmap.recycle()
-                    }
+                    // Do not recycle frames here. Compose's BitmapPainter / recorded
+                    // graphics layers can retain the previous ImageBitmap for another draw
+                    // after this effect has moved to a new buffer. Explicit recycling races
+                    // that draw and crashes with "trying to use a recycled bitmap".
+                    // Dropping the references lets Android GC reclaim the old buffers safely.
                     buffers = arrayOf(
                         android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888),
                         android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
@@ -1006,9 +1008,11 @@ internal fun PlayerSurface(
             onDispose {
                 choreographer.removeFrameCallback(frameCallback)
                 exoPlayer.removeListener(playbackListener)
-                buffers.forEach { bitmap ->
-                    if (bitmap != null && bitmap !== backgroundFrame && !bitmap.isRecycled) bitmap.recycle()
-                }
+                // Never manually recycle a frame that was exposed to Compose. A
+                // BitmapPainter or a cached graphics-layer display list may still reference
+                // it briefly after this surface is disposed (notably during rotation).
+                // Once the effect and painter release their references, GC can reclaim it.
+                buffers = emptyArray()
             }
         }
     }
