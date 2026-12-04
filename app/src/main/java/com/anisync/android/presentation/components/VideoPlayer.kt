@@ -11,6 +11,7 @@ import android.media.AudioManager
 import android.view.TextureView
 import android.graphics.Matrix
 import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalConfiguration
@@ -699,13 +700,19 @@ fun VideoPlayer(
         // dismissed while its popup window is being repositioned for a configuration change,
         // which runs closeFullscreen() and unexpectedly restores portrait orientation.
         Dialog(
-            onDismissRequest = closeFullscreen,
+            // A platform dialog can report dismissal while its window is being re-created
+            // for the portrait-to-landscape configuration change. That is not a user exit:
+            // closing here would detach the player and dismiss the episode sheet mid-rotation.
+            // Handle Back explicitly below; ignore transient platform dismiss callbacks.
+            onDismissRequest = {},
             properties = DialogProperties(
                 usePlatformDefaultWidth = false,
                 decorFitsSystemWindows = false,
-                dismissOnClickOutside = false
+                dismissOnClickOutside = false,
+                dismissOnBackPress = false
             )
         ) {
+            BackHandler(enabled = true, onBack = closeFullscreen)
             val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
             val dialogConfiguration = LocalConfiguration.current
             val dialogIsLandscape = dialogConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
