@@ -15,6 +15,7 @@ import com.anisync.android.GetMediaFollowingQuery
 import com.anisync.android.GetNotificationsQuery
 import com.anisync.android.GetPaginatedMediaQuery
 import com.anisync.android.GetPlanningFirstEpisodesQuery
+import com.anisync.android.GetPlanningPremieresQuery
 import com.anisync.android.GetPlanningUpcomingEpisodesQuery
 import com.anisync.android.GetRecentReviewsQuery
 import com.anisync.android.GetStaffDetailsQuery
@@ -54,6 +55,10 @@ import com.anisync.android.domain.ForumComment
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.PageRequest
 import com.anisync.android.domain.PageSchedule
+import com.anisync.android.domain.PlanningAlerts
+import com.anisync.android.domain.PlanningPremiere
+import com.anisync.android.domain.PremiereSnapshot
+import com.anisync.android.domain.PremiereTier
 import com.anisync.android.domain.parser.LinkPreviewKey
 import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.LibraryEntry
@@ -1504,18 +1509,46 @@ private val START_TIMES_MS = listOf(
  * six hours, WK3 trending twice. Each start and resume asks only what its lifetime says is due,
  * through [s1Start], so the options, the libraries, the airing set and the badge answer from what
  * the day has already fetched. A return before the first start belongs to a process of the day before.
+ *
+ * The worker's Planning alerts follow [PlanningAlerts]: the premieres are read when the stored look
+ * is missing or six hours old, and the two checks run only on a poll where one is due. [premiere]
+ * is a first episode of one Planning title, airing that many milliseconds into the day, or none.
  */
-internal suspend fun ScenarioNetwork.s10BackgroundDay(starts: Int, resumes: Int) = coroutineScope {
+internal suspend fun ScenarioNetwork.s10BackgroundDay(starts: Int, resumes: Int, premiere: Long? = null) = coroutineScope {
     launch {
+        val planning = setOf(1, 2)
+        val truth = listOfNotNull(
+            premiere?.let { PlanningPremiere(airingId = 500, mediaId = 1, airingAt = (ScenarioNetwork.START_OF_DAY_UTC_MS + it) / 1000) },
+        )
+        var look: PremiereSnapshot? = null
+        val notifiedMedia = mutableSetOf<Int>()
+        val sentMarkers = mutableSetOf<String>()
         repeat(96) {
             delay(15 * 60_000L)
             background("worker.notifications") {
                 get(GetNotificationsQuery(page = Optional.present(1), perPage = Optional.present(20)), store = false)
-                get(
-                    GetPlanningFirstEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10, airingAfter = 0),
-                    store = false,
-                )
-                get(GetPlanningUpcomingEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10), store = false)
+                val nowMs = wallClock()
+                if (PlanningAlerts.needsRefresh(look, planning, nowMs)) {
+                    get(
+                        GetPlanningPremieresQuery(mediaIds = Optional.present(listOf(1, 2)), airingAfter = 0, airingBefore = 10),
+                        store = false,
+                    )
+                    look = PremiereSnapshot(nowMs, planning, truth.filter { it.airingAt in PlanningAlerts.window(nowMs / 1000) })
+                }
+                val candidates = PlanningAlerts.candidates(look?.premieres.orEmpty(), planning, nowMs / 1000)
+                val due = PlanningAlerts.due(candidates, true, true, notifiedMedia, sentMarkers)
+                if (due.aired) {
+                    get(
+                        GetPlanningFirstEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10, airingAfter = 0),
+                        store = false,
+                    )
+                    candidates.filter { it.second == PremiereTier.Aired }.forEach { notifiedMedia += it.first.mediaId }
+                }
+                if (due.upcoming) {
+                    get(GetPlanningUpcomingEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10), store = false)
+                    candidates.filter { it.second == PremiereTier.Advance || it.second == PremiereTier.Imminent }
+                        .forEach { (p, tier) -> sentMarkers += PlanningAlerts.markerKey(tier, p.airingId) }
+                }
             }
         }
     }

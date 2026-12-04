@@ -358,12 +358,22 @@ class ScenarioBaselineTest {
 
     @Test fun s10BackgroundDayTypical() = runTest {
         // Was 330: every start asked for the airing set and the options, every resume for the badge.
-        scenario("S10a", "background day, 3 starts and 10 resumes", 318) { s10BackgroundDay(starts = 3, resumes = 10) }
+        // Was 318 until the Planning checks stopped asking on every poll, 288 of those were the
+        // notification worker and 192 of the 288 were the two Planning queries.
+        scenario("S10a", "background day, 3 starts and 10 resumes", 130) { s10BackgroundDay(starts = 3, resumes = 10) }
     }
 
     @Test fun s10BackgroundDayHeavy() = runTest {
-        // Was 363.
-        scenario("S10b", "background day, 6 starts and 25 resumes", 342) { s10BackgroundDay(starts = 6, resumes = 25) }
+        // Was 363, then 342.
+        scenario("S10b", "background day, 6 starts and 25 resumes", 154) { s10BackgroundDay(starts = 6, resumes = 25) }
+    }
+
+    @Test fun s10cBackgroundDayWithAPremiere() = runTest {
+        // One Planning title premieres at 19:00. The advance notice, the imminent notice and the
+        // aired check each ask once, 3 units on top of the day above.
+        scenario("S10c", "background day, 3 starts, 10 resumes and a Planning premiere at 19:00", 133) {
+            s10BackgroundDay(starts = 3, resumes = 10, premiere = 19 * 3_600_000L)
+        }
     }
 
     @Test fun s11OtherProfileFirstOpen() = runTest {
