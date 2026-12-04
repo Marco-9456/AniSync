@@ -1016,17 +1016,18 @@ fun DetailsPageContent(
             availableTabs.getOrNull(page)?.let(onTabSelected)
         }
     }
-    // Keep the shared header/tracker/tab strip at the same vertical scroll position on
-    // every pager page. This prevents the tab row jumping when a different page is selected.
+    // All pager pages share the same header, tracker and tab-strip prefix. Keep their
+    // vertical scroll positions aligned even after the shared prefix has moved off-screen;
+    // otherwise a shorter tab (for example Watch with no episodes) stays near the top while
+    // the previous tab is scrolled down, exposing two copies of the page at different heights
+    // during the next horizontal transition.
     LaunchedEffect(activeListState, pageListStates) {
         snapshotFlow {
             activeListState.firstVisibleItemIndex to activeListState.firstVisibleItemScrollOffset
         }.collect { (index, offset) ->
-            if (index <= 2) {
-                pageListStates.values
-                    .filter { it !== activeListState }
-                    .forEach { state -> state.scrollToItem(index, offset) }
-            }
+            pageListStates.values
+                .filter { it !== activeListState }
+                .forEach { state -> state.scrollToItem(index, offset) }
         }
     }
 
