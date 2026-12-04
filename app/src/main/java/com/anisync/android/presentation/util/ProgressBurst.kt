@@ -22,10 +22,9 @@ const val PROGRESS_BURST_MS = 600L
  * After [quietMs] without a tap, [commit] gets the count the run started from and the one it
  * settled on. A run that ends where it began sends nothing.
  *
- * A save is never cancelled by a later tap, unlike [MutationCoalescer], which restarts its job and
- * would cut a request that already wrote the row. A tap that arrives while one is out waits for it
- * and carries on from what it wrote, or is dropped when the save did not take, since it counted
- * from a number that is no longer the row's.
+ * A save is never cancelled by a later tap, which would cut a request that already wrote the row.
+ * A tap that arrives while one is out waits for it and carries on from what it wrote, or is
+ * dropped when the save did not take, since it counted from a number that is no longer the row's.
  *
  * Not thread safe. Call it from the dispatcher of [scope], which is the main thread in the app.
  *
