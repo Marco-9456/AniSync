@@ -428,7 +428,22 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s17SameCharacterTwice() = runTest {
-        scenario("S17", "open the same character twice", 2) { s17CharacterTwice() }
+        // Was 2: the page always asked the network.
+        scenario("S17", "open the same character twice", 1) { s17CharacterTwice() }
+    }
+
+    @Test fun s17bEachKindTwice() = runTest {
+        // Was 6, read from the code: every open asked the network.
+        scenario("S17b", "a character, a staff member and a studio, each opened twice", 3) { s17bEachKindTwice() }
+    }
+
+    @Test fun s17cOpenToggleReopen() = runTest {
+        // Was 3 too. The toggle makes the cached page stale, so the reopen asks and stays correct.
+        scenario("S17c", "open a character, toggle its favourite, open it again", 3) { s17cOpenToggleReopen() }
+    }
+
+    @Test fun s17dReopenAfterTheLifetime() = runTest {
+        scenario("S17d", "open a character again after ten minutes", 2) { s17dReopenAfterItsLifetime() }
     }
 
     @Test fun s18ThreePeoplePages() = runTest {

@@ -17,6 +17,8 @@ import com.anisync.android.GetPaginatedMediaQuery
 import com.anisync.android.GetPlanningFirstEpisodesQuery
 import com.anisync.android.GetPlanningUpcomingEpisodesQuery
 import com.anisync.android.GetRecentReviewsQuery
+import com.anisync.android.GetStaffDetailsQuery
+import com.anisync.android.GetStudioDetailsQuery
 import com.anisync.android.GetTrendingQuery
 import com.anisync.android.GetUpcomingMediaQuery
 import com.anisync.android.GetUserFollowStateQuery
@@ -30,11 +32,15 @@ import com.anisync.android.DeleteMediaListEntryMutation
 import com.anisync.android.RateReviewMutation
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.SaveRecommendationMutation
+import com.anisync.android.ToggleFavouriteMutation
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.SearchMediaQuery
 import com.anisync.android.SearchUsersQuery
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.AiringWindowMemory
+import com.anisync.android.data.EntityPageReads
+import com.anisync.android.data.FavouriteEntity
+import com.anisync.android.data.FavouriteOverrideStore
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.activityPagesQuery
 import com.anisync.android.domain.ActivityRoot
@@ -858,11 +864,88 @@ internal suspend fun ScenarioNetwork.s15NotificationFilters() = withRequestSourc
 
 // --- Detail pages and forum ---
 
-/** PG1. A character opened twice in one session, always the network. */
-internal suspend fun ScenarioNetwork.s17CharacterTwice() = withRequestSource("character.open") {
-    get(GetCharacterDetailsQuery(id = 31, page = Optional.present(1)))
+/**
+ * PG1, PG3, PG5. The character, staff and studio pages as DetailsRepositoryImpl reads them, through
+ * the same [EntityPageReads] rule: a first page read lately comes from the cache, and an answer from
+ * the network is recorded. The fake AniList answers with no content, so a page counts as read once
+ * it came back, and whether the favourite agrees with a toggle is the unit tests' business.
+ */
+internal class PeoplePagesScript(private val net: ScenarioNetwork) {
+    private val reads = EntityPageReads(net.freshness, FavouriteOverrideStore())
+
+    suspend fun character(id: Int) = withRequestSource("character.open") {
+        open(FavouriteEntity.CHARACTER, id, GetCharacterDetailsQuery(id = id, page = Optional.present(1)))
+    }
+
+    suspend fun staff(id: Int) = withRequestSource("staff.open") {
+        open(
+            FavouriteEntity.STAFF,
+            id,
+            GetStaffDetailsQuery(id = id, page = Optional.present(1), staffMediaPage = Optional.present(1)),
+        )
+    }
+
+    suspend fun studio(id: Int) = withRequestSource("studio.open") {
+        open(FavouriteEntity.STUDIO, id, GetStudioDetailsQuery(id = Optional.present(id), page = Optional.present(1)))
+    }
+
+    /** The heart on a character's page: the mutation, and the bookkeeping once AniList accepted it. */
+    suspend fun toggleCharacter(id: Int, newState: Boolean) = withRequestSource("character.favourite") {
+        val toggle = ToggleFavouriteMutation(
+            animeId = Optional.absent(),
+            mangaId = Optional.absent(),
+            characterId = Optional.present(id),
+            staffId = Optional.absent(),
+            studioId = Optional.absent(),
+        )
+        if (net.send(toggle)) reads.toggled(FavouriteEntity.CHARACTER, id, newState)
+    }
+
+    private suspend fun <D : Query.Data> open(entity: FavouriteEntity, id: Int, query: Query<D>): Boolean = attempt {
+        val owner = reads.owner()
+        val policy = reads.policy(entity, id, firstPage = true, allowCached = true, owner = owner)
+        val response = net.client.query(query).fetchPolicy(policy).execute()
+        val ok = response.exception == null && !response.hasErrors()
+        if (ok) reads.settle(entity, id, serverValue = false, fromCache = response.isFromCache, firstPage = true, owner = owner)
+        ok
+    }
+}
+
+/** PG1. A character opened twice in one session, a minute apart, which is inside the page's lifetime. */
+internal suspend fun ScenarioNetwork.s17CharacterTwice() {
+    val pages = PeoplePagesScript(this)
+    pages.character(31)
     delay(60_000)
-    get(GetCharacterDetailsQuery(id = 31, page = Optional.present(1)))
+    pages.character(31)
+}
+
+/** PG1, PG3, PG5. A character, a staff member and a studio, each opened twice. */
+internal suspend fun ScenarioNetwork.s17bEachKindTwice() {
+    val pages = PeoplePagesScript(this)
+    repeat(2) {
+        pages.character(31)
+        pages.staff(95)
+        pages.studio(37)
+        delay(60_000)
+    }
+}
+
+/** PG1. The favourite is toggled on the page, so the copy in the cache is stale and the next open asks again. */
+internal suspend fun ScenarioNetwork.s17cOpenToggleReopen() {
+    val pages = PeoplePagesScript(this)
+    pages.character(31)
+    delay(60_000)
+    pages.toggleCharacter(31, newState = true)
+    delay(60_000)
+    pages.character(31)
+}
+
+/** PG1. A page opened again after its lifetime asks the network. */
+internal suspend fun ScenarioNetwork.s17dReopenAfterItsLifetime() {
+    val pages = PeoplePagesScript(this)
+    pages.character(31)
+    delay(Lifetimes.ENTITY_PAGE.inWholeMilliseconds + 60_000)
+    pages.character(31)
 }
 
 /** FO3. A thread opens with the thread and its first page of comments. */
