@@ -56,6 +56,13 @@ object Lifetimes {
      * viewer's own favourite and list marks, so the window is short.
      */
     val ENTITY_PAGE = 10.minutes
+
+    /**
+     * A thread and its first page of comments, kept in memory so opening it again costs nothing.
+     * Replies and likes come in all the time, so the window is short, and anything the viewer does
+     * to the thread ends it at once.
+     */
+    val THREAD_PAGE = 2.minutes
 }
 
 /** The keys under which [FreshnessStore] records each resource. */

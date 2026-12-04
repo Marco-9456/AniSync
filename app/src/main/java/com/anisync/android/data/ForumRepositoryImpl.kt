@@ -16,6 +16,7 @@ import com.anisync.android.GetViewerQuery
 import com.anisync.android.ToggleLikeThreadCommentMutation
 import com.anisync.android.ToggleLikeThreadMutation
 import com.anisync.android.ToggleThreadSubscriptionMutation
+import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.local.dao.SavedForumThreadDao
 import com.anisync.android.data.local.entity.SavedForumThreadEntity
 import com.anisync.android.data.util.safeApiCall
@@ -48,7 +49,9 @@ private val THREAD_SORT_BY_NAME: Map<String, ThreadSort> =
 
 class ForumRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
-    private val savedForumThreadDao: SavedForumThreadDao
+    private val savedForumThreadDao: SavedForumThreadDao,
+    private val threadPages: ThreadPageMemory,
+    private val accountStore: AccountStore
 ) : ForumRepository {
 
     // In-memory cache for "which API page contains comment X" so reopening the
@@ -183,7 +186,10 @@ class ForumRepositoryImpl @Inject constructor(
     // READ: Single thread detail
     // =========================================================================
 
-    override suspend fun getThread(threadId: Int): Result<ForumThread> {
+    override suspend fun getThread(threadId: Int, allowCached: Boolean): Result<ForumThread> =
+        threadPages.thread(accountStore.activeOwnerId(), threadId, allowCached) { fetchThread(threadId) }
+
+    private suspend fun fetchThread(threadId: Int): Result<ForumThread> {
         return runCatchingApi("load thread details") {
             val response = apolloClient
                 .query(GetForumThreadQuery(id = threadId))
@@ -219,6 +225,19 @@ class ForumRepositoryImpl @Inject constructor(
      * and cannot be requested, from either direction.
      */
     override suspend fun getComments(
+        threadId: Int,
+        page: Int,
+        sort: String?,
+        allowCached: Boolean
+    ): Result<PaginatedResult<ForumComment>> {
+        if (page != 1) return fetchComments(threadId, page, sort)
+        val newestFirst = sort?.equals("ID_DESC", ignoreCase = true) == true
+        return threadPages.comments(accountStore.activeOwnerId(), threadId, newestFirst, allowCached) {
+            fetchComments(threadId, page, sort)
+        }
+    }
+
+    private suspend fun fetchComments(
         threadId: Int,
         page: Int,
         sort: String?
@@ -455,6 +474,8 @@ class ForumRepositoryImpl @Inject constructor(
         mediaCategoryIds: List<Int>?,
         id: Int?
     ): Result<ForumThread> {
+        // An edit changes a thread that may be remembered, a new thread has no earlier copy.
+        if (id != null) threadPages.changed(id)
         return runCatchingApi("create thread") {
             val response = apolloClient.mutation(
                 CreateForumThreadMutation(
@@ -467,10 +488,11 @@ class ForumRepositoryImpl @Inject constructor(
             ).execute()
             response.data?.SaveThread?.toForumThread()
                 ?: throw IllegalStateException("Failed to create thread")
-        }
+        }.also { if (id != null) threadPages.changed(id) }
     }
 
     override suspend fun createComment(threadId: Int, comment: String, id: Int?): Result<ForumComment> {
+        threadPages.changed(threadId)
         return runCatchingApi("post comment") {
             val response = apolloClient.mutation(
                 CreateForumCommentMutation(
@@ -481,7 +503,7 @@ class ForumRepositoryImpl @Inject constructor(
             ).execute()
             response.data?.SaveThreadComment?.toForumComment()
                 ?: throw IllegalStateException("Failed to post comment")
-        }
+        }.also { threadPages.changed(threadId) }
     }
 
     override suspend fun replyToComment(
@@ -490,6 +512,7 @@ class ForumRepositoryImpl @Inject constructor(
         parentCommentId: Int,
         id: Int?
     ): Result<ForumComment> {
+        threadPages.changed(threadId)
         return runCatchingApi("post reply") {
             val response = apolloClient.mutation(
                 CreateForumCommentReplyMutation(
@@ -501,10 +524,11 @@ class ForumRepositoryImpl @Inject constructor(
             ).execute()
             response.data?.SaveThreadComment?.toForumComment()
                 ?: throw IllegalStateException("Failed to post reply")
-        }
+        }.also { threadPages.changed(threadId) }
     }
 
     override suspend fun deleteThread(threadId: Int): Result<Unit> {
+        threadPages.changed(threadId)
         return runCatchingApi("delete thread") {
             val response = apolloClient
                 .mutation(DeleteForumThreadMutation(id = threadId))
@@ -512,10 +536,11 @@ class ForumRepositoryImpl @Inject constructor(
             if (response.data?.DeleteThread?.deleted != true) {
                 throw IllegalStateException("Thread was not deleted")
             }
-        }
+        }.also { threadPages.changed(threadId) }
     }
 
     override suspend fun deleteComment(commentId: Int): Result<Unit> {
+        threadPages.commentChanged()
         return runCatchingApi("delete comment") {
             val response = apolloClient
                 .mutation(DeleteForumCommentMutation(id = commentId))
@@ -523,7 +548,7 @@ class ForumRepositoryImpl @Inject constructor(
             if (response.data?.DeleteThreadComment?.deleted != true) {
                 throw IllegalStateException("Comment was not deleted")
             }
-        }
+        }.also { threadPages.commentChanged() }
     }
 
     @Volatile private var cachedViewerId: Int? = null
@@ -544,19 +569,21 @@ class ForumRepositoryImpl @Inject constructor(
     }
 
     override suspend fun toggleLikeThread(threadId: Int): Result<Unit> {
-        return runCatchingApi("update like") {
+        threadPages.changed(threadId)
+        return runCatchingApi<Unit>("update like") {
             apolloClient.mutation(ToggleLikeThreadMutation(id = threadId)).execute()
-        }
+        }.also { threadPages.changed(threadId) }
     }
 
     override suspend fun toggleLikeComment(commentId: Int): Result<Unit> {
-        return runCatchingApi("update like") {
+        threadPages.commentChanged()
+        return runCatchingApi<Unit>("update like") {
             apolloClient.mutation(
                 ToggleLikeThreadCommentMutation(
                     id = commentId
                 )
             ).execute()
-        }
+        }.also { threadPages.commentChanged() }
     }
 
     override suspend fun getThreadLikes(threadId: Int): Result<List<UserSummary>> = safeApiCall {
@@ -624,11 +651,12 @@ class ForumRepositoryImpl @Inject constructor(
     }
 
     override suspend fun toggleThreadSubscription(threadId: Int, subscribe: Boolean): Result<Unit> {
-        return runCatchingApi("update subscription") {
+        threadPages.changed(threadId)
+        return runCatchingApi<Unit>("update subscription") {
             apolloClient.mutation(
                 ToggleThreadSubscriptionMutation(threadId = threadId, subscribe = subscribe)
             ).execute()
-        }
+        }.also { threadPages.changed(threadId) }
     }
 
     // =========================================================================
