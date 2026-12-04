@@ -3,18 +3,31 @@ package com.anisync.android.data.freshness
 import com.anisync.android.type.MediaType
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * How long each resource stays fresh on Automatic. One place, so the contract between the app and
  * the 30 requests a minute AniList allows is readable at a glance and changes in one edit.
  *
- * A pull to refresh ignores all of these. They are a starting point, the request ledger and the
- * soak adjust them.
+ * A pull to refresh ignores all of these except [PULL_COOLDOWN]. They are a starting point, the
+ * request ledger and the soak adjust them.
  */
 object Lifetimes {
     val DISCOVER_RAILS = 30.minutes
     val AIRING_SCHEDULE = 3.hours
     val FEED_REVISIT = 2.minutes
+
+    /** The Forum Overview's three sections, shown as they are on a return to the Overview inside this window. */
+    val FORUM_OVERVIEW = 2.minutes
+
+    /** A notification filter's first page, shown as it is when its chip is tapped again inside this window. */
+    val INBOX_FILTER = 1.minutes
+
+    /**
+     * A pull this soon after a screen's last answer has nothing to add, so it is turned down and the
+     * spinner fades. The one place a pull is not honoured, kept short so a person who waits means it.
+     */
+    val PULL_COOLDOWN = 10.seconds
 
     /** A calendar week or month, and Discover's airing today, held in memory. */
     val CALENDAR = 1.hours

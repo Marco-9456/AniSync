@@ -4,6 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class RevisitCooldownTest {
 
@@ -48,6 +49,32 @@ class RevisitCooldownTest {
 
         now -= 60_000
         assertTrue(cooldown.due())
+    }
+
+    @Test
+    fun `a shorter window is due while the lifetime still holds`() {
+        cooldown.fetched()
+
+        now += 30_000
+        assertFalse(cooldown.due())
+        assertTrue(cooldown.due(within = 10.seconds))
+    }
+
+    @Test
+    fun `a shorter window is not due inside it`() {
+        cooldown.fetched()
+
+        now += 9_999
+        assertFalse(cooldown.due(within = 10.seconds))
+    }
+
+    @Test
+    fun `a shorter window is due before any fetch and after a clock set back`() {
+        assertTrue(cooldown.due(within = 10.seconds))
+
+        cooldown.fetched()
+        now -= 1_000
+        assertTrue(cooldown.due(within = 10.seconds))
     }
 
     @Test
