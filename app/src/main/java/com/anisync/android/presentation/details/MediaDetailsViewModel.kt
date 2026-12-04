@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.network.RequestPriority
@@ -28,6 +29,7 @@ import com.anisync.android.presentation.components.alert.ToastType
 import com.anisync.android.presentation.library.progressChangedElsewhere
 import com.anisync.android.presentation.util.ProgressBurst
 import com.anisync.android.presentation.util.RecentPages
+import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.presentation.util.retryRateLimited
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.MediaArtworkSchemes
@@ -89,6 +91,9 @@ class MediaDetailsViewModel @Inject constructor(
     // The silent initial fetch for an uncached entry doesn't set it — DetailsUiState.Loading covers it.
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    /** A pull right after the last one came back has nothing newer to bring. */
+    private val pulled = RevisitCooldown(Lifetimes.PULL_COOLDOWN)
 
     private val _showEditSheet = MutableStateFlow(false)
     val showEditSheet: StateFlow<Boolean> = _showEditSheet.asStateFlow()
@@ -353,6 +358,7 @@ class MediaDetailsViewModel @Inject constructor(
      * stale-while-revalidate — current data stays on screen until replaced.
      */
     fun refresh() {
+        if (!pulled.due()) return
         if (_stats.value.initialized && !statsLoading) loadStats()
         // Pull-to-refresh is the user asking for current data, so the previews skip the cache
         // here even though entering the screen accepts a cached answer.
@@ -361,7 +367,7 @@ class MediaDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             _isRefreshing.value = true
             try {
-                detailsRepository.refreshMediaDetails(mediaId)
+                if (detailsRepository.refreshMediaDetails(mediaId) is Result.Success) pulled.fetched()
                 // Result errors could be handled with a snackbar if needed
             } finally {
                 _isRefreshing.value = false
