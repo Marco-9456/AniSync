@@ -76,6 +76,7 @@ import com.anisync.android.domain.MediaScoreSlice
 import com.anisync.android.domain.MediaStats
 import com.anisync.android.domain.MediaStatusSlice
 import com.anisync.android.domain.MalMediaStatusDistribution
+import com.anisync.android.domain.MalAnimeStats
 import com.anisync.android.domain.MediaTrendPoint
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.HeaderLevel
@@ -103,6 +104,8 @@ fun LazyListScope.mediaStatsTabContent(
     meanScore: Int?,
     isManga: Boolean,
     malStatusDistribution: MalMediaStatusDistribution? = null,
+    aniListPopularity: Int? = null,
+    malAnimeStats: MalAnimeStats? = null,
     onRetry: () -> Unit,
     onRankingClick: (MediaRanking) -> Unit = {}
 ) {
@@ -129,6 +132,16 @@ fun LazyListScope.mediaStatsTabContent(
     if (stats == null || (stats.isEmpty && (malStatusDistribution?.totalEntries ?: 0) == 0)) {
         item(key = "stats_empty") { StatsMessageBox(isError = false, onRetry = null) }
         return
+    }
+
+    val combinedPopularity = if (aniListPopularity != null && malAnimeStats?.members != null) {
+        aniListPopularity + malAnimeStats.members
+    } else null
+    if (combinedPopularity != null) {
+        item(key = "stats_combined_popularity") {
+            StatsSectionSpacer()
+            CombinedPopularitySection(combinedPopularity)
+        }
     }
 
     if (stats.rankings.isNotEmpty()) {
@@ -176,6 +189,38 @@ fun LazyListScope.mediaStatsTabContent(
         item(key = "stats_score_distribution") {
             StatsSectionSpacer()
             ScoreDistributionSection(slices = stats.scoreDistribution, meanScore = meanScore)
+        }
+    }
+}
+
+@Composable
+private fun CombinedPopularitySection(totalMembers: Int) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text(
+                text = stringResource(R.string.media_stats_combined_popularity).uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = NumberFormat.getIntegerInstance(java.util.Locale("id", "ID")).format(totalMembers),
+                style = LocalExpressiveTypography.current.statNumericLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = stringResource(R.string.media_stats_combined_popularity_caption),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
