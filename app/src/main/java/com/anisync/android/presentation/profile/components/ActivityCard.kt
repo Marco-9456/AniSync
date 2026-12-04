@@ -146,9 +146,14 @@ fun ActivityCard(
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     var statusExpanded by rememberSaveable(activity.id) { mutableStateOf(false) }
     var pendingScrollCompensation by remember(activity.id) { mutableStateOf(false) }
+    val updateStatusExpanded: (Boolean) -> Unit = { expanded ->
+        pendingScrollCompensation =
+            onStatusExpansionChange?.invoke(expanded) == true
+        statusExpanded = expanded
+    }
     val cardClick: () -> Unit = {
         if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) {
-            statusExpanded = !statusExpanded
+            updateStatusExpanded(!statusExpanded)
         } else {
             onClick()
         }
@@ -249,11 +254,7 @@ fun ActivityCard(
                         // the original media/link interactions are restored.
                         onBodyClick = cardClick,
                         expanded = if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) statusExpanded else null,
-                        onExpandedChange = { expanded ->
-                            pendingScrollCompensation =
-                                onStatusExpansionChange?.invoke(expanded) == true
-                            statusExpanded = expanded
-                        },
+                        onExpandedChange = updateStatusExpanded,
                         preserveEmbeddedClicks = false
                     ) {
                         ActivityCardBody(
