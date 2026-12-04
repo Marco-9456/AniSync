@@ -705,9 +705,18 @@ class MediaDetailsViewModel @Inject constructor(
     }
 
     /** Fetch the community stats the first time the Stats tab is opened. */
-    fun ensureStatsLoaded() {
+    fun ensureStatsLoaded(malId: Int?, mediaType: MediaType?) {
+        // The Stats tab can open before the screen's MAL lookup effect has run.
+        // Pass the media's identifiers directly so the MAL request never races
+        // requestedMalId/requestedMalType being initialized.
+        if (malId != null && malId > 0 &&
+            (mediaType == MediaType.ANIME || mediaType == MediaType.MANGA)
+        ) {
+            requestedMalId = malId
+            requestedMalType = mediaType
+        }
         if (statsLoading || _stats.value.initialized) return
-        loadStats()
+        loadStats(malId, mediaType)
     }
 
     /** Explicit retry from the Stats tab error state. */
@@ -716,15 +725,13 @@ class MediaDetailsViewModel @Inject constructor(
         loadStats()
     }
 
-    private fun loadStats() {
+    private fun loadStats(malId: Int?, mediaType: MediaType?) {
         statsLoading = true
         _stats.update { it.copy(isLoading = true, isError = false) }
         viewModelScope.launch {
             // Run the matching MAL request alongside AniList's media statistics.
             // The MAL ID is already supplied by the AniList media details response.
             val malStatusRequest = async {
-                val malId = requestedMalId
-                val mediaType = requestedMalType
                 if (malId != null && malId > 0 &&
                     (mediaType == MediaType.ANIME || mediaType == MediaType.MANGA)
                 ) {
