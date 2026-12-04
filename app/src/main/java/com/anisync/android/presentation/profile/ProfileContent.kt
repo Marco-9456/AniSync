@@ -380,7 +380,7 @@ fun ProfileContent(
     Box(modifier = Modifier.fillMaxSize()) {
     AppPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
-        onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.Refresh()) },
+        onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.PullRefresh) },
         modifier = Modifier.fillMaxSize(),
         topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
         // The page only pulls from its top, where the header's banner sits exactly over this one.
@@ -1143,7 +1143,7 @@ internal fun ProfileRefreshList(
 ) {
     AppPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
-        onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.Refresh()) },
+        onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.PullRefresh) },
         modifier = Modifier.fillMaxSize(),
         topInset = topPadding
     ) {

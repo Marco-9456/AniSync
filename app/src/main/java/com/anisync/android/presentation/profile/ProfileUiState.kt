@@ -368,6 +368,9 @@ sealed interface ProfileAction {
      */
     data class Refresh(val forceNetwork: Boolean = true) : ProfileAction
 
+    /** The pull gesture: a refresh, unless the profile came back from the network a moment ago. */
+    data object PullRefresh : ProfileAction
+
     /** Statistics failed to load, try them again on their own. */
     data object RetryStats : ProfileAction
 

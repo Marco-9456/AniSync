@@ -916,6 +916,13 @@ class ProfileViewModel @Inject constructor(
     fun onAction(action: ProfileAction) {
         when (action) {
             is ProfileAction.Refresh -> refresh(forceNetwork = action.forceNetwork)
+            ProfileAction.PullRefresh -> {
+                // A profile that just came back whole has nothing newer, and a pull asks for all of it again.
+                val id = uiState.value.profile?.id
+                if (id == null || !freshness.isFresh(FreshnessKey.profile(id), Lifetimes.PULL_COOLDOWN)) {
+                    refresh(forceNetwork = true)
+                }
+            }
             ProfileAction.RetryStats -> fetchStats(forceRefresh = true)
             ProfileAction.RetryRecaps -> loadRecaps(refresh = false, force = true)
             is ProfileAction.ToggleFollow -> when {
