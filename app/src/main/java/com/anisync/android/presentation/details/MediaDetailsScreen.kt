@@ -1016,6 +1016,20 @@ fun DetailsPageContent(
             availableTabs.getOrNull(page)?.let(onTabSelected)
         }
     }
+    // Keep the shared header/tracker/tab strip at the same vertical scroll position on
+    // every pager page. This prevents the tab row jumping when a different page is selected.
+    LaunchedEffect(activeListState, pageListStates) {
+        snapshotFlow {
+            activeListState.firstVisibleItemIndex to activeListState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            if (index <= 2) {
+                pageListStates.values
+                    .filter { it !== activeListState }
+                    .forEach { state -> state.scrollToItem(index, offset) }
+            }
+        }
+    }
+
     LaunchedEffect(activeListState, effectiveTab) {
         snapshotFlow {
             if (activeListState.firstVisibleItemIndex > 0) 1f
@@ -1109,6 +1123,13 @@ fun DetailsPageContent(
             ) {
             // Header (Cover, Banner, Title) — always visible above the tabs
             item(key = "header") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
+                        }
+                ) {
                 PageHeaderSection(
                     details = details,
                     bannerPainter = bannerPainter,
@@ -1137,12 +1158,17 @@ fun DetailsPageContent(
                     },
                     onStudioClick = onStudioClick
                 )
+                }
             }
 
             // The tracker, the countdown and the streaming links: everything a viewer acts on,
             // above the tabs and above the fold.
             item(key = "tracking") {
-                Column {
+                Column(
+                    modifier = Modifier.graphicsLayer {
+                        translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
+                    }
+                ) {
                     Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                     TrackingCard(
                         details = details,
@@ -1194,7 +1220,10 @@ fun DetailsPageContent(
                         .onGloballyPositioned {
                             if (page == pagerState.currentPage) {
                                 inlineTabsTopWindow = it.boundsInWindow().top
-                                }
+                            }
+                        }
+                        .graphicsLayer {
+                            translationX = -pagerState.getOffsetDistanceInPages(page) * size.width
                         }
                 ) {
                     DetailsTabsButtonGroup(
