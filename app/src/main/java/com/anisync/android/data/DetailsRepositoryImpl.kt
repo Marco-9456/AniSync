@@ -387,7 +387,7 @@ class DetailsRepositoryImpl @Inject constructor(
         refreshTimes.markEntryChecked(owner, base.mediaId, askedAt)
         val row = libraryDao.getEntry(owner, base.mediaId)
         when (val plan = planListEntrySync(rowWhenAsked, row, server, askedAt)) {
-            ListEntrySync.Keep -> Unit
+            ListEntrySync.Keep -> fillThinRow(owner, base)
             ListEntrySync.Drop -> {
                 libraryDao.deleteByMediaId(owner, base.mediaId)
                 mediaDetailsDao.updateListEntry(base.mediaId, null, null, null, null, null, null)
@@ -407,6 +407,15 @@ class DetailsRepositoryImpl @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * A row an add to planning wrote from a card lacks the title's header, so the page gives it the
+     * one it holds. Only a [header] that is complete counts, and a row that has its own is left.
+     */
+    private suspend fun fillThinRow(owner: Int, header: LibraryEntry) {
+        if (!header.headerFetched) return
+        libraryDao.fillHeader(owner, header.toEntity(header.type ?: MediaType.ANIME).copy(ownerId = owner))
     }
 
     /** The title's half of a library row, filled the way the list sync fills it. */
@@ -455,8 +464,10 @@ class DetailsRepositoryImpl @Inject constructor(
 
         val age = now - cached.lastUpdated
         val stale = countdownElapsed || age >= staleAfterMillis(cached.status)
+        if (stale) return refreshMediaDetails(id)
 
-        return if (stale) refreshMediaDetails(id) else Result.Success(Unit)
+        accountStore.activeAccount.value?.id?.let { fillThinRow(it, cached.toLibraryEntry()) }
+        return Result.Success(Unit)
     }
 
     override suspend fun refreshListEntryIfStale(mediaId: Int): Result<Unit> =
