@@ -327,10 +327,13 @@ internal suspend fun ScenarioNetwork.s22LibraryPull(gapSeconds: Long) {
  * ST1 options pull, ST2 airing worker, ST3 and LB1 both libraries, ST4 unread badge. Each fetch the
  * app can put off goes only once it is older than its lifetime, and records when it came down.
  */
-internal suspend fun ScenarioNetwork.s1Start() = coroutineScope {
+internal suspend fun ScenarioNetwork.s1Start(
+    onProcess: (NotificationBadgeStore) -> Unit = {},
+) = coroutineScope {
     // A start is a new process, so the viewer the badge fetched and the figure it holds begin empty.
     val viewer = ViewerSnapshot(client, { Assumed.ME }, wallClock)
     val badge = NotificationBadgeStore(viewer, wallClock)
+    onProcess(badge)
     launch {
         delay(2_000)
         if (!freshness.isFresh(FreshnessKey.USER_OPTIONS, Lifetimes.USER_OPTIONS)) {
@@ -343,14 +346,7 @@ internal suspend fun ScenarioNetwork.s1Start() = coroutineScope {
         }
     }
     launch {
-        if (!freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE)) {
-            val owner = freshness.owner()
-            background("worker.airing") {
-                var complete = true
-                repeat(Assumed.WORKER_PAGES) { complete = get(airingPage(it + 1), store = false) && complete }
-                if (complete) freshness.markFetched(FreshnessKey.AIRING_SCHEDULE, owner)
-            }
-        }
+        if (!freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE)) runAiringWorker()
     }
     launch {
         delay(300)
@@ -367,6 +363,16 @@ internal suspend fun ScenarioNetwork.s1Start() = coroutineScope {
     launch {
         delay(600)
         badge.refresh()
+    }
+}
+
+/** The airing worker: every page of the day, and the time marked once all of them were written. */
+private suspend fun ScenarioNetwork.runAiringWorker() {
+    val owner = freshness.owner()
+    background("worker.airing") {
+        var complete = true
+        repeat(Assumed.WORKER_PAGES) { complete = get(airingPage(it + 1), store = false) && complete }
+        if (complete) freshness.markFetched(FreshnessKey.AIRING_SCHEDULE, owner)
     }
 }
 
@@ -1458,9 +1464,10 @@ private val START_TIMES_MS = listOf(
 
 /**
  * S10. A day of background work for one signed in account. [resumes] counts every return to the
- * app and includes the [starts], which also fetch the libraries, the options and an airing page set.
- * WK1 notification worker every 15 minutes, WK2 airing worker every six hours and at every start,
- * WK3 trending twice, ST1 options and ST3 libraries at every start, ST4 badge at every resume.
+ * app and includes the [starts]. WK1 notification worker every 15 minutes, WK2 airing worker every
+ * six hours, WK3 trending twice. Each start and resume asks only what its lifetime says is due,
+ * through [s1Start], so the options, the libraries, the airing set and the badge answer from what
+ * the day has already fetched. A return before the first start belongs to a process of the day before.
  */
 internal suspend fun ScenarioNetwork.s10BackgroundDay(starts: Int, resumes: Int) = coroutineScope {
     launch {
@@ -1479,9 +1486,7 @@ internal suspend fun ScenarioNetwork.s10BackgroundDay(starts: Int, resumes: Int)
     launch {
         repeat(4) {
             delay(6 * HOUR_MS)
-            background("worker.airing") {
-                repeat(Assumed.WORKER_PAGES) { page -> get(airingPage(page + 1), store = false) }
-            }
+            runAiringWorker()
         }
     }
     launch {
@@ -1490,28 +1495,18 @@ internal suspend fun ScenarioNetwork.s10BackgroundDay(starts: Int, resumes: Int)
             background("worker.trending") { get(GetTrendingQuery(perPage = Optional.present(10)), store = false) }
         }
     }
+    var badge = NotificationBadgeStore(ViewerSnapshot(client, { Assumed.ME }, wallClock), wallClock)
     START_TIMES_MS.take(starts).forEach { at ->
         launch {
             delay(at)
-            launch { background("badge.refresh") { get(GetViewerQuery(), store = false) } }
-            launch {
-                delay(2_000)
-                withRequestSource("options.pull") { get(GetViewerQuery(), FetchPolicy.NetworkFirst) }
-            }
-            launch {
-                background("worker.airing") {
-                    repeat(Assumed.WORKER_PAGES) { page -> get(airingPage(page + 1), store = false) }
-                }
-            }
-            launch { background("worker.library") { get(library(MediaType.ANIME)) } }
-            launch { background("worker.library") { get(library(MediaType.MANGA)) } }
+            s1Start { badge = it }
         }
     }
     val extra = (resumes - starts).coerceAtLeast(0)
     repeat(extra) { index ->
         launch {
             delay(6 * HOUR_MS + 41 * 60_000L + 17_000L + index * (16 * HOUR_MS / extra))
-            background("badge.refresh") { get(GetViewerQuery(), store = false) }
+            badge.refresh()
         }
     }
 }

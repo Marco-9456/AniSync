@@ -347,11 +347,13 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s10BackgroundDayTypical() = runTest {
-        scenario("S10a", "background day, 3 starts and 10 resumes", 330) { s10BackgroundDay(starts = 3, resumes = 10) }
+        // Was 330: every start asked for the airing set and the options, every resume for the badge.
+        scenario("S10a", "background day, 3 starts and 10 resumes", 318) { s10BackgroundDay(starts = 3, resumes = 10) }
     }
 
     @Test fun s10BackgroundDayHeavy() = runTest {
-        scenario("S10b", "background day, 6 starts and 25 resumes", 363) { s10BackgroundDay(starts = 6, resumes = 25) }
+        // Was 363.
+        scenario("S10b", "background day, 6 starts and 25 resumes", 342) { s10BackgroundDay(starts = 6, resumes = 25) }
     }
 
     @Test fun s11OtherProfileFirstOpen() = runTest {
