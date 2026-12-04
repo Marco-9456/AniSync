@@ -301,7 +301,12 @@ class MediaDetailsViewModel @Inject constructor(
         loadDiscussionsPreview(RequestPriority.Interactive)
     }
 
-    fun retryDiscussions() = loadDiscussionsPreview(RequestPriority.Interactive, allowCached = false)
+    fun retryDiscussions() {
+        loadDiscussionsPreview(RequestPriority.Interactive, allowCached = false)
+        if (socialPreviews.followingMissed()) {
+            loadFollowingPreview(RequestPriority.Interactive, allowCached = false)
+        }
+    }
 
     /**
      * Loads a small preview of forum threads tagged with this media. Mirrors
@@ -350,6 +355,7 @@ class MediaDetailsViewModel @Inject constructor(
                     val (entries, hasNext) = result.data
                     _following.value = entries
                     _hasMoreFollowing.value = hasNext
+                    socialPreviews.followingLoaded()
                 }
 
                 is Result.Error -> {

@@ -36,4 +36,28 @@ class SocialPreviewsTest {
 
         assertTrue(previews.pulled())
     }
+
+    @Test
+    fun `followed users that never came are asked for again`() {
+        val previews = SocialPreviews()
+        previews.shown()
+
+        assertTrue(previews.followingMissed())
+    }
+
+    @Test
+    fun `followed users that came, even none, are not asked for again`() {
+        val previews = SocialPreviews()
+        previews.shown()
+        previews.followingLoaded()
+
+        assertFalse(previews.followingMissed())
+    }
+
+    @Test
+    fun `nothing is missed before the tab was shown`() {
+        val previews = SocialPreviews()
+
+        assertFalse(previews.followingMissed())
+    }
 }
