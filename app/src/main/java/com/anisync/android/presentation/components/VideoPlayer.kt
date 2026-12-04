@@ -965,9 +965,12 @@ internal fun PlayerSurface(
             var bufferWidth = 0
             var bufferHeight = 0
             var bufferIndex = 0
+            var disposed = false
 
             fun captureLatestFrame() {
-                if (!exoPlayer.isPlaying || !view.isAvailable || view.width <= 0 || view.height <= 0) return
+                if (disposed || buffers.isEmpty() || bufferIndex !in buffers.indices ||
+                    !exoPlayer.isPlaying || !view.isAvailable || view.width <= 0 || view.height <= 0
+                ) return
                 val width = (view.width / 4).coerceAtLeast(1)
                 val height = (view.height / 4).coerceAtLeast(1)
                 if (width != bufferWidth || height != bufferHeight) {
@@ -992,8 +995,9 @@ internal fun PlayerSurface(
 
             val frameCallback = object : android.view.Choreographer.FrameCallback {
                 override fun doFrame(frameTimeNanos: Long) {
+                    if (disposed) return
                     captureLatestFrame()
-                    if (exoPlayer.isPlaying) choreographer.postFrameCallback(this)
+                    if (!disposed && exoPlayer.isPlaying) choreographer.postFrameCallback(this)
                 }
             }
             val playbackListener = object : Player.Listener {
@@ -1006,6 +1010,7 @@ internal fun PlayerSurface(
             if (exoPlayer.isPlaying) choreographer.postFrameCallback(frameCallback)
 
             onDispose {
+                disposed = true
                 choreographer.removeFrameCallback(frameCallback)
                 exoPlayer.removeListener(playbackListener)
                 // Never manually recycle a frame that was exposed to Compose. A
