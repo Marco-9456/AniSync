@@ -421,15 +421,21 @@ private fun StudioDetailsContent(
         }
     }
 
-    // A studio has one list, so the tab slot carries the section header and the controls that
-    // used to live on a separate grid screen.
+    // Keep the section title in the header slot. The horizontally scrolling filter row belongs
+    // in the list, just like Character and Staff: placing it inside the padded tabs slot adds a
+    // second horizontal inset and makes the chips start too far to the right / clip at the edges.
     val worksHeader: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            SectionHeader(
-                title = stringResource(R.string.studio_label_works),
-                level = HeaderLevel.Section,
-                padding = PaddingValues(0.dp)
-            )
+        SectionHeader(
+            title = stringResource(R.string.studio_label_works),
+            level = HeaderLevel.Section,
+            padding = PaddingValues(0.dp)
+        )
+    }
+
+    val airingLabel = stringResource(R.string.media_status_airing)
+
+    val listContent: LazyListScope.() -> Unit = {
+        item(key = "studio_filters") {
             Spacer(Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -466,12 +472,8 @@ private fun StudioDetailsContent(
                     onSelect = { studioRoleIndex = it }
                 )
             }
+            Spacer(Modifier.height(8.dp))
         }
-    }
-
-    val airingLabel = stringResource(R.string.media_status_airing)
-
-    val listContent: LazyListScope.() -> Unit = {
         if (works.isEmpty()) {
             item(key = "works_empty") {
                 PersonEmptyState(
