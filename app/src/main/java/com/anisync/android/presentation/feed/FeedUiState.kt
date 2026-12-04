@@ -52,6 +52,9 @@ data class FeedUiState(
 
 sealed interface FeedAction {
     data object Refresh : FeedAction
+
+    /** The pull gesture: a refresh, unless the page came back a moment ago. */
+    data object PullRefresh : FeedAction
     data object LoadMore : FeedAction
     data class OnFilterChange(val filter: FeedFilter) : FeedAction
     data class OnScopeChange(val scope: FeedScope) : FeedAction

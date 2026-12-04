@@ -156,7 +156,7 @@ fun FeedScreen(
     ) { innerPadding ->
         AppPullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
-            onRefresh = rememberRateLimitedRefresh { viewModel.onAction(FeedAction.Refresh) },
+            onRefresh = rememberRateLimitedRefresh { viewModel.onAction(FeedAction.PullRefresh) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)

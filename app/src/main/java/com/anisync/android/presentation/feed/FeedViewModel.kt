@@ -159,6 +159,11 @@ class FeedViewModel @Inject constructor(
                 load(page = 1, replaceExisting = true)
             }
 
+            is FeedAction.PullRefresh -> {
+                // The page came back a moment ago, so a pull has nothing newer to bring.
+                if (revisit.due(Lifetimes.PULL_COOLDOWN)) onAction(FeedAction.Refresh)
+            }
+
             is FeedAction.LoadMore -> {
                 val s = _uiState.value
                 if (!s.hasNextPage || s.isLoading || s.isPaginating) return
