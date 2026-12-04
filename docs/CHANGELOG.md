@@ -38,6 +38,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Posts As AniList Draws Them** - Posts, comments, reviews, bios and character and staff descriptions now arrive as the HTML AniList's website shows, with labelled, inline and nested spoilers built by AniList and the markup cleaned up. Blank lines inside centred text now show.
 - **Pasted Links** - A link pasted into a post or reply with letters from another alphabet, such as a title page with native titles on, keeps those letters instead of turning into a run of percent codes.
 - **Request Budget** - AniList now counts every query bundled into one request on its own. The app counts the same way, so it paces itself instead of running into the limit, and link previews and a profile's People page and forum posts ask only for what they show.
+- **Fewer Requests** - AniList allows only so many requests a minute, shared by everything the app does, so screens now ask for less. Library, your settings and the airing times remember when they last loaded, even across app starts, and Discover loads its first three rows and the rest as you scroll to them. Coming back to the Feed, the inbox, the Forum overview, a thread, a profile or a character, staff or studio page shows what the app already holds while it is recent enough, and a pull to refresh within ten seconds of the last one is ignored.
+- **Calendar** - The calendar opens on My list when you have anime listed, with Everything one tap away, and keeps a week you looked at for an hour.
+- **Profile Loading** - A profile no longer reloads itself half a second after it opens unless its data is over ten minutes old, and your own profile reads your list from the phone. The latest review, Status posts and Messages load when you reach them. Follower and following counts are kept for an hour, and following or unfollowing someone updates them at once.
+- **Search And Pickers** - Discover search shows titles first and fills in characters, staff, users and studios a second later, remembers a search for ten minutes, and scrolling one of those lists asks for that list alone. The title and author pickers wait half a second after you stop typing and remember what they found for ten minutes.
+- **Longer Pages** - The Feed, the inbox and See all load their first 50 items in two requests and then 50 at a time, so a long scroll takes fewer requests.
+- **Progress Taps** - Tapping + and - on a title's progress sends one save once you pause, and saving a status, a score or a delete on a title's page no longer reloads the page behind it.
+- **Link Previews** - A thread page with links to several titles, characters or staff now looks them all up in one request instead of one for each comment, so a card can appear a tenth of a second later.
+- **Replies And Edits** - Sending a reply, editing one, or editing a status on its own screen no longer reads the whole activity again each time, and the editor opens on the text the page already holds.
 
 ### Fixed
 
@@ -70,6 +78,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Menu Values** - In the Feed menu, the current Merge window was squeezed beside its description and drawn one letter per line. A value next to a long description now keeps its width, and the description wraps before it.
 - **Rewatch Finish Date** - Finishing a rewatch with +1 replaced the date the title was first finished with today. It now keeps that date and counts the rewatch, and the editor no longer fills in a missing date for a rewatch, which AniList stopped doing too.
 - **Cut Off Labels** - In a row of equal buttons, such as the sort choices in Statistics or the tabs on a profile, a label too long for its share was cut off mid-word on a narrow phone, in a tablet's side pane or at a larger display size, so Chapters read Chapter and the Polish Godziny read Godzin. The labels in a row now share one size and are never cut. When they do not fit, the padding narrows and the icons step aside before the text shrinks, and if one label is far longer than the rest the buttons take widths that follow their labels. A row too narrow even for that ends a label in an ellipsis. (#198)
+- **Failed Searches** - A search or a title picker that could not reach AniList could say there were no results, and the calendar could show a week with nothing airing. They now show the error.
+- **Many Links** - A post that linked more than 25 titles lost the previews past the 25th.
+- **Widgets During A Sync** - The airing widgets could go blank while the app reloaded the airing times, because the old times were cleared before the new ones arrived. They now keep the old ones until the new ones are in.
 
 ## [3.4.0] - 2026-11-11
 
