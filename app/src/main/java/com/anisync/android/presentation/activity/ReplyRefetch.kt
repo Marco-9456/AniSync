@@ -9,8 +9,10 @@ import kotlin.time.Duration
  *
  * The save's answer is applied to the page, so two things are left that it cannot carry. Replies
  * other people added since the page was read, which is likely only once the page has grown old. And
- * the subscription AniList may give the viewer for a first reply, so the first reply from a page
- * that shows the bell off reads again to learn whether it changed. Editing a reply changes neither.
+ * the subscription AniList gives the viewer for a first reply. A probe on 2026-12-03 showed a reply
+ * turns the bell on unless the viewer had switched it off themselves earlier, and the page shows
+ * the bell off in both cases, so the first reply from such a page reads again to learn which one it
+ * was. Editing a reply changes neither.
  *
  * One per page, told each time the page comes back from AniList.
  */
