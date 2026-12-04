@@ -1140,12 +1140,10 @@ fun DetailsPageContent(
                     },
                     onScoreClick = { showScoreInfo = true },
                     onTitleClick = {
-                        onTabSelected(DetailsTab.OVERVIEW)
                         showTitlesSheet = true
                     },
                     onMetadataFilterClick = onHeaderMetadataFilterClick,
                     onEnglishTitleClick = {
-                        onTabSelected(DetailsTab.OVERVIEW)
                         showTitlesSheet = true
                     },
                     onStudioClick = onStudioClick
