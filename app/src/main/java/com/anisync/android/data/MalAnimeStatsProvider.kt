@@ -5,6 +5,9 @@ import com.anisync.android.domain.MalAnimeStats
 import com.anisync.android.domain.MalMediaStatusDistribution
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -18,6 +21,8 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
 
     private data class Cached(val stats: MalAnimeStats, val fetchedAt: Long)
     private val cache = ConcurrentHashMap<String, Cached>()
+    // Jikan applies a strict per-IP request limit. Serialize calls from the header and Stats tab.
+    private val requestMutex = Mutex()
     private data class CachedStatus(val distribution: MalMediaStatusDistribution, val fetchedAt: Long)
     private val statusCache = ConcurrentHashMap<String, CachedStatus>()
 
@@ -45,7 +50,7 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                     .get()
                     .build()
 
-                MediaHttp.imageClient.newCall(request).execute().use { response ->
+                executeJikan(request) { response ->
                     if (!response.isSuccessful) return@withContext null
                     val root = JSONObject(response.body?.string().orEmpty())
                     val data = root.optJSONObject("data") ?: return@withContext null
@@ -102,6 +107,17 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                 null
             }
         }
+
+
+    private suspend fun <T> executeJikan(
+        request: Request,
+        block: (okhttp3.Response) -> T
+    ): T = requestMutex.withLock {
+        // Keep requests comfortably below Jikan's public rate limit, including when
+        // the header counters and Stats tab are requested at the same time.
+        delay(1_100L)
+        MediaHttp.imageClient.newCall(request).execute().use(block)
+    }
 
     private companion object {
         const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
