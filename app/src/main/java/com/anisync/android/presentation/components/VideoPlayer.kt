@@ -275,7 +275,11 @@ fun VideoPlayer(
     val exoPlayer = if (playerCache != null && !useWsolaAudio && httpClient == null) {
         remember(url, headers) { playerCache.getOrCreate(url, headers) }
     } else {
-        remember(url, headers, httpClient, mimeType, useWsolaAudio, selectedAudioRenderer) {
+        // Keep the same ExoPlayer instance while the episode URL changes. The media-item
+        // effect below performs the transition in-place, which is essential while the fullscreen
+        // Dialog owns the decoder surface; recreating the player here can strand fullscreen on
+        // the old surface until a rotation forces it to reconnect.
+        remember(headers, httpClient, mimeType, useWsolaAudio, selectedAudioRenderer) {
             buildVideoExoPlayer(
                 context.applicationContext,
                 url,
@@ -720,6 +724,19 @@ fun VideoPlayer(
                     if (window != null) {
                         WindowInsetsControllerCompat(window, window.decorView)
                             .show(WindowInsetsCompat.Type.systemBars())
+                    }
+                }
+            }
+            // Some Android builds re-show the navigation/status bars while the Dialog window
+            // is resized for the portrait-to-landscape transition. Re-apply immersive mode after
+            // the window has settled, not only at the first composition.
+            LaunchedEffect(dialogWindow, dialogIsLandscape) {
+                val window = dialogWindow ?: return@LaunchedEffect
+                if (dialogIsLandscape) {
+                    repeat(4) {
+                        WindowInsetsControllerCompat(window, window.decorView)
+                            .hide(WindowInsetsCompat.Type.systemBars())
+                        delay(250L)
                     }
                 }
             }
