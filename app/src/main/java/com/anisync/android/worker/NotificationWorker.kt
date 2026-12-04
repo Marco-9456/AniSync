@@ -41,6 +41,7 @@ import com.anisync.android.domain.MediaDataChangeNotification
 import com.anisync.android.domain.MediaDeletionNotification
 import com.anisync.android.domain.MediaMergeNotification
 import com.anisync.android.domain.MediaSubmissionUpdateNotification
+import com.anisync.android.domain.PremiereTier
 import com.anisync.android.domain.RelatedMediaAdditionNotification
 import com.anisync.android.domain.StaffSubmissionUpdateNotification
 import com.anisync.android.domain.parser.RichTextPlainText
@@ -86,6 +87,12 @@ class NotificationWorker @AssistedInject constructor(
     )
 
     companion object {
+        /** Input of the one-time run a Planning timer starts, which checks those alerts and nothing else. */
+        const val PLANNING_ONLY = "planning_only"
+
+        /** A timer set for the second a premiere enters a tier fires a little after it, not just before. */
+        private const val TIMER_SLACK_MS = 30_000L
+
         private const val TAG = "NotificationWorker"
         private const val MAX_NOTIFICATION_PAGES = 3
         private const val PAGE_SIZE = 20
@@ -112,12 +119,32 @@ class NotificationWorker @AssistedInject constructor(
     private data class SocialSlot(val category: String, val id: Int)
 
     override suspend fun doWork(): androidx.work.ListenableWorker.Result {
+        if (inputData.getBoolean(PLANNING_ONLY, false)) {
+            if (!scheduler.polling()) return androidx.work.ListenableWorker.Result.success()
+            return withRequestPriority(RequestPriority.Background, source = "worker.planning") { planningOnly() }
+        }
         // An install nobody opens polls less often, and stops after a month. The poll moves its own
         // schedule before it spends anything, so a paused one costs nothing.
         if (!scheduler.adjust()) return androidx.work.ListenableWorker.Result.success()
         // Every request this run makes yields to whatever the user is doing. When the
         // budget is short the gate refuses instead of waiting, and WorkManager reruns us.
         return withRequestPriority(RequestPriority.Background, source = "worker.notifications") { pollAccounts() }
+    }
+
+    /** The Planning alerts for the active account, which a timer asks for when the poll is too slow to be on time. */
+    private suspend fun planningOnly(): androidx.work.ListenableWorker.Result {
+        val accounts = accountStore.accounts.value.filterNot { it.isExpired }
+        val active = accountStore.activeAccount.value?.takeUnless { it.isExpired }
+            ?: return androidx.work.ListenableWorker.Result.success()
+        val token = accountStore.tokenFor(active.id) ?: return androidx.work.ListenableWorker.Result.success()
+        val ctx = AcctCtx(active.id, token, active.name, accounts.size > 1)
+        return try {
+            // Until the first poll has set its baselines every title would look new.
+            if (preferencesRepository.hasNotificationsEverRun(ctx.id)) runPlanningAlerts(ctx)
+            androidx.work.ListenableWorker.Result.success()
+        } catch (e: Exception) {
+            onAccountFailure(e, ctx) ?: androidx.work.ListenableWorker.Result.success()
+        }
     }
 
     private suspend fun pollAccounts(): androidx.work.ListenableWorker.Result {
@@ -196,29 +223,50 @@ class NotificationWorker @AssistedInject constructor(
                 // Planning / upcoming "Episode 1" alerts depend on the locally-cached library,
                 // so they only run for the active account.
                 if (isActive) runPlanningAlerts(ctx)
-            } catch (e: ApiError.RateLimited) {
-                // Back off the whole worker; per-account dedup makes the retry idempotent.
-                Log.w(TAG, "Rate limited on ${ctx.name} (wait ${e.retryAfterSeconds}s) — retrying worker")
-                return androidx.work.ListenableWorker.Result.retry()
-            } catch (e: ApiError.Deferred) {
-                // The gate is holding the budget for the user. Nothing was sent, so hand the whole
-                // run back to WorkManager instead of waiting it out on a wakelock.
-                Log.i(TAG, "Deferred on ${ctx.name} (wait ${e.retryAfterSeconds}s), rescheduling")
-                return androidx.work.ListenableWorker.Result.retry()
-            } catch (e: ApiError.TokenRejected) {
-                // This account's token expired/revoked. Flag only it, keep polling the rest.
-                Log.w(TAG, "Token rejected for ${ctx.name}, marking account expired")
-                accountStore.markExpired(ctx.id)
-            } catch (e: ApiError.SessionExpired) {
-                Log.w(TAG, "Session expired for ${ctx.name}, marking account expired")
-                accountStore.markExpired(ctx.id)
             } catch (e: Exception) {
-                // One account failing must not abort the others.
-                Log.e(TAG, "Notification check failed for ${ctx.name}", e)
+                onAccountFailure(e, ctx)?.let { return it }
             }
         }
 
         return androidx.work.ListenableWorker.Result.success()
+    }
+
+    /**
+     * What the worker does about [e] raised while checking [ctx]: a result to hand back now, or null
+     * to carry on with the next account.
+     */
+    private suspend fun onAccountFailure(e: Exception, ctx: AcctCtx): androidx.work.ListenableWorker.Result? = when (e) {
+        is ApiError.RateLimited -> {
+            // Back off the whole worker; per-account dedup makes the retry idempotent.
+            Log.w(TAG, "Rate limited on ${ctx.name} (wait ${e.retryAfterSeconds}s) — retrying worker")
+            androidx.work.ListenableWorker.Result.retry()
+        }
+
+        is ApiError.Deferred -> {
+            // The gate is holding the budget for the user. Nothing was sent, so hand the whole
+            // run back to WorkManager instead of waiting it out on a wakelock.
+            Log.i(TAG, "Deferred on ${ctx.name} (wait ${e.retryAfterSeconds}s), rescheduling")
+            androidx.work.ListenableWorker.Result.retry()
+        }
+
+        is ApiError.TokenRejected -> {
+            // This account's token expired/revoked. Flag only it, keep polling the rest.
+            Log.w(TAG, "Token rejected for ${ctx.name}, marking account expired")
+            accountStore.markExpired(ctx.id)
+            null
+        }
+
+        is ApiError.SessionExpired -> {
+            Log.w(TAG, "Session expired for ${ctx.name}, marking account expired")
+            accountStore.markExpired(ctx.id)
+            null
+        }
+
+        else -> {
+            // One account failing must not abort the others.
+            Log.e(TAG, "Notification check failed for ${ctx.name}", e)
+            null
+        }
     }
 
     /**
@@ -866,13 +914,19 @@ class NotificationWorker @AssistedInject constructor(
     private suspend fun runPlanningAlerts(ctx: AcctCtx) {
         val planningEnabled = notificationPreferences.planningEnabled.value
         val upcomingEnabled = notificationPreferences.upcomingEnabled.value
-        if (!planningEnabled && !upcomingEnabled) return
+        if (!planningEnabled && !upcomingEnabled) {
+            scheduler.cancelPlanningTimer()
+            return
+        }
 
         val planningIds = libraryDao.getByType(ctx.id, MediaType.ANIME)
             .filter { it.status == LibraryStatus.PLANNING }
             .map { it.mediaId }
             .toSet()
-        if (planningIds.isEmpty()) return
+        if (planningIds.isEmpty()) {
+            scheduler.cancelPlanningTimer()
+            return
+        }
 
         val nowMs = System.currentTimeMillis()
         var snapshot = premiereStore.read(ctx.id)
@@ -880,22 +934,61 @@ class NotificationWorker @AssistedInject constructor(
             snapshot = refreshPremieres(ctx, planningIds, nowMs) ?: snapshot
         }
         val candidates = PlanningAlerts.candidates(snapshot?.premieres.orEmpty(), planningIds, nowMs / 1000)
-        if (candidates.isEmpty()) return
+        if (candidates.isNotEmpty()) {
+            val sentMarkers = PlanningAlerts.upcomingMarkers(candidates)
+                .filter { preferencesRepository.hasNotifiedWithKey(ctx.id, it) }
+                .toSet()
+            val due = PlanningAlerts.due(
+                candidates,
+                planningEnabled,
+                upcomingEnabled,
+                preferencesRepository.getNotifiedPlanningMediaIds(ctx.id),
+                sentMarkers,
+            )
+            // The "has started" check must run first: it consumes the upcoming-notified markers that
+            // checkUpcomingPlanningEpisodes prunes once an episode leaves the upcoming window.
+            if (due.aired) checkPlanningFirstEpisodes(ctx)
+            if (due.upcoming) checkUpcomingPlanningEpisodes(ctx)
+        }
+        armPlanningTimer(ctx, planningIds, snapshot, planningEnabled, upcomingEnabled)
+    }
 
-        val sentMarkers = PlanningAlerts.upcomingMarkers(candidates)
+    /**
+     * A poll every 30 minutes or slower can miss the window of an alert, an imminent notice is
+     * worth nothing once the episode has aired. So the next second a premiere enters a tier gets
+     * a timer of its own. At the fastest poll the poll is the timer.
+     */
+    private suspend fun armPlanningTimer(
+        ctx: AcctCtx,
+        planningIds: Set<Int>,
+        snapshot: PremiereSnapshot?,
+        planningEnabled: Boolean,
+        upcomingEnabled: Boolean,
+    ) {
+        if (!scheduler.pollIsSlow()) {
+            scheduler.cancelPlanningTimer()
+            return
+        }
+        val premieres = snapshot?.premieres.orEmpty().filter { it.mediaId in planningIds }
+        val sentMarkers = premieres
+            .flatMap {
+                listOf(
+                    PlanningAlerts.markerKey(PremiereTier.Advance, it.airingId),
+                    PlanningAlerts.markerKey(PremiereTier.Imminent, it.airingId),
+                )
+            }
             .filter { preferencesRepository.hasNotifiedWithKey(ctx.id, it) }
             .toSet()
-        val due = PlanningAlerts.due(
-            candidates,
+        val nowMs = System.currentTimeMillis()
+        val at = PlanningAlerts.nextAlertAt(
+            premieres,
+            nowMs / 1000,
             planningEnabled,
             upcomingEnabled,
             preferencesRepository.getNotifiedPlanningMediaIds(ctx.id),
             sentMarkers,
         )
-        // The "has started" check must run first: it consumes the upcoming-notified markers that
-        // checkUpcomingPlanningEpisodes prunes once an episode leaves the upcoming window.
-        if (due.aired) checkPlanningFirstEpisodes(ctx)
-        if (due.upcoming) checkUpcomingPlanningEpisodes(ctx)
+        if (at == null) scheduler.cancelPlanningTimer() else scheduler.armPlanningTimer(at * 1000 + TIMER_SLACK_MS - nowMs)
     }
 
     /** One request for every Planning title's first episode, stored for the polls that follow. */

@@ -111,6 +111,42 @@ object PlanningAlerts {
         },
     )
 
+    /**
+     * The next instant, in epoch seconds, at which a premiere gains an alert it has not given yet,
+     * or null when none will. An alert already sent, a check switched off and a boundary already
+     * behind give nothing, so a premiere whose alert is due now is left to the run looking at it.
+     * A timer is set for this instant when the poll is too slow to be there on time.
+     */
+    fun nextAlertAt(
+        premieres: List<PlanningPremiere>,
+        nowSeconds: Long,
+        planningEnabled: Boolean,
+        upcomingEnabled: Boolean,
+        notifiedMedia: Set<Int>,
+        sentMarkers: Set<String>,
+    ): Long? {
+        var next: Long? = null
+        fun consider(at: Long) {
+            if (at > nowSeconds && (next == null || at < next!!)) next = at
+        }
+        for (premiere in premieres) {
+            if (upcomingEnabled) {
+                if (markerKey(PremiereTier.Advance, premiere.airingId) !in sentMarkers) {
+                    consider(enters(premiere, ADVANCE_NOTICE_HOURS))
+                }
+                if (markerKey(PremiereTier.Imminent, premiere.airingId) !in sentMarkers) {
+                    consider(enters(premiere, IMMINENT_NOTICE_HOURS))
+                }
+            }
+            if (planningEnabled && premiere.mediaId !in notifiedMedia) consider(premiere.airingAt)
+        }
+        return next
+    }
+
+    /** The first second at which [tier] counts a premiere inside a notice of [hours] whole hours. */
+    private fun enters(premiere: PlanningPremiere, hours: Int): Long =
+        premiere.airingAt - (hours + 1) * SECONDS_PER_HOUR + 1
+
     /** The markers [due] needs to know about, for the caller to look up. */
     fun upcomingMarkers(candidates: List<Pair<PlanningPremiere, PremiereTier>>): List<String> =
         candidates

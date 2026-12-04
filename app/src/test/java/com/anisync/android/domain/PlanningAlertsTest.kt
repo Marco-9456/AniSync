@@ -175,6 +175,74 @@ class PlanningAlertsTest {
         assertEquals("advance_7", PlanningAlerts.markerKey(PremiereTier.Advance, 7))
     }
 
+    private fun nextAlert(
+        premieres: List<PlanningPremiere>,
+        planning: Boolean = true,
+        upcoming: Boolean = true,
+        notified: Set<Int> = emptySet(),
+        sent: Set<String> = emptySet(),
+    ) = PlanningAlerts.nextAlertAt(premieres, now, planning, upcoming, notified, sent)
+
+    @Test
+    fun `the timer waits for the premiere to enter the advance notice`() {
+        val at = nextAlert(listOf(premiere(20 * hour)))
+
+        assertEquals(now + 7 * hour + 1, at)
+        assertEquals(PremiereTier.Later, PlanningAlerts.tier(premiere(20 * hour), at!! - 1))
+        assertEquals(PremiereTier.Advance, PlanningAlerts.tier(premiere(20 * hour), at))
+    }
+
+    @Test
+    fun `after the advance alert the timer waits for the imminent one`() {
+        val at = nextAlert(listOf(premiere(10 * hour, airingId = 7)), sent = setOf("advance_7"))
+
+        assertEquals(now + 7 * hour + 1, at)
+        assertEquals(PremiereTier.Imminent, PlanningAlerts.tier(premiere(10 * hour, airingId = 7), at!!))
+    }
+
+    @Test
+    fun `after both alerts the timer waits for the premiere to air`() {
+        val at = nextAlert(listOf(premiere(90 * 60)), sent = setOf("advance_1", "imminent_1"))
+
+        assertEquals(now + 90 * 60, at)
+    }
+
+    @Test
+    fun `a premiere already announced has no airing alert left`() {
+        val at = nextAlert(listOf(premiere(90 * 60)), sent = setOf("advance_1", "imminent_1"), notified = setOf(10))
+
+        assertNull(at)
+    }
+
+    @Test
+    fun `the timer is set for the earliest of several premieres`() {
+        val at = nextAlert(listOf(premiere(30 * hour, airingId = 1, mediaId = 10), premiere(15 * hour, airingId = 2, mediaId = 11)))
+
+        assertEquals(now + 2 * hour + 1, at)
+    }
+
+    @Test
+    fun `a boundary that has passed is left to the run looking at it`() {
+        val at = nextAlert(listOf(premiere(5 * hour)), sent = setOf("advance_1"))
+
+        assertEquals(now + 2 * hour + 1, at)
+        assertNull(nextAlert(listOf(premiere(2 * hour)), sent = setOf("advance_1", "imminent_1"), planning = false))
+    }
+
+    @Test
+    fun `a check that is switched off sets no timer`() {
+        val soon = listOf(premiere(20 * hour))
+
+        assertNull(nextAlert(soon, planning = false, upcoming = false))
+        assertEquals(now + 20 * hour, nextAlert(soon, upcoming = false))
+        assertEquals(now + 7 * hour + 1, nextAlert(soon, planning = false))
+    }
+
+    @Test
+    fun `no premieres set no timer`() {
+        assertNull(nextAlert(emptyList()))
+    }
+
     @Test
     fun `a look survives being written as text and read back`() {
         val look = PremiereSnapshot(
