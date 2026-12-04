@@ -875,8 +875,8 @@ internal fun BoxScope.ProfileShareFab(uiState: ProfileUiState, onShareStats: () 
 private enum class StripTab(@StringRes val titleRes: Int) {
     OVERVIEW(R.string.profile_tab_overview),
     LISTS(R.string.profile_activity_lists),
-    STATS(R.string.details_tab_stats),
-    ACTIVITY(R.string.profile_tab_activity)
+    ACTIVITY(R.string.profile_tab_activity),
+    STATS(R.string.details_tab_stats)
 }
 
 private fun ProfileTab.stripTab(): StripTab = when (this) {
