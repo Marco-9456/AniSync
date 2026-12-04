@@ -130,6 +130,7 @@ class MediaDetailsViewModel @Inject constructor(
     private val _malAnimeStats = MutableStateFlow<MalAnimeStats?>(null)
     val malAnimeStats: StateFlow<MalAnimeStats?> = _malAnimeStats.asStateFlow()
     private var requestedMalId: Int? = null
+    private var requestedMalType: MediaType? = null
     private var malStatsJob: Job? = null
 
     val userScoreFormat: StateFlow<ScoreFormat> = appSettings.userScoreFormat
@@ -193,22 +194,30 @@ class MediaDetailsViewModel @Inject constructor(
         )
 
     /**
-     * Fetch MAL community counters once per anime page. Jikan caches upstream data for 24 hours;
-     * the provider also keeps a small in-memory cache for quick revisits.
+     * Fetch MAL community counters for anime or manga. Jikan and this provider cache
+     * responses for 24 hours, and the media type is part of the request identity.
      */
-    fun loadMalAnimeStats(malId: Int?) {
-        if (malId == null || malId <= 0) {
+    fun loadMalStats(malId: Int?, mediaType: MediaType?) {
+        if (malId == null || malId <= 0 ||
+            (mediaType != MediaType.ANIME && mediaType != MediaType.MANGA)
+        ) {
             malStatsJob?.cancel()
             requestedMalId = null
+            requestedMalType = null
             _malAnimeStats.value = null
             return
         }
-        if (requestedMalId == malId) return
+        if (requestedMalId == malId && requestedMalType == mediaType) return
         requestedMalId = malId
+        requestedMalType = mediaType
         malStatsJob?.cancel()
         _malAnimeStats.value = null
         malStatsJob = viewModelScope.launch {
-            _malAnimeStats.value = malAnimeStatsProvider.getStats(malId)
+            _malAnimeStats.value = if (mediaType == MediaType.MANGA) {
+                malAnimeStatsProvider.getMangaStats(malId)
+            } else {
+                malAnimeStatsProvider.getStats(malId)
+            }
         }
     }
 
