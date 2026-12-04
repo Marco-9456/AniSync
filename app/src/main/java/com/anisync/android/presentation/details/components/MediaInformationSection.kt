@@ -119,9 +119,8 @@ fun MediaInformationSection(
     )
     val expandableItems = buildExpandableInfoItems(details) { activeSheet = it }
     val headlineRankings = details.rankings.take(2)
-    val combinedMembers = if (details.type == MediaType.ANIME) {
-        listOfNotNull(details.popularity, malStats?.members).takeIf { it.isNotEmpty() }?.sum()
-    } else null
+    val combinedMembers = listOfNotNull(details.popularity, malStats?.members)
+        .takeIf { it.isNotEmpty() }?.sum()
 
     if (infoItems.isEmpty() && expandableItems.isEmpty() && headlineRankings.isEmpty()) return
 
@@ -133,7 +132,7 @@ fun MediaInformationSection(
 
         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
 
-        if (combinedMembers != null || (details.type == MediaType.ANIME && malStats?.popularityRank != null)) {
+        if (combinedMembers != null || malStats?.popularityRank != null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -150,7 +149,7 @@ fun MediaInformationSection(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                if (details.type == MediaType.ANIME && malStats?.popularityRank != null) {
+                if (malStats?.popularityRank != null) {
                     InfoPill(
                         icon = Icons.Rounded.Star,
                         iconResId = null,
