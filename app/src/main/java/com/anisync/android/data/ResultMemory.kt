@@ -6,7 +6,7 @@ import kotlin.time.Duration
 /**
  * Answers kept in memory for a lifetime, so asking again for the same thing inside it costs no
  * request. Failures are never kept, and a pull to refresh passes `refresh = true` to skip the memory
- * and replace what it holds.
+ * and replace what it holds. A change that outdates answers calls [forget] for them.
  *
  * Memory only, and bounded: the oldest unused answer goes first once [capacity] is reached. The
  * clock is wall time, and one set back reads as an answer too old to use.
@@ -32,6 +32,12 @@ class ResultMemory<K : Any, V>(
         val result = load()
         if (result is Result.Success) remember(key, result.data)
         return result
+    }
+
+    /** Drops every answer whose key matches, for a change that has made them out of date. */
+    @Synchronized
+    fun forget(matching: (K) -> Boolean) {
+        entries.keys.removeAll { matching(it) }
     }
 
     @Synchronized

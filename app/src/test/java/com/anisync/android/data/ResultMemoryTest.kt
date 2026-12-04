@@ -71,6 +71,28 @@ class ResultMemoryTest {
     }
 
     @Test
+    fun `forgetting drops only the answers that match`() = runTest {
+        load("a")
+        load("b")
+
+        memory.forget { it == "a" }
+        load("a")
+        load("b")
+
+        assertEquals(3, loads)
+    }
+
+    @Test
+    fun `forgetting what nobody holds changes nothing`() = runTest {
+        load("a")
+
+        memory.forget { it == "z" }
+        load("a")
+
+        assertEquals(1, loads)
+    }
+
+    @Test
     fun `the answer used longest ago goes first when memory is full`() = runTest {
         load("a")
         load("b")
