@@ -26,6 +26,7 @@ import kotlin.time.Duration.Companion.seconds
 class DiscoverRailMemory(
     private val lifetime: Duration = Lifetimes.DISCOVER_RAILS,
     private val wallClock: () -> Long = System::currentTimeMillis,
+    private val pullCooldown: Duration = Lifetimes.PULL_COOLDOWN,
 ) {
     private data class Key(val type: MediaType, val section: DiscoverSection)
 
@@ -52,12 +53,18 @@ class DiscoverRailMemory(
 
     /**
      * Every rail a pull to refresh should fetch again: the ones the viewer has been shown, plus the
-     * first [INITIAL_RAILS] of [order] in case none was ever asked for.
+     * first [INITIAL_RAILS] of [order] in case none was ever asked for. A rail whose answer came
+     * back inside the pull cooldown has nothing newer to bring and is left out.
      */
     fun dueOnPull(type: MediaType, order: List<DiscoverSection>): List<DiscoverSection> {
         val asked = order.filter { it.supports(type) && Key(type, it) in attemptedAt }
         val first = order.filter { it.supports(type) }.take(INITIAL_RAILS)
-        return (first + asked).distinct()
+        return (first + asked).distinct().filterNot { answeredJustNow(Key(type, it)) }
+    }
+
+    private fun answeredJustNow(key: Key): Boolean {
+        val fetched = fetchedAt[key] ?: return false
+        return wallClock() - fetched in 0 until pullCooldown.inWholeMilliseconds
     }
 
     /** Records that [section] is being asked for. False when it already is, so one rail is never fetched twice at once. */

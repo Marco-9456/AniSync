@@ -156,9 +156,52 @@ class DiscoverRailMemoryTest {
     fun `a pull refreshes the rails that were asked for and the first three`() {
         load(MediaType.ANIME, TRENDING)
         load(MediaType.ANIME, REVIEWS)
+        now += 10_000
 
         assertEquals(
             listOf(TRENDING, AIRING_TODAY, POPULAR, REVIEWS),
+            memory.dueOnPull(MediaType.ANIME, animeOrder)
+        )
+    }
+
+    @Test
+    fun `a pull right after the rails came back asks for none`() {
+        load(MediaType.ANIME, TRENDING)
+        load(MediaType.ANIME, AIRING_TODAY)
+        load(MediaType.ANIME, POPULAR)
+
+        now += 9_999
+        assertEquals(emptyList<DiscoverSection>(), memory.dueOnPull(MediaType.ANIME, animeOrder))
+    }
+
+    @Test
+    fun `a pull asks again once the cooldown has passed`() {
+        load(MediaType.ANIME, TRENDING)
+
+        now += 10_000
+        assertTrue(TRENDING in memory.dueOnPull(MediaType.ANIME, animeOrder))
+    }
+
+    @Test
+    fun `a pull inside the cooldown still asks for a rail that failed or never came`() {
+        load(MediaType.ANIME, TRENDING)
+        load(MediaType.ANIME, AIRING_TODAY, succeeded = false)
+
+        now += 5_000
+        assertEquals(listOf(AIRING_TODAY, POPULAR), memory.dueOnPull(MediaType.ANIME, animeOrder))
+    }
+
+    @Test
+    fun `a pull skips only the rails that just came back`() {
+        load(MediaType.ANIME, TRENDING)
+        load(MediaType.ANIME, AIRING_TODAY)
+        load(MediaType.ANIME, POPULAR)
+        now += 8_000
+        load(MediaType.ANIME, REVIEWS)
+
+        now += 5_000
+        assertEquals(
+            listOf(TRENDING, AIRING_TODAY, POPULAR),
             memory.dueOnPull(MediaType.ANIME, animeOrder)
         )
     }
