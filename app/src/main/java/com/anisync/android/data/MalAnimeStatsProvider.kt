@@ -91,7 +91,7 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                     .get()
                     .build()
 
-                MediaHttp.imageClient.newCall(request).execute().use { response ->
+                executeJikan(request) { response ->
                     if (!response.isSuccessful) return@withContext null
                     val root = JSONObject(response.body?.string().orEmpty())
                     val data = root.optJSONObject("data") ?: return@withContext null
