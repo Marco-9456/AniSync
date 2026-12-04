@@ -110,8 +110,18 @@ fun LazyListScope.mediaStatsTabContent(
     onRankingClick: (MediaRanking) -> Unit = {}
 ) {
     val stats = state.stats
+    val combinedPopularity = if (aniListPopularity != null && malAnimeStats?.members != null) {
+        aniListPopularity + malAnimeStats.members
+    } else null
 
+    // Keep the combined community count visible even while AniList's charts load
+    // or when the AniList statistics endpoint has no data for this title.
     if (!state.initialized) {
+        if (combinedPopularity != null) {
+            item(key = "stats_combined_popularity") {
+                CombinedPopularitySection(combinedPopularity)
+            }
+        }
         if (state.isError) {
             item(key = "stats_error") { StatsMessageBox(isError = true, onRetry = onRetry) }
         } else {
@@ -130,19 +140,24 @@ fun LazyListScope.mediaStatsTabContent(
     }
 
     if (stats == null || (stats.isEmpty && (malStatusDistribution?.totalEntries ?: 0) == 0)) {
-        item(key = "stats_empty") { StatsMessageBox(isError = false, onRetry = null) }
+        if (combinedPopularity != null) {
+            item(key = "stats_combined_popularity_empty") {
+                CombinedPopularitySection(combinedPopularity)
+            }
+        } else {
+            item(key = "stats_empty") { StatsMessageBox(isError = false, onRetry = null) }
+        }
         return
     }
 
-    val combinedPopularity = if (aniListPopularity != null && malAnimeStats?.members != null) {
-        aniListPopularity + malAnimeStats.members
-    } else null
     if (combinedPopularity != null) {
         item(key = "stats_combined_popularity") {
             StatsSectionSpacer()
             CombinedPopularitySection(combinedPopularity)
         }
     }
+
+
 
     if (stats.rankings.isNotEmpty()) {
         item(key = "stats_rankings") {
