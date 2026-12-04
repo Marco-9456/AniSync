@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.domain.ActivityReply
@@ -110,6 +111,7 @@ fun ActivityCard(
     showEngagement: Boolean = true,
     showOverflow: Boolean = true,
     postTitle: String? = null,
+    onCollapseHeightChange: ((Int) -> Unit)? = null,
     postFooter: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     if (activity.type == ActivityType.MEDIA_LIST) {
@@ -163,10 +165,18 @@ fun ActivityCard(
             pressedElevation = 4.dp
         )
     ) {
-        // Keep the card's measured height in sync with the collapsed body immediately.
-        // Animating the whole LazyColumn item height during "Show less" can shift the list's
-        // scroll anchor and make following posts appear to be skipped.
-        Column(modifier = Modifier.padding(16.dp)) {
+        // Preserve the original size animation, and report its final height reduction so
+        // the feed can compensate when this card is above the current viewport.
+        Column(
+            modifier = Modifier
+                .animateContentSize(
+                    finishedListener = { initialValue, targetValue ->
+                        val collapsedBy = initialValue.height - targetValue.height
+                        if (collapsedBy > 0) onCollapseHeightChange?.invoke(collapsedBy)
+                    }
+                )
+                .padding(16.dp)
+        ) {
             val labelled = pinnedLabel && activity.isPinned
             if (labelled) {
                 Row(
