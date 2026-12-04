@@ -21,6 +21,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.anisync.android.MainActivity
 import com.anisync.android.R
+import com.anisync.android.data.PlanningPremiereStore
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.util.ApiError
@@ -46,6 +47,8 @@ import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationRepository
+import com.anisync.android.domain.PlanningAlerts
+import com.anisync.android.domain.PremiereSnapshot
 import com.anisync.android.domain.PreferencesRepository
 import com.anisync.android.domain.ThreadCommentLikeNotification
 import com.anisync.android.domain.ThreadCommentMentionNotification
@@ -69,7 +72,8 @@ class NotificationWorker @AssistedInject constructor(
     private val libraryDao: LibraryDao,
     private val imageLoader: ImageLoader,
     private val accountStore: AccountStore,
-    private val notificationPreferences: com.anisync.android.data.NotificationPreferences
+    private val notificationPreferences: com.anisync.android.data.NotificationPreferences,
+    private val premiereStore: PlanningPremiereStore,
 ) : CoroutineWorker(appContext, workerParams) {
 
     /** Per-iteration account context threaded through the checks + notification builders. */
@@ -86,8 +90,8 @@ class NotificationWorker @AssistedInject constructor(
         private const val PAGE_SIZE = 20
 
         // Two-tier upcoming notification system
-        private const val ADVANCE_NOTICE_HOURS = 12 // First notification: "Episode 1 airs tomorrow at X"
-        private const val IMMINENT_NOTICE_HOURS = 2  // Second notification: "Episode 1 airs in 2 hours"
+        private const val ADVANCE_NOTICE_HOURS = PlanningAlerts.ADVANCE_NOTICE_HOURS // "Episode 1 airs tomorrow at X"
+        private const val IMMINENT_NOTICE_HOURS = PlanningAlerts.IMMINENT_NOTICE_HOURS // "Episode 1 airs in 2 hours"
 
         private const val GROUP_KEY_AIRING = "com.anisync.android.AIRING_GROUP"
         private const val GROUP_KEY_PLANNING = "com.anisync.android.PLANNING_GROUP"
@@ -185,13 +189,8 @@ class NotificationWorker @AssistedInject constructor(
                 }
 
                 // Planning / upcoming "Episode 1" alerts depend on the locally-cached library,
-                // so they only run for the active account. The "has started" check must run first:
-                // it consumes the upcoming-notified markers that checkUpcomingPlanningEpisodes
-                // prunes once an episode leaves the upcoming window.
-                if (isActive) {
-                    if (notificationPreferences.planningEnabled.value) checkPlanningFirstEpisodes(ctx)
-                    if (notificationPreferences.upcomingEnabled.value) checkUpcomingPlanningEpisodes(ctx)
-                }
+                // so they only run for the active account.
+                if (isActive) runPlanningAlerts(ctx)
             } catch (e: ApiError.RateLimited) {
                 // Back off the whole worker; per-account dedup makes the retry idempotent.
                 Log.w(TAG, "Rate limited on ${ctx.name} (wait ${e.retryAfterSeconds}s) — retrying worker")
@@ -852,6 +851,60 @@ class NotificationWorker @AssistedInject constructor(
 
         post(ctx, CATEGORY_SOCIAL_SUMMARY, SUMMARY_ID, builder)
     }
+
+    /**
+     * Runs the two Planning checks only when the stored premieres say one can be due. The list is
+     * read from AniList every few hours and when a title joins Planning, so a poll with nothing
+     * due costs no request. A check that does run asks AniList again before it alerts, so a
+     * premiere that moved since the last look cannot produce a wrong alert.
+     */
+    private suspend fun runPlanningAlerts(ctx: AcctCtx) {
+        val planningEnabled = notificationPreferences.planningEnabled.value
+        val upcomingEnabled = notificationPreferences.upcomingEnabled.value
+        if (!planningEnabled && !upcomingEnabled) return
+
+        val planningIds = libraryDao.getByType(ctx.id, MediaType.ANIME)
+            .filter { it.status == LibraryStatus.PLANNING }
+            .map { it.mediaId }
+            .toSet()
+        if (planningIds.isEmpty()) return
+
+        val nowMs = System.currentTimeMillis()
+        var snapshot = premiereStore.read(ctx.id)
+        if (PlanningAlerts.needsRefresh(snapshot, planningIds, nowMs)) {
+            snapshot = refreshPremieres(ctx, planningIds, nowMs) ?: snapshot
+        }
+        val candidates = PlanningAlerts.candidates(snapshot?.premieres.orEmpty(), planningIds, nowMs / 1000)
+        if (candidates.isEmpty()) return
+
+        val sentMarkers = PlanningAlerts.upcomingMarkers(candidates)
+            .filter { preferencesRepository.hasNotifiedWithKey(ctx.id, it) }
+            .toSet()
+        val due = PlanningAlerts.due(
+            candidates,
+            planningEnabled,
+            upcomingEnabled,
+            preferencesRepository.getNotifiedPlanningMediaIds(ctx.id),
+            sentMarkers,
+        )
+        // The "has started" check must run first: it consumes the upcoming-notified markers that
+        // checkUpcomingPlanningEpisodes prunes once an episode leaves the upcoming window.
+        if (due.aired) checkPlanningFirstEpisodes(ctx)
+        if (due.upcoming) checkUpcomingPlanningEpisodes(ctx)
+    }
+
+    /** One request for every Planning title's first episode, stored for the polls that follow. */
+    private suspend fun refreshPremieres(ctx: AcctCtx, planningIds: Set<Int>, nowMs: Long): PremiereSnapshot? =
+        when (val result = notificationRepository.getPlanningPremieres(planningIds.toList(), PlanningAlerts.window(nowMs / 1000))) {
+            is DomainResult.Success -> PremiereSnapshot(nowMs, planningIds, result.data)
+                .also { premiereStore.write(ctx.id, it) }
+
+            is DomainResult.Error -> {
+                result.rethrowWorkerSignals()
+                Log.e(TAG, "Failed to read the Planning premieres: ${result.message}", result.exception)
+                null
+            }
+        }
 
     /**
      * Check for upcoming Episode 1 airings for Planning list items (active account only).
