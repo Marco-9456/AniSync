@@ -567,6 +567,7 @@ fun MediaDetailsScreen(
                                     onLoadMoreStaff = viewModel::loadMoreStaff,
                                     onStaffSortChange = viewModel::setStaffSort,
                                     mediaStats = mediaStats,
+                                    malStatusDistribution = malStatusDistribution,
                                     malAnimeStats = malAnimeStats,
                                     onEnsureStatsLoaded = viewModel::ensureStatsLoaded,
                                     onRetryStats = viewModel::retryStats,
@@ -875,6 +876,7 @@ fun DetailsPageContent(
     onLoadMoreStaff: () -> Unit,
     onStaffSortChange: (List<com.anisync.android.type.StaffSort>?) -> Unit,
     mediaStats: MediaStatsState,
+    malStatusDistribution: com.anisync.android.domain.MalMediaStatusDistribution?,
     malAnimeStats: com.anisync.android.domain.MalAnimeStats?,
     onEnsureStatsLoaded: () -> Unit,
     onRetryStats: () -> Unit,
@@ -1152,7 +1154,7 @@ fun DetailsPageContent(
                                 val atFirst = currentIndex <= 0 && horizontalDrag > 0f
                                 val atLast = currentIndex >= latestAvailableTabs.lastIndex && horizontalDrag < 0f
                                 val resistedDrag = if (atFirst || atLast) dragAmount * 0.28f else dragAmount
-                                swipeOffset.snapTo(swipeOffset.value + resistedDrag)
+                                swipeScope.launch { swipeOffset.snapTo(swipeOffset.value + resistedDrag) }
                                 change.consume()
                             }
                         }
