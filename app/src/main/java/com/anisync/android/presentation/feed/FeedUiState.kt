@@ -17,7 +17,8 @@ data class FeedUiState(
     val isRefreshing: Boolean = false,
     val items: ImmutableList<UserActivity> = persistentListOf(),
     val hasNextPage: Boolean = false,
-    val currentPage: Int = 1,
+    /** How many requests have come back, counted in the page schedule's steps and not AniList's pages. */
+    val pagesLoaded: Int = 1,
     val filter: FeedFilter = FeedFilter.ALL,
     val scope: FeedScope = FeedScope.GLOBAL,
     val mediaType: FeedMediaType = FeedMediaType.ANIME,
