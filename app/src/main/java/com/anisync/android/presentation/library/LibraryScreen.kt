@@ -477,7 +477,7 @@ fun LibraryScreen(
                     AppPullToRefreshBox(
                         isRefreshing = uiState.isRefreshing,
                         onRefresh = rememberRateLimitedRefresh {
-                            viewModel.onAction(LibraryAction.Refresh)
+                            viewModel.onAction(LibraryAction.PullRefresh)
                         },
                         // Pulling while ticking rows would fight the selection gesture.
                         enabled = !uiState.isSelectionMode,

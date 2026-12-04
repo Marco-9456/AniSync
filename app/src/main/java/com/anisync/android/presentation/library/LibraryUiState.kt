@@ -187,6 +187,9 @@ enum class LibrarySort(val naturallyDescending: Boolean) {
 sealed interface LibraryAction {
     data object OnScreenVisible : LibraryAction
     data object Refresh : LibraryAction
+
+    /** The pull gesture: a refresh, unless the list came down a moment ago. */
+    data object PullRefresh : LibraryAction
     data class OnMediaTypeChange(val type: MediaType) : LibraryAction
     data class OnSortOptionChange(val sort: LibrarySort, val ascending: Boolean) : LibraryAction
     data class OnSearchQueryChange(val query: String) : LibraryAction

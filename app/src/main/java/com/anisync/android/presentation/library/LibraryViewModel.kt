@@ -212,6 +212,11 @@ class LibraryViewModel @Inject constructor(
             is LibraryAction.OnScreenVisible -> onScreenVisible()
             is LibraryAction.CloseRecapBanner -> recapEntries.closeBanner()
             is LibraryAction.Refresh -> refresh()
+            is LibraryAction.PullRefresh -> {
+                // A list that came down seconds ago has nothing newer, and a pull fetches all of it again.
+                val type = _uiState.value.mediaType
+                if (!freshness.isFresh(FreshnessKey.library(type), Lifetimes.PULL_COOLDOWN)) refresh()
+            }
             is LibraryAction.OnMediaTypeChange -> {
                 hasRestoredTab = false
                 appSettings.setLibraryMediaType(action.type)
