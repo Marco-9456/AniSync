@@ -989,6 +989,7 @@ fun DetailsPageContent(
     val effectiveCastSection = if (castSection in castSections) castSection
     else castSections.firstOrNull() ?: CastSection.CHARACTERS
 
+    val scrollOverlapRampPx = with(LocalDensity.current) { 64.dp.toPx() }
     // Each tab is a real page in a horizontal pager. The page contains its own vertical list,
     // so the adjacent tab is composed beside it and is visible continuously during a finger drag.
     val initialPagerPage = availableTabs.indexOf(selectedTab).takeIf { it >= 0 } ?: 0
@@ -1075,7 +1076,6 @@ fun DetailsPageContent(
     // the inset again parked the pinned strip a status bar below the app bar with content showing
     // through the gap (issue #145).
     val dockPx = with(density) { topBarHeight.roundToPx() }.toFloat()
-    val scrollOverlapRampPx = with(density) { 64.dp.toPx() }
     var contentTopWindow by remember { mutableFloatStateOf(0f) }
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     // Coming back to the page below the tabs never lays the in-list strip out, so its top is never
