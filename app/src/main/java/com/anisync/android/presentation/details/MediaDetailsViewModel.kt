@@ -118,6 +118,11 @@ class MediaDetailsViewModel @Inject constructor(
     private val _hasMoreDiscussions = MutableStateFlow(false)
     val hasMoreDiscussions: StateFlow<Boolean> = _hasMoreDiscussions.asStateFlow()
 
+    private val _discussionsLoad = MutableStateFlow(PreviewLoad.Loading)
+    val discussionsLoad: StateFlow<PreviewLoad> = _discussionsLoad.asStateFlow()
+
+    private val socialPreviews = SocialPreviews()
+
     // ---- Full Cast / Staff paging for the See-all grids (#83) ----
     // GetMediaDetails only carries page 1 (perPage 25) of characters/staff for the
     // preview rails; the grids page through these to show the complete list.
@@ -251,8 +256,6 @@ class MediaDetailsViewModel @Inject constructor(
         // This is why a revisited page picks up a newly-published airing schedule, score, or cover
         // on its own — no manual pull-to-refresh required. PTR still forces [refresh].
         refreshIfStale()
-        loadFollowingPreview()
-        loadDiscussionsPreview()
         if (!handoffPaletteReady.value) {
             viewModelScope.launch {
                 artworkSchemes.prepare(handoff?.details?.coverColor)
@@ -291,16 +294,24 @@ class MediaDetailsViewModel @Inject constructor(
         retryRateLimited { detailsRepository.refreshMediaDetailsIfStale(mediaId) }
     }
 
+    /** The Social tab is showing, which is the first time its two previews are wanted. */
+    fun ensureSocialLoaded() {
+        if (!socialPreviews.shown()) return
+        loadFollowingPreview(RequestPriority.Interactive)
+        loadDiscussionsPreview(RequestPriority.Interactive)
+    }
+
+    fun retryDiscussions() = loadDiscussionsPreview(RequestPriority.Interactive, allowCached = false)
+
     /**
      * Loads a small preview of forum threads tagged with this media. Mirrors
-     * [loadFollowingPreview]: a separate StateFlow, silent on failure so the
-     * section just stays hidden. Reuses the rate-limit-safe [ForumRepository.searchThreads].
+     * [loadFollowingPreview]: a separate StateFlow. Reuses the rate-limit-safe
+     * [ForumRepository.searchThreads].
      */
-    private fun loadDiscussionsPreview(allowCached: Boolean = true) {
-        // Speculative: the section hides itself on failure, so it must not spend budget the
-        // details screen itself is about to need.
+    private fun loadDiscussionsPreview(priority: RequestPriority, allowCached: Boolean = true) {
+        if (_discussionsLoad.value == PreviewLoad.Failed) _discussionsLoad.value = PreviewLoad.Loading
         viewModelScope.launch {
-            val result = withRequestPriority(RequestPriority.Prefetch) {
+            val result = withRequestPriority(priority) {
                 forumRepository.searchThreads(
                     mediaCategoryId = mediaId,
                     sort = com.anisync.android.domain.ThreadSortOption.RECENTLY_REPLIED,
@@ -313,20 +324,20 @@ class MediaDetailsViewModel @Inject constructor(
                     _discussions.value = result.data.items.take(DISCUSSIONS_PREVIEW_LIMIT)
                     _hasMoreDiscussions.value =
                         result.data.hasNextPage || result.data.items.size > DISCUSSIONS_PREVIEW_LIMIT
+                    _discussionsLoad.value = PreviewLoad.Loaded
                 }
 
-                is Result.Error -> {
-                    // Deliberately silent. Nobody asked for this preview, it hides itself when
-                    // empty, and an error banner for a section the user did not open would be
-                    // louder than the thing it is reporting.
+                // A reload that fails leaves the threads on the page, a first load offers a retry.
+                is Result.Error -> if (_discussionsLoad.value != PreviewLoad.Loaded) {
+                    _discussionsLoad.value = PreviewLoad.Failed
                 }
             }
         }
     }
 
-    private fun loadFollowingPreview(allowCached: Boolean = true) {
+    private fun loadFollowingPreview(priority: RequestPriority, allowCached: Boolean = true) {
         viewModelScope.launch {
-            val result = withRequestPriority(RequestPriority.Prefetch) {
+            val result = withRequestPriority(priority) {
                 detailsRepository.getMediaFollowing(
                     mediaId = mediaId,
                     page = 1,
@@ -342,9 +353,7 @@ class MediaDetailsViewModel @Inject constructor(
                 }
 
                 is Result.Error -> {
-                    // Deliberately silent. Nobody asked for this preview, it hides itself when
-                    // empty, and an error banner for a section the user did not open would be
-                    // louder than the thing it is reporting.
+                    // Silent. The section hides itself when empty and a failure looks the same.
                 }
             }
         }
@@ -361,9 +370,11 @@ class MediaDetailsViewModel @Inject constructor(
         if (!pulled.due()) return
         if (_stats.value.initialized && !statsLoading) loadStats()
         // Pull-to-refresh is the user asking for current data, so the previews skip the cache
-        // here even though entering the screen accepts a cached answer.
-        loadFollowingPreview(allowCached = false)
-        loadDiscussionsPreview(allowCached = false)
+        // here even though the tab accepts a cached answer. Only if the tab was ever shown.
+        if (socialPreviews.pulled()) {
+            loadFollowingPreview(RequestPriority.Prefetch, allowCached = false)
+            loadDiscussionsPreview(RequestPriority.Prefetch, allowCached = false)
+        }
         viewModelScope.launch {
             _isRefreshing.value = true
             try {
@@ -818,6 +829,9 @@ data class PagedPeople<T>(
     val isLoading: Boolean = false,
     val initialized: Boolean = false
 )
+
+/** How the Discussions preview stands, so its section says nothing until it knows. */
+enum class PreviewLoad { Loading, Loaded, Failed }
 
 /**
  * Lazy-loaded community statistics for the Stats tab. [initialized] flips true

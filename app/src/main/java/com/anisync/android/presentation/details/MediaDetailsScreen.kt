@@ -68,6 +68,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -138,6 +139,7 @@ import com.anisync.android.domain.SearchSortColumn
 import com.anisync.android.domain.coverageEpisodeCount
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
+import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppPullToRefreshBox
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.IconTooltip
@@ -265,6 +267,7 @@ fun MediaDetailsScreen(
     val following by viewModel.following.collectAsStateWithLifecycle()
     val hasMoreFollowing by viewModel.hasMoreFollowing.collectAsStateWithLifecycle()
     val discussions by viewModel.discussions.collectAsStateWithLifecycle()
+    val discussionsLoad by viewModel.discussionsLoad.collectAsStateWithLifecycle()
     val themesState by themesViewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val cast by viewModel.cast.collectAsStateWithLifecycle()
@@ -521,6 +524,7 @@ fun MediaDetailsScreen(
                                     onStaffSortChange = viewModel::setStaffSort,
                                     mediaStats = mediaStats,
                                     onEnsureStatsLoaded = viewModel::ensureStatsLoaded,
+                                    onEnsureSocialLoaded = viewModel::ensureSocialLoaded,
                                     onRetryStats = viewModel::retryStats,
                                     onRankingClick = { ranking ->
                                         onOpenSearch(ranking.presetSearch(details.type))
@@ -574,6 +578,8 @@ fun MediaDetailsScreen(
                                     },
                                     onEditNotes = viewModel::openEditSheet,
                                     discussions = discussions,
+                                    discussionsLoad = discussionsLoad,
+                                    onRetryDiscussions = viewModel::retryDiscussions,
                                     onDiscussionClick = { threadId, threadTitle ->
                                         onDiscussionClick(threadId, threadTitle, details.coverColor)
                                     },
@@ -890,6 +896,7 @@ fun DetailsPageContent(
     onStaffSortChange: (List<com.anisync.android.type.StaffSort>?) -> Unit,
     mediaStats: MediaStatsState,
     onEnsureStatsLoaded: () -> Unit,
+    onEnsureSocialLoaded: () -> Unit,
     onRetryStats: () -> Unit,
     onRankingClick: (com.anisync.android.domain.MediaRanking) -> Unit,
     onGenreClick: (String) -> Unit,
@@ -909,6 +916,8 @@ fun DetailsPageContent(
     onReviewClick: (Int) -> Unit,
     onEditNotes: () -> Unit,
     discussions: List<ForumThread>,
+    discussionsLoad: PreviewLoad,
+    onRetryDiscussions: () -> Unit,
     onDiscussionClick: (Int, String) -> Unit,
     onViewAllDiscussions: () -> Unit,
     onStartDiscussion: () -> Unit,
@@ -1030,6 +1039,7 @@ fun DetailsPageContent(
                 CastSection.STAFF -> onEnsureStaffLoaded()
             }
             DetailsTab.STATS -> onEnsureStatsLoaded()
+            DetailsTab.SOCIAL -> onEnsureSocialLoaded()
             else -> {}
         }
     }
@@ -1459,7 +1469,7 @@ fun DetailsPageContent(
                     // Following — list of followed users' status for this media
                     if (following.isNotEmpty()) {
                         item(key = "following") {
-                            Column {
+                            Column(modifier = Modifier.animateItem()) {
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_extra_large)))
                                 SectionHeader(
                                     title = stringResource(R.string.section_following),
@@ -1577,12 +1587,39 @@ fun DetailsPageContent(
                             )
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                             if (discussions.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.forum_discussions_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
-                                )
+                                when (discussionsLoad) {
+                                    PreviewLoad.Loading -> Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = dimensionResource(R.dimen.spacing_large)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        AppCircularProgressIndicator()
+                                    }
+
+                                    PreviewLoad.Failed -> Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.forum_discussions_error),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        TextButton(onClick = onRetryDiscussions) {
+                                            Text(stringResource(R.string.retry))
+                                        }
+                                    }
+
+                                    PreviewLoad.Loaded -> Text(
+                                        text = stringResource(R.string.forum_discussions_empty),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                                    )
+                                }
                                 Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                             }
                         }
