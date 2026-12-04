@@ -24,10 +24,17 @@ import kotlin.time.Duration.Companion.seconds
  * Touched from the main thread only.
  */
 class DiscoverRailMemory(
-    private val lifetime: Duration = Lifetimes.DISCOVER_RAILS,
+    private val lifetime: () -> Duration = { Lifetimes.DISCOVER_RAILS },
     private val wallClock: () -> Long = System::currentTimeMillis,
     private val pullCooldown: Duration = Lifetimes.PULL_COOLDOWN,
 ) {
+    /** For a lifetime that never changes. */
+    constructor(
+        lifetime: Duration,
+        wallClock: () -> Long = System::currentTimeMillis,
+        pullCooldown: Duration = Lifetimes.PULL_COOLDOWN,
+    ) : this({ lifetime }, wallClock, pullCooldown)
+
     private data class Key(val type: MediaType, val section: DiscoverSection)
 
     private val inFlight = HashSet<Key>()
@@ -88,7 +95,7 @@ class DiscoverRailMemory(
         val sinceTried = wallClock() - tried
         val fetched = fetchedAt[key] ?: return retryFailed && settled(sinceTried)
         val age = wallClock() - fetched
-        return (age < 0 || age >= lifetime.inWholeMilliseconds) && settled(sinceTried)
+        return (age < 0 || age >= lifetime().inWholeMilliseconds) && settled(sinceTried)
     }
 
     /** A failed or stale rail is not asked again within this gap, so a rail scrolled in and out of view cannot loop. */

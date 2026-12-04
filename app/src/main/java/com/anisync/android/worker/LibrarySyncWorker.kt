@@ -77,10 +77,10 @@ class LibrarySyncWorker @AssistedInject constructor(
         private const val KEY_MAX_AGE = "max_age_ms"
 
         /** How long a fetched list is trusted before the app coming back fetches it again. */
-        private val STALE_AFTER_MS = Lifetimes.LIBRARY.inWholeMilliseconds
+        private fun staleAfterMs() = Lifetimes.LIBRARY.inWholeMilliseconds
 
         /**
-         * Fetches [type] unless a sync already brought it down in the last [STALE_AFTER_MS].
+         * Fetches [type] unless a sync already brought it down inside the library's lifetime.
          *
          * The list indicators on the browsing screens, the tracker on a title page and the widgets
          * all read Room. Fetching only when the Library tab opened left a manga list the user never
@@ -88,7 +88,7 @@ class LibrarySyncWorker @AssistedInject constructor(
          * watched on the website or in another app since.
          */
         fun enqueueIfStale(context: Context, type: MediaType) {
-            enqueue(context, type, maxAgeMs = STALE_AFTER_MS)
+            enqueue(context, type, maxAgeMs = staleAfterMs())
         }
 
         /**

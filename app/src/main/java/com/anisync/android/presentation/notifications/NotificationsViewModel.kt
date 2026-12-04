@@ -78,7 +78,7 @@ class NotificationsViewModel @Inject constructor(
     private val fetched = mutableMapOf<NotificationFilter, RevisitCooldown>()
 
     private fun fetchedFor(filter: NotificationFilter) =
-        fetched.getOrPut(filter) { RevisitCooldown(Lifetimes.INBOX_FILTER) }
+        fetched.getOrPut(filter) { RevisitCooldown({ Lifetimes.INBOX_FILTER }) }
 
     /**
      * The unfiltered list. Placing the watermark is only ever done from this one: a filtered page

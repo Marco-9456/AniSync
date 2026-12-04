@@ -12,10 +12,13 @@ import kotlin.time.Duration
  * clock is wall time, and one set back reads as an answer too old to use.
  */
 class ResultMemory<K : Any, V>(
-    private val lifetime: Duration,
+    private val lifetime: () -> Duration,
     private val capacity: Int,
     private val wallClock: () -> Long,
 ) {
+    /** For a lifetime that never changes. One that follows the refresh mode passes a function. */
+    constructor(lifetime: Duration, capacity: Int, wallClock: () -> Long) : this({ lifetime }, capacity, wallClock)
+
     private class Entry<V>(val at: Long, val value: V)
 
     private val entries = object : LinkedHashMap<K, Entry<V>>(capacity, 0.75f, true) {
@@ -44,7 +47,7 @@ class ResultMemory<K : Any, V>(
     private fun fresh(key: K): V? {
         val entry = entries[key] ?: return null
         val age = wallClock() - entry.at
-        if (age in 0 until lifetime.inWholeMilliseconds) return entry.value
+        if (age in 0 until lifetime().inWholeMilliseconds) return entry.value
         entries.remove(key)
         return null
     }

@@ -13,6 +13,7 @@ import com.anisync.android.GetStudioDetailsQuery
 import com.anisync.android.GetViewerListEntryQuery
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.ToggleFavouriteMutation
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.entity.LibraryEntryEntity
@@ -23,6 +24,7 @@ import com.anisync.android.data.mapper.toApiStatus
 import com.anisync.android.data.mapper.toCardHeader
 import com.anisync.android.data.mapper.toDomainStatus
 import com.anisync.android.data.util.dataOrThrow
+import com.anisync.android.domain.RefreshMode
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.CharacterInfo
@@ -73,6 +75,7 @@ import com.apollographql.cache.normalized.isFromCache
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val HOUR_MS = 60L * 60L * 1000L
 private const val DAY_MS = 24L * HOUR_MS
@@ -457,9 +460,10 @@ class DetailsRepositoryImpl @Inject constructor(
         val now = System.currentTimeMillis()
 
         // The cached airing countdown has already elapsed (an episode aired since we
-        // cached this): the data is provably stale, so refetch regardless of TTL.
+        // cached this): the data is provably stale, so refetch regardless of TTL. Data saver and
+        // Manual leave that to the lifetime, or a show airing weekly would refetch at every open.
         // nextAiringEpisodeTime is a Unix timestamp in seconds.
-        val countdownElapsed =
+        val countdownElapsed = Lifetimes.current == RefreshMode.Automatic &&
             cached.nextAiringEpisodeTime?.let { it * 1000L < now } == true
 
         val age = now - cached.lastUpdated
@@ -504,11 +508,14 @@ class DetailsRepositoryImpl @Inject constructor(
      * Airing / upcoming media changes often (new episodes, countdown, schedule
      * publication) so it expires quickly; finished media rarely changes so it lingers.
      */
-    private fun staleAfterMillis(status: String): Long = when (status) {
-        "RELEASING" -> 3 * HOUR_MS          // weekly episodes + live countdown
-        "NOT_YET_RELEASED" -> 6 * HOUR_MS   // air schedule can be published any time
-        "FINISHED", "CANCELLED" -> 7 * DAY_MS
-        else -> DAY_MS                       // HIATUS / unknown
+    private fun staleAfterMillis(status: String): Long {
+        val ladder = when (status) {
+            "RELEASING" -> 3 * HOUR_MS          // weekly episodes + live countdown
+            "NOT_YET_RELEASED" -> 6 * HOUR_MS   // air schedule can be published any time
+            "FINISHED", "CANCELLED" -> 7 * DAY_MS
+            else -> DAY_MS                       // HIATUS / unknown
+        }
+        return Lifetimes.details(ladder.milliseconds).inWholeMilliseconds
     }
 
     override suspend fun updateMediaListEntry(

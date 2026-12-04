@@ -17,7 +17,7 @@ import kotlin.time.Duration
  * One per page, told each time the page comes back from AniList.
  */
 internal class ReplyRefetch(
-    lifetime: Duration = Lifetimes.ACTIVITY_PAGE,
+    lifetime: () -> Duration = { Lifetimes.ACTIVITY_PAGE },
     wallClock: () -> Long = System::currentTimeMillis,
 ) {
     private val read = RevisitCooldown(lifetime, wallClock)

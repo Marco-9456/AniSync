@@ -34,13 +34,13 @@ class ThreadPageMemory(wallClock: () -> Long) {
     private data class CommentsKey(val owner: Int, val threadId: Int, val newestFirst: Boolean)
 
     private val threads = ResultMemory<ThreadKey, ForumThread>(
-        lifetime = Lifetimes.THREAD_PAGE,
+        lifetime = { Lifetimes.THREAD_PAGE },
         capacity = MAX_REMEMBERED_THREADS,
         wallClock = wallClock
     )
 
     private val firstComments = ResultMemory<CommentsKey, PaginatedResult<ForumComment>>(
-        lifetime = Lifetimes.THREAD_PAGE,
+        lifetime = { Lifetimes.THREAD_PAGE },
         capacity = MAX_REMEMBERED_THREADS,
         wallClock = wallClock
     )

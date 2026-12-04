@@ -20,11 +20,13 @@ import kotlin.time.Duration
  */
 @Singleton
 class AiringWindowMemory(
-    lifetime: Duration,
+    lifetime: () -> Duration,
     wallClock: () -> Long,
 ) {
     @Inject
-    constructor() : this(Lifetimes.CALENDAR, System::currentTimeMillis)
+    constructor() : this({ Lifetimes.CALENDAR }, System::currentTimeMillis)
+
+    constructor(lifetime: Duration, wallClock: () -> Long) : this({ lifetime }, wallClock)
 
     /**
      * Which window of which account's view. The adult setting is part of the key because it filters

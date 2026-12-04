@@ -13,13 +13,16 @@ import kotlin.time.Duration
  * the last answer is older than `Lifetimes.PULL_COOLDOWN`, not whether it has outlived [lifetime].
  */
 class RevisitCooldown(
-    private val lifetime: Duration,
+    private val lifetime: () -> Duration,
     private val wallClock: () -> Long = System::currentTimeMillis,
 ) {
+    /** For a lifetime that never changes. One that follows the refresh mode passes a function. */
+    constructor(lifetime: Duration, wallClock: () -> Long = System::currentTimeMillis) : this({ lifetime }, wallClock)
+
     @Volatile
     private var fetchedAt: Long? = null
 
-    fun due(within: Duration = lifetime): Boolean {
+    fun due(within: Duration = lifetime()): Boolean {
         val at = fetchedAt ?: return true
         val age = wallClock() - at
         return age !in 0 until within.inWholeMilliseconds

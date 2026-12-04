@@ -124,7 +124,7 @@ class ForumViewModel @Inject constructor(
      * When the Overview's sections last all came back. A return to it inside
      * [Lifetimes.FORUM_OVERVIEW] shows them as they are, and a pull right after has nothing newer.
      */
-    private val overviewFetched = RevisitCooldown(Lifetimes.FORUM_OVERVIEW)
+    private val overviewFetched = RevisitCooldown({ Lifetimes.FORUM_OVERVIEW })
 
     init {
         loadSavedIds()

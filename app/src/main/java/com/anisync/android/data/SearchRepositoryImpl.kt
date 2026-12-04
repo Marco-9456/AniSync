@@ -76,7 +76,7 @@ class SearchRepositoryImpl @Inject constructor(
      * search. The account is in it because the cards carry the viewer's list status.
      */
     private val everything = ResultMemory<Pair<Int, SearchEverythingQuery>, SearchEverythingResult>(
-        lifetime = Lifetimes.SEARCH_RESULT,
+        lifetime = { Lifetimes.SEARCH_RESULT },
         capacity = MAX_REMEMBERED_PAGES,
         wallClock = System::currentTimeMillis
     )
@@ -87,13 +87,13 @@ class SearchRepositoryImpl @Inject constructor(
      * the media key the way it is in the universal search's.
      */
     private val mediaPicks = ResultMemory<Pair<Int, SearchMediaQuery>, SearchPage>(
-        lifetime = Lifetimes.SEARCH_RESULT,
+        lifetime = { Lifetimes.SEARCH_RESULT },
         capacity = MAX_REMEMBERED_PICKS,
         wallClock = System::currentTimeMillis
     )
 
     private val userPicks = ResultMemory<String, List<SearchResult.UserResult>>(
-        lifetime = Lifetimes.SEARCH_RESULT,
+        lifetime = { Lifetimes.SEARCH_RESULT },
         capacity = MAX_REMEMBERED_PICKS,
         wallClock = System::currentTimeMillis
     )

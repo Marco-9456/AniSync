@@ -81,7 +81,7 @@ class FeedViewModel @Inject constructor(
     private var loadJob: Job? = null
 
     /** Coming back inside the lifetime shows what is drawn, the pull and the filters still ask. */
-    private val revisit = RevisitCooldown(Lifetimes.FEED_REVISIT)
+    private val revisit = RevisitCooldown({ Lifetimes.FEED_REVISIT })
 
     init {
         // Which cards offer edit and delete follows the signed-in account, which switching accounts
