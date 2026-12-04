@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.anisync.android.cloudstream.CloudStreamRuntime
 import com.anisync.android.presentation.components.VideoPlayer
+import com.anisync.android.presentation.components.FullscreenVideoHost
 import com.anisync.android.presentation.components.FullscreenVideoBridge
 import com.anisync.android.presentation.components.PlayerPreferences
 import com.anisync.android.presentation.details.components.ThemeSheet
@@ -681,6 +682,9 @@ internal fun CloudStreamWatchContent(
         },
         confirmButton = { TextButton(onClick = { correction = false }) { Text("Tutup") } }
     )
+
+    // Keep fullscreen window in this parent composition, not inside ThemeSheet's dialog.
+    FullscreenVideoHost()
 
     if (sheet && episode != null) {
         val current = episode!!
