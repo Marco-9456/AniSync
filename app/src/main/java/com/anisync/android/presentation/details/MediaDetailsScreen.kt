@@ -237,9 +237,14 @@ fun MediaDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val malAnimeStats by viewModel.malAnimeStats.collectAsStateWithLifecycle()
-    LaunchedEffect(uiState) {
-        val details = (uiState as? DetailsUiState.Success)?.details
-        viewModel.loadMalStats(details?.idMal, details?.type)
+    // Start MAL lookup as soon as the actual media identity is available, just like Themes.
+    // Keying by ID/type avoids restarting or clearing the request for unrelated uiState updates
+    // (and, importantly, does not cancel it during a transient Loading emission).
+    val malMediaDetails = (uiState as? DetailsUiState.Success)?.details
+    LaunchedEffect(malMediaDetails?.idMal, malMediaDetails?.type) {
+        if (malMediaDetails != null) {
+            viewModel.loadMalStats(malMediaDetails.idMal, malMediaDetails.type)
+        }
     }
     val titleLanguage by viewModel.titleLanguage.collectAsStateWithLifecycle()
     val showEditSheet by viewModel.showEditSheet.collectAsStateWithLifecycle()
