@@ -8,12 +8,17 @@ import com.anisync.android.domain.parser.LinkPreviewKey
 import com.anisync.android.domain.parser.RichTextBlock
 import com.apollographql.apollo.ApolloClient
 import dagger.Lazy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Previews for the AniList links in a rich text body. A title already in Room is answered at once,
- * everything else goes to [LinkPreviewNetwork].
+ * Previews for the AniList links in a rich text body. A title already in Room is answered at once.
+ * Everything else goes to the network through [BatchWindow], so the bodies of a thread page that
+ * compose together send one lookup for all their links and not one each.
  */
 @Singleton
 class LinkPreviewProviderImpl @Inject constructor(
@@ -23,6 +28,12 @@ class LinkPreviewProviderImpl @Inject constructor(
     private val mediaDetailsDao: MediaDetailsDao get() = mediaDetailsDaoLazy.get()
 
     private val network = LinkPreviewNetwork(apolloClientLazy)
+
+    private val batch = BatchWindow(
+        window = BATCH_WINDOW,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        fetch = network::fetch
+    )
 
     override suspend fun getPreviews(
         links: List<RichTextBlock.AnilistLink>
@@ -42,7 +53,7 @@ class LinkPreviewProviderImpl @Inject constructor(
             }
         }
 
-        if (wanted.isNotEmpty()) result += network.fetch(wanted.toSet())
+        if (wanted.isNotEmpty()) result += batch.get(wanted)
         return result
     }
 
@@ -61,5 +72,10 @@ class LinkPreviewProviderImpl @Inject constructor(
             bannerUrl = entity.bannerUrl,
             bannerKnown = true
         )
+    }
+
+    private companion object {
+        /** Long enough for the bodies of one frame to join a batch, short next to the request. */
+        val BATCH_WINDOW = 100.milliseconds
     }
 }
