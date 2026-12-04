@@ -14,6 +14,8 @@ import android.content.ContextWrapper
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.annotation.OptIn
@@ -691,6 +693,27 @@ fun VideoPlayer(
                 dismissOnClickOutside = false
             )
         ) {
+            val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+            val dialogConfiguration = LocalConfiguration.current
+            val dialogIsLandscape = dialogConfiguration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            DisposableEffect(dialogWindow, dialogIsLandscape) {
+                val window = dialogWindow
+                if (window != null && dialogIsLandscape) {
+                    val controller = WindowInsetsControllerCompat(window, window.decorView)
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
+                } else if (window != null) {
+                    WindowInsetsControllerCompat(window, window.decorView)
+                        .show(WindowInsetsCompat.Type.systemBars())
+                }
+                onDispose {
+                    if (window != null) {
+                        WindowInsetsControllerCompat(window, window.decorView)
+                            .show(WindowInsetsCompat.Type.systemBars())
+                    }
+                }
+            }
             Box(
                 Modifier
                     .fillMaxSize()
