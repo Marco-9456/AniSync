@@ -138,20 +138,30 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s4cTitlePulledThreeTimes() = runTest {
-        // Was 9, read from the code: every pull asked for the details and both previews.
-        scenario("S4c", "a title page pulled three times, two seconds apart", 3) { s4cTitlePulls() }
+        // Was 9, then 3 while every pull asked for both previews, 1 now that they wait for the Social tab.
+        scenario("S4c", "a title page pulled three times, two seconds apart", 1) { s4cTitlePulls() }
     }
 
     @Test fun s4dTitlePulledAfterTheCooldown() = runTest {
-        scenario("S4d", "a title page pulled twice, a quarter of a minute apart", 6) { s4cTitlePulls(pulls = 2, gapSeconds = 15) }
+        scenario("S4d", "a title page pulled twice, a quarter of a minute apart", 2) { s4cTitlePulls(pulls = 2, gapSeconds = 15) }
     }
 
     @Test fun s4ThreeUnseenTitlesNotInLibrary() = runTest {
-        scenario("S4a", "three unseen titles, not in the library", 9) { s4ThreeTitles(inLibrary = false) }
+        scenario("S4a", "three unseen titles, not in the library", 3) { s4ThreeTitles(inLibrary = false) }
     }
 
     @Test fun s4ThreeUnseenTitlesInLibrary() = runTest {
-        scenario("S4b", "three unseen titles, in the library", 12) { s4ThreeTitles(inLibrary = true) }
+        // Was 12 in the script, which sent the entry check next to the details. The page sends it
+        // after them and a details fetch counts as one, so a title in the library costs no more.
+        scenario("S4b", "three unseen titles, in the library", 3) { s4ThreeTitles(inLibrary = true) }
+    }
+
+    @Test fun s4eTitleReadAgainInsideItsLifetime() = runTest {
+        scenario("S4e", "a title in the library read again after five minutes", 2) { s4eTitleRevisit() }
+    }
+
+    @Test fun s4gSocialTabShownThenPulled() = runTest {
+        scenario("S4g", "a title page, its Social tab shown twice, then a pull", 6) { s4gSocialTab() }
     }
 
     @Test fun s5OneSearchSubmit() = runTest {
@@ -651,8 +661,7 @@ class ScenarioBaselineTest {
             s7TenProgressTaps()
         }
         record("ACC", "S1, S3, S4 to S7 back to back", measure)
-        assertEquals("ACC asked", 31, measure.askedUnits)
-        // One Prefetch request is deferred at the end of the minute, see the progress notes.
-        assertEquals("ACC charged", 30, measure.units)
+        assertEquals("ACC asked", 22, measure.askedUnits)
+        assertEquals("ACC charged", 22, measure.units)
     }
 }

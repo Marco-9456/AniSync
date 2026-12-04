@@ -59,6 +59,7 @@ import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.presentation.activity.ReplyRefetch
+import com.anisync.android.presentation.details.SocialPreviews
 import com.anisync.android.presentation.profile.ProfileActivityFilter
 import com.anisync.android.presentation.profile.ProfileExtraActivities
 import com.anisync.android.presentation.profile.extraRoots
@@ -99,6 +100,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * What the app sends today for each scenario of plan section 4, scripted from the code and run on
@@ -390,15 +392,50 @@ internal suspend fun ScenarioNetwork.s21Resumes(resumes: Int = 3, gapSeconds: Lo
 
 // --- Title page ---
 
-/** DT1. Details, the entry check when the title is in the library, the two previews. */
-internal suspend fun ScenarioNetwork.openTitle(id: Int, inLibrary: Boolean) = withRequestSource("title.open") {
-    coroutineScope {
-        launch { get(details(id)) }
-        if (inLibrary) launch { prefetch("title.open") { get(GetViewerListEntryQuery(mediaId = id), store = false) } }
-        launch { prefetch("title.open") { get(following(id), FetchPolicy.CacheFirst) } }
-        launch { prefetch("title.open") { get(mediaThreads(id), FetchPolicy.CacheFirst) } }
+/**
+ * DT1. One title page as MediaDetailsViewModel runs it. Opening asks for the details, and for the
+ * entry only when the details came from the cache, since a details fetch carries the entry and
+ * counts as a check. The Social tab's two previews wait until the tab is shown, a pull reloads them
+ * only once they were asked for, and a pull seconds after one that came back is turned down.
+ */
+internal class TitlePage(private val net: ScenarioNetwork, private val id: Int) {
+    private val social = SocialPreviews()
+    private val pulled = RevisitCooldown(Lifetimes.PULL_COOLDOWN, net.wallClock)
+
+    suspend fun open(inLibrary: Boolean, detailsCached: Boolean = false) = withRequestSource("title.open") {
+        if (!detailsCached) {
+            net.get(details(id))
+        } else if (inLibrary) {
+            net.prefetch("title.open") { net.get(GetViewerListEntryQuery(mediaId = id), store = false) }
+        }
+    }
+
+    /** The Social tab is showing, which the reader asked for. */
+    suspend fun showSocial() {
+        if (!social.shown()) return
+        withRequestSource("title.social") {
+            coroutineScope {
+                launch { net.get(following(id), FetchPolicy.CacheFirst) }
+                launch { net.get(mediaThreads(id), FetchPolicy.CacheFirst) }
+            }
+        }
+    }
+
+    suspend fun pull() {
+        if (!pulled.due()) return
+        withRequestSource("title.pull") {
+            coroutineScope {
+                if (social.pulled()) {
+                    launch { net.prefetch("title.pull") { net.get(following(id)) } }
+                    launch { net.prefetch("title.pull") { net.get(mediaThreads(id)) } }
+                }
+                launch { if (net.get(details(id))) pulled.fetched() }
+            }
+        }
     }
 }
+
+internal suspend fun ScenarioNetwork.openTitle(id: Int, inLibrary: Boolean) = TitlePage(this, id).open(inLibrary)
 
 /** S4. Three titles not seen before, one after the other. */
 internal suspend fun ScenarioNetwork.s4ThreeTitles(inLibrary: Boolean) {
@@ -408,32 +445,31 @@ internal suspend fun ScenarioNetwork.s4ThreeTitles(inLibrary: Boolean) {
     }
 }
 
-/**
- * UX1. A pull on a title page as MediaDetailsViewModel.refresh sends it: the details and both
- * previews, asked for whatever the cache holds. One that comes seconds after a pull that came back is
- * turned down.
- */
-internal class TitlePullScript(private val net: ScenarioNetwork) {
-    private val pulled = RevisitCooldown(Lifetimes.PULL_COOLDOWN, net.wallClock)
+/** DT1. A title read again after five minutes, with its details still in the cache. */
+internal suspend fun ScenarioNetwork.s4eTitleRevisit() {
+    TitlePage(this, 11).open(inLibrary = true)
+    delay(5.minutes)
+    TitlePage(this, 11).open(inLibrary = true, detailsCached = true)
+}
 
-    suspend fun pull(id: Int) {
-        if (!pulled.due()) return
-        withRequestSource("title.pull") {
-            coroutineScope {
-                launch { net.get(following(id)) }
-                launch { net.get(mediaThreads(id)) }
-                launch { if (net.get(details(id))) pulled.fetched() }
-            }
-        }
-    }
+/** DT1. A title page, its Social tab shown, the tab left and shown again, then a pull. */
+internal suspend fun ScenarioNetwork.s4gSocialTab() {
+    val title = TitlePage(this, 11)
+    title.open(inLibrary = true)
+    delay(5_000)
+    title.showSocial()
+    delay(5_000)
+    title.showSocial()
+    delay(20_000)
+    title.pull()
 }
 
 /** UX1. An impatient reader pulls a title page [pulls] times, [gapSeconds] apart. */
 internal suspend fun ScenarioNetwork.s4cTitlePulls(pulls: Int = 3, gapSeconds: Long = 2) {
-    val title = TitlePullScript(this)
+    val title = TitlePage(this, 11)
     repeat(pulls) {
         delay(gapSeconds * 1_000)
-        title.pull(11)
+        title.pull()
     }
 }
 
