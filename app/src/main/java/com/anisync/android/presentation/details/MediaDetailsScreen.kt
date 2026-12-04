@@ -40,6 +40,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -86,6 +88,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -278,7 +281,7 @@ fun MediaDetailsScreen(
 
     val spatialSpec = AppMotion.rememberSpatialSpec()
     val containerKey = TransitionKeys.container(sourceScreen, mediaId)
-    val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    var overlappedFraction by remember { mutableFloatStateOf(0f) }
     // Hoisted to the screen (alongside listState) so the selected tab survives a character/staff
     // round-trip and anything that rebuilds the Success subtree, which would reset state kept inside
     // it to OVERVIEW.
@@ -318,12 +321,6 @@ fun MediaDetailsScreen(
     // deltas, so any pull surfaced the opaque app bar over the PTR indicator while the
     // list was still at rest at the top. Real positions can't lie about overlap.
     val overlapRampPx = with(LocalDensity.current) { 64.dp.toPx() }
-    val overlappedFraction by remember(listState, overlapRampPx) {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex > 0) 1f
-            else (listState.firstVisibleItemScrollOffset / overlapRampPx).coerceIn(0f, 1f)
-        }
-    }
     val isScrolled by remember { derivedStateOf { overlappedFraction > 0.01f } }
 
     // While the banner is showing behind a transparent app bar (Loading/Success, unscrolled), the
@@ -553,7 +550,7 @@ fun MediaDetailsScreen(
                                     details = state.details,
                                     bannerPainter = bannerPainter,
                                     sourceScreen = sourceScreen,
-                                    listState = listState,
+                                    onScrollFractionChanged = { overlappedFraction = it },
                                     selectedTab = selectedTab,
                                     onTabSelected = { selectedTab = it },
                                     following = following,
@@ -862,7 +859,7 @@ fun DetailsPageContent(
     details: MediaDetails,
     bannerPainter: Painter,
     sourceScreen: String,
-    listState: LazyListState,
+    onScrollFractionChanged: (Float) -> Unit,
     selectedTab: DetailsTab,
     onTabSelected: (DetailsTab) -> Unit,
     following: List<MediaFollowingEntry>,
@@ -998,12 +995,38 @@ fun DetailsPageContent(
     val effectiveCastSection = if (castSection in castSections) castSection
     else castSections.firstOrNull() ?: CastSection.CHARACTERS
 
-    // The tab actually rendered this frame. [selectedTab] is the viewer's persisted choice (hoisted
-    // to the screen so it survives a character/staff round-trip). If the data backing that choice is
-    // momentarily unavailable we render Overview for this frame ONLY — without mutating selectedTab —
-    // so the tab snaps back the instant its data returns. Resetting selectedTab itself here (the old
-    // behaviour) clobbered the restored tab on re-entry.
-    val effectiveTab = if (selectedTab in availableTabs) selectedTab else DetailsTab.OVERVIEW
+    // Each tab is a real page in a horizontal pager. The page contains its own vertical list,
+    // so the adjacent tab is composed beside it and is visible continuously during a finger drag.
+    val initialPagerPage = availableTabs.indexOf(selectedTab).takeIf { it >= 0 } ?: 0
+    val pagerState = rememberPagerState(initialPage = initialPagerPage, pageCount = { availableTabs.size })
+    val effectiveTab = availableTabs.getOrNull(pagerState.currentPage) ?: DetailsTab.OVERVIEW
+    val pageListStates = remember(availableTabs) {
+        availableTabs.associateWith { LazyListState() }
+    }
+    val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
+    val pagerScope = rememberCoroutineScope()
+    val isSwipeTransitioning = pagerState.isScrollInProgress
+    val selectPagerTab: (DetailsTab) -> Unit = { tab ->
+        val targetPage = availableTabs.indexOf(tab)
+        if (targetPage >= 0) pagerScope.launch { pagerState.animateScrollToPage(targetPage) }
+    }
+    LaunchedEffect(selectedTab, availableTabs) {
+        val targetPage = availableTabs.indexOf(selectedTab).takeIf { it >= 0 } ?: 0
+        if (pagerState.currentPage != targetPage && !pagerState.isScrollInProgress) {
+            pagerState.scrollToPage(targetPage)
+        }
+    }
+    LaunchedEffect(pagerState, availableTabs) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            availableTabs.getOrNull(page)?.let(onTabSelected)
+        }
+    }
+    LaunchedEffect(activeListState, effectiveTab) {
+        snapshotFlow {
+            if (activeListState.firstVisibleItemIndex > 0) 1f
+            else (activeListState.firstVisibleItemScrollOffset / overlapRampPx).coerceIn(0f, 1f)
+        }.collect(onScrollFractionChanged)
+    }
 
     // ---- Characters / Staff tab: view mode, filters, sort, language ----
     // Default to the denser LIST layout (name + role + VA on one row) rather than the poster GRID.
@@ -1062,18 +1085,11 @@ fun DetailsPageContent(
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var inlineTabsBottomWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var pinnedTabsBottomWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    var swipeContainerWidthPx by remember { mutableFloatStateOf(0f) }
-    var isSwipeTransitioning by remember { mutableStateOf(false) }
-    val swipeOffset = remember { Animatable(0f) }
-    val swipeScope = rememberCoroutineScope()
-    val latestSelectedTab by rememberUpdatedState(effectiveTab)
-    val latestAvailableTabs by rememberUpdatedState(availableTabs)
-    val latestOnTabSelected by rememberUpdatedState(onTabSelected)
     // Coming back to the page below the tabs never lays the in-list strip out, so its top is never
     // measured and the pinned copy goes by the list's position instead. The tabs are item 2.
-    val tabsDocked by remember {
+    val tabsDocked by remember(activeListState) {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 2 || inlineTabsTopWindow <= contentTopWindow + dockPx
+            activeListState.firstVisibleItemIndex > 2 || inlineTabsTopWindow <= contentTopWindow + dockPx
         }
     }
 
@@ -1082,81 +1098,23 @@ fun DetailsPageContent(
             .fillMaxSize()
             .onGloballyPositioned {
                 contentTopWindow = it.boundsInWindow().top
-                swipeContainerWidthPx = it.size.width.toFloat()
             }
     ) {
-        val swipeThresholdPx = with(density) { 56.dp.toPx() }
         val fallbackTabsBottom = dockPx + with(density) { 56.dp.toPx() }
-        // Horizontal tab navigation is available from the entire detail page, including
-        // the title/header and tracking area above the tab chips.
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { translationX = swipeOffset.value }
-                // The tab strip is overlaid separately during a swipe, so it stays perfectly still
-                // while the page content follows the user's finger.
-                .pointerInput(swipeThresholdPx) {
-                    var horizontalDrag = 0f
-                    var swipeStartedInContent = false
-                    detectHorizontalDragGestures(
-                        onDragStart = { offset ->
-                            horizontalDrag = 0f
-                            swipeStartedInContent = offset.y >= 0f
-                            if (swipeStartedInContent) isSwipeTransitioning = true
-                        },
-                        onDragEnd = {
-                            if (swipeStartedInContent) {
-                                val currentIndex = latestAvailableTabs.indexOf(latestSelectedTab)
-                                val nextTab = when {
-                                    horizontalDrag <= -swipeThresholdPx &&
-                                        currentIndex in 0 until latestAvailableTabs.lastIndex ->
-                                        latestAvailableTabs[currentIndex + 1]
-                                    horizontalDrag >= swipeThresholdPx && currentIndex > 0 ->
-                                        latestAvailableTabs[currentIndex - 1]
-                                    else -> null
-                                }
-                                swipeScope.launch {
-                                    if (nextTab != null && swipeContainerWidthPx > 0f) {
-                                        val direction = if (horizontalDrag < 0f) -1f else 1f
-                                        val target = direction * swipeContainerWidthPx
-                                        swipeOffset.animateTo(target, animationSpec = tween(220))
-                                        latestOnTabSelected(nextTab)
-                                        swipeOffset.snapTo(-target)
-                                        swipeOffset.animateTo(0f, animationSpec = tween(220))
-                                    } else {
-                                        swipeOffset.animateTo(0f, animationSpec = tween(180))
-                                    }
-                                    isSwipeTransitioning = false
-                                }
-                            }
-                            swipeStartedInContent = false
-                        },
-                        onDragCancel = {
-                            if (swipeStartedInContent) {
-                                swipeScope.launch {
-                                    swipeOffset.animateTo(0f, animationSpec = tween(180))
-                                    isSwipeTransitioning = false
-                                }
-                            }
-                            swipeStartedInContent = false
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            if (swipeStartedInContent) {
-                                horizontalDrag += dragAmount
-                                val currentIndex = latestAvailableTabs.indexOf(latestSelectedTab)
-                                val atFirst = currentIndex <= 0 && horizontalDrag > 0f
-                                val atLast = currentIndex >= latestAvailableTabs.lastIndex && horizontalDrag < 0f
-                                val resistedDrag = if (atFirst || atLast) dragAmount * 0.28f else dragAmount
-                                swipeScope.launch { swipeOffset.snapTo(swipeOffset.value + resistedDrag) }
-                                change.consume()
-                            }
-                        }
-                    )
-                },
-            // No floating action button to clear any more: the tracker took its job.
-            contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
-        ) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            pageSpacing = 0.dp,
+            beyondViewportPageCount = 1
+        ) { page ->
+            val pageTab = availableTabs[page]
+            val listState = pageListStates.getValue(pageTab)
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                // No floating action button to clear any more: the tracker took its job.
+                contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
+            ) {
             // Header (Cover, Banner, Title) — always visible above the tabs
             item(key = "header") {
                 PageHeaderSection(
@@ -1241,19 +1199,21 @@ fun DetailsPageContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .onGloballyPositioned {
-                            inlineTabsTopWindow = it.boundsInWindow().top
-                            inlineTabsBottomWindow = it.boundsInWindow().bottom
+                            if (page == pagerState.currentPage) {
+                                inlineTabsTopWindow = it.boundsInWindow().top
+                                inlineTabsBottomWindow = it.boundsInWindow().bottom
+                            }
                         }
                 ) {
                     DetailsTabsButtonGroup(
                         tabs = availableTabs,
                         selectedTab = effectiveTab,
-                        onTabSelected = onTabSelected
+                        onTabSelected = selectPagerTab
                     )
                 }
             }
 
-            when (effectiveTab) {
+            when (pageTab) {
                 DetailsTab.OVERVIEW -> {
                     // Synopsis leads the tab. It is what most viewers open the page for, and it
                     // used to sit under a carousel of trivia.
@@ -1709,6 +1669,7 @@ fun DetailsPageContent(
                     }
                 }
             }
+            }
         }
 
         // Keep the tab strip stationary while the content underneath is being dragged.
@@ -1731,7 +1692,7 @@ fun DetailsPageContent(
                 DetailsTabsButtonGroup(
                     tabs = availableTabs,
                     selectedTab = effectiveTab,
-                    onTabSelected = onTabSelected
+                    onTabSelected = selectPagerTab
                 )
             }
         }
