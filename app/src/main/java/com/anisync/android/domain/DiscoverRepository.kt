@@ -84,12 +84,14 @@ interface DiscoverRepository {
      * @param type MediaType (ANIME or MANGA)
      * @param page Page number (1-indexed)
      * @param format Optional format filter (TV, MOVIE, OVA, etc.)
+     * @param perPage Items in the page. A grid that scrolls takes the size and page from [PageSchedule].
      * @return Paginated result with entries or error
      */
     suspend fun getPaginatedSection(
         sectionType: String,
         type: MediaType,
         page: Int,
-        format: MediaFormat? = null
+        format: MediaFormat? = null,
+        perPage: Int = 20
     ): Result<PaginatedResult<LibraryEntry>>
 }

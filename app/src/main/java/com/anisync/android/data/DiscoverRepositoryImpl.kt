@@ -179,7 +179,8 @@ class DiscoverRepositoryImpl @Inject constructor(
         sectionType: String,
         type: MediaType,
         page: Int,
-        format: MediaFormat?
+        format: MediaFormat?,
+        perPage: Int
     ): Result<PaginatedResult<LibraryEntry>> {
         return safeApiCall {
             val (sort, status) = when (sectionType) {
@@ -198,7 +199,7 @@ class DiscoverRepositoryImpl @Inject constructor(
             val response = apolloClient.query(
                 GetPaginatedMediaQuery(
                     page = Optional.present(page),
-                    perPage = Optional.present(20),
+                    perPage = Optional.present(perPage),
                     sort = Optional.present(sort),
                     type = Optional.present(type),
                     status = status?.let { Optional.present(it) } ?: Optional.absent(),
