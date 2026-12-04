@@ -149,23 +149,17 @@ class ForumViewModel @Inject constructor(
     private fun observeThreadEvents() {
         viewModelScope.launch {
             threadEventBus.events.collect { u ->
-                // The Overview's sections are not patched by these events, so a change to one of
-                // their cards ends the window and the next visit loads them again.
-                if (u.changesWhatACardShows) overviewFetched.forget()
+                // The Overview's cards are patched below, but a reply, an edit or a delete also
+                // changes what its sections list, so those end the window and the next visit loads.
+                if (u.changesTheOverviewsLists) overviewFetched.forget()
                 _uiState.update { state ->
                     state.copy(
-                        threads = if (u.deleted) {
-                            state.threads.filterNot { it.id == u.id }.toPersistentList()
-                        } else {
-                            state.threads.map { if (it.id == u.id) u.applyTo(it) else it }
-                                .toPersistentList()
-                        },
-                        searchResults = if (u.deleted) {
-                            state.searchResults.filterNot { it.id == u.id }.toPersistentList()
-                        } else {
-                            state.searchResults.map { if (it.id == u.id) u.applyTo(it) else it }
-                                .toPersistentList()
-                        },
+                        threads = u.applyTo(state.threads),
+                        searchResults = u.applyTo(state.searchResults),
+                        overviewPinned = u.applyTo(state.overviewPinned),
+                        overviewRecent = u.applyTo(state.overviewRecent),
+                        overviewRelease = u.applyTo(state.overviewRelease),
+                        overviewNew = u.applyTo(state.overviewNew),
                         savedThreadIds = when (u.isSaved) {
                             true -> (state.savedThreadIds + u.id).toPersistentSet()
                             false -> (state.savedThreadIds - u.id).toPersistentSet()
