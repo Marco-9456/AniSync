@@ -9,6 +9,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloat
@@ -85,6 +86,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1058,6 +1060,13 @@ fun DetailsPageContent(
     var inlineTabsTopWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var inlineTabsBottomWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     var pinnedTabsBottomWindow by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    var swipeContainerWidthPx by remember { mutableFloatStateOf(0f) }
+    var isSwipeTransitioning by remember { mutableStateOf(false) }
+    val swipeOffset = remember { Animatable(0f) }
+    val swipeScope = rememberCoroutineScope()
+    val latestSelectedTab by rememberUpdatedState(effectiveTab)
+    val latestAvailableTabs by rememberUpdatedState(availableTabs)
+    val latestOnTabSelected by rememberUpdatedState(onTabSelected)
     // Coming back to the page below the tabs never lays the in-list strip out, so its top is never
     // measured and the pinned copy goes by the list's position instead. The tabs are item 2.
     val tabsDocked by remember {
@@ -1069,7 +1078,10 @@ fun DetailsPageContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { contentTopWindow = it.boundsInWindow().top }
+            .onGloballyPositioned {
+                contentTopWindow = it.boundsInWindow().top
+                swipeContainerWidthPx = it.size.width.toFloat()
+            }
     ) {
         val swipeThresholdPx = with(density) { 56.dp.toPx() }
         val fallbackTabsBottom = dockPx + with(density) { 56.dp.toPx() }
@@ -1085,34 +1097,62 @@ fun DetailsPageContent(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                // Horizontal paging starts only below the tab strip. The header, tracker and tabs
-                // stay fixed while the user swipes between the tab contents.
-                .pointerInput(availableTabs, effectiveTab, swipeThresholdPx) {
+                .graphicsLayer { translationX = swipeOffset.value }
+                // The tab strip is overlaid separately during a swipe, so it stays perfectly still
+                // while the page content follows the user's finger.
+                .pointerInput(swipeThresholdPx) {
                     var horizontalDrag = 0f
                     var swipeStartedInContent = false
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
                             horizontalDrag = 0f
                             swipeStartedInContent = offset.y >= currentSwipeContentStartPx
+                            if (swipeStartedInContent) isSwipeTransitioning = true
                         },
                         onDragEnd = {
                             if (swipeStartedInContent) {
-                                val currentIndex = availableTabs.indexOf(effectiveTab)
+                                val currentIndex = latestAvailableTabs.indexOf(latestSelectedTab)
                                 val nextTab = when {
-                                    horizontalDrag <= -swipeThresholdPx && currentIndex in 0 until availableTabs.lastIndex ->
-                                        availableTabs[currentIndex + 1]
+                                    horizontalDrag <= -swipeThresholdPx &&
+                                        currentIndex in 0 until latestAvailableTabs.lastIndex ->
+                                        latestAvailableTabs[currentIndex + 1]
                                     horizontalDrag >= swipeThresholdPx && currentIndex > 0 ->
-                                        availableTabs[currentIndex - 1]
+                                        latestAvailableTabs[currentIndex - 1]
                                     else -> null
                                 }
-                                nextTab?.let(onTabSelected)
+                                swipeScope.launch {
+                                    if (nextTab != null && swipeContainerWidthPx > 0f) {
+                                        val direction = if (horizontalDrag < 0f) -1f else 1f
+                                        val target = direction * swipeContainerWidthPx
+                                        swipeOffset.animateTo(target, animationSpec = tween(220))
+                                        latestOnTabSelected(nextTab)
+                                        swipeOffset.snapTo(-target)
+                                        swipeOffset.animateTo(0f, animationSpec = tween(220))
+                                    } else {
+                                        swipeOffset.animateTo(0f, animationSpec = tween(180))
+                                    }
+                                    isSwipeTransitioning = false
+                                }
                             }
                             swipeStartedInContent = false
                         },
-                        onDragCancel = { swipeStartedInContent = false },
+                        onDragCancel = {
+                            if (swipeStartedInContent) {
+                                swipeScope.launch {
+                                    swipeOffset.animateTo(0f, animationSpec = tween(180))
+                                    isSwipeTransitioning = false
+                                }
+                            }
+                            swipeStartedInContent = false
+                        },
                         onHorizontalDrag = { change, dragAmount ->
                             if (swipeStartedInContent) {
                                 horizontalDrag += dragAmount
+                                val currentIndex = latestAvailableTabs.indexOf(latestSelectedTab)
+                                val atFirst = currentIndex <= 0 && horizontalDrag > 0f
+                                val atLast = currentIndex >= latestAvailableTabs.lastIndex && horizontalDrag < 0f
+                                val resistedDrag = if (atFirst || atLast) dragAmount * 0.28f else dragAmount
+                                swipeOffset.snapTo(swipeOffset.value + resistedDrag)
                                 change.consume()
                             }
                         }
@@ -1673,17 +1713,21 @@ fun DetailsPageContent(
             }
         }
 
-        // Pinned copy of the strip, docked under the app bar. Shown only once the in-list strip has
-        // reached the dock line (it is then scrolled under the opaque app bar, so they don't read as
-        // two). Its position is a fixed translationY — no scroll/offset tracking — so dragging the
-        // splitter to resize the pane can't make it drift.
-        if (tabsDocked) {
+        // Keep the tab strip stationary while the content underneath is being dragged.
+        // Normally it only docks once the in-list strip reaches the app bar; during a swipe it
+        // temporarily overlays the strip at its current position so the header layout is unchanged.
+        if (tabsDocked || isSwipeTransitioning) {
+            val overlayY = if (tabsDocked) {
+                dockPx
+            } else {
+                (inlineTabsTopWindow - contentTopWindow).coerceAtLeast(0f)
+            }
             Surface(
                 color = MaterialTheme.colorScheme.background,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .graphicsLayer { translationY = dockPx }
+                    .graphicsLayer { translationY = overlayY }
                     .onGloballyPositioned { pinnedTabsBottomWindow = it.boundsInWindow().bottom }
             ) {
                 DetailsTabsButtonGroup(
