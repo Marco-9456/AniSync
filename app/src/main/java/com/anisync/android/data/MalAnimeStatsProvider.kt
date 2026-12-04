@@ -51,14 +51,14 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                     .build()
 
                 executeJikan(request) { response ->
-                    if (!response.isSuccessful) return@withContext null
+                    if (!response.isSuccessful) return@executeJikan null
                     val root = JSONObject(response.body?.string().orEmpty())
-                    val data = root.optJSONObject("data") ?: return@withContext null
+                    val data = root.optJSONObject("data") ?: return@executeJikan null
                     val currentKey = if (type == "manga") "reading" else "watching"
                     val planningKey = if (type == "manga") "plan_to_read" else "plan_to_watch"
                     if (!data.has(currentKey) || !data.has("completed") ||
                         !data.has("on_hold") || !data.has("dropped") || !data.has(planningKey)
-                    ) return@withContext null
+                    ) return@executeJikan null
 
                     val distribution = MalMediaStatusDistribution(
                         current = data.optInt(currentKey).coerceAtLeast(0),
@@ -92,12 +92,12 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                     .build()
 
                 executeJikan(request) { response ->
-                    if (!response.isSuccessful) return@withContext null
+                    if (!response.isSuccessful) return@executeJikan null
                     val root = JSONObject(response.body?.string().orEmpty())
-                    val data = root.optJSONObject("data") ?: return@withContext null
+                    val data = root.optJSONObject("data") ?: return@executeJikan null
                     val members = data.optInt("members").takeIf { it > 0 }
                     val rank = data.optInt("popularity").takeIf { it > 0 }
-                    if (members == null && rank == null) return@withContext null
+                    if (members == null && rank == null) return@executeJikan null
 
                     val stats = MalAnimeStats(members = members, popularityRank = rank)
                     cache[key] = Cached(stats, now)
