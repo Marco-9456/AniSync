@@ -1,6 +1,8 @@
 package com.anisync.android.data.network
 
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.DiscoverSection
+import com.anisync.android.domain.RefreshMode
 import com.anisync.android.domain.ResultCategory
 import com.anisync.android.presentation.profile.ProfileActivityFilter
 import com.anisync.android.type.MediaType
@@ -353,6 +355,52 @@ class ScenarioBaselineTest {
             feed.open()
             delay(30_000)
             feed.pull()
+        }
+    }
+
+    /** Runs [run] once per refresh mode, in the order Automatic, Data saver, Manual, and pins what each cost. */
+    private suspend fun TestScope.inEachMode(
+        id: String,
+        what: String,
+        expectUnits: List<Int>,
+        run: suspend ScenarioNetwork.() -> Unit,
+    ) {
+        try {
+            RefreshMode.entries.forEachIndexed { index, mode ->
+                Lifetimes.use(mode)
+                val measure = network().let { it.measured { run(it) } }
+                record("$id-$mode", "$what, $mode", measure)
+                assertEquals("$id $mode units", expectUnits[index], measure.units)
+            }
+        } finally {
+            Lifetimes.use(RefreshMode.Automatic)
+        }
+    }
+
+    @Test fun s2mDiscoverReopenedFortyMinutesLater() = runTest {
+        inEachMode("S2m", "Discover anime opened, then again forty minutes later", listOf(6, 3, 3)) {
+            val discover = DiscoverScript(this)
+            discover.open(MediaType.ANIME)
+            delay(40.minutes)
+            discover.open(MediaType.ANIME)
+        }
+    }
+
+    @Test fun s9mFeedRevisitedFiveMinutesLater() = runTest {
+        inEachMode("S9m", "Feed opened, then revisited five minutes later", listOf(2, 1, 1)) {
+            val feed = FeedScript(this)
+            feed.open()
+            delay(5.minutes)
+            feed.returns()
+        }
+    }
+
+    @Test fun s1mStartFortyMinutesAfterTheLast() = runTest {
+        // A new process has no unread figure in memory, so the second start asks for the badge once in every mode.
+        inEachMode("S1m", "a start, then another forty minutes later", listOf(9, 7, 7)) {
+            s1Start()
+            delay(40.minutes)
+            s1Start()
         }
     }
 
