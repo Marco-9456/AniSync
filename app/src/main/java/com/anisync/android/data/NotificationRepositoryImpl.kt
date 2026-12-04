@@ -2,7 +2,9 @@ package com.anisync.android.data
 
 import com.anisync.android.GetNotificationsQuery
 import com.anisync.android.GetPlanningFirstEpisodesQuery
+import com.anisync.android.GetPlanningPremieresQuery
 import com.anisync.android.GetPlanningUpcomingEpisodesQuery
+import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.ActivityKind
 import com.anisync.android.domain.ActivitySnapshot
@@ -28,6 +30,7 @@ import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationPage
 import com.anisync.android.domain.NotificationRepository
 import com.anisync.android.domain.PageSchedule
+import com.anisync.android.domain.PlanningPremiere
 import com.anisync.android.domain.RelatedMediaAdditionNotification
 import com.anisync.android.domain.StaffSubmissionUpdateNotification
 import com.anisync.android.domain.Result
@@ -530,6 +533,39 @@ class NotificationRepositoryImpl @Inject constructor(
                     }
                 }
             } ?: emptyList()
+        }
+    }
+
+    override suspend fun getPlanningPremieres(
+        mediaIds: List<Int>,
+        window: LongRange,
+    ): Result<List<PlanningPremiere>> {
+        if (mediaIds.isEmpty()) return Result.Success(emptyList())
+
+        return safeApiCall {
+            val data = apolloClient.query(
+                GetPlanningPremieresQuery(
+                    mediaIds = Optional.present(mediaIds),
+                    airingAfter = window.first.toInt(),
+                    airingBefore = window.last.toInt(),
+                )
+            )
+                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .doNotStore(true)
+                .execute()
+                .dataOrThrow()
+
+            // An empty answer is a real answer here, and a failed one threw above, so a refresh that
+            // could not reach AniList is never stored as "nothing airs".
+            data.Page?.airingSchedules.orEmpty().mapNotNull { row ->
+                row?.let {
+                    PlanningPremiere(
+                        airingId = it.id,
+                        mediaId = it.mediaId,
+                        airingAt = it.airingAt.toLong(),
+                    )
+                }
+            }
         }
     }
 }

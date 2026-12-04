@@ -44,4 +44,11 @@ interface NotificationRepository {
         mediaIds: List<Int>,
         withinHours: Int = 24
     ): Result<List<AiringSchedule>>
+
+    /**
+     * When the first episode of each of [mediaIds] airs inside [window] (epoch seconds), past or
+     * future, in one request of one unit. Only ids and times, which is enough to know whether a
+     * premiere alert can be due. The alerts themselves ask for titles and covers when they fire.
+     */
+    suspend fun getPlanningPremieres(mediaIds: List<Int>, window: LongRange): Result<List<PlanningPremiere>>
 }
