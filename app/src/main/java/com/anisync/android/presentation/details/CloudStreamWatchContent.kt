@@ -104,6 +104,16 @@ internal fun CloudStreamWatchContent(
     var error by remember { mutableStateOf<String?>(null) }
     var correction by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
+    // Keep the episode sheet expanded while fullscreen rotates the Activity. Material's
+    // modal sheet can otherwise attempt a transient Hidden transition during configuration change.
+    var episodeFullscreenActive by remember { mutableStateOf(false) }
+    val episodeSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { target ->
+            target != SheetValue.Hidden || !episodeFullscreenActive
+        },
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
     var autoNextHandledEpisode by remember { mutableStateOf<String?>(null) }
     var autoNextFullscreen by remember { mutableStateOf(false) }
@@ -691,11 +701,11 @@ internal fun CloudStreamWatchContent(
                 episodePopupVisible = false
             }
         }
-        ThemeSheet(onDismiss = {
+        ThemeSheet(sheetState = episodeSheetState, onDismiss = {
             // A fullscreen rotation can make Material3 report a transient sheet dismissal.
             // Keep the episode owner mounted while fullscreen is active: the fullscreen Dialog
             // and its player are children of this sheet, so removing it would orphan audio.
-            if (!FullscreenVideoBridge.isFullscreen) {
+            if (!episodeFullscreenActive && !FullscreenVideoBridge.isFullscreen) {
                 sheet = false
                 episode = null
                 FullscreenVideoBridge.episodeLabel.value = null
