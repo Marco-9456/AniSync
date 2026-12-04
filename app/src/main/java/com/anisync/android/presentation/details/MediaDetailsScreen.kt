@@ -239,9 +239,7 @@ fun MediaDetailsScreen(
     val malAnimeStats by viewModel.malAnimeStats.collectAsStateWithLifecycle()
     LaunchedEffect(uiState) {
         val details = (uiState as? DetailsUiState.Success)?.details
-        viewModel.loadMalAnimeStats(
-            details?.idMal?.takeIf { details.type == com.anisync.android.type.MediaType.ANIME }
-        )
+        viewModel.loadMalStats(details?.idMal, details?.type)
     }
     val titleLanguage by viewModel.titleLanguage.collectAsStateWithLifecycle()
     val showEditSheet by viewModel.showEditSheet.collectAsStateWithLifecycle()
