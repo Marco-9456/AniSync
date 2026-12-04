@@ -6,6 +6,7 @@ import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.local.dao.AiringScheduleDao
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.TrendingDao
+import com.anisync.android.worker.WidgetSync
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -24,6 +25,9 @@ interface WidgetEntryPoint {
     fun trendingDao(): TrendingDao
     fun libraryDao(): LibraryDao
     fun accountStore(): AccountStore
+
+    /** Starts or stops the syncs only widgets read, when the first one is placed or the last is removed. */
+    fun widgetSync(): WidgetSync
 
     /** Read for the theme: seed colour, palette style, light/dark and AMOLED. */
     fun appSettings(): AppSettings

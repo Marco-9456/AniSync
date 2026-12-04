@@ -16,16 +16,19 @@ import com.anisync.android.data.AppSettings
 import com.anisync.android.data.StreamingService
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.local.dao.AiringScheduleDao
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.entity.AiringScheduleEntity
 import com.anisync.android.data.util.ApiError
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.RefreshMode
 import com.anisync.android.type.MediaListStatus
 import com.anisync.android.widget.AiringTodayWidgetProvider
 import com.anisync.android.widget.UpNextWidgetProvider
 import com.anisync.android.widget.WeeklyCalendarWidgetProvider
 import com.anisync.android.widget.core.WidgetRefresh
+import com.anisync.android.widget.core.WidgetUse
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
@@ -65,6 +68,11 @@ class AiringScheduleWorker @AssistedInject constructor(
          * Asks for one sync now. KEEP, so an app start does not cancel a sync that is already
          * running or waiting to retry, which used to restart it from the first page.
          */
+        /** Takes back a sync asked for with [enqueueImmediate] that has not run yet. */
+        fun cancelImmediate(context: Context) {
+            WorkManager.getInstance(context.applicationContext).cancelUniqueWork(INITIAL_WORK_NAME)
+        }
+
         fun enqueueImmediate(context: Context) {
             val request = OneTimeWorkRequestBuilder<AiringScheduleWorker>()
                 .setConstraints(
@@ -82,10 +90,20 @@ class AiringScheduleWorker @AssistedInject constructor(
         }
     }
 
-    override suspend fun doWork(): Result =
+    override suspend fun doWork(): Result {
+        // Only widgets read this table. A run queued before the last widget went, or before the
+        // setting went off, has nothing to do.
+        if (!appSettings.widgetsUpdateInBackground.value || !WidgetUse.airing(appContext)) return Result.success()
+        // Data saver halves the cadence, six hourly runs against a twelve hour lifetime.
+        if (Lifetimes.current == RefreshMode.DataSaver &&
+            freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE)
+        ) {
+            return Result.success()
+        }
         // Every request this run makes yields to whatever the user is doing. When the
         // budget is short the gate refuses instead of waiting, and WorkManager reruns us.
-        withRequestPriority(RequestPriority.Background, source = "worker.airing") { syncSchedule() }
+        return withRequestPriority(RequestPriority.Background, source = "worker.airing") { syncSchedule() }
+    }
 
     private suspend fun syncSchedule(): Result {
         return try {

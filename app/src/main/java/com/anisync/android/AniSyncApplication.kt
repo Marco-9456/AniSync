@@ -60,10 +60,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
     lateinit var appSettings: Lazy<AppSettings>
 
     @Inject
-    lateinit var freshness: Lazy<com.anisync.android.data.freshness.FreshnessStore>
+    lateinit var refreshPolicy: Lazy<com.anisync.android.data.RefreshPolicy>
 
     @Inject
-    lateinit var refreshPolicy: Lazy<com.anisync.android.data.RefreshPolicy>
+    lateinit var widgetSync: Lazy<com.anisync.android.worker.WidgetSync>
 
     /**
      * Injected only so it exists before the first API call. It publishes itself as the resolver
@@ -215,46 +215,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
         val workManager = WorkManager.getInstance(this@AniSyncApplication)
 
-        // Schedule Airing Updates
-        // Six hourly, not hourly. The query window is bucketed to the start of the day, so an
-        // hourly run refetched three pages of near-identical data twenty four times over, and the
-        // countdown users actually see is computed locally from each episode's airingAt. Episode
-        // notifications do not read this table, they fetch their own.
-        val airingRequest =
-            PeriodicWorkRequestBuilder<com.anisync.android.worker.AiringScheduleWorker>(
-                6, TimeUnit.HOURS
-            )
-                .setConstraints(networkConstraints)
-                .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            "AiringScheduleWorker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            airingRequest
-        )
-
-        // A sync that came down inside its lifetime is not asked for again just because the process
-        // started. The periodic request above keeps it current.
-        val airingFresh = freshness.get().isFresh(
-            com.anisync.android.data.freshness.FreshnessKey.AIRING_SCHEDULE,
-            com.anisync.android.data.freshness.Lifetimes.AIRING_SCHEDULE,
-        )
-        if (!airingFresh) {
-            com.anisync.android.worker.AiringScheduleWorker.enqueueImmediate(this@AniSyncApplication)
-        }
-
-        // Schedule Trending Worker
-        val trendingRequest = PeriodicWorkRequestBuilder<com.anisync.android.worker.TrendingWorker>(
-            12, TimeUnit.HOURS
-        )
-            .setConstraints(networkConstraints)
-            .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            "TrendingWorker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            trendingRequest
-        )
+        // The airing schedule and trending syncs feed widgets and nothing else, so they are
+        // scheduled only while a widget that shows them is placed and the setting is on. A sync that
+        // came down inside its lifetime is not asked for again just because the process started.
+        widgetSync.get().reconcile()
 
         // Schedule Widget Refresh
         com.anisync.android.worker.WidgetRefreshWorker.schedule(this@AniSyncApplication)

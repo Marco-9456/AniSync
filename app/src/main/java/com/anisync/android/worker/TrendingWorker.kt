@@ -5,13 +5,26 @@ import com.anisync.android.data.network.withRequestPriority
 import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorker
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.anisync.android.GetTrendingQuery
+import com.anisync.android.data.AppSettings
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.local.dao.TrendingDao
 import com.anisync.android.data.local.entity.TrendingEntity
 import com.anisync.android.data.util.ApiError
+import com.anisync.android.domain.RefreshMode
 import com.anisync.android.domain.seasonOfMonth
+import com.anisync.android.widget.core.WidgetRefresh
+import com.anisync.android.widget.core.WidgetUse
+import com.anisync.android.widget.TrendingWidgetProvider
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
@@ -26,13 +39,40 @@ class TrendingWorker @AssistedInject constructor(
     @Assisted val appContext: Context,
     @Assisted workerParams: WorkerParameters,
     private val apolloClient: ApolloClient,
-    private val trendingDao: TrendingDao
+    private val trendingDao: TrendingDao,
+    private val appSettings: AppSettings,
+    private val freshness: FreshnessStore,
 ) : CoroutineWorker(appContext, workerParams) {
 
-    override suspend fun doWork(): Result =
+    companion object {
+        private const val INITIAL_WORK_NAME = "TrendingWorkerInitial"
+
+        /** A sync now, for a widget just placed or the setting just switched on. KEEP, so a running one is not restarted. */
+        fun enqueueImmediate(context: Context) {
+            val request = OneTimeWorkRequestBuilder<TrendingWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context.applicationContext)
+                .enqueueUniqueWork(INITIAL_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        }
+
+        fun cancelImmediate(context: Context) {
+            WorkManager.getInstance(context.applicationContext).cancelUniqueWork(INITIAL_WORK_NAME)
+        }
+    }
+
+    override suspend fun doWork(): Result {
+        // Only the trending widget reads this list.
+        if (!appSettings.widgetsUpdateInBackground.value || !WidgetUse.trending(appContext)) return Result.success()
+        if (Lifetimes.current == RefreshMode.DataSaver &&
+            freshness.isFresh(FreshnessKey.TRENDING, Lifetimes.TRENDING)
+        ) {
+            return Result.success()
+        }
         // Every request this run makes yields to whatever the user is doing. When the
         // budget is short the gate refuses instead of waiting, and WorkManager reruns us.
-        withRequestPriority(RequestPriority.Background, source = "worker.trending") { syncTrending() }
+        return withRequestPriority(RequestPriority.Background, source = "worker.trending") { syncTrending() }
+    }
 
     private suspend fun syncTrending(): Result {
         return try {
@@ -77,6 +117,8 @@ class TrendingWorker @AssistedInject constructor(
 
             trendingDao.clearAll()
             trendingDao.insertAll(entities)
+            freshness.markFetched(FreshnessKey.TRENDING, freshness.owner())
+            WidgetRefresh.refresh(appContext, TrendingWidgetProvider::class.java)
 
             Result.success()
         } catch (e: ApiError.RateLimited) {
