@@ -196,6 +196,7 @@ fun VideoPlayer(
     onAutoNextChange: (Boolean) -> Unit = {},
     autoEnterFullscreen: Boolean = false,
     onFullscreenEntered: () -> Unit = {},
+    onFullscreenExited: () -> Unit = {},
     onCinematicLightingChange: (Float) -> Unit = {},
     preloadUrl: String? = null,
     preloadHeaders: Map<String, String> = emptyMap(),
@@ -546,6 +547,7 @@ fun VideoPlayer(
         FullscreenVideoBridge.isFullscreen = false
         FullscreenVideoBridge.player = null
         hostActivity?.requestedOrientation = originalRequestedOrientation
+        onFullscreenExited()
     }
     val onEnterFullscreen: () -> Unit = {
         if (!fullscreenOverlayVisible) {
