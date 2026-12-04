@@ -1321,6 +1321,8 @@ internal fun VideoControlsOverlay(
     // Bumped on every interaction to restart the auto-hide countdown.
     var interactions by remember { mutableIntStateOf(0) }
     var seekFeedback by remember { mutableStateOf<String?>(null) }
+    // Keep the label through AnimatedVisibility's exit transition so text and pill fade together.
+    var seekFeedbackText by remember { mutableStateOf<String?>(null) }
     var seekFeedbackForward by remember { mutableStateOf(true) }
     var accumulatedSeekMs by remember { mutableLongStateOf(0L) }
     var quickSettingsExpanded by remember { mutableStateOf(false) }
@@ -1394,7 +1396,17 @@ internal fun VideoControlsOverlay(
     }
 
     val poke: () -> Unit = { interactions++ }
-    LaunchedEffect(seekFeedback) { if (seekFeedback != null) { delay(850); seekFeedback = null; accumulatedSeekMs = 0L } }
+    LaunchedEffect(seekFeedback) {
+        if (seekFeedback != null) {
+            delay(850)
+            seekFeedback = null
+        } else {
+            // Wait for AnimatedVisibility's fade-out before clearing the retained label.
+            delay(240)
+            seekFeedbackText = null
+            accumulatedSeekMs = 0L
+        }
+    }
     val fraction = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val bufferedFraction = if (durationMs > 0) (bufferedPositionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val activeSkipSegment = skipSegments.firstOrNull { positionMs >= it.startMs && positionMs < it.endMs }
@@ -1490,7 +1502,8 @@ internal fun VideoControlsOverlay(
                                     seekFeedbackForward = forward
                                     onSeekBy(step)
                                     val seconds = kotlin.math.abs(accumulatedSeekMs / 1000L)
-                                    seekFeedback = (if (forward) "+" else "-") + "$seconds detik"
+                                    seekFeedbackText = (if (forward) "+" else "-") + "$seconds detik"
+                                    seekFeedback = seekFeedbackText
                                 }
                                 else -> {
                                     accumulatedSeekMs = 0L
@@ -1601,7 +1614,7 @@ internal fun VideoControlsOverlay(
         ) {
             Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.72f), contentColor = Color.White) {
                 Text(
-                    text = seekFeedback.orEmpty(),
+                    text = seekFeedbackText.orEmpty(),
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
