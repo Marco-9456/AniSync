@@ -34,6 +34,17 @@ data class EditActivityUiState(
     val isSubmitting: Boolean = false
 )
 
+/** The editor opened on [post]: its raw text where the page has it, and the length its kind allows. */
+internal fun EditActivityUiState.openedOn(post: ActivityDetail): EditActivityUiState {
+    val bounds = if (post.isMessage) ContentLimits.MessageActivity else ContentLimits.TextActivity
+    return copy(
+        isLoading = false,
+        initialBody = post.bodyMarkdown ?: post.body,
+        minLength = bounds.min,
+        maxLength = bounds.max
+    )
+}
+
 /** One-shot navigation events from [EditActivityViewModel]. */
 sealed interface EditActivityEvent {
     /** The edit was saved (and published to the activity bus); the screen should pop. */
@@ -71,30 +82,21 @@ class EditActivityViewModel @Inject constructor(
     private var activity: ActivityDetail? = null
 
     init {
-        loadActivity()
+        // The page the editor was opened from offers its copy of the post, so nothing is asked for.
+        val offered = ActivityHandoffs.takeEdit(activityId)
+        if (offered != null) show(offered) else loadActivity()
+    }
+
+    private fun show(loaded: ActivityDetail) {
+        activity = loaded
+        _uiState.update { it.openedOn(loaded) }
     }
 
     private fun loadActivity() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             when (val result = repository.getActivity(activityId)) {
-                is Result.Success -> {
-                    val loaded = result.data
-                    activity = loaded
-                    val bounds = if (loaded.isMessage) {
-                        ContentLimits.MessageActivity
-                    } else {
-                        ContentLimits.TextActivity
-                    }
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            initialBody = loaded.bodyMarkdown ?: loaded.body,
-                            minLength = bounds.min,
-                            maxLength = bounds.max
-                        )
-                    }
-                }
+                is Result.Success -> show(result.data)
 
                 is Result.Error -> {
                     toastManager.showResultError(result)

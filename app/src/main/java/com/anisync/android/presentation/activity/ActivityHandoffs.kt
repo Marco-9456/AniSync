@@ -13,14 +13,26 @@ import com.anisync.android.util.getMediaTitle
 
 /**
  * Hands the post a tapped activity card showed to its page, so the page opens on it while the
- * replies load.
+ * replies load. A page does the same for the editor it opens on its own post.
  */
 object ActivityHandoffs {
     private val offers = HandoffStore<Int, ActivityDetail>()
+    private val edits = HandoffStore<Int, ActivityDetail>()
 
     fun offer(activity: UserActivity, language: TitleLanguage) = offers.offer(activity.id, activity.toDetail(language))
 
     fun take(activityId: Int): ActivityDetail? = offers.take(activityId)
+
+    /**
+     * The post as its page holds it, offered when the author taps Edit so the editor opens on it
+     * without asking again. A post whose raw text the page does not hold, as a message does not,
+     * is left out and the editor asks for it.
+     */
+    fun offerEdit(activity: ActivityDetail) {
+        if (activity.bodyMarkdown != null) edits.offer(activity.id, activity)
+    }
+
+    fun takeEdit(activityId: Int): ActivityDetail? = edits.take(activityId)
 }
 
 /** The card's post as the page draws it, without the replies the card never had. */
