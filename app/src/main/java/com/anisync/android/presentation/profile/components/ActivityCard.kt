@@ -111,7 +111,7 @@ fun ActivityCard(
     showEngagement: Boolean = true,
     showOverflow: Boolean = true,
     postTitle: String? = null,
-    onCollapseHeightChange: ((Int) -> Unit)? = null,
+    onStatusHeightChange: ((Int) -> Unit)? = null,
     /** Returns true when this card is fully above the feed viewport at toggle time. */
     onStatusExpansionChange: ((Boolean) -> Boolean)? = null,
     postFooter: (@Composable ColumnScope.() -> Unit)? = null
@@ -182,7 +182,7 @@ fun ActivityCard(
                     finishedListener = { initialValue, targetValue ->
                         val heightDelta = targetValue.height - initialValue.height
                         if (pendingScrollCompensation && heightDelta != 0) {
-                            onCollapseHeightChange?.invoke(heightDelta)
+                            onStatusHeightChange?.invoke(heightDelta)
                         }
                         pendingScrollCompensation = false
                     }
