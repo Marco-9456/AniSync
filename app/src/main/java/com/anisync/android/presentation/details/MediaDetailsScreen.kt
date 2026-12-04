@@ -1172,6 +1172,7 @@ fun DetailsPageContent(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     titleLanguage = titleLanguage,
+                    malStats = malAnimeStats,
                     onTrailerClick = { videoId -> youtubeVideoId = videoId },
                     onCoverClick = {
                         viewerIndex = 0
@@ -1275,7 +1276,6 @@ fun DetailsPageContent(
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
                             MediaInformationSection(
                                 details = details,
-                                malStats = malAnimeStats,
                                 onStudioClick = onStudioClick,
                                 onRankingClick = onRankingClick,
                                 onStatusClick = {
@@ -1563,6 +1563,8 @@ fun DetailsPageContent(
                         meanScore = details.meanScore,
                         isManga = details.type == com.anisync.android.type.MediaType.MANGA,
                         malStatusDistribution = malStatusDistribution,
+                        aniListPopularity = details.popularity,
+                        malAnimeStats = malAnimeStats,
                         onRetry = onRetryStats,
                         onRankingClick = onRankingClick
                     )
@@ -1887,6 +1889,7 @@ fun PageHeaderSection(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
+    malStats: com.anisync.android.domain.MalAnimeStats? = null,
     onTrailerClick: (String) -> Unit = {},
     onCoverClick: () -> Unit = {},
     onBannerClick: () -> Unit = {},
@@ -1948,7 +1951,8 @@ fun PageHeaderSection(
             onMetadataFilterClick = onMetadataFilterClick,
             onEnglishTitleClick = onEnglishTitleClick,
             onStudioClick = onStudioClick,
-            titleLanguage = titleLanguage
+            titleLanguage = titleLanguage,
+            malStats = malStats
         )
     }
 }
@@ -2174,7 +2178,8 @@ private fun ContentRow(
     onMetadataFilterClick: (com.anisync.android.domain.SearchFilters) -> Unit = {},
     onEnglishTitleClick: (String) -> Unit = {},
     onStudioClick: (Int) -> Unit = {},
-    titleLanguage: TitleLanguage
+    titleLanguage: TitleLanguage,
+    malStats: com.anisync.android.domain.MalAnimeStats?
 ) {
     val context = LocalContext.current
     val coverData = details.cover.url() ?: details.coverUrl
@@ -2288,7 +2293,7 @@ private fun ContentRow(
                 // Row 2: the score, said in words. Popularity and favourites move to the Stats
                 // tab and the Information grid, where they can carry a label instead of an icon
                 // the viewer has to decode.
-                ScoreLine(details = details, formattedScore = formattedScore, onClick = onScoreClick)
+                ScoreLine(details = details, formattedScore = formattedScore, malStats = malStats, onClick = onScoreClick)
             }
         }
     }
@@ -2364,7 +2369,7 @@ private fun MetadataTags(details: MediaDetails, onFilterClick: (com.anisync.andr
  * heart, which asked the viewer to work out which was which.
  */
 @Composable
-private fun ScoreLine(details: MediaDetails, formattedScore: String, onClick: () -> Unit) {
+private fun ScoreLine(details: MediaDetails, formattedScore: String, malStats: com.anisync.android.domain.MalAnimeStats?, onClick: () -> Unit) {
     val scoreValue = details.score?.toDouble() ?: 0.0
     val scoreTint = communityScoreTint(scoreValue)
     Row(
@@ -2387,8 +2392,11 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String, onClick: ()
             fontWeight = FontWeight.Bold,
             color = scoreTint
         )
-        details.popularity?.let { popularity ->
-            Spacer(modifier = Modifier.width(6.dp))
+        val combinedPopularity = if (details.popularity != null && malStats?.members != null) {
+            details.popularity + malStats.members
+        } else null
+        if (combinedPopularity != null) {
+            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Icon(
                 imageVector = Icons.Rounded.Visibility,
                 contentDescription = stringResource(R.string.sort_popularity),
@@ -2396,7 +2404,16 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String, onClick: ()
                 modifier = Modifier.size(15.dp)
             )
             Text(
-                text = NumberFormat.getIntegerInstance(Locale("id", "ID")).format(popularity),
+                text = NumberFormat.getIntegerInstance(Locale("id", "ID")).format(combinedPopularity),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        malStats?.popularityRank?.let { rank ->
+            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = "MAL #${NumberFormat.getIntegerInstance(Locale("id", "ID")).format(rank)}",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
