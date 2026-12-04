@@ -62,6 +62,9 @@ class AniSyncApplication : Application(), Configuration.Provider,
     @Inject
     lateinit var freshness: Lazy<com.anisync.android.data.freshness.FreshnessStore>
 
+    @Inject
+    lateinit var refreshPolicy: Lazy<com.anisync.android.data.RefreshPolicy>
+
     /**
      * Injected only so it exists before the first API call. It publishes itself as the resolver
      * that turns an ApiError into localised text for `safeApiCall`, which is a free function with
@@ -125,6 +128,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
         installCrashHandler()
 
+        // The first screen already asks "is this fresh" by the saved refresh mode. Android's Data
+        // Saver is folded in once the policy starts, with the other deferred work.
+        com.anisync.android.data.freshness.Lifetimes.use(AppSettings.persistedRefreshMode(this))
+
         // App lock: observe app-level background/foreground so the lock re-arms when AniSync is sent
         // to the background. Registered here (main thread, once) rather than per-activity.
         appLockManager.bindTo(androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle)
@@ -150,6 +157,8 @@ class AniSyncApplication : Application(), Configuration.Provider,
     fun runDeferredInit() {
         if (!deferredInitStarted.compareAndSet(false, true)) return
         applicationScope.launch {
+            refreshPolicy.get().start(applicationScope)
+
             val backgroundInitTime = measureTimeMillis {
                 scheduleWorkersBackground()
             }
