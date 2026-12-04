@@ -236,6 +236,13 @@ fun MediaDetailsScreen(
     animatedVisibilityScope: AnimatedVisibilityScope
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val malAnimeStats by viewModel.malAnimeStats.collectAsStateWithLifecycle()
+    LaunchedEffect(uiState) {
+        val details = (uiState as? DetailsUiState.Success)?.details
+        viewModel.loadMalAnimeStats(
+            details?.idMal?.takeIf { details.type == com.anisync.android.type.MediaType.ANIME }
+        )
+    }
     val titleLanguage by viewModel.titleLanguage.collectAsStateWithLifecycle()
     val showEditSheet by viewModel.showEditSheet.collectAsStateWithLifecycle()
     val draftEntry by viewModel.draftEntry.collectAsStateWithLifecycle()
@@ -559,6 +566,7 @@ fun MediaDetailsScreen(
                                     onLoadMoreStaff = viewModel::loadMoreStaff,
                                     onStaffSortChange = viewModel::setStaffSort,
                                     mediaStats = mediaStats,
+                                    malAnimeStats = malAnimeStats,
                                     onEnsureStatsLoaded = viewModel::ensureStatsLoaded,
                                     onRetryStats = viewModel::retryStats,
                                     onRankingClick = { ranking ->
@@ -866,6 +874,7 @@ fun DetailsPageContent(
     onLoadMoreStaff: () -> Unit,
     onStaffSortChange: (List<com.anisync.android.type.StaffSort>?) -> Unit,
     mediaStats: MediaStatsState,
+    malAnimeStats: com.anisync.android.domain.MalAnimeStats?,
     onEnsureStatsLoaded: () -> Unit,
     onRetryStats: () -> Unit,
     onRankingClick: (com.anisync.android.domain.MediaRanking) -> Unit,
@@ -1224,6 +1233,7 @@ fun DetailsPageContent(
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
                             MediaInformationSection(
                                 details = details,
+                                malStats = malAnimeStats,
                                 onStudioClick = onStudioClick,
                                 onRankingClick = onRankingClick,
                                 onStatusClick = {
