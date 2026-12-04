@@ -1087,14 +1087,8 @@ fun DetailsPageContent(
     ) {
         val swipeThresholdPx = with(density) { 56.dp.toPx() }
         val fallbackTabsBottom = dockPx + with(density) { 56.dp.toPx() }
-        val swipeContentStartPx = if (tabsDocked) {
-            (pinnedTabsBottomWindow - contentTopWindow)
-                .takeIf { it.isFinite() && it > 0f } ?: fallbackTabsBottom
-        } else {
-            (inlineTabsBottomWindow - contentTopWindow)
-                .takeIf { it.isFinite() && it > 0f } ?: Float.MAX_VALUE
-        }
-        val currentSwipeContentStartPx by rememberUpdatedState(swipeContentStartPx)
+        // Horizontal tab navigation is available from the entire detail page, including
+        // the title/header and tracking area above the tab chips.
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -1108,7 +1102,7 @@ fun DetailsPageContent(
                     detectHorizontalDragGestures(
                         onDragStart = { offset ->
                             horizontalDrag = 0f
-                            swipeStartedInContent = offset.y >= currentSwipeContentStartPx
+                            swipeStartedInContent = offset.y >= 0f
                             if (swipeStartedInContent) isSwipeTransitioning = true
                         },
                         onDragEnd = {
