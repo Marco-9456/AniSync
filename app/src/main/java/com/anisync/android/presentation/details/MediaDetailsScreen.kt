@@ -291,6 +291,7 @@ fun MediaDetailsScreen(
     // round-trip and anything that rebuilds the Success subtree, which would reset state kept inside
     // it to OVERVIEW.
     var selectedTab by rememberSaveable { mutableStateOf(DetailsTab.OVERVIEW) }
+    var watchEpisodeCount by rememberSaveable(mediaId) { mutableIntStateOf(0) }
 
     var shouldKeepChromeOverlayForReturn by rememberSaveable { mutableStateOf(false) }
     var hasObservedDetailsReEnter by rememberSaveable { mutableStateOf(false) }
@@ -1717,16 +1718,18 @@ fun DetailsPageContent(
                             synonyms = details.synonyms,
                             malId = details.idMal,
                             trackedProgress = details.listProgress.takeIf { details.listEntryId != null },
+                            onEpisodeCountChange = { watchEpisodeCount = it },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
                     }
-                    // Preserve the scroll room that lets the tab strip reach the top even
-                    // when this title has only a few episodes. Keeping it as a separate lazy
-                    // item means a long episode list can grow naturally without being clipped.
-                    item(key = "watch_tab_scroll_space") {
-                        Spacer(Modifier.fillParentMaxHeight())
+                    // Only short or empty lists need extra scroll room for the tabs to dock
+                    // at the top. A normal season (12+ episodes) already provides enough height.
+                    if (watchEpisodeCount <= 2) {
+                        item(key = "watch_tab_scroll_space") {
+                            Spacer(Modifier.fillParentMaxHeight())
+                        }
                     }
                 }
             }
@@ -2413,6 +2416,7 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, onClick: (
             fontWeight = FontWeight.Bold,
             color = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(Modifier.width(10.dp))
         Icon(
             imageVector = Icons.Rounded.Visibility,
             contentDescription = "Popularitas",
