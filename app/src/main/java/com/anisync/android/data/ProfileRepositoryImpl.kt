@@ -86,6 +86,9 @@ class ProfileRepositoryImpl @Inject constructor(
     /** Whether each signed-in account takes follow requests. The saved profile does not keep it. */
     private val ownTakesRequests = MutableStateFlow<Map<Int, Boolean>>(emptyMap())
 
+    /** The follow state a profile read over the network came with, for the follow check right behind it. */
+    private val followMemory = FollowStateMemory()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeProfile(): Flow<UserProfile?> {
         // Re-subscribe per active account so the own-profile cache is account-scoped (the row's
@@ -161,6 +164,21 @@ class ProfileRepositoryImpl @Inject constructor(
 
             val user = response.data?.User
                 ?: throw Exception("User not found: @${queryName ?: knownUserId}")
+
+            // The response carries the viewer's follow state too, so the follow check that opens
+            // right behind a first visit has nothing left to ask. A read from the cache says
+            // nothing new, that one is asked for.
+            if (!isOwnProfile && !response.isFromCache) {
+                followMemory.remember(
+                    user.id,
+                    FollowState(
+                        isFollowing = user.isFollowing ?: false,
+                        isFollower = user.isFollower ?: false,
+                        isRequested = user.isFollowRequested ?: false,
+                        takesRequests = user.privacy == UserPrivacy.FOLLOWER_REQUESTS
+                    )
+                )
+            }
 
             // Refresh the notification badge from the piggy-backed Viewer block, but only when
             // this read went to the network. A cached Viewer block carries whatever count was true
@@ -734,7 +752,13 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getFollowState(userId: Int, policy: CachePolicy): Result<FollowState> =
+    override suspend fun getFollowState(userId: Int, policy: CachePolicy): Result<FollowState> {
+        // A first visit's profile response already carried it. A pull asks the server again.
+        if (policy != CachePolicy.NetworkOnly) followMemory.recall(userId)?.let { return Result.Success(it) }
+        return askFollowState(userId, policy)
+    }
+
+    private suspend fun askFollowState(userId: Int, policy: CachePolicy): Result<FollowState> =
         dedupe("follow:$userId:$policy") {
             safeApiCall {
                 val response = apolloClient.query(GetUserFollowStateQuery(userId = userId))
@@ -764,6 +788,7 @@ class ProfileRepositoryImpl @Inject constructor(
             }
 
             forgetPeopleCounts(userId)
+            followMemory.forget(userId)
             val user = response.data?.ToggleFollow
             FollowChange(
                 isFollowing = user?.isFollowing ?: false,
@@ -780,6 +805,7 @@ class ProfileRepositoryImpl @Inject constructor(
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Failed to remove follower")
             }
             forgetPeopleCounts(userId)
+            followMemory.forget(userId)
         }
     }
 

@@ -118,6 +118,9 @@ query GetFullUserProfile(
     id
     isLocked
     privacy
+    isFollowing
+    isFollower
+    isFollowRequested
     options {
       profileColor
     }
