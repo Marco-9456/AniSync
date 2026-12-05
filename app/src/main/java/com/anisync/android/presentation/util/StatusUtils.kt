@@ -40,7 +40,7 @@ fun LibraryStatus.toLabel(type: MediaType?): String {
 }
 
 /** Sentinel tab id for the synthetic, always-first "All" library tab (union of every status list). */
-const val LIBRARY_ALL_TAB_ID = "all"
+const val LIBRARY_ALL_TAB_ID = com.anisync.android.domain.LibraryTabs.ALL_ID
 
 /** Tab id for the Favorites list, matching the format stored in the AppSettings tab order. */
 const val LIBRARY_FAVORITES_TAB_ID = "status:FAVORITES"

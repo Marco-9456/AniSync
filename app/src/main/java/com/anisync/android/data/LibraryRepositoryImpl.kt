@@ -26,6 +26,7 @@ import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.LibraryTabs
 import com.anisync.android.domain.ListSaves
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.map
@@ -642,13 +643,8 @@ class LibraryRepositoryImpl @Inject constructor(
             // Get the full stored order (may contain status: entries)
             val currentOrder = if (isAnime) appSettings.animeListOrder.value else appSettings.mangaListOrder.value
             
-            // Extract only custom list names for the API (filter out status: entries)
-            val customOnlyList = currentOrder.filter { !it.startsWith("status:") }
-            val apiList = if (customList !in customOnlyList) {
-                customOnlyList + customList
-            } else {
-                customOnlyList
-            }
+            // Only real custom lists go to AniList. The status tabs and the All tab sit in the order too.
+            val apiList = LibraryTabs.customListsWith(currentOrder, customList)
             
             // Full order for local storage — append new list at end
             val fullOrder = if (customList !in currentOrder) {

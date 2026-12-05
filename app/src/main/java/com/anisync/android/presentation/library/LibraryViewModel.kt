@@ -14,6 +14,7 @@ import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.LibraryTabs
 import com.anisync.android.domain.ProfileRepository
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.Tag
@@ -583,7 +584,7 @@ class LibraryViewModel @Inject constructor(
                     val tabOrder = buildTabOrder(listOrder, customNamesSet)
 
                     // Extract sorted custom names from the tab order for the UI
-                    val sortedCustomNames = tabOrder.filter { !it.startsWith("status:") && it in customNamesSet }
+                    val sortedCustomNames = tabOrder.filter { LibraryTabs.isCustomList(it) && it in customNamesSet }
 
                     val sortedFavorites = favorites
                         .sortedBy { it.getTitle(titleLang).lowercase() }

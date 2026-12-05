@@ -15,6 +15,7 @@ import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.ForumThread
+import com.anisync.android.domain.LibraryTabs
 import com.anisync.android.domain.GetMediaDetailsUseCase
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
@@ -154,10 +155,10 @@ class MediaDetailsViewModel @Inject constructor(
     val userScoreFormat: StateFlow<ScoreFormat> = appSettings.userScoreFormat
     
     val animeCustomLists: StateFlow<List<String>> = appSettings.animeListOrder
-        .map { order -> order.filterNot { it.startsWith("status:") } }
+        .map { order -> order.filter(LibraryTabs::isCustomList) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val mangaCustomLists: StateFlow<List<String>> = appSettings.mangaListOrder
-        .map { order -> order.filterNot { it.startsWith("status:") } }
+        .map { order -> order.filter(LibraryTabs::isCustomList) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val animeAdvancedScoring: StateFlow<List<String>> = combine(
