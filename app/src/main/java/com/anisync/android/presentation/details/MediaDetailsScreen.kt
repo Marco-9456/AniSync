@@ -2310,8 +2310,7 @@ private fun ContentRow(
             MetadataTags(details, onMetadataFilterClick)
 
             Spacer(modifier = Modifier.height(6.dp))
-            // Keep the three requested community metrics together directly below the title.
-            // Popularity is only considered combined once MAL's member count has loaded.
+            // Keep AniList score and popularity together directly below the title.
             ScoreLine(details = details, formattedScore = formattedScore, onClick = onScoreClick)
         }
     }
