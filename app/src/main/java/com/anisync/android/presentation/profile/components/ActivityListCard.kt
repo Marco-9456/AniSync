@@ -85,7 +85,9 @@ internal fun ActivityListCard(
     isSubmittingReply: Boolean = false,
     onReplyDraftChange: (String) -> Unit = {},
     onSubmitReply: () -> Unit = {},
-    onRetryReplies: () -> Unit = {}
+    onRetryReplies: () -> Unit = {},
+    onReplyLikeClick: (Int) -> Unit = {},
+    pendingLikeIds: Set<Int> = emptySet()
 ) {
     val shape = RoundedCornerShape(16.dp)
 
@@ -179,7 +181,9 @@ internal fun ActivityListCard(
                     onDraftChange = onReplyDraftChange,
                     onSubmit = onSubmitReply,
                     onRetry = onRetryReplies,
-                    onUserClick = onUserClick
+                    onUserClick = onUserClick,
+                    onReplyLikeClick = onReplyLikeClick,
+                    pendingLikeIds = pendingLikeIds
                 )
             }
         }
