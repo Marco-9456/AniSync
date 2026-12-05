@@ -273,7 +273,7 @@ class LinkPreviewProviderImpl @Inject constructor(
     }
 
     private fun RichTextBlock.AnilistLink.cacheKey(): String =
-        "${previewKey.type}:${previewKey.id}:${previewKey.name.orEmpty()}"
+        "${previewKey.type}:${previewKey.id}"
 
     private fun LinkPreviewEntity.toPreview() = LinkPreview(
         title = title,
