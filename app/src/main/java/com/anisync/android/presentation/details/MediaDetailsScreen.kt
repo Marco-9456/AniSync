@@ -2307,13 +2307,10 @@ private fun ContentRow(
             // Row 1: Format · Season Year · Duration
             MetadataTags(details, onMetadataFilterClick)
 
-            if (formattedScore != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                // Row 2: the score, said in words. Popularity and favourites move to the Stats
-                // tab and the Information grid, where they can carry a label instead of an icon
-                // the viewer has to decode.
-                ScoreLine(details = details, formattedScore = formattedScore, malStats = malStats, onClick = onScoreClick)
-            }
+            Spacer(modifier = Modifier.height(6.dp))
+            // Keep the three requested community metrics together directly below the title.
+            // Popularity is only considered combined once MAL's member count has loaded.
+            ScoreLine(details = details, formattedScore = formattedScore, malStats = malStats, onClick = onScoreClick)
         }
     }
 }
@@ -2388,9 +2385,14 @@ private fun MetadataTags(details: MediaDetails, onFilterClick: (com.anisync.andr
  * heart, which asked the viewer to work out which was which.
  */
 @Composable
-private fun ScoreLine(details: MediaDetails, formattedScore: String, malStats: com.anisync.android.domain.MalAnimeStats?, onClick: () -> Unit) {
+private fun ScoreLine(details: MediaDetails, formattedScore: String?, malStats: com.anisync.android.domain.MalAnimeStats?, onClick: () -> Unit) {
     val scoreValue = details.score?.toDouble() ?: 0.0
     val scoreTint = communityScoreTint(scoreValue)
+    val combinedPopularity = if (details.popularity != null && malStats?.members != null) {
+        details.popularity + malStats.members
+    } else null
+    val numberFormat = remember { NumberFormat.getIntegerInstance(Locale("id", "ID")) }
+
     Row(
         modifier = Modifier.clickable(
             onClickLabel = stringResource(R.string.a11y_score_info),
@@ -2400,46 +2402,41 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String, malStats: c
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        ScoreStar(
-            score = scoreValue,
-            tint = scoreTint,
-            modifier = Modifier.size(15.dp)
+        Text(
+            text = "Skor",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = formattedScore,
+            text = formattedScore ?: "—",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = scoreTint
+            color = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant
         )
-        // Show AniList popularity immediately; replace it with the combined
-        // AniList + MAL member count as soon as the MAL request succeeds.
-        val displayedPopularity = details.popularity?.let { aniListPopularity ->
-            aniListPopularity + (malStats?.members ?: 0)
-        }
-        if (displayedPopularity != null) {
-            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(
-                imageVector = Icons.Rounded.Visibility,
-                contentDescription = stringResource(R.string.sort_popularity),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(15.dp)
-            )
-            Text(
-                text = NumberFormat.getIntegerInstance(Locale("id", "ID")).format(displayedPopularity),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        malStats?.popularityRank?.let { rank ->
-            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = "MAL #${NumberFormat.getIntegerInstance(Locale("id", "ID")).format(rank)}",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = "Popularitas",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = combinedPopularity?.let(numberFormat::format) ?: "—",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = "Peringkat MAL",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = malStats?.popularityRank?.let { "#${numberFormat.format(it)}" } ?: "—",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
