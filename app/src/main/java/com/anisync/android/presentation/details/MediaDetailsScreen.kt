@@ -2316,7 +2316,7 @@ private fun ContentRow(
             Spacer(modifier = Modifier.height(6.dp))
             // Keep the three requested community metrics together directly below the title.
             // Popularity is only considered combined once MAL's member count has loaded.
-            ScoreLine(details = details, formattedScore = formattedScore, malStats = malStats, onClick = onScoreClick)
+            ScoreLine(details = details, formattedScore = formattedScore, onClick = onScoreClick)
         }
     }
 }
@@ -2387,56 +2387,47 @@ private fun MetadataTags(details: MediaDetails, onFilterClick: (com.anisync.andr
 }
 
 /**
- * Score, worded. The old strip put three unlabelled numbers behind a star, a trend arrow and a
- * heart, which asked the viewer to work out which was which.
+ * AniList score and popularity, shown with the same star and eye indicators as before.
  */
 @Composable
-private fun ScoreLine(details: MediaDetails, formattedScore: String?, malStats: com.anisync.android.domain.MalAnimeStats?, onClick: () -> Unit) {
+private fun ScoreLine(details: MediaDetails, formattedScore: String?, onClick: () -> Unit) {
     val scoreValue = details.score?.toDouble() ?: 0.0
     val scoreTint = communityScoreTint(scoreValue)
-    val combinedPopularity = if (details.popularity != null && malStats?.members != null) {
-        details.popularity + malStats.members
-    } else null
     val numberFormat = remember { NumberFormat.getIntegerInstance(Locale("id", "ID")) }
 
-    Column(
+    Row(
         modifier = Modifier.clickable(
             onClickLabel = stringResource(R.string.a11y_score_info),
             role = Role.Button,
             onClick = onClick
         ),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            ScoreStar(
-                score = scoreValue,
-                tint = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp)
-            )
-            Text(
-                text = formattedScore ?: "—",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = combinedPopularity?.let(numberFormat::format) ?: "—",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                text = malStats?.rank?.let { "#${numberFormat.format(it)}" } ?: "—",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        ScoreStar(
+            score = scoreValue,
+            tint = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = formattedScore ?: "—",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            imageVector = Icons.Rounded.Visibility,
+            contentDescription = "Popularitas",
+            modifier = Modifier.size(15.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = details.popularity?.let(numberFormat::format) ?: "—",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 /**
