@@ -48,6 +48,9 @@ object DatabaseModule {
     }
 
     @Provides
+    fun provideLinkPreviewDao(database: AppDatabase): LinkPreviewDao = database.linkPreviewDao()
+
+    @Provides
     fun provideLibraryDao(database: AppDatabase): LibraryDao {
         return database.libraryDao()
     }
