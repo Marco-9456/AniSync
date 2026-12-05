@@ -51,20 +51,28 @@ import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.ThreadPageMemory
 import com.anisync.android.data.activityPagesQuery
 import com.anisync.android.domain.ActivityRoot
+import com.anisync.android.domain.ActivityType
 import com.anisync.android.domain.ForumComment
 import com.anisync.android.domain.ForumThread
+import com.anisync.android.domain.LinkPreview
+import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.domain.PageRequest
 import com.anisync.android.domain.PageSchedule
 import com.anisync.android.domain.PlanningAlerts
 import com.anisync.android.domain.PlanningPremiere
 import com.anisync.android.domain.PremiereSnapshot
 import com.anisync.android.domain.PremiereTier
+import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.parser.LinkPreviewKey
+import com.anisync.android.domain.parser.RichTextBlock
+import com.anisync.android.domain.parser.RichTextParser
 import com.anisync.android.domain.PaginatedResult
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.presentation.activity.ReplyRefetch
+import com.anisync.android.presentation.components.LinkPreviewMemory
 import com.anisync.android.presentation.details.SocialPreviews
+import com.anisync.android.presentation.feed.FeedLinkLookup
 import com.anisync.android.presentation.profile.ProfileActivityFilter
 import com.anisync.android.presentation.profile.ProfileExtraActivities
 import com.anisync.android.presentation.profile.extraRoots
@@ -1557,6 +1565,52 @@ private suspend fun ScenarioNetwork.scrollTo(
 /** UX3. The Feed scrolled down to [items] posts. */
 internal suspend fun ScenarioNetwork.s23FeedScroll(items: Int) =
     scrollTo(items, "feed.page") { get(GetActivityFeedQuery(page = it.page, perPage = it.perPage), store = false) }
+
+/**
+ * Link previews as LinkPreviewProviderImpl asks for them when Room knows none of the titles: every
+ * key goes through one [BatchWindow] over the network half.
+ */
+private class BatchedPreviews(net: ScenarioNetwork) : LinkPreviewProvider {
+    private val batch = BatchWindow(
+        window = 100.milliseconds,
+        scope = net.appScope,
+        fetch = LinkPreviewNetwork(dagger.Lazy { net.client })::fetch,
+    )
+
+    override suspend fun getPreviews(links: List<RichTextBlock.AnilistLink>): Map<LinkPreviewKey, LinkPreview> =
+        batch.get(links.map { it.previewKey }.distinct())
+}
+
+/**
+ * A post of the scripted Feed. Every third post links a title, every twentieth a person, and the
+ * posts that link nothing are list updates, which carry no body.
+ */
+private fun feedPost(index: Int): UserActivity {
+    val body = buildString {
+        if (index % 3 == 0) append("Watching https://anilist.co/anime/${10_000 + index}/title-$index. ")
+        if (index % 20 == 0) append("With https://anilist.co/user/friend$index")
+    }.trim()
+    return UserActivity(
+        id = index + 1,
+        type = if (body.isEmpty()) ActivityType.MEDIA_LIST else ActivityType.TEXT,
+        text = body.ifEmpty { null },
+        timestamp = 1_000L + index,
+    )
+}
+
+/**
+ * UX3. The Feed scrolled down to [items] posts, as [s23FeedScroll] does, with the link cards of
+ * its text posts. Each page is looked up once as it arrives, through the view model's own
+ * [FeedLinkLookup], so the posts that scroll in later find their cards in memory.
+ */
+internal suspend fun ScenarioNetwork.s23cFeedScrollWithLinks(items: Int) {
+    val lookup = FeedLinkLookup(BatchedPreviews(this), LinkPreviewMemory(), parse = { RichTextParser.parse(it) })
+    var next = 0
+    scrollTo(items, "feed.page") { request ->
+        get(GetActivityFeedQuery(page = request.page, perPage = request.perPage), store = false)
+        lookup.lookUp(List(request.perPage) { feedPost(next++) })
+    }
+}
 
 /** UX3. The inbox on All scrolled down to [items] notifications. */
 internal suspend fun ScenarioNetwork.s24InboxScroll(items: Int) =

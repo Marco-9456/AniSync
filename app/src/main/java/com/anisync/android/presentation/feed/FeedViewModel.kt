@@ -17,10 +17,12 @@ import com.anisync.android.domain.FeedFilter
 import com.anisync.android.domain.FeedPage
 import com.anisync.android.domain.FeedRepository
 import com.anisync.android.domain.FeedScope
+import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.domain.MainTab
 import com.anisync.android.domain.PageSchedule
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.TabReselectBus
+import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.observeTab
 import com.anisync.android.domain.UserOptionsRepository
 import com.anisync.android.presentation.components.alert.ToastManager
@@ -51,6 +53,7 @@ class FeedViewModel @Inject constructor(
     private val appSettings: AppSettings,
     private val userOptionsRepository: UserOptionsRepository,
     private val toastManager: ToastManager,
+    linkPreviews: LinkPreviewProvider,
     @ApplicationContext private val context: Context,
     tabReselectBus: TabReselectBus
 ) : ViewModel() {
@@ -82,6 +85,9 @@ class FeedViewModel @Inject constructor(
 
     /** Coming back inside the lifetime shows what is drawn, the pull and the filters still ask. */
     private val revisit = RevisitCooldown({ Lifetimes.FEED_REVISIT })
+
+    /** The link cards of each page, asked for once as the page arrives rather than once per post. */
+    private val linkLookup = FeedLinkLookup(linkPreviews)
 
     init {
         // Which cards offer edit and delete follows the signed-in account, which switching accounts
@@ -507,6 +513,7 @@ class FeedViewModel @Inject constructor(
                 is Result.Success -> {
                     val data = result.data
                     if (step == 1) revisit.fetched()
+                    lookUpLinks(data.items)
                     _uiState.update { current ->
                         if (silent && current.items.isNotEmpty()) {
                             return@update current.withFirstPage(data)
@@ -557,6 +564,10 @@ class FeedViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun lookUpLinks(items: List<UserActivity>) {
+        viewModelScope.launch { linkLookup.lookUp(items) }
     }
 
     /**

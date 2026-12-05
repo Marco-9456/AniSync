@@ -2,7 +2,8 @@ package com.anisync.android.data
 
 import com.anisync.android.GetLinkPreviewsQuery
 import com.anisync.android.GetUserPreviewQuery
-import com.anisync.android.data.network.withRequestSource
+import com.anisync.android.data.network.RequestPriority
+import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.LinkPreview
 import com.anisync.android.domain.TitleSet
 import com.anisync.android.domain.parser.LinkPreviewKey
@@ -16,14 +17,16 @@ import kotlinx.coroutines.CancellationException
  * out as few times as its pages allow, and each user is asked for on their own, since a user can only
  * be looked up by name.
  *
- * A request that fails leaves its keys without an answer. The callers fall back to a title built from
- * the link's slug, and nothing is remembered, so the next composition asks again.
+ * Everything goes out at [RequestPriority.Prefetch]. A card sits beside what the user came for, so a
+ * window that is nearly spent leaves it to the page. A request that fails or is held back leaves its
+ * keys without an answer. The callers fall back to a title built from the link's slug, and nothing is
+ * remembered, so the next composition asks again.
  */
 class LinkPreviewNetwork(private val apolloClientLazy: Lazy<ApolloClient>) {
     private val apolloClient: ApolloClient get() = apolloClientLazy.get()
 
     suspend fun fetch(keys: Set<LinkPreviewKey>): Map<LinkPreviewKey, LinkPreview> =
-        withRequestSource("links.preview") {
+        withRequestPriority(RequestPriority.Prefetch, source = "links.preview") {
             val result = mutableMapOf<LinkPreviewKey, LinkPreview>()
             fetchPages(keys, result)
             fetchUsers(keys, result)

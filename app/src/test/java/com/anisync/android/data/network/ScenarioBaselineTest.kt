@@ -709,6 +709,12 @@ class ScenarioBaselineTest {
         scenario("S23b", "scroll the Feed to 50 posts", 2) { s23FeedScroll(50) }
     }
 
+    @Test fun s23cFeedScrolledToAHundredAndFiftyPostsWithLinks() = runTest {
+        // A third of the posts link a title and one in twenty a person. The pages cost 4, the four
+        // page lookups 4 and the eight people 8. Each post used to ask for its own links.
+        scenario("S23c", "scroll the Feed to 150 posts, a third linking a title", 16) { s23cFeedScrollWithLinks(150) }
+    }
+
     @Test fun s24InboxScrolledToAHundredAndFiftyNotifications() = runTest {
         // Was 6, read from the code.
         scenario("S24", "scroll the inbox to 150 notifications", 4) { s24InboxScroll(150) }

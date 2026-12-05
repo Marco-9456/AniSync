@@ -90,6 +90,7 @@ import coil3.compose.AsyncImage
 import coil3.request.crossfade
 import coil3.request.ImageRequest
 import com.anisync.android.domain.LinkPreview
+import com.anisync.android.domain.parser.collectAnilistLinks
 import com.anisync.android.domain.parser.LinkPreviewKey
 import com.anisync.android.domain.parser.ParsedRichText
 import com.anisync.android.domain.parser.ParserConfig
@@ -102,34 +103,6 @@ import com.anisync.android.domain.parser.RichTextTextKind
 import com.anisync.android.presentation.util.LocalLinkPreviewProvider
 import com.anisync.android.presentation.util.rememberAniLinkRouter
 import com.anisync.android.presentation.util.shimmerEffect
-
-/**
- * Process-wide LRU cache (keyed by raw HTML) of parsed rich text. A status/message body re-enters
- * composition every time its card is recycled back into view in a lazy list; without caching, each
- * re-entry re-parses the HTML and flashes the estimate→content height change — which the card's
- * animateContentSize then replays as a "settling" wiggle on every scroll-back. Seeding from here
- * lets a revisited body render at full height on the first frame, so nothing animates, and skips the
- * repeat parse. Bounded to 200 entries; android.util.LruCache is internally synchronized.
- */
-private object RichTextParseCache {
-    private val cache = android.util.LruCache<String, ParsedRichText>(200)
-    fun get(html: String): ParsedRichText? = cache.get(html)
-    fun put(html: String, parsed: ParsedRichText) {
-        cache.put(html, parsed)
-    }
-}
-
-/**
- * Synchronous in-memory cache for resolved AniList link previews so inline cards re-entering
- * composition after a back navigation render their cover and height on the first frame for morphs.
- */
-private object LinkPreviewMemoryCache {
-    private val cache = android.util.LruCache<LinkPreviewKey, LinkPreview>(300)
-    fun get(key: LinkPreviewKey): LinkPreview? = cache.get(key)
-    fun putAll(entries: Map<LinkPreviewKey, LinkPreview>) {
-        entries.forEach { (key, value) -> cache.put(key, value) }
-    }
-}
 
 @Composable
 fun AsyncRichTextRenderer(
@@ -239,7 +212,14 @@ fun RichTextHost(
         if (previewProvider == null) return@LaunchedEffect
         val anilistLinks = collectAnilistLinks(parsedData.blocks)
         if (anilistLinks.isEmpty()) return@LaunchedEffect
-        val fetched = previewProvider.getPreviews(anilistLinks)
+        // A page lookup or a body that composed earlier may have resolved some of them already.
+        for (link in anilistLinks) {
+            if (link.previewKey in previews) continue
+            LinkPreviewMemoryCache.get(link.previewKey)?.let { previews[link.previewKey] = it }
+        }
+        val missing = LinkPreviewMemoryCache.missing(anilistLinks)
+        if (missing.isEmpty()) return@LaunchedEffect
+        val fetched = previewProvider.getPreviews(missing)
         LinkPreviewMemoryCache.putAll(fetched)
         previews.putAll(fetched)
     }
@@ -363,33 +343,6 @@ fun RichTextRenderer(
                     linkListener = scope.linkListener
                 )
             }
-        }
-    }
-}
-
-private fun collectAnilistLinks(blocks: List<RichTextBlock>): List<RichTextBlock.AnilistLink> {
-    val result = ArrayList<RichTextBlock.AnilistLink>()
-    collectAnilistLinksInto(blocks, result)
-    return result
-}
-
-private fun collectAnilistLinksInto(
-    blocks: List<RichTextBlock>,
-    out: MutableList<RichTextBlock.AnilistLink>
-) {
-    for (block in blocks) {
-        when (block) {
-            is RichTextBlock.AnilistLink -> out.add(block)
-            is RichTextBlock.Spoiler -> collectAnilistLinksInto(block.children, out)
-            is RichTextBlock.Blockquote -> collectAnilistLinksInto(block.children, out)
-            is RichTextBlock.ListBlock -> block.items.forEach { collectAnilistLinksInto(it.children, out) }
-            is RichTextBlock.Table -> block.rows.forEach { row ->
-                row.cells.forEach { cell -> collectAnilistLinksInto(cell.children, out) }
-            }
-            is RichTextBlock.InlineGroup -> block.children.forEach {
-                if (it is RichTextBlock.AnilistLink) out.add(it)
-            }
-            else -> Unit
         }
     }
 }
