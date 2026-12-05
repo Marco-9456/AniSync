@@ -69,6 +69,8 @@ data class ProfileUiState(
     val viewerAvatarUrl: String? = null,
     val compareExpanded: Set<String> = emptySet(),
     val isShowingSavedCopy: Boolean = false,
+    /** When this profile last came down over the network, which the line under its header puts in words. */
+    val dataFetchedAt: Long? = null,
     val isPostingStatus: Boolean = false,
     val peopleOrder: PeopleOrder = PeopleOrder.NEWEST,
     val selectedStatsType: ProfileStatsType = ProfileStatsType.ANIME,

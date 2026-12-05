@@ -76,6 +76,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -181,6 +182,7 @@ class ProfileViewModel @Inject constructor(
         val messageSendError: String? = null,
         val messageSentEvent: Long? = null,
         val isRefreshing: Boolean = false,
+        val dataFetchedAt: Long? = null,
         val isFollowingUser: Boolean = false,
         val isFollowerOfViewer: Boolean = false,
         val isFollowLoading: Boolean = false,
@@ -730,6 +732,7 @@ class ProfileViewModel @Inject constructor(
 
         shown.copy(
             isRefreshing = local.isRefreshing,
+            dataFetchedAt = local.dataFetchedAt,
             isFollowingUser = local.isFollowingUser,
             isFollowerOfViewer = local.isFollowerOfViewer,
             isFollowLoading = local.isFollowLoading,
@@ -839,6 +842,14 @@ class ProfileViewModel @Inject constructor(
     init {
         observeTargetProfileForFollowState()
         openLinkedTab()
+        // The line under the header says how old the shown profile is. A load records its time before
+        // the profile arrives, and the version moves for one that finished without this screen asking.
+        combine(freshness.version, uiState.map { it.profile?.id }.distinctUntilChanged()) { _, id -> id }
+            .onEach { id ->
+                val fetchedAt = id?.let { freshness.fetchedAt(FreshnessKey.profile(it)) }
+                localState.update { if (it.dataFetchedAt == fetchedAt) it else it.copy(dataFetchedAt = fetchedAt) }
+            }
+            .launchIn(viewModelScope)
         viewModelScope.launch(requestSource("profile.counts")) {
             val profile = uiState.first { it.profile != null }.profile ?: return@launch
             if (profile.isLocked) return@launch

@@ -64,9 +64,11 @@ import coil3.compose.rememberAsyncImagePainter
 import androidx.navigation.NavHostController
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.DataAgeRow
 import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.LocalScrolledAway
 import com.anisync.android.presentation.components.MediaTypeToggle
@@ -82,6 +84,7 @@ import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.WhatsNewDot
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
+import com.anisync.android.presentation.components.rememberDataAgeLabel
 import com.anisync.android.presentation.details.components.ReviewDetailsSheet
 import com.anisync.android.presentation.profile.components.DirectMessageInputSheet
 import com.anisync.android.presentation.profile.components.ProfileAboutOverlay
@@ -207,10 +210,17 @@ fun ProfileContent(
 
     BackHandler(enabled = uiState.selectedTab.isPage) { onAction(ProfileAction.ClosePage) }
 
+    val dataAgeLabel = rememberDataAgeLabel(
+        fetchedAtMs = uiState.dataFetchedAt,
+        lifetime = { Lifetimes.PROFILE },
+        hold = uiState.isRefreshing || uiState.isLoading,
+    )
+
     if (LocalAdaptiveInfo.current.profileTwoPane) {
         ProfileWideLayout(
             profile = profile,
             uiState = uiState,
+            dataAgeLabel = dataAgeLabel,
             isOwnProfile = isOwnProfile,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
@@ -449,6 +459,11 @@ fun ProfileContent(
                     aboutMorphKey = aboutMorphKey,
                 )
                 if (uiState.isShowingSavedCopy) SavedCopyNotice(onRetry = { onAction(ProfileAction.Refresh()) })
+                // Level with the name above it, under the 16dp that header already keeps below its details.
+                DataAgeRow(
+                    label = dataAgeLabel,
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 8.dp),
+                )
             }
             }
         },
