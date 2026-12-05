@@ -162,15 +162,18 @@ fun ActivityCard(
     }
 
     Card(
-        // A status post only expands through its collapsed-body overlay or the explicit
-        // ReadMoreToggle. Keeping the whole Card clickable lets child media gestures
-        // (YouTube seek, double-tap, sliders) bubble up and toggle the post unexpectedly.
-        onClick = onClick,
-        // Feed text statuses expand only through the body overlay and ReadMoreToggle.
-        // Disabling the Card's own click target also removes its ripple from reply/footer taps.
-        enabled = !expandStatusOnCardClick || activity.type != ActivityType.TEXT,
+        // Feed text statuses have no clickable Card surface: their body overlay handles
+        // expansion, while the explicit toggle handles collapse. This removes the card-wide
+        // press/ripple effect without interfering with reply, like, or embedded-media controls.
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (expandStatusOnCardClick && activity.type == ActivityType.TEXT) {
+                    Modifier
+                } else {
+                    Modifier.clickable(onClick = onClick)
+                }
+            )
             .selectedPaneItem(selected, RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
