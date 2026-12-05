@@ -252,6 +252,8 @@ class FeedViewModel @Inject constructor(
 
             is FeedAction.SubmitInlineReply -> submitInlineReply(action.activityId)
 
+            is FeedAction.ToggleReplyLike -> toggleReplyLike(action.activityId, action.replyId)
+
             is FeedAction.DeleteActivity -> deleteActivity(action.activityId)
 
             is FeedAction.EditActivity -> {
@@ -353,6 +355,68 @@ class FeedViewModel @Inject constructor(
                     showResultError(result)
                 }
             }
+        }
+    }
+
+    private fun toggleReplyLike(activityId: Int, replyId: Int) {
+        val state = _uiState.value
+        val detail = state.replyDetails[activityId] ?: return
+        val reply = detail.replies.firstOrNull { it.id == replyId } ?: return
+        if (replyId in state.pendingReplyLikeIds) return
+
+        val wasLiked = reply.isLiked
+        val optimisticCount = (reply.likeCount + if (wasLiked) -1 else 1).coerceAtLeast(0)
+        _uiState.update { current ->
+            val currentDetail = current.replyDetails[activityId] ?: return@update current
+            current.copy(
+                replyDetails = current.replyDetails + (
+                    activityId to currentDetail.copy(
+                        replies = currentDetail.replies.map {
+                            if (it.id == replyId) it.copy(isLiked = !wasLiked, likeCount = optimisticCount) else it
+                        }
+                    )
+                ),
+                pendingReplyLikeIds = (current.pendingReplyLikeIds + replyId).toPersistentSet()
+            )
+        }
+
+        viewModelScope.launch {
+            val result = activityRepository.toggleReplyLike(replyId)
+            _uiState.update { current ->
+                val currentDetail = current.replyDetails[activityId]
+                val pending = (current.pendingReplyLikeIds - replyId).toPersistentSet()
+                when (result) {
+                    is Result.Success -> {
+                        val server = result.data
+                        current.copy(
+                            replyDetails = if (currentDetail == null) current.replyDetails else
+                                current.replyDetails + (
+                                    activityId to currentDetail.copy(
+                                        replies = currentDetail.replies.map {
+                                            if (it.id == replyId) it.copy(
+                                                isLiked = server.isLiked,
+                                                likeCount = server.likeCount
+                                            ) else it
+                                        }
+                                    )
+                                ),
+                            pendingReplyLikeIds = pending
+                        )
+                    }
+                    is Result.Error -> current.copy(
+                        replyDetails = if (currentDetail == null) current.replyDetails else
+                            current.replyDetails + (
+                                activityId to currentDetail.copy(
+                                    replies = currentDetail.replies.map {
+                                        if (it.id == replyId) it.copy(isLiked = wasLiked, likeCount = reply.likeCount) else it
+                                    }
+                                )
+                            ),
+                        pendingReplyLikeIds = pending
+                    )
+                }
+            }
+            if (result is Result.Error) showResultError(result)
         }
     }
 
