@@ -15,7 +15,6 @@ import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.network.RequestPriority
 import com.anisync.android.data.network.withRequestPriority
-import com.anisync.android.domain.RefreshMode
 import com.anisync.android.widget.core.WidgetUse
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -63,15 +62,11 @@ class AiringScheduleWorker @AssistedInject constructor(
     }
 
     override suspend fun doWork(): Result {
-        // Only widgets read this table. A run queued before the last widget went, or before the
-        // setting went off, has nothing to do.
+        // Only widgets read this table. A run queued before the last widget went, before the
+        // setting went off, or before a tick filled the table has nothing to do. In Manual the
+        // lifetime never ends, so only a table that was never fetched is worth a run.
         if (!appSettings.widgetsUpdateInBackground.value || !WidgetUse.airing(appContext)) return Result.success()
-        // Data saver halves the cadence, six hourly runs against a twelve hour lifetime.
-        if (Lifetimes.current == RefreshMode.DataSaver &&
-            freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE)
-        ) {
-            return Result.success()
-        }
+        if (freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE)) return Result.success()
         // Every request this run makes yields to whatever the user is doing. When the
         // budget is short the gate refuses instead of waiting, and WorkManager reruns us.
         return withRequestPriority(RequestPriority.Background, source = "worker.airing") { sync.run().toResult() }

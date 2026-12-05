@@ -15,7 +15,6 @@ import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.network.RequestPriority
 import com.anisync.android.data.network.withRequestPriority
-import com.anisync.android.domain.RefreshMode
 import com.anisync.android.widget.core.WidgetUse
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -51,13 +50,10 @@ class TrendingWorker @AssistedInject constructor(
     }
 
     override suspend fun doWork(): Result {
-        // Only the trending widget reads this list.
+        // Only the trending widget reads this list, and a run queued before a tick filled it has
+        // nothing to do. In Manual the lifetime never ends, so only a list never fetched is worth a run.
         if (!appSettings.widgetsUpdateInBackground.value || !WidgetUse.trending(appContext)) return Result.success()
-        if (Lifetimes.current == RefreshMode.DataSaver &&
-            freshness.isFresh(FreshnessKey.TRENDING, Lifetimes.TRENDING)
-        ) {
-            return Result.success()
-        }
+        if (freshness.isFresh(FreshnessKey.TRENDING, Lifetimes.TRENDING)) return Result.success()
         // Every request this run makes yields to whatever the user is doing. When the
         // budget is short the gate refuses instead of waiting, and WorkManager reruns us.
         return withRequestPriority(RequestPriority.Background, source = "worker.trending") { sync.run().toResult() }
