@@ -1,6 +1,10 @@
 package com.anisync.android.data.freshness
 
 import kotlin.time.Duration
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Remembers when each resource was last fetched, per account, across process death.
@@ -19,6 +23,14 @@ class FreshnessStore(
     private val wallClock: () -> Long = System::currentTimeMillis,
 ) {
 
+    private val changes = MutableStateFlow(0)
+
+    /**
+     * Moves on whenever a record is written or dropped, so a screen that says how old its data is
+     * learns of a refresh it did not run itself, such as a background sync finishing under it.
+     */
+    val version: StateFlow<Int> = changes.asStateFlow()
+
     /** The account a fetch started now belongs to. Capture it before awaiting the network. */
     fun owner(): Int = ownerId()
 
@@ -28,6 +40,12 @@ class FreshnessStore(
         return (wallClock() - fetchedAt).takeIf { it >= 0 }
     }
 
+    /** When [key] was last fetched, as wall clock milliseconds, or null when it never was or the clock went backwards. */
+    fun fetchedAt(key: String, owner: Int = owner()): Long? {
+        val at = persistence.read(storageKey(owner, key)) ?: return null
+        return at.takeIf { it <= wallClock() }
+    }
+
     fun isFresh(key: String, lifetime: Duration, owner: Int = owner()): Boolean {
         val age = ageMs(key, owner) ?: return false
         return age < lifetime.inWholeMilliseconds
@@ -35,6 +53,7 @@ class FreshnessStore(
 
     fun markFetched(key: String, owner: Int = owner()) {
         persistence.write(storageKey(owner, key), wallClock())
+        changes.update { it + 1 }
     }
 
     /**
@@ -48,16 +67,19 @@ class FreshnessStore(
     /** Makes [key] stale at once, for a change the app knows has outdated it. */
     fun forget(key: String, owner: Int = owner()) {
         persistence.remove(storageKey(owner, key))
+        changes.update { it + 1 }
     }
 
     /** Drops everything recorded for an account that was removed. */
     fun forgetOwner(owner: Int) {
         persistence.removeWithPrefix("$owner/")
+        changes.update { it + 1 }
     }
 
     /** Drops every record, for when the data they vouched for is gone. */
     fun forgetAll() {
         persistence.removeWithPrefix("")
+        changes.update { it + 1 }
     }
 
     private fun storageKey(owner: Int, key: String) = "$owner/$key"

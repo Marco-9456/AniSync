@@ -140,6 +140,58 @@ class FreshnessStoreTest {
     }
 
     @Test
+    fun `the time a resource was fetched is reported per account`() {
+        val w = FreshnessWorld(owner = 1)
+        w.store.markFetched("library.ANIME")
+        val fetched = w.now
+        w.now += 5.minutes.inWholeMilliseconds
+
+        assertEquals(fetched, w.store.fetchedAt("library.ANIME"))
+        assertNull(w.store.fetchedAt("library.MANGA"))
+        assertNull(w.store.fetchedAt("library.ANIME", owner = 2))
+    }
+
+    @Test
+    fun `every write and every drop moves the version`() {
+        val w = FreshnessWorld()
+        val start = w.store.version.value
+
+        w.store.markFetched("library.ANIME")
+        val afterWrite = w.store.version.value
+        w.store.forget("library.ANIME")
+        val afterForget = w.store.version.value
+        w.store.forgetOwner(1)
+        w.store.forgetAll()
+
+        assertTrue(afterWrite > start)
+        assertTrue(afterForget > afterWrite)
+        assertEquals(start + 4, w.store.version.value)
+    }
+
+    @Test
+    fun `reading leaves the version alone`() {
+        val w = FreshnessWorld()
+        w.store.markFetched("airing")
+        val before = w.store.version.value
+
+        w.store.fetchedAt("airing")
+        w.store.ageMs("airing")
+        w.store.isFresh("airing", 3.minutes)
+
+        assertEquals(before, w.store.version.value)
+    }
+
+    @Test
+    fun `a clock set back hides the time a resource was fetched`() {
+        val w = FreshnessWorld()
+        w.store.markFetched("airing")
+
+        w.now -= 60_000
+
+        assertNull(w.store.fetchedAt("airing"))
+    }
+
+    @Test
     fun `an account 1 prefix does not swallow account 10`() {
         val w = FreshnessWorld(owner = 10)
         w.store.markFetched("airing")
