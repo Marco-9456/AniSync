@@ -596,7 +596,7 @@ fun VideoPlayer(
             FullscreenVideoBridge.isFullscreen = true
             handedOff = true
             fullscreenOverlayVisible = true
-            // Fullscreen may start in landscape, but must still follow the sensor back to portrait.
+            // Keep the existing fullscreen orientation behavior unchanged.
             hostActivity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             onFullscreenEntered()
         }
