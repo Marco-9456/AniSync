@@ -210,7 +210,8 @@ fun VideoPlayer(
     youtubeVideoId: String? = null,
     preferredVideoHeight: Int? = null,
     onPreferredVideoHeightChange: (Int) -> Unit = {},
-    containerCornerRadius: Dp = 24.dp
+    containerCornerRadius: Dp = 24.dp,
+    playbackSpeedOverride: Float? = null
 ) {
     val context = LocalContext.current
     val hostActivity = remember(context) {
@@ -410,7 +411,7 @@ fun VideoPlayer(
             videoAspectRatio = exoPlayer.videoSize.displayAspectRatio()
         }
         isPlaying = exoPlayer.isPlaying
-        exoPlayer.setPlaybackParameters(PlaybackParameters(PlayerPreferences.playbackSpeed(context), 1f))
+        exoPlayer.setPlaybackParameters(PlaybackParameters(playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context), 1f))
         exoPlayer.volume = if (PlayerPreferences.isMuted(context, startMuted)) 0f else FullscreenVideoBridge.volumeGain.floatValue
         isMuted = exoPlayer.volume == 0f
         exoPlayer.addListener(listener)
@@ -1367,7 +1368,7 @@ internal fun VideoControlsOverlay(
     var accumulatedSeekMs by remember { mutableLongStateOf(0L) }
     var quickSettingsExpanded by remember { mutableStateOf(false) }
     var playerSettingsExpanded by remember { mutableStateOf(false) }
-    var selectedSpeed by remember { mutableFloatStateOf(PlayerPreferences.playbackSpeed(context)) }
+    var selectedSpeed by remember { mutableFloatStateOf(playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context)) }
     var temporarySpeedActive by remember { mutableStateOf(false) }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
     var autoSkipOpeningEnabled by remember { mutableStateOf(PlayerPreferences.autoSkipOpening(context)) }
@@ -1787,7 +1788,7 @@ internal fun VideoControlsOverlay(
                                     Text("Kecepatan pemutaran · ${selectedSpeed}x")
                                     Slider(
                                         value = selectedSpeed,
-                                        onValueChange = { selectedSpeed = it; PlayerPreferences.setPlaybackSpeed(context, it); onSetPlaybackSpeed(it) },
+                                        onValueChange = { selectedSpeed = it; if (playbackSpeedOverride == null) PlayerPreferences.setPlaybackSpeed(context, it); onSetPlaybackSpeed(it) },
                                         valueRange = 0.5f..4f,
                                         steps = 13
                                     )
@@ -1956,7 +1957,7 @@ internal fun VideoControlsOverlay(
                                 text = { Text("${if (selectedSpeed == speed) "✓ " else ""}${speed}x") },
                                 onClick = {
                                     selectedSpeed = speed
-                                    PlayerPreferences.setPlaybackSpeed(context, speed)
+                                    if (playbackSpeedOverride == null) PlayerPreferences.setPlaybackSpeed(context, speed)
                                     onSetPlaybackSpeed(speed)
                                     quickSettingsExpanded = false
                                     poke()
