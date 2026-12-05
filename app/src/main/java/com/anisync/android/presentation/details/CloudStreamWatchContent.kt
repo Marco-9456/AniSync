@@ -102,10 +102,10 @@ internal fun CloudStreamWatchContent(
     var status by remember { mutableStateOf("Menyiapkan Auto Resolve…") }
     var error by remember { mutableStateOf<String?>(null) }
     var correction by remember { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf(false) }
+    var sheet by rememberSaveable(mediaId) { mutableStateOf(false) }
     // Keep the episode sheet expanded while fullscreen rotates the Activity. Material's
     // modal sheet can otherwise attempt a transient Hidden transition during configuration change.
-    var episodeFullscreenActive by remember { mutableStateOf(false) }
+    var episodeFullscreenActive by rememberSaveable(mediaId) { mutableStateOf(false) }
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
@@ -116,6 +116,14 @@ internal fun CloudStreamWatchContent(
         },
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
+    // A transient Hidden report can still arrive from the modal window while Android is
+    // applying the fullscreen orientation. Re-expand instead of allowing that transition
+    // to tear down the episode/player composition.
+    LaunchedEffect(episodeFullscreenActive) {
+        if (episodeFullscreenActive && episodeSheetState.currentValue == SheetValue.Hidden) {
+            episodeSheetState.expand()
+        }
+    }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
     var autoNextHandledEpisode by remember { mutableStateOf<String?>(null) }
     var autoNextFullscreen by remember { mutableStateOf(false) }
@@ -748,7 +756,11 @@ internal fun CloudStreamWatchContent(
             // A fullscreen rotation can make Material3 report a transient sheet dismissal.
             // Keep the episode owner mounted while fullscreen is active: the fullscreen Dialog
             // and its player are children of this sheet, so removing it would orphan audio.
-            if (!episodeFullscreenActive && !FullscreenVideoBridge.isFullscreen) {
+            if (episodeFullscreenActive || FullscreenVideoBridge.isFullscreen) {
+                // Some modal implementations can still report dismissal during a window
+                // resize. Keep the sheet and its player owner alive and restore Expanded.
+                scope.launch { episodeSheetState.expand() }
+            } else {
                 sheet = false
                 episode = null
                 FullscreenVideoBridge.episodeLabel.value = null
