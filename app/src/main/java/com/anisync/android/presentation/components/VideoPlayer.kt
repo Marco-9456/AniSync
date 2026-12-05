@@ -113,6 +113,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -650,6 +651,12 @@ fun VideoPlayer(
             PlayerSurface(
                 exoPlayer = exoPlayer,
                 active = !handedOff,
+                sourceUrl = url,
+                requestHeaders = headers,
+                requestHttpClient = httpClient,
+                requestMimeType = mimeType,
+                useWsolaAudio = useWsolaAudio,
+                audioRenderer = selectedAudioRenderer,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = when (displayMode) {
                     "Isi layar" -> ContentScale.Crop
@@ -890,6 +897,50 @@ private object PlayerSurfaceRegistry {
     }
 }
 
+@Composable
+private fun CinematicBackgroundSurface(
+    player: ExoPlayer,
+    zoom: Float,
+    blur: Float
+) {
+    var textureView by remember(player) { mutableStateOf<TextureView?>(null) }
+
+    DisposableEffect(player, textureView) {
+        val view = textureView
+        if (view == null) {
+            onDispose { }
+        } else {
+            val attach = {
+                if (view.isAttachedToWindow && view.isAvailable) {
+                    player.setVideoTextureView(view)
+                }
+            }
+            val listener = object : android.view.View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: android.view.View) { v.post { attach() } }
+                override fun onViewDetachedFromWindow(v: android.view.View) {
+                    player.clearVideoTextureView(view)
+                }
+            }
+            view.addOnAttachStateChangeListener(listener)
+            view.post { attach() }
+            onDispose {
+                view.removeOnAttachStateChangeListener(listener)
+                player.clearVideoTextureView(view)
+            }
+        }
+    }
+
+    AndroidView(
+        factory = { context -> TextureView(context).also { textureView = it } },
+        update = { view ->
+            if (textureView !== view) textureView = view
+        },
+        modifier = Modifier.fillMaxSize()
+            .graphicsLayer(scaleX = zoom, scaleY = zoom)
+            .blur(blur.dp)
+    )
+}
+
 /**
  * The native video surface. [active] hands the shared [exoPlayer] to exactly one surface at a time
  * (inline vs. fullscreen activity), so the two never fight over it. [ContentScale.Fit] letterboxes
@@ -901,6 +952,12 @@ private object PlayerSurfaceRegistry {
 internal fun PlayerSurface(
     exoPlayer: ExoPlayer,
     active: Boolean,
+    sourceUrl: String? = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString(),
+    requestHeaders: Map<String, String> = emptyMap(),
+    requestHttpClient: OkHttpClient? = null,
+    requestMimeType: String? = null,
+    useWsolaAudio: Boolean = false,
+    audioRenderer: EpisodeAudioRenderer = EpisodeAudioRenderer.MEDIA3_SONIC,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
     stretchScaleX: Float = 1f
@@ -909,7 +966,6 @@ internal fun PlayerSurface(
     val lifecycleOwner = LocalLifecycleOwner.current
     var textureView by remember(exoPlayer) { mutableStateOf<TextureView?>(null) }
     var videoSize by remember(exoPlayer) { mutableStateOf(exoPlayer.videoSize) }
-    var backgroundFrame by remember(exoPlayer) { mutableStateOf<android.graphics.Bitmap?>(null) }
     val cinematicEnabled = PlayerPreferences.cinematicEnabled(context)
     val latestContentScale by rememberUpdatedState(contentScale)
     val latestStretchScaleX by rememberUpdatedState(stretchScaleX)
@@ -983,102 +1039,98 @@ internal fun PlayerSurface(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    DisposableEffect(textureView, active, cinematicEnabled, exoPlayer) {
-        val view = textureView
-        if (view == null || !active || !cinematicEnabled) {
-            backgroundFrame = null
-            onDispose { }
-        } else {
-            // Mirror the current frame for the blurred backdrop. A quarter-size copy is
-            // visually sufficient after blur and cuts per-frame bitmap bandwidth substantially.
-            // Use Choreographer instead of taking over TextureView.SurfaceTextureListener:
-            // Media3 owns that listener and needs it to reconnect the decoder surface on return
-            // from fullscreen. Capture is scheduled only while playback is active.
-            val choreographer = android.view.Choreographer.getInstance()
-            var buffers = arrayOfNulls<android.graphics.Bitmap>(2)
-            var bufferWidth = 0
-            var bufferHeight = 0
-            var bufferIndex = 0
-            var disposed = false
-            var lastCaptureFrameNanos = 0L
-            // Capture at 30 fps rather than every display refresh. This leaves enough time
-            // for TextureView.getBitmap() to finish while keeping the ambient image responsive.
-            val captureIntervalNanos = 33_333_333L
+    var ambientPlayer by remember(exoPlayer) { mutableStateOf<ExoPlayer?>(null) }
+    var ambientMediaTransition by remember(exoPlayer) { mutableIntStateOf(0) }
 
-            fun captureLatestFrame(frameTimeNanos: Long) {
-                if (disposed || !exoPlayer.isPlaying || !view.isAvailable ||
-                    view.width <= 0 || view.height <= 0
-                ) return
-                if (lastCaptureFrameNanos != 0L &&
-                    frameTimeNanos - lastCaptureFrameNanos < captureIntervalNanos
-                ) return
-                lastCaptureFrameNanos = frameTimeNanos
-                // Half-size preserves noticeably more detail than the old quarter-size
-                // snapshot. The 30 fps cap keeps the extra bitmap bandwidth bounded.
-                val width = (view.width / 2).coerceAtLeast(1)
-                val height = (view.height / 2).coerceAtLeast(1)
-                if (width != bufferWidth || height != bufferHeight) {
-                    // Do not recycle frames here. Compose's BitmapPainter / recorded
-                    // graphics layers can retain the previous ImageBitmap for another draw
-                    // after this effect has moved to a new buffer. Explicit recycling races
-                    // that draw and crashes with "trying to use a recycled bitmap".
-                    // Dropping the references lets Android GC reclaim the old buffers safely.
-                    buffers = arrayOf(
-                        android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888),
-                        android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
-                    )
-                    bufferWidth = width
-                    bufferHeight = height
-                    bufferIndex = 0
-                }
-                // Snapshot the array before indexing: onDispose can replace the shared
-                // reference with an empty array while a frame callback is being dispatched.
-                val currentBuffers = buffers
-                val target = currentBuffers.getOrNull(bufferIndex) ?: return
-                val frame = runCatching { view.getBitmap(target) }.getOrNull() ?: return
-                if (disposed) return
-                backgroundFrame = frame
-                bufferIndex = 1 - bufferIndex
-            }
-
-            val frameCallback = object : android.view.Choreographer.FrameCallback {
-                override fun doFrame(frameTimeNanos: Long) {
-                    if (disposed) return
-                    captureLatestFrame(frameTimeNanos)
-                    if (!disposed && exoPlayer.isPlaying) choreographer.postFrameCallback(this)
-                }
-            }
-            val playbackListener = object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    if (isPlaying) choreographer.postFrameCallback(frameCallback)
-                    else choreographer.removeFrameCallback(frameCallback)
-                }
-            }
-            exoPlayer.addListener(playbackListener)
-            if (exoPlayer.isPlaying) choreographer.postFrameCallback(frameCallback)
-
-            onDispose {
-                disposed = true
-                choreographer.removeFrameCallback(frameCallback)
-                exoPlayer.removeListener(playbackListener)
-                // Never manually recycle a frame that was exposed to Compose. A
-                // BitmapPainter or a cached graphics-layer display list may still reference
-                // it briefly after this surface is disposed (notably during rotation).
-                // Once the effect and painter release their references, GC can reclaim it.
-                buffers = emptyArray()
+    DisposableEffect(exoPlayer) {
+        val listener = object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                ambientMediaTransition++
             }
         }
+        exoPlayer.addListener(listener)
+        onDispose { exoPlayer.removeListener(listener) }
     }
+
+    val cinematicActive = active && cinematicEnabled && cinematicIntensity > 0f
+    LaunchedEffect(
+        exoPlayer, cinematicActive, sourceUrl, requestHeaders, requestHttpClient,
+        requestMimeType, useWsolaAudio, audioRenderer, ambientMediaTransition
+    ) {
+        ambientPlayer?.release()
+        ambientPlayer = null
+        if (!cinematicActive || sourceUrl.isNullOrBlank()) return@LaunchedEffect
+
+        val duplicate = buildVideoExoPlayer(
+            context.applicationContext,
+            sourceUrl,
+            muted = true,
+            loop = exoPlayer.repeatMode == Player.REPEAT_MODE_ONE,
+            autoPlay = false,
+            headers = requestHeaders,
+            httpClient = requestHttpClient,
+            mimeType = requestMimeType,
+            useWsolaAudio = useWsolaAudio,
+            audioRenderer = audioRenderer
+        )
+        duplicate.volume = 0f
+        duplicate.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+            .build()
+        duplicate.setPlaybackParameters(exoPlayer.playbackParameters)
+        duplicate.repeatMode = exoPlayer.repeatMode
+        duplicate.seekTo(exoPlayer.currentPosition.coerceAtLeast(0L))
+        ambientPlayer = duplicate
+        duplicate.playWhenReady = exoPlayer.isPlaying
+    }
+
+    LaunchedEffect(exoPlayer, ambientPlayer, cinematicActive) {
+        val duplicate = ambientPlayer ?: return@LaunchedEffect
+        while (cinematicActive && ambientPlayer === duplicate) {
+            duplicate.volume = 0f
+            duplicate.repeatMode = exoPlayer.repeatMode
+            if (duplicate.playbackParameters != exoPlayer.playbackParameters) {
+                duplicate.setPlaybackParameters(exoPlayer.playbackParameters)
+            }
+            val matchingTracks = exoPlayer.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                .build()
+            if (duplicate.trackSelectionParameters != matchingTracks) {
+                duplicate.trackSelectionParameters = matchingTracks
+            }
+
+            if (exoPlayer.playWhenReady && exoPlayer.playbackState != Player.STATE_BUFFERING) {
+                if (duplicate.playbackState == Player.STATE_READY) duplicate.play()
+                val drift = exoPlayer.currentPosition - duplicate.currentPosition
+                if (kotlin.math.abs(drift) > 140L && duplicate.playbackState == Player.STATE_READY) {
+                    duplicate.seekTo(exoPlayer.currentPosition.coerceAtLeast(0L))
+                }
+            } else {
+                duplicate.pause()
+                if (exoPlayer.playbackState == Player.STATE_READY &&
+                    kotlin.math.abs(exoPlayer.currentPosition - duplicate.currentPosition) > 140L
+                ) {
+                    duplicate.seekTo(exoPlayer.currentPosition.coerceAtLeast(0L))
+                }
+            }
+            delay(180L)
+        }
+    }
+
+    DisposableEffect(ambientPlayer) {
+        onDispose {
+            ambientPlayer?.clearVideoSurface()
+            ambientPlayer?.release()
+        }
+    }
+
     Box(modifier) {
-        if (cinematicEnabled && cinematicIntensity > 0f) {
-            backgroundFrame?.let { frame ->
-                Image(
-                    bitmap = frame.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                        .graphicsLayer(scaleX = zoom, scaleY = zoom)
-                        .blur(blur.dp)
+        if (cinematicActive) {
+            ambientPlayer?.let { duplicate ->
+                CinematicBackgroundSurface(
+                    player = duplicate,
+                    zoom = zoom,
+                    blur = blur
                 )
                 if (brightness < 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = -brightness * 0.75f)))
                 if (brightness > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = brightness * 0.45f)))
