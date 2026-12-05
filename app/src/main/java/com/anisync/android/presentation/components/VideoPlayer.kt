@@ -693,6 +693,7 @@ fun VideoPlayer(
                 },
                 onSeekFinished = onSeekFinished,
                 onSetPlaybackSpeed = { exoPlayer.setPlaybackParameters(PlaybackParameters(it, 1f)) },
+                playbackSpeedOverride = playbackSpeedOverride,
                 audioRenderer = if (useWsolaAudio) selectedAudioRenderer else null,
                 onSelectAudioRenderer = { renderer ->
                     pendingRendererResumeMs = exoPlayer.currentPosition.coerceAtLeast(0L)
@@ -1331,6 +1332,7 @@ internal fun VideoControlsOverlay(
     youtubeQuality: Int? = null,
     onYouTubeQualityChange: (Int) -> Unit = {},
     controlsTransitionKey: Int? = null,
+    playbackSpeedOverride: Float? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
