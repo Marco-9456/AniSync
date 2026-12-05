@@ -737,7 +737,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun refresh() {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("library.refresh")) {
             _uiState.update { it.copy(isRefreshing = true) }
             val type = _uiState.value.mediaType
             when (val result = libraryRepository.refreshLibrary(type)) {
@@ -759,7 +759,7 @@ class LibraryViewModel @Inject constructor(
     private fun syncTags(type: MediaType) {
         if (tagSyncJob?.isActive == true) return
         tagSyncJob = viewModelScope.launch {
-            withRequestPriority(RequestPriority.Background) {
+            withRequestPriority(RequestPriority.Background, source = "library.tags") {
                 libraryRepository.syncLibraryTags(type)
             }
         }
