@@ -109,7 +109,10 @@ internal fun CloudStreamWatchContent(
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
-            target != SheetValue.Hidden || episodeFullscreenActive || FullscreenVideoBridge.isFullscreen
+            // Allow normal user dismissal (outside tap or downward drag), but keep the
+            // sheet mounted while fullscreen playback is active so rotation cannot detach
+            // the player from its owning composition.
+            target != SheetValue.Hidden || (!episodeFullscreenActive && !FullscreenVideoBridge.isFullscreen)
         },
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
