@@ -1170,7 +1170,6 @@ fun DetailsPageContent(
                     animatedVisibilityScope = animatedVisibilityScope,
                     titleLanguage = titleLanguage,
                     enableSharedTransitions = page == initialPagerPage,
-                    malStats = malAnimeStats,
                     onTrailerClick = { videoId -> youtubeVideoId = videoId },
                     onCoverClick = {
                         viewerIndex = 0
@@ -1904,7 +1903,6 @@ fun PageHeaderSection(
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
     enableSharedTransitions: Boolean = true,
-    malStats: com.anisync.android.domain.MalAnimeStats? = null,
     onTrailerClick: (String) -> Unit = {},
     onCoverClick: () -> Unit = {},
     onBannerClick: () -> Unit = {},
@@ -1968,7 +1966,6 @@ fun PageHeaderSection(
             onEnglishTitleClick = onEnglishTitleClick,
             onStudioClick = onStudioClick,
             titleLanguage = titleLanguage,
-            malStats = malStats
         )
     }
 }
@@ -2196,7 +2193,6 @@ private fun ContentRow(
     onEnglishTitleClick: (String) -> Unit = {},
     onStudioClick: (Int) -> Unit = {},
     titleLanguage: TitleLanguage,
-    malStats: com.anisync.android.domain.MalAnimeStats?
 ) {
     val context = LocalContext.current
     val coverData = details.cover.url() ?: details.coverUrl
