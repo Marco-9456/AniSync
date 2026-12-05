@@ -292,6 +292,10 @@ fun FeedScreen(
                                         onRetryReplies = {
                                             viewModel.onAction(FeedAction.RetryReplies(activity.id))
                                         },
+                                        onReplyLikeClick = { replyId ->
+                                            viewModel.onAction(FeedAction.ToggleReplyLike(activity.id, replyId))
+                                        },
+                                        pendingReplyLikeIds = uiState.pendingReplyLikeIds,
                                         onUserClick = onUserClick,
                                         onMediaClick = onMediaClick,
                                         onLastReplyClick = onLastReplyClick,
