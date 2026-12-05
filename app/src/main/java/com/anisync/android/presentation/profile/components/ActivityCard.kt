@@ -2,6 +2,7 @@ package com.anisync.android.presentation.profile.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -449,7 +450,11 @@ private fun CollapsibleActivityBody(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .clickable { onBodyClick() }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onBodyClick
+                        )
                 )
             }
         }
