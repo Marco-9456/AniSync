@@ -478,7 +478,8 @@ class ScenarioBaselineTest {
 
     @Test fun s11OtherProfileFirstOpen() = runTest {
         // Was 11: the profile and its feed twice, the follow state twice, the latest review on open.
-        scenario("S11", "another user's profile, first visit", 7) { s11OtherProfile() }
+        // The follow state now comes with the profile response, which takes it to 6.
+        scenario("S11", "another user's profile, first visit", 6) { s11OtherProfile() }
     }
 
     @Test fun s11cOtherProfileRevisitedInsideItsLifetime() = runTest {
@@ -500,7 +501,7 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s11bOtherProfileThenMessages() = runTest {
-        scenario("S11b", "another user's profile, then its Messages filter", 8) {
+        scenario("S11b", "another user's profile, then its Messages filter", 7) {
             s11OtherProfile()
             profileActivityFilters(own = false, filters = listOf(ProfileActivityFilter.MESSAGES))
         }

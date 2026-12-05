@@ -861,7 +861,11 @@ internal suspend fun ScenarioNetwork.openProfile(
                 withRequestSource("profile.list") {
                     get(GetUserLibraryQuery(username = Optional.present("someone"), type = MediaType.ANIME), FetchPolicy.CacheFirst)
                 }
-                withRequestSource("profile.follow") { get(GetUserFollowStateQuery(userId = target), FetchPolicy.NetworkFirst) }
+                // A profile that came over the network brought the follow state with it, one served
+                // from the cache did not.
+                if (cachedAlready) {
+                    withRequestSource("profile.follow") { get(GetUserFollowStateQuery(userId = target), FetchPolicy.NetworkFirst) }
+                }
             }
             if (reviewsInView) withRequestSource("profile.reviews") { get(GetUserReviewsQuery(userId = target)) }
         }
