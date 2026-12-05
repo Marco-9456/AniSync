@@ -108,8 +108,13 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                 // The basic resource is a compatibility fallback for titles whose full endpoint
                 // is temporarily unavailable or returns an incomplete payload.
                 suspend fun requestStats(path: String): MalAnimeStats? {
+                    val url = if (path.isBlank()) {
+                        "https://api.jikan.moe/v4/$type/$malId"
+                    } else {
+                        "https://api.jikan.moe/v4/$type/$malId/$path"
+                    }
                     val request = Request.Builder()
-                        .url(if (path.isBlank()) "https://api.jikan.moe/v4/$type/$malId" else "https://api.jikan.moe/v4/$type/$malId/$path")
+                        .url(url)
                         .header("Accept", "application/json")
                         .header("User-Agent", "AniSync/1.0 (Android; Jikan API client)")
                         .get()
@@ -118,23 +123,30 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                         if (!response.isSuccessful) return@executeJikan null
                         val data = JSONObject(response.body?.string().orEmpty())
                             .optJSONObject("data") ?: return@executeJikan null
-                        val members = data.optInt("members").takeIf { it > 0 }
-                        val rank = data.optInt("popularity").takeIf { it > 0 }
+                        fun positiveInt(key: String): Int? = when (val value = data.opt(key)) {
+                            is Number -> value.toInt().takeIf { it > 0 }
+                            is String -> value.toIntOrNull()?.takeIf { it > 0 }
+                            else -> null
+                        }
+                        val members = positiveInt("members")
+                        // MAL's rank is score-based; popularity is a separate ranking.
+                        val rank = positiveInt("rank")
                         if (members == null && rank == null) null
-                        else MalAnimeStats(members = members, popularityRank = rank)
+                        else MalAnimeStats(members = members, rank = rank)
                     }
                 }
 
-                val fullStats = requestStats("full")
-                // Fill either missing field from the basic resource instead of treating a
-                // partially populated full response as a complete success.
-                val basicStats = if (fullStats?.members == null || fullStats.popularityRank == null) {
-                    requestStats("")
+                // The basic endpoint already contains members and both MAL ranking fields.
+                // Prefer it over /full: the smaller response is enough for this UI and avoids
+                // coupling the counters to the larger full-resource endpoint.
+                val basicStats = requestStats("")
+                val fullStats = if (basicStats?.members == null || basicStats.rank == null) {
+                    requestStats("full")
                 } else null
                 val stats = MalAnimeStats(
-                    members = fullStats?.members ?: basicStats?.members,
-                    popularityRank = fullStats?.popularityRank ?: basicStats?.popularityRank
-                ).takeIf { it.members != null || it.popularityRank != null }
+                    members = basicStats?.members ?: fullStats?.members,
+                    rank = basicStats?.rank ?: fullStats?.rank
+                ).takeIf { it.members != null || it.rank != null }
                 if (stats != null) cache[key] = Cached(stats, System.currentTimeMillis())
                 stats
             } catch (cancelled: CancellationException) {
