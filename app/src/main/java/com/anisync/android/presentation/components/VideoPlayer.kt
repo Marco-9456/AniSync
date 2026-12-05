@@ -1077,46 +1077,66 @@ internal fun PlayerSurface(
     DisposableEffect(cinematicPlayer) {
         onDispose { cinematicPlayer?.release() }
     }
-    LaunchedEffect(exoPlayer, cinematicPlayer, active, cinematicActive) {
-        val background = cinematicPlayer ?: return@LaunchedEffect
-        if (!active || !cinematicActive) {
-            background.pause()
-            return@LaunchedEffect
-        }
-        background.volume = 0f
-        background.playWhenReady = false
-        var initialSeekRequested = false
-        var initialSeekCompleted = false
-        while (true) {
-            if (background.playbackState == Player.STATE_READY) {
-                val primaryPosition = exoPlayer.currentPosition
-                if (!initialSeekCompleted) {
-                    // The duplicate can finish preparing after the foreground has already
-                    // advanced. Keep it paused until its playhead has actually reached that point.
-                    background.playWhenReady = false
-                    if (!initialSeekRequested) {
-                        background.seekTo(primaryPosition)
-                        initialSeekRequested = true
-                    }
-                    initialSeekCompleted =
-                        kotlin.math.abs(primaryPosition - background.currentPosition) <= 80L
-                } else {
-                    // Separate decoders do not share a playback clock. Correct drift frequently
-                    // and at a much tighter threshold so the ambient image stays visually aligned.
-                    val drift = primaryPosition - background.currentPosition
-                    if (kotlin.math.abs(drift) > 35L) {
-                        background.seekTo(primaryPosition)
-                    }
-                }
-                val primarySpeed = exoPlayer.playbackParameters.speed
-                if (background.playbackParameters.speed != primarySpeed) {
-                    background.playbackParameters = exoPlayer.playbackParameters
-                }
-                background.playWhenReady = initialSeekCompleted && exoPlayer.playWhenReady
-            } else {
-                background.playWhenReady = false
+    DisposableEffect(exoPlayer, cinematicPlayer, active, cinematicActive) {
+        val background = cinematicPlayer
+        if (background == null || !active || !cinematicActive) {
+            background?.pause()
+            onDispose { }
+        } else {
+            // The ambient player follows user/player events only. It is positioned once when
+            // ready, then follows play/pause, seek and speed changes without drift polling.
+            background.volume = 0f
+            var initialPositionSet = false
+            fun syncPlaybackState() {
+                background.playbackParameters = exoPlayer.playbackParameters
+                background.playWhenReady =
+                    initialPositionSet && exoPlayer.playbackState == Player.STATE_READY && exoPlayer.isPlaying
             }
-            delay(32L)
+            val listener = object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY) {
+                        if (!initialPositionSet) {
+                            background.seekTo(exoPlayer.currentPosition)
+                            background.playbackParameters = exoPlayer.playbackParameters
+                            initialPositionSet = true
+                        }
+                        syncPlaybackState()
+                    } else {
+                        background.pause()
+                    }
+                }
+
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    syncPlaybackState()
+                }
+
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo,
+                    newPosition: Player.PositionInfo,
+                    reason: Int
+                ) {
+                    if (initialPositionSet) {
+                        background.seekTo(exoPlayer.currentPosition)
+                        syncPlaybackState()
+                    }
+                }
+
+                override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                    background.playbackParameters = playbackParameters
+                }
+            }
+            exoPlayer.addListener(listener)
+            // Handle the case where the foreground was already ready before this effect ran.
+            if (exoPlayer.playbackState == Player.STATE_READY) {
+                background.seekTo(exoPlayer.currentPosition)
+                background.playbackParameters = exoPlayer.playbackParameters
+                initialPositionSet = true
+                syncPlaybackState()
+            }
+            onDispose {
+                exoPlayer.removeListener(listener)
+                background.pause()
+            }
         }
     }
 
