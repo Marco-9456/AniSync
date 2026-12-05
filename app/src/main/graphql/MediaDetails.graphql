@@ -27,7 +27,7 @@ query GetMediaDetails($id: Int) {
             allTime
             context
         }
-        averageScore
+        averageScore: weightedScore
         meanScore
         popularity
         favourites
@@ -169,7 +169,7 @@ query GetMediaDetails($id: Int) {
                       color
                     }
                     format
-                    averageScore
+                    averageScore: weightedScore
                 }
             }
         }
