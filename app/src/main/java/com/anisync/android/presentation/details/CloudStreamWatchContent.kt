@@ -562,7 +562,7 @@ internal fun CloudStreamWatchContent(
                         add(0..12)
                         var start = 13
                         while (start <= maxEpisodeNumber) {
-                            add(start..minOf(start + 11, maxEpisodeNumber))
+                            add(start..(start + 11))
                             start += 12
                         }
                     }
