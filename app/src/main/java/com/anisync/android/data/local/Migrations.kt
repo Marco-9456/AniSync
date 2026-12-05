@@ -155,7 +155,8 @@ object Migrations {
             db.execSQL("CREATE TABLE IF NOT EXISTS `link_previews` (`cacheKey` TEXT NOT NULL, `type` TEXT NOT NULL, `mediaId` INTEGER NOT NULL, `slug` TEXT, `title` TEXT NOT NULL, `imageUrl` TEXT, `coverColor` TEXT, `subtitle` TEXT, `score` INTEGER, `genres` TEXT NOT NULL, `cachedAt` INTEGER NOT NULL, PRIMARY KEY(`cacheKey`))")
         }
     }
-\n    val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+
+    val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         MIGRATION_22_23,
         MIGRATION_30_31,
         MIGRATION_31_32,
