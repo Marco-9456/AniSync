@@ -335,6 +335,7 @@ internal suspend fun ScenarioNetwork.s22LibraryPull(gapSeconds: Long) {
  * app can put off goes only once it is older than its lifetime, and records when it came down.
  */
 internal suspend fun ScenarioNetwork.s1Start(
+    airing: Boolean = true,
     onProcess: (NotificationBadgeStore) -> Unit = {},
 ) = coroutineScope {
     // A start is a new process, so the viewer the badge fetched and the figure it holds begin empty.
@@ -353,7 +354,8 @@ internal suspend fun ScenarioNetwork.s1Start(
         }
     }
     launch {
-        if (!freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE)) runAiringWorker()
+        // Only a placed widget makes the airing schedule worth syncing, see WidgetSync.
+        if (airing && !freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE)) runAiringWorker()
     }
     launch {
         delay(300)
@@ -1513,62 +1515,110 @@ private val START_TIMES_MS = listOf(
  * The worker's Planning alerts follow [PlanningAlerts]: the premieres are read when the stored look
  * is missing or six hours old, and the two checks run only on a poll where one is due. [premiere]
  * is a first episode of one Planning title, airing that many milliseconds into the day, or none.
+ * [widgets] is whether a widget that shows the airing schedule or the trending list is placed, and
+ * without one neither sync runs.
+ * [intervalMinutes] is the cadence the poll runs at, 15 by default. When it is slower than that a
+ * timer runs the Planning alerts alone at the next second a premiere enters a tier, unless [timers]
+ * is off. [alertTimes], when given, is filled with the day's alerts and when each was sent, in
+ * milliseconds into the day.
  */
-internal suspend fun ScenarioNetwork.s10BackgroundDay(starts: Int, resumes: Int, premiere: Long? = null) = coroutineScope {
+internal suspend fun ScenarioNetwork.s10BackgroundDay(
+    starts: Int,
+    resumes: Int,
+    premiere: Long? = null,
+    intervalMinutes: Int = 15,
+    timers: Boolean = true,
+    alertTimes: MutableMap<String, Long>? = null,
+    widgets: Boolean = true,
+) = coroutineScope {
     launch {
         val planning = setOf(1, 2)
         val truth = listOfNotNull(
             premiere?.let { PlanningPremiere(airingId = 500, mediaId = 1, airingAt = (ScenarioNetwork.START_OF_DAY_UTC_MS + it) / 1000) },
         )
         var look: PremiereSnapshot? = null
+        var timerAtMs: Long? = null
         val notifiedMedia = mutableSetOf<Int>()
         val sentMarkers = mutableSetOf<String>()
-        repeat(96) {
-            delay(15 * 60_000L)
-            background("worker.notifications") {
-                get(GetNotificationsQuery(page = Optional.present(1), perPage = Optional.present(20)), store = false)
-                val nowMs = wallClock()
-                if (PlanningAlerts.needsRefresh(look, planning, nowMs)) {
-                    get(
-                        GetPlanningPremieresQuery(mediaIds = Optional.present(listOf(1, 2)), airingAfter = 0, airingBefore = 10),
-                        store = false,
-                    )
-                    look = PremiereSnapshot(nowMs, planning, truth.filter { it.airingAt in PlanningAlerts.window(nowMs / 1000) })
+
+        suspend fun planningPass() {
+            val nowMs = wallClock()
+            val sinceStart = nowMs - ScenarioNetwork.START_OF_DAY_UTC_MS
+            if (PlanningAlerts.needsRefresh(look, planning, nowMs)) {
+                get(
+                    GetPlanningPremieresQuery(mediaIds = Optional.present(listOf(1, 2)), airingAfter = 0, airingBefore = 10),
+                    store = false,
+                )
+                look = PremiereSnapshot(nowMs, planning, truth.filter { it.airingAt in PlanningAlerts.window(nowMs / 1000) })
+            }
+            val candidates = PlanningAlerts.candidates(look?.premieres.orEmpty(), planning, nowMs / 1000)
+            val due = PlanningAlerts.due(candidates, true, true, notifiedMedia, sentMarkers)
+            if (due.aired) {
+                get(
+                    GetPlanningFirstEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10, airingAfter = 0),
+                    store = false,
+                )
+                candidates.filter { it.second == PremiereTier.Aired }.forEach {
+                    notifiedMedia += it.first.mediaId
+                    alertTimes?.put("aired_${it.first.mediaId}", sinceStart)
                 }
-                val candidates = PlanningAlerts.candidates(look?.premieres.orEmpty(), planning, nowMs / 1000)
-                val due = PlanningAlerts.due(candidates, true, true, notifiedMedia, sentMarkers)
-                if (due.aired) {
-                    get(
-                        GetPlanningFirstEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10, airingAfter = 0),
-                        store = false,
-                    )
-                    candidates.filter { it.second == PremiereTier.Aired }.forEach { notifiedMedia += it.first.mediaId }
+            }
+            if (due.upcoming) {
+                get(GetPlanningUpcomingEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10), store = false)
+                candidates.filter { it.second == PremiereTier.Advance || it.second == PremiereTier.Imminent }
+                    .forEach { (p, tier) ->
+                        sentMarkers += PlanningAlerts.markerKey(tier, p.airingId)
+                        alertTimes?.put(PlanningAlerts.markerKey(tier, p.airingId), sinceStart)
+                    }
+            }
+            timerAtMs = if (timers && intervalMinutes > 15) {
+                PlanningAlerts.nextAlertAt(look?.premieres.orEmpty(), nowMs / 1000, true, true, notifiedMedia, sentMarkers)
+                    ?.let { it * 1000 + 30_000L }
+            } else {
+                null
+            }
+        }
+
+        launch {
+            repeat(24 * 60 / intervalMinutes) {
+                delay(intervalMinutes * 60_000L)
+                background("worker.notifications") {
+                    get(GetNotificationsQuery(page = Optional.present(1), perPage = Optional.present(20)), store = false)
+                    planningPass()
                 }
-                if (due.upcoming) {
-                    get(GetPlanningUpcomingEpisodesQuery(mediaIds = Optional.present(listOf(1, 2)), airingBefore = 10), store = false)
-                    candidates.filter { it.second == PremiereTier.Advance || it.second == PremiereTier.Imminent }
-                        .forEach { (p, tier) -> sentMarkers += PlanningAlerts.markerKey(tier, p.airingId) }
+            }
+        }
+        launch {
+            // The scheduler never sets a timer closer than a minute, so a minute is the finest it can be on time.
+            repeat(24 * 60) {
+                delay(60_000L)
+                val at = timerAtMs
+                if (at != null && wallClock() >= at) {
+                    timerAtMs = null
+                    background("worker.planning") { planningPass() }
                 }
             }
         }
     }
-    launch {
-        repeat(4) {
-            delay(6 * HOUR_MS)
-            runAiringWorker()
+    if (widgets) {
+        launch {
+            repeat(4) {
+                delay(6 * HOUR_MS)
+                runAiringWorker()
+            }
         }
-    }
-    launch {
-        repeat(2) {
-            delay(12 * HOUR_MS)
-            background("worker.trending") { get(GetTrendingQuery(perPage = Optional.present(10)), store = false) }
+        launch {
+            repeat(2) {
+                delay(12 * HOUR_MS)
+                background("worker.trending") { get(GetTrendingQuery(perPage = Optional.present(10)), store = false) }
+            }
         }
     }
     var badge = NotificationBadgeStore(ViewerSnapshot(client, { Assumed.ME }, wallClock), wallClock)
     START_TIMES_MS.take(starts).forEach { at ->
         launch {
             delay(at)
-            s1Start { badge = it }
+            s1Start(airing = widgets) { badge = it }
         }
     }
     val extra = (resumes - starts).coerceAtLeast(0)

@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -416,12 +417,63 @@ class ScenarioBaselineTest {
         scenario("S10b", "background day, 6 starts and 25 resumes", 154) { s10BackgroundDay(starts = 6, resumes = 25) }
     }
 
+    @Test fun s10dBackgroundDayEveryThirtyMinutes() = runTest {
+        scenario("S10d", "background day, 3 starts, 10 resumes, notifications every 30 minutes", 82) {
+            s10BackgroundDay(starts = 3, resumes = 10, intervalMinutes = 30)
+        }
+    }
+
+    @Test fun s10hBackgroundDayWithoutWidgets() = runTest {
+        // The airing schedule and trending syncs feed widgets only, so an install with none skips both.
+        scenario("S10h", "background day, 3 starts, 10 resumes, no widget placed", 116) {
+            s10BackgroundDay(starts = 3, resumes = 10, widgets = false)
+        }
+    }
+
+    @Test fun s10eBackgroundDayOfADormantInstall() = runTest {
+        // Dormancy puts an install nobody opened for three days to hourly polls.
+        scenario("S10e", "background day, 3 starts, 10 resumes, notifications every hour", 58) {
+            s10BackgroundDay(starts = 3, resumes = 10, intervalMinutes = 60)
+        }
+    }
+
     @Test fun s10cBackgroundDayWithAPremiere() = runTest {
         // One Planning title premieres at 19:00. The advance notice, the imminent notice and the
         // aired check each ask once, 3 units on top of the day above.
         scenario("S10c", "background day, 3 starts, 10 resumes and a Planning premiere at 19:00", 133) {
             s10BackgroundDay(starts = 3, resumes = 10, premiere = 19 * 3_600_000L)
         }
+    }
+
+    /** The second each alert of [premiereAt] comes due, in milliseconds into the day. */
+    private fun boundariesOf(premiereAt: Long): Map<String, Long> = mapOf(
+        "advance_500" to premiereAt - 13 * 3_600_000L + 1_000L,
+        "imminent_500" to premiereAt - 3 * 3_600_000L + 1_000L,
+        "aired_1" to premiereAt,
+    )
+
+    @Test fun s10fSlowPollWithTimersGivesEveryAlertOnTime() = runTest {
+        val premiereAt = 20 * 3_600_000L + 7 * 60_000L
+        val sent = mutableMapOf<String, Long>()
+        scenario("S10f", "background day, notifications every 3 hours, a Planning premiere at 20:07, timers on", 45) {
+            s10BackgroundDay(starts = 3, resumes = 10, premiere = premiereAt, intervalMinutes = 180, alertTimes = sent)
+        }
+        val due = boundariesOf(premiereAt)
+        assertEquals(due.keys, sent.keys)
+        due.forEach { (alert, at) ->
+            val late = sent.getValue(alert) - at
+            assertTrue("$alert came ${late}ms after it was due", late in 0..3 * 60_000L)
+        }
+    }
+
+    @Test fun s10gSlowPollWithoutTimersGivesAlertsHoursLate() = runTest {
+        val premiereAt = 20 * 3_600_000L + 7 * 60_000L
+        val sent = mutableMapOf<String, Long>()
+        scenario("S10g", "background day, notifications every 3 hours, a Planning premiere at 20:07, no timers", 45) {
+            s10BackgroundDay(starts = 3, resumes = 10, premiere = premiereAt, intervalMinutes = 180, timers = false, alertTimes = sent)
+        }
+        val late = boundariesOf(premiereAt).map { (alert, at) -> (sent[alert] ?: Long.MAX_VALUE) - at }
+        assertTrue("the slowest alert came ${late.max()}ms late", late.max() > 30 * 60_000L)
     }
 
     @Test fun s11OtherProfileFirstOpen() = runTest {
