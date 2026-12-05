@@ -135,6 +135,11 @@ class MediaDetailsViewModel @Inject constructor(
     val malAnimeStats: StateFlow<MalAnimeStats?> = _malAnimeStats.asStateFlow()
     private var requestedMalId: Int? = null
     private var requestedMalType: MediaType? = null
+    // Keep the MAL-members request identity separate from Stats-tab retry identity.
+    // ensureStatsLoaded stores requestedMalId/type before the screen effect may run;
+    // sharing those fields made loadMalStats think the members request had already started.
+    private var malStatsFetchId: Int? = null
+    private var malStatsFetchType: MediaType? = null
     private var malStatsJob: Job? = null
 
     val userScoreFormat: StateFlow<ScoreFormat> = appSettings.userScoreFormat
@@ -208,10 +213,16 @@ class MediaDetailsViewModel @Inject constructor(
             malStatsJob?.cancel()
             requestedMalId = null
             requestedMalType = null
+            malStatsFetchId = null
+            malStatsFetchType = null
             _malAnimeStats.value = null
             return
         }
-        if (requestedMalId == malId && requestedMalType == mediaType) return
+        if (malStatsFetchId == malId && malStatsFetchType == mediaType &&
+            (malStatsJob?.isActive == true || _malAnimeStats.value != null)
+        ) return
+        malStatsFetchId = malId
+        malStatsFetchType = mediaType
         requestedMalId = malId
         requestedMalType = mediaType
         malStatsJob?.cancel()
@@ -708,6 +719,10 @@ class MediaDetailsViewModel @Inject constructor(
 
     /** Fetch the community stats the first time the Stats tab is opened. */
     fun ensureStatsLoaded(malId: Int?, mediaType: MediaType?) {
+        // Start the members/rank lookup here too: the Stats tab can be opened before
+        // the screen-level LaunchedEffect runs. loadMalStats has its own request key,
+        // so this safely deduplicates with the normal header lookup.
+        loadMalStats(malId, mediaType)
         // The Stats tab can open before the screen's MAL lookup effect has run.
         // Pass the media's identifiers directly so the MAL request never races
         // requestedMalId/requestedMalType being initialized.
