@@ -1168,6 +1168,16 @@ internal class PeoplePagesScript(private val net: ScenarioNetwork) {
         if (net.send(toggle)) reads.toggled(FavouriteEntity.CHARACTER, id, newState, owner)
     }
 
+    /** A title added to the list from its own page: the save, and the bookkeeping once AniList accepted it. */
+    suspend fun addToList(mediaId: Int) = withRequestSource("title.status") {
+        val owner = reads.owner()
+        val save = SaveMediaListEntryMutation(
+            mediaId = Optional.present(mediaId),
+            status = Optional.present(MediaListStatus.PLANNING),
+        )
+        if (net.send(save)) reads.listMembershipChanged(owner)
+    }
+
     private suspend fun <D : Query.Data> open(entity: FavouriteEntity, id: Int, query: Query<D>): Boolean = attempt {
         val owner = reads.owner()
         val policy = reads.policy(entity, id, firstPage = true, allowCached = true, owner = owner)
@@ -1203,6 +1213,16 @@ internal suspend fun ScenarioNetwork.s17cOpenToggleReopen() {
     pages.character(31)
     delay(60_000)
     pages.toggleCharacter(31, newState = true)
+    delay(60_000)
+    pages.character(31)
+}
+
+/** PG1. A title is added to the list, so the character's page marks it and has to be read again. */
+internal suspend fun ScenarioNetwork.s17eOpenAddToListReopen() {
+    val pages = PeoplePagesScript(this)
+    pages.character(31)
+    delay(60_000)
+    pages.addToList(mediaId = 1535)
     delay(60_000)
     pages.character(31)
 }

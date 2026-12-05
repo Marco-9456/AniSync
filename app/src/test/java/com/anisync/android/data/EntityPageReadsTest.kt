@@ -198,4 +198,36 @@ class EntityPageReadsTest {
         assertNull(overrides.get(2, FavouriteEntity.CHARACTER, 5))
         assertEquals(true, overrides.get(1, FavouriteEntity.CHARACTER, 5))
     }
+
+    @Test
+    fun `a title joining or leaving the list sends every kind of page back to the network`() {
+        FavouriteEntity.entries.forEach { answer(entity = it, id = 9) }
+        FavouriteEntity.entries.forEach { assertEquals(FetchPolicy.CacheFirst, policy(entity = it, id = 9)) }
+
+        reads.listMembershipChanged(reads.owner())
+
+        FavouriteEntity.entries.forEach { assertEquals(FetchPolicy.NetworkOnly, policy(entity = it, id = 9)) }
+    }
+
+    @Test
+    fun `a page read again after a list change is served from the cache once more`() {
+        answer()
+        reads.listMembershipChanged(reads.owner())
+        answer()
+
+        assertEquals(FetchPolicy.CacheFirst, policy())
+    }
+
+    @Test
+    fun `a list change of one account leaves the pages of the other alone`() {
+        answer()
+        account = 2
+        answer()
+
+        reads.listMembershipChanged(owner = 1)
+
+        assertEquals(FetchPolicy.CacheFirst, policy())
+        account = 1
+        assertEquals(FetchPolicy.NetworkOnly, policy())
+    }
 }

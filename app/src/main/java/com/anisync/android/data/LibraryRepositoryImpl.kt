@@ -8,6 +8,7 @@ import com.anisync.android.GetViewerQuery
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.forgetEntityPages
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.MediaTagsDao
@@ -466,7 +467,10 @@ class LibraryRepositoryImpl @Inject constructor(
         if (result is Result.Error && stored != null) libraryDao.updateEntry(stored)
         if (result is Result.Success) {
             listSaves.note()
-            if (stored == null) insertSavedEntry(owner, updatedEntry, result.data, askedAt)
+            if (stored == null) {
+                freshness.forgetEntityPages(owner)
+                insertSavedEntry(owner, updatedEntry, result.data, askedAt)
+            }
         }
         return result.map { }
     }
@@ -500,8 +504,9 @@ class LibraryRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteEntry(entryId: Int, mediaId: Int): Result<Unit> {
+        val owner = currentOwnerId()
         // 1. Delete from local DB immediately (optimistic)
-        libraryDao.deleteByMediaId(currentOwnerId(), mediaId)
+        libraryDao.deleteByMediaId(owner, mediaId)
 
         // 2. Delete from network
         return safeApiCall {
@@ -512,7 +517,7 @@ class LibraryRepositoryImpl @Inject constructor(
             ).execute()
 
             if (response.data?.DeleteMediaListEntry?.deleted == true && !response.hasErrors()) {
-                // Success
+                freshness.forgetEntityPages(owner)
             } else {
                 val errorMessage = response.errors?.firstOrNull()?.message ?: "Delete failed"
                 throw Exception(errorMessage)
@@ -617,6 +622,7 @@ class LibraryRepositoryImpl @Inject constructor(
             when (result) {
                 is Result.Success -> {
                     libraryDao.deleteByMediaId(owner, entry.mediaId)
+                    freshness.forgetEntityPages(owner)
                     done++
                     onProgress(done)
                 }

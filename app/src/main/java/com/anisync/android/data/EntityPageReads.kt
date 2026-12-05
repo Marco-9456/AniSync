@@ -2,6 +2,7 @@ package com.anisync.android.data
 
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.forgetEntityPages
 import com.anisync.android.data.freshness.Lifetimes
 import com.apollographql.cache.normalized.FetchPolicy
 import javax.inject.Inject
@@ -69,6 +70,12 @@ class EntityPageReads @Inject constructor(
         overrides.set(owner, entity, id, newState)
         freshness.forget(key(entity, id), owner)
     }
+
+    /**
+     * A title joined or left the list of [owner], the account that saved. The cached pages still mark
+     * it the old way, so none of them is served until fetched again.
+     */
+    fun listMembershipChanged(owner: Int) = freshness.forgetEntityPages(owner)
 
     private fun key(entity: FavouriteEntity, id: Int) = when (entity) {
         FavouriteEntity.CHARACTER -> FreshnessKey.character(id)

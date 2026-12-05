@@ -535,6 +535,7 @@ class DetailsRepositoryImpl @Inject constructor(
             if (saved == null || response.hasErrors()) {
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Update failed")
             }
+            if (owner != null && rowWhenAsked == null) pageReads.listMembershipChanged(owner)
             // After a switch while the save was out, the rows belong to the other account.
             if (owner == null || accountStore.activeAccount.value?.id != owner) return@safeApiCall
 
@@ -554,13 +555,17 @@ class DetailsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteMediaListEntry(entryId: Int, mediaId: Int): Result<Unit> {
+        val owner = currentOwnerId()
         return safeApiCall {
             val response = apolloClient.mutation(
                 DeleteMediaListEntryMutation(id = Optional.present(entryId))
             ).execute()
 
             if (response.data?.DeleteMediaListEntry?.deleted == true && !response.hasErrors()) {
-                libraryDao.deleteByMediaId(currentOwnerId(), mediaId)
+                pageReads.listMembershipChanged(owner)
+                // After a switch while the delete was out, the rows belong to the other account.
+                if (currentOwnerId() != owner) return@safeApiCall
+                libraryDao.deleteByMediaId(owner, mediaId)
                 // The page reads this copy once the library has no row, so it has to agree.
                 mediaDetailsDao.updateListEntry(mediaId, null, null, null, null, null, null)
             } else {

@@ -70,6 +70,12 @@ class FreshnessStore(
         changes.update { it + 1 }
     }
 
+    /** Makes every key that starts with [prefix] stale at once, for a change that outdates a whole kind of page. */
+    fun forgetPrefix(prefix: String, owner: Int = owner()) {
+        persistence.removeWithPrefix(storageKey(owner, prefix))
+        changes.update { it + 1 }
+    }
+
     /** Drops everything recorded for an account that was removed. */
     fun forgetOwner(owner: Int) {
         persistence.removeWithPrefix("$owner/")

@@ -635,6 +635,11 @@ class ScenarioBaselineTest {
         scenario("S17d", "open a character again after ten minutes", 2) { s17dReopenAfterItsLifetime() }
     }
 
+    @Test fun s17eCharacterAddToListReopen() = runTest {
+        // The page marks the viewer's titles, so an add reads it again: the open, the save, the open.
+        scenario("S17e", "open a character, add a title to the list, open it again", 3) { s17eOpenAddToListReopen() }
+    }
+
     @Test fun s18ThreePeoplePages() = runTest {
         // Was 12: a page of one people category also carried the other three lists.
         scenario("S18", "three more pages of a people category", 3) { s18PeoplePages() }

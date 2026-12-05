@@ -200,4 +200,65 @@ class FreshnessStoreTest {
 
         assertTrue(w.store.isFresh("airing", 3.minutes))
     }
+
+    @Test
+    fun `forgetting a prefix makes every key under it stale and leaves the others`() {
+        val w = FreshnessWorld()
+        w.store.markFetched("character.1")
+        w.store.markFetched("character.2")
+        w.store.markFetched("staff.1")
+
+        w.store.forgetPrefix("character.")
+
+        assertFalse(w.store.isFresh("character.1", 15.minutes))
+        assertFalse(w.store.isFresh("character.2", 15.minutes))
+        assertTrue(w.store.isFresh("staff.1", 15.minutes))
+    }
+
+    @Test
+    fun `forgetting a prefix touches only the account it names`() {
+        val w = FreshnessWorld(owner = 1)
+        w.store.markFetched("character.1")
+        w.owner = 2
+        w.store.markFetched("character.1")
+
+        w.store.forgetPrefix("character.", owner = 1)
+
+        assertTrue("the other account keeps its page", w.store.isFresh("character.1", 15.minutes))
+        w.owner = 1
+        assertFalse(w.store.isFresh("character.1", 15.minutes))
+    }
+
+    @Test
+    fun `forgetting a prefix moves the version so a screen showing the age notices`() {
+        val w = FreshnessWorld()
+        val before = w.store.version.value
+
+        w.store.forgetPrefix("character.")
+
+        assertEquals(before + 1, w.store.version.value)
+    }
+
+    @Test
+    fun `a list change drops the character, staff and studio pages of that account only`() {
+        val w = FreshnessWorld(owner = 1)
+        w.store.markFetched(FreshnessKey.character(5))
+        w.store.markFetched(FreshnessKey.staff(6))
+        w.store.markFetched(FreshnessKey.studio(7))
+        w.store.markFetched(FreshnessKey.library(com.anisync.android.type.MediaType.ANIME))
+        w.store.markFetched(FreshnessKey.profile(1))
+        w.owner = 2
+        w.store.markFetched(FreshnessKey.character(5))
+
+        w.store.forgetEntityPages(owner = 1)
+
+        w.owner = 1
+        assertFalse(w.store.isFresh(FreshnessKey.character(5), 15.minutes))
+        assertFalse(w.store.isFresh(FreshnessKey.staff(6), 15.minutes))
+        assertFalse(w.store.isFresh(FreshnessKey.studio(7), 15.minutes))
+        assertTrue(w.store.isFresh(FreshnessKey.library(com.anisync.android.type.MediaType.ANIME), 15.minutes))
+        assertTrue(w.store.isFresh(FreshnessKey.profile(1), 15.minutes))
+        w.owner = 2
+        assertTrue("the other account keeps its page", w.store.isFresh(FreshnessKey.character(5), 15.minutes))
+    }
 }

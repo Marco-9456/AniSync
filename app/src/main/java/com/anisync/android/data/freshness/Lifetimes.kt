@@ -133,4 +133,15 @@ object FreshnessKey {
     fun character(id: Int) = "character.$id"
     fun staff(id: Int) = "staff.$id"
     fun studio(id: Int) = "studio.$id"
+
+    /** What the keys of [character], [staff] and [studio] start with, for dropping every page of the three kinds. */
+    val ENTITY_PAGE_PREFIXES = listOf("character.", "staff.", "studio.")
+}
+
+/**
+ * A title joined or left the viewer's list. Character, staff and studio pages mark which of their
+ * titles are on it, so none of those pages is served from the cache as it was.
+ */
+fun FreshnessStore.forgetEntityPages(owner: Int = owner()) {
+    FreshnessKey.ENTITY_PAGE_PREFIXES.forEach { forgetPrefix(it, owner) }
 }
