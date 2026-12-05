@@ -1085,22 +1085,33 @@ internal fun PlayerSurface(
         }
         background.volume = 0f
         background.playWhenReady = false
+        var initialSeekCompleted = false
         while (true) {
             if (background.playbackState == Player.STATE_READY) {
                 val primaryPosition = exoPlayer.currentPosition
-                if (kotlin.math.abs(background.currentPosition - primaryPosition) > 300L) {
+                if (!initialSeekCompleted) {
+                    // The duplicate can finish preparing after the foreground has already
+                    // advanced. Always align its first frame before allowing it to play.
+                    background.playWhenReady = false
                     background.seekTo(primaryPosition)
+                    initialSeekCompleted = true
+                } else {
+                    // Separate decoders do not share a playback clock. Correct drift frequently
+                    // and at a much tighter threshold so the ambient image stays visually aligned.
+                    val drift = primaryPosition - background.currentPosition
+                    if (kotlin.math.abs(drift) > 35L) {
+                        background.seekTo(primaryPosition)
+                    }
                 }
-                if (background.playbackParameters.speed != exoPlayer.playbackParameters.speed) {
+                val primarySpeed = exoPlayer.playbackParameters.speed
+                if (background.playbackParameters.speed != primarySpeed) {
                     background.playbackParameters = exoPlayer.playbackParameters
                 }
-                // Start the ambient layer only after its first seek, so it never flashes
-                // the beginning of the episode while the foreground is already further ahead.
                 background.playWhenReady = exoPlayer.playWhenReady
             } else {
                 background.playWhenReady = false
             }
-            delay(250L)
+            delay(32L)
         }
     }
 
