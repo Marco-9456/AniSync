@@ -2202,19 +2202,15 @@ internal fun VideoControlsOverlay(
     }
 }
 
-/** Formats a millisecond position as Indonesian hours and minutes. */
+/** Formats a millisecond position as m:ss, or h:mm:ss for durations of an hour or more. */
 internal fun formatTime(ms: Long): String {
-    val totalMinutes = (ms / 60_000L).coerceAtLeast(0L)
-    if (totalMinutes == 0L) {
-        val seconds = (ms / 1_000L).coerceAtLeast(0L)
-        return "$seconds detik"
-    }
-
-    val hours = totalMinutes / 60L
-    val minutes = totalMinutes % 60L
-    return when {
-        hours > 0L && minutes > 0L -> "$hours jam $minutes menit"
-        hours > 0L -> "$hours jam"
-        else -> "$minutes menit"
+    val totalSeconds = (ms / 1_000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3_600L
+    val minutes = (totalSeconds % 3_600L) / 60L
+    val seconds = totalSeconds % 60L
+    return if (hours > 0L) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%d:%02d".format(minutes, seconds)
     }
 }
