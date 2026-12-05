@@ -108,6 +108,24 @@ class PeopleCountsCacheTest {
     }
 
     @Test
+    fun `a pull reaches the network and shows the new totals`() = runTest {
+        val net = ScenarioNetwork(this, respond = ::answer)
+        val source = PeopleCountsSource(net.client, PeopleCountsMemory(net.wallClock))
+
+        answering = counts(following = 28, followers = 30)
+        source.totals(owner = 1, userId = 5_603_468)
+        answering = counts(following = 28, followers = 31)
+        val remembered = source.totals(owner = 1, userId = 5_603_468)
+        val pulled = source.totals(owner = 1, userId = 5_603_468, refresh = true)
+        val afterwards = source.totals(owner = 1, userId = 5_603_468)
+
+        assertEquals("inside the hour the old totals stand", 28 to 30, (remembered as Result.Success).data)
+        assertEquals("a pull asks again", 28 to 31, (pulled as Result.Success).data)
+        assertEquals("and what it brought is kept", 28 to 31, (afterwards as Result.Success).data)
+        assertEquals(2, net.seen.count { it == "GetUserPeopleCounts" })
+    }
+
+    @Test
     fun `a total that moved is asked for again`() = runTest {
         val net = ScenarioNetwork(this, respond = ::answer)
         val source = PeopleCountsSource(net.client, PeopleCountsMemory(net.wallClock))

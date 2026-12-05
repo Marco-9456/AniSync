@@ -850,21 +850,7 @@ class ProfileViewModel @Inject constructor(
                 localState.update { if (it.dataFetchedAt == fetchedAt) it else it.copy(dataFetchedAt = fetchedAt) }
             }
             .launchIn(viewModelScope)
-        viewModelScope.launch(requestSource("profile.counts")) {
-            val profile = uiState.first { it.profile != null }.profile ?: return@launch
-            if (profile.isLocked) return@launch
-            val profileId = profile.id
-            val result = profileRepository.getPeopleCounts(profileId)
-            if (result is Result.Success) {
-                val (following, followers) = result.data
-                socialState.update {
-                    it.copy(
-                        followingTotal = it.followingTotal ?: following,
-                        followersTotal = it.followersTotal ?: followers
-                    )
-                }
-            }
-        }
+        loadPeopleCounts(refresh = false)
         // Overview shows what they are watching and, on someone else's profile, how their list
         // compares, so the anime list loads with the profile. The latest review is asked for when
         // the Overview reaches its card (LoadOverviewReviews), it is the last block on a phone.
@@ -1341,6 +1327,34 @@ class ProfileViewModel @Inject constructor(
      *   feed are loaded again: the soft refresh that opened the screen has loaded the open tab already,
      *   and the follow state and the People lists have been asked for once.
      */
+    /**
+     * The follower and following totals for the header. Opening the page keeps a total a list page
+     * already brought and takes what is remembered, a pull asks again and shows the answer.
+     */
+    private fun loadPeopleCounts(refresh: Boolean) {
+        viewModelScope.launch(requestSource("profile.counts")) {
+            val profile = uiState.first { it.profile != null }.profile ?: return@launch
+            if (profile.isLocked) return@launch
+            val result = profileRepository.getPeopleCounts(profile.id, refresh)
+            if (result is Result.Success) {
+                val (following, followers) = result.data
+                socialState.update {
+                    if (refresh) {
+                        it.copy(
+                            followingTotal = following ?: it.followingTotal,
+                            followersTotal = followers ?: it.followersTotal
+                        )
+                    } else {
+                        it.copy(
+                            followingTotal = it.followingTotal ?: following,
+                            followersTotal = it.followersTotal ?: followers
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     private fun refresh(forceNetwork: Boolean = true, revalidating: Boolean = false) {
         if (forceNetwork && !revalidating && localState.value.selectedTab == ProfileTab.STATS) {
             loadRecaps(refresh = true)
@@ -1351,6 +1365,7 @@ class ProfileViewModel @Inject constructor(
         // fires AFTER a rate limit happens; this prevents the burst from
         // queuing in the first place.
         if (!refreshMutex.tryLock()) return
+        if (forceNetwork && !revalidating) loadPeopleCounts(refresh = true)
         localState.update { it.copy(isRefreshing = true) }
         // A refresh replaces the activity seed with a fresh page 1, so drop any
         // lazily-loaded older pages — they'd misalign or duplicate atop the new seed.

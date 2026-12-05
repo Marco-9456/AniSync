@@ -880,9 +880,10 @@ private suspend fun ScenarioNetwork.statsLoad(target: Int) = withRequestSource("
 }
 
 /** ProfileRepositoryImpl.getPeopleCounts, through the same source. An hour in memory, the network after it. */
-private suspend fun ScenarioNetwork.peopleCountsLoad(target: Int) = withRequestSource("profile.counts") {
-    attempt { peopleCounts.totals(freshness.owner(), target) is DomainResult.Success }
-}
+private suspend fun ScenarioNetwork.peopleCountsLoad(target: Int, refresh: Boolean = false) =
+    withRequestSource("profile.counts") {
+        attempt { peopleCounts.totals(freshness.owner(), target, refresh) is DomainResult.Success }
+    }
 
 /**
  * PR1 to PR5. ProfileViewModel at open. The soft refresh at composition reads the profile and its feed
@@ -945,13 +946,18 @@ internal suspend fun ScenarioNetwork.s8OwnProfile(reviewsInView: Boolean = false
 internal suspend fun ScenarioNetwork.s11OtherProfile() = openProfile(own = false, cachedAlready = false)
 
 /**
- * UX1. The pull gesture on a profile as ProfileViewModel sends it: the profile and its feed again,
+ * UX1. The pull gesture on a profile as ProfileViewModel sends it: the profile, its feed and the
+ * follower and following totals again,
  * unless both came over the network within [Lifetimes.PULL_COOLDOWN], which it reads from the same
  * freshness record.
  */
 internal suspend fun ScenarioNetwork.pullProfile(own: Boolean) {
     if (freshness.isFresh(FreshnessKey.profile(profileTarget(own)), Lifetimes.PULL_COOLDOWN)) return
-    withRequestSource("profile.open") { profileLoad(own, FetchPolicy.NetworkOnly) }
+    coroutineScope {
+        launch { withRequestSource("profile.open") { profileLoad(own, FetchPolicy.NetworkOnly) } }
+        // The follower and following totals are asked for again with the pull, past what is remembered.
+        launch { peopleCountsLoad(profileTarget(own), refresh = true) }
+    }
 }
 
 /** UX1. Your own profile opens, and is pulled [gapSeconds] later. */

@@ -303,7 +303,8 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s8iOwnProfilePulledAfterTheCooldown() = runTest {
-        scenario("S8i", "own profile open, then a pull fifteen seconds later", 9) { s8hOwnProfileThenPull(gapSeconds = 15) }
+        // Was 9: the pull also asks for the follower and following totals, which are two roots.
+        scenario("S8i", "own profile open, then a pull fifteen seconds later", 11) { s8hOwnProfileThenPull(gapSeconds = 15) }
     }
 
     @Test fun s8bOwnProfileThenStatus() = runTest {

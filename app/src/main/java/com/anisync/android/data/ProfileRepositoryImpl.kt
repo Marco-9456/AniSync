@@ -535,11 +535,11 @@ class ProfileRepositoryImpl @Inject constructor(
             }
         }
 
-    override suspend fun getPeopleCounts(userId: Int): Result<Pair<Int?, Int?>> =
-        dedupe("people-counts:$userId") {
+    override suspend fun getPeopleCounts(userId: Int, refresh: Boolean): Result<Pair<Int?, Int?>> =
+        dedupe("people-counts:$userId:$refresh") {
             // Counts move slowly. The memory keeps each person's for an hour, and a follow made in
-            // the app forgets them (see forgetPeopleCounts).
-            peopleCounts.totals(accountStore.activeOwnerId(), userId)
+            // the app forgets them (see forgetPeopleCounts). A pull asks again.
+            peopleCounts.totals(accountStore.activeOwnerId(), userId, refresh)
         }
 
     /** A follow changes the count on both profiles, so neither is read from memory until it is asked again. */

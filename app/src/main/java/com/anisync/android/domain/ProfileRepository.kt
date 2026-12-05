@@ -194,9 +194,10 @@ interface ProfileRepository {
 
     /**
      * Following and follower totals alone, for the header. An answer is kept for an hour, and a follow,
-     * an unfollow or a removed follower made through this repository ends it early.
+     * an unfollow or a removed follower made through this repository ends it early. A pull passes
+     * [refresh] to ask again whatever is kept.
      */
-    suspend fun getPeopleCounts(userId: Int): Result<Pair<Int?, Int?>>
+    suspend fun getPeopleCounts(userId: Int, refresh: Boolean = false): Result<Pair<Int?, Int?>>
 
     /** The profile carries 25 of each favourite kind, this pages through the rest. */
     suspend fun getFavoritesOfKind(

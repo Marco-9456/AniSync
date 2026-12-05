@@ -25,9 +25,9 @@ class PeopleCountsSource @Inject constructor(
     private val memory: PeopleCountsMemory,
 ) {
 
-    /** (following, followers) of [userId] as seen by account [owner]. */
-    suspend fun totals(owner: Int, userId: Int): Result<Pair<Int?, Int?>> =
-        memory.counts(owner, userId) {
+    /** (following, followers) of [userId] as seen by account [owner]. A pull passes [refresh] to ask again. */
+    suspend fun totals(owner: Int, userId: Int, refresh: Boolean = false): Result<Pair<Int?, Int?>> =
+        memory.counts(owner, userId, refresh) {
             safeApiCall {
                 val response = apolloClient.query(GetUserPeopleCountsQuery(userId = userId))
                     .fetchPolicy(FetchPolicy.NetworkOnly)

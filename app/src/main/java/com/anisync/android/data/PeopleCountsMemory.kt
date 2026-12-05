@@ -27,12 +27,16 @@ class PeopleCountsMemory(wallClock: () -> Long) {
         wallClock = wallClock,
     )
 
-    /** The totals of [userId] as (following, followers), from memory when young enough, else from [load]. */
+    /**
+     * The totals of [userId] as (following, followers), from memory when young enough, else from
+     * [load]. A pull passes [refresh] to ask again whatever is held, and keeps the answer.
+     */
     suspend fun counts(
         owner: Int,
         userId: Int,
+        refresh: Boolean = false,
         load: suspend () -> Result<Pair<Int?, Int?>>,
-    ): Result<Pair<Int?, Int?>> = totals.load(Key(owner, userId), load = load)
+    ): Result<Pair<Int?, Int?>> = totals.load(Key(owner, userId), refresh = refresh, load = load)
 
     /** A total of [userId] moved, so no account's copy of it is what is remembered. */
     fun forget(userId: Int) {
