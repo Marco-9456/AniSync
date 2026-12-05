@@ -1346,7 +1346,8 @@ private fun RenderSingleBlock(
                     VideoPlayer(
                         url = block.url,
                         modifier = Modifier.fillMaxWidth(),
-                        startMuted = false
+                        startMuted = false,
+                        playbackSpeedOverride = 1f
                     )
                 }
             }
