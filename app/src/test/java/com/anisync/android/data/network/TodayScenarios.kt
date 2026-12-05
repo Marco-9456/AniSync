@@ -24,7 +24,6 @@ import com.anisync.android.GetTrendingQuery
 import com.anisync.android.GetUpcomingMediaQuery
 import com.anisync.android.GetUserFollowStateQuery
 import com.anisync.android.GetUserLibraryQuery
-import com.anisync.android.GetUserPeopleCountsQuery
 import com.anisync.android.GetUserReviewsQuery
 import com.anisync.android.GetUserStatisticsQuery
 import com.anisync.android.GetViewerListEntryQuery
@@ -829,11 +828,9 @@ private suspend fun ScenarioNetwork.statsLoad(target: Int) = withRequestSource("
     getRecording(GetUserStatisticsQuery(userId = Optional.present(target)), policy, key)
 }
 
-/** ProfileRepositoryImpl.getPeopleCounts. An hour inside the cache, the network after it. */
+/** ProfileRepositoryImpl.getPeopleCounts, through the same source. An hour in memory, the network after it. */
 private suspend fun ScenarioNetwork.peopleCountsLoad(target: Int) = withRequestSource("profile.counts") {
-    val key = FreshnessKey.peopleCounts(target)
-    val policy = if (freshness.isFresh(key, Lifetimes.PEOPLE_COUNTS)) FetchPolicy.CacheFirst else FetchPolicy.NetworkFirst
-    getRecording(GetUserPeopleCountsQuery(userId = target), policy, key)
+    attempt { peopleCounts.totals(freshness.owner(), target) is DomainResult.Success }
 }
 
 /**

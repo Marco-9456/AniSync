@@ -12,7 +12,6 @@ import com.anisync.android.ToggleUserFollowMutation
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
-import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.local.dao.UserProfileDao
 import com.anisync.android.data.local.toDomain
 import com.anisync.android.data.local.toEntity
@@ -62,7 +61,8 @@ class ProfileRepositoryImpl @Inject constructor(
     private val userProfileDao: UserProfileDao,
     private val notificationBadgeStore: NotificationBadgeStore,
     private val accountStore: AccountStore,
-    private val freshness: FreshnessStore
+    private val freshness: FreshnessStore,
+    private val peopleCounts: PeopleCountsSource
 ) : ProfileRepository {
 
     /**
@@ -534,32 +534,15 @@ class ProfileRepositoryImpl @Inject constructor(
 
     override suspend fun getPeopleCounts(userId: Int): Result<Pair<Int?, Int?>> =
         dedupe("people-counts:$userId") {
-            safeApiCall {
-                val owner = freshness.owner()
-                val key = FreshnessKey.peopleCounts(userId)
-                // Counts move slowly. Inside their lifetime the cached answer stands, and a follow
-                // made in the app forgets them (see forgetPeopleCounts).
-                val policy = if (freshness.isFresh(key, Lifetimes.PEOPLE_COUNTS, owner)) {
-                    FetchPolicy.CacheFirst
-                } else {
-                    FetchPolicy.NetworkFirst
-                }
-                val response = apolloClient.query(com.anisync.android.GetUserPeopleCountsQuery(userId = userId))
-                    .fetchPolicy(policy)
-                    .execute()
-                if (response.hasErrors()) {
-                    throw Exception(response.errors?.first()?.message ?: "Unknown API Error")
-                }
-                val data = response.data ?: throw Exception("Empty response data")
-                freshness.recordAnswer(key, response.isFromCache, owner)
-                data.following?.pageInfo?.total to data.followers?.pageInfo?.total
-            }
+            // Counts move slowly. The memory keeps each person's for an hour, and a follow made in
+            // the app forgets them (see forgetPeopleCounts).
+            peopleCounts.totals(accountStore.activeOwnerId(), userId)
         }
 
-    /** A follow changes the count on both profiles, so neither is read from the cache until it is asked again. */
+    /** A follow changes the count on both profiles, so neither is read from memory until it is asked again. */
     private fun forgetPeopleCounts(userId: Int) {
-        freshness.forget(FreshnessKey.peopleCounts(userId))
-        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { freshness.forget(FreshnessKey.peopleCounts(it)) }
+        peopleCounts.forget(userId)
+        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { peopleCounts.forget(it) }
     }
 
     override suspend fun getFavoritesOfKind(

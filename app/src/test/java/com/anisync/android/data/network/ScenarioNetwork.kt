@@ -1,6 +1,8 @@
 package com.anisync.android.data.network
 
 import com.anisync.android.cache.Cache.cache
+import com.anisync.android.data.PeopleCountsMemory
+import com.anisync.android.data.PeopleCountsSource
 import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.freshness.InMemoryFreshness
 import com.anisync.android.data.util.Clock
@@ -108,6 +110,9 @@ internal class ScenarioNetwork(
         .addInterceptor(RequestCostInterceptor(), ApolloInterceptor.InsertionPoint.BeforeNetwork)
         .cache(MemoryCacheFactory(maxSizeBytes = 10 * 1024 * 1024), defaultMaxAge = 1.days)
         .build()
+
+    /** The follower and following totals, asked for through the source the app uses. */
+    val peopleCounts = PeopleCountsSource(client, PeopleCountsMemory(wallClock))
 
     /** Units AniList charged for everything it served. */
     val unitsCharged: Int get() = ledger.state.value.totalUnits

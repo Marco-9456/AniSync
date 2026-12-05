@@ -6,8 +6,6 @@ import com.anisync.android.DeclineFollowRequestMutation
 import com.anisync.android.GetFollowRequestsQuery
 import com.anisync.android.GetSentFollowRequestsQuery
 import com.anisync.android.data.account.AccountStore
-import com.anisync.android.data.freshness.FreshnessKey
-import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.FollowRequestPage
 import com.anisync.android.domain.FollowRequestRepository
@@ -25,7 +23,7 @@ import javax.inject.Inject
 class FollowRequestRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
     private val accountStore: AccountStore,
-    private val freshness: FreshnessStore,
+    private val peopleCounts: PeopleCountsSource,
 ) : FollowRequestRepository {
 
     override suspend fun received(page: Int): Result<FollowRequestPage> = safeApiCall {
@@ -57,8 +55,8 @@ class FollowRequestRepositoryImpl @Inject constructor(
     override suspend fun approve(userId: Int): Result<Unit> = safeApiCall {
         apolloClient.mutation(ApproveFollowRequestMutation(userId = userId)).execute().dataOrFail()
         // The requester now follows the viewer, which moves a count on each profile.
-        freshness.forget(FreshnessKey.peopleCounts(userId))
-        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { freshness.forget(FreshnessKey.peopleCounts(it)) }
+        peopleCounts.forget(userId)
+        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { peopleCounts.forget(it) }
         Unit
     }
 

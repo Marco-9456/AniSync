@@ -130,7 +130,6 @@ object FreshnessKey {
     const val TRENDING = "trending"
     fun profile(userId: Int) = "profile.$userId"
     fun stats(userId: Int) = "stats.$userId"
-    fun peopleCounts(userId: Int) = "people.$userId"
     fun character(id: Int) = "character.$id"
     fun staff(id: Int) = "staff.$id"
     fun studio(id: Int) = "studio.$id"
