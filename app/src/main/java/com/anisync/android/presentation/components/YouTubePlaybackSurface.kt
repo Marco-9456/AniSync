@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.components
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,7 +66,8 @@ internal fun YouTubePlaybackSurface(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .background(Color(0xFF101010), RoundedCornerShape(8.dp)),
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF101010)),
         contentAlignment = Alignment.Center
     ) {
         val stream = resolved
@@ -74,6 +76,7 @@ internal fun YouTubePlaybackSurface(
                 url = stream.url,
                 headers = stream.headers,
                 modifier = Modifier.fillMaxSize(),
+                containerCornerRadius = 8.dp,
                 playerCache = null,
                 httpClient = YouTubeStreamResolver.playbackHttpClient,
                 mimeType = stream.mimeType,
