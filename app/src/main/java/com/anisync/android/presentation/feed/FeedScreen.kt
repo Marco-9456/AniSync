@@ -32,6 +32,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -63,6 +64,7 @@ import com.anisync.android.presentation.settings.activityMergeLabel
 import com.anisync.android.presentation.util.LocalMainNavBarInset
 import com.anisync.android.presentation.util.LocalRailFabState
 import com.anisync.android.presentation.util.SetRailFab
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** AniList answers 429 when the app asks faster than its budget allows. */
@@ -173,6 +175,15 @@ fun FeedScreen(
                     .zIndex(1f)
             )
 
+            // A page that failed is asked for again when the reader moves, not the moment the list
+            // recomposes. The scroll that ran into the failure ends first, then the next one counts.
+            LaunchedEffect(uiState.paginationFailed) {
+                if (!uiState.paginationFailed) return@LaunchedEffect
+                snapshotFlow { listState.isScrollInProgress }.first { !it }
+                snapshotFlow { listState.isScrollInProgress }.first { it }
+                viewModel.onAction(FeedAction.RetryLoadMore)
+            }
+
             // Reaching the top is the same answer the pill offers, so it stops asking.
             LaunchedEffect(atTop, uiState.newActivityCount) {
                 if (atTop && uiState.newActivityCount > 0) {
@@ -235,7 +246,7 @@ fun FeedScreen(
                             contentType = { _, item -> item::class }
                         ) { index, item ->
 
-                            if (index >= feedItems.size - 4 && uiState.hasNextPage && !uiState.isLoading && !uiState.isPaginating) {
+                            if (uiState.wantsNextPage(index, feedItems.size)) {
                                 LaunchedEffect(index) {
                                     viewModel.onAction(FeedAction.LoadMore)
                                 }

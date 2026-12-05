@@ -160,7 +160,7 @@ class FeedViewModel @Inject constructor(
     fun onAction(action: FeedAction) {
         when (action) {
             is FeedAction.Refresh -> {
-                _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+                _uiState.update { it.copy(isRefreshing = true, errorMessage = null, paginationFailed = false) }
                 load(step = 1, replaceExisting = true)
             }
 
@@ -171,10 +171,12 @@ class FeedViewModel @Inject constructor(
 
             is FeedAction.LoadMore -> {
                 val s = _uiState.value
-                if (!s.hasNextPage || s.isLoading || s.isPaginating) return
+                if (!s.hasNextPage || s.isLoading || s.isPaginating || s.paginationFailed) return
                 _uiState.update { it.copy(isPaginating = true) }
                 load(step = s.pagesLoaded + 1)
             }
+
+            is FeedAction.RetryLoadMore -> _uiState.update { it.copy(paginationFailed = false) }
 
             is FeedAction.OnFilterChange -> {
                 if (_uiState.value.filter == action.filter) return
@@ -535,32 +537,17 @@ class FeedViewModel @Inject constructor(
                             newActivityCount = if (step == 1) 0 else current.newActivityCount,
                             newActivityNeedsReload = step != 1 && current.newActivityNeedsReload,
                             errorMessage = null,
-                            errorCode = null
+                            errorCode = null,
+                            paginationFailed = false
                         )
                     }
                 }
 
                 is Result.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            isPaginating = false,
-                            // A refresh that failed under a drawn feed keeps what is on screen;
-                            // with nothing drawn there is nothing to protect, and silence would
-                            // read as "no activity" rather than "this did not load".
-                            errorMessage = if (silent && it.items.isNotEmpty()) {
-                                it.errorMessage
-                            } else {
-                                result.message
-                            },
-                            errorCode = if (silent && it.items.isNotEmpty()) {
-                                it.errorCode
-                            } else {
-                                result.code
-                            }
-                        )
-                    }
+                    // A refresh that failed under a drawn feed keeps what is on screen; with nothing
+                    // drawn there is nothing to protect, and silence would read as "no activity"
+                    // rather than "this did not load".
+                    _uiState.update { it.afterFailedLoad(step, silent, result.message, result.code) }
                 }
             }
         }

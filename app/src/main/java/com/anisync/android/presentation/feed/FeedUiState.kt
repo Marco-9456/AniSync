@@ -14,6 +14,8 @@ import kotlinx.collections.immutable.persistentSetOf
 data class FeedUiState(
     val isLoading: Boolean = true,
     val isPaginating: Boolean = false,
+    /** The last request for a further page failed, so the list waits for the reader to scroll before asking again. */
+    val paginationFailed: Boolean = false,
     val isRefreshing: Boolean = false,
     val items: ImmutableList<UserActivity> = persistentListOf(),
     val hasNextPage: Boolean = false,
@@ -57,6 +59,9 @@ sealed interface FeedAction {
     /** The pull gesture: a refresh, unless the page came back a moment ago. */
     data object PullRefresh : FeedAction
     data object LoadMore : FeedAction
+
+    /** The reader scrolled after a page failed, so paging is let loose to try again. */
+    data object RetryLoadMore : FeedAction
     data class OnFilterChange(val filter: FeedFilter) : FeedAction
     data class OnScopeChange(val scope: FeedScope) : FeedAction
     /** The Anime and Manga chips: list activity of one type, in one step. */
