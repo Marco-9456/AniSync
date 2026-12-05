@@ -3,7 +3,6 @@ package com.anisync.android.presentation.components
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.compose.material.icons.filled.Brightness6
 import android.provider.Settings as AndroidSettings
@@ -239,9 +238,6 @@ fun VideoPlayer(
     // inside this Activity. No Activity launch or player handoff occurs.
     var handedOff by remember { mutableStateOf(false) }
     var fullscreenOverlayVisible by remember { mutableStateOf(false) }
-    val originalRequestedOrientation = remember(hostActivity) {
-        hostActivity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
     val isHandedOff by rememberUpdatedState(handedOff)
     val currentOnPlaybackEnded by rememberUpdatedState(onPlaybackEnded)
     val currentOnAutoNextChange by rememberUpdatedState(onAutoNextChange)
@@ -575,7 +571,6 @@ fun VideoPlayer(
         FullscreenVideoBridge.isFullscreen = false
         FullscreenVideoBridge.player = null
         FullscreenVideoBridge.requestCloseFullscreen = null
-        hostActivity?.requestedOrientation = originalRequestedOrientation
         if (FullscreenVideoBridge.ownerDisposed) {
             FullscreenVideoBridge.ownerDisposed = false
             FullscreenVideoBridge.onPlaybackEnded = null
@@ -596,7 +591,6 @@ fun VideoPlayer(
             FullscreenVideoBridge.isFullscreen = true
             handedOff = true
             fullscreenOverlayVisible = true
-            hostActivity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             onFullscreenEntered()
         }
     }
