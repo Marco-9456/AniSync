@@ -25,7 +25,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -99,7 +98,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -919,7 +917,7 @@ private fun CinematicBackgroundSurface(
             onDispose { }
         } else {
             val attach = {
-                if (view.isAttachedToWindow && view.isAvailable) {
+                if (view.isAttachedToWindow) {
                     player.setVideoTextureView(view)
                 }
             }
