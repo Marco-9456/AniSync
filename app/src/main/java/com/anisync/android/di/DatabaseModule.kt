@@ -4,7 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import com.anisync.android.data.local.AppDatabase
 import com.anisync.android.data.local.Migrations
-import com.anisync.android.data.local.dao.LinkPreviewDao\nimport com.anisync.android.data.local.dao.LibraryDao
+import com.anisync.android.data.local.dao.LinkPreviewDao
+import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.SavedForumThreadDao
 import com.anisync.android.data.local.dao.UserProfileDao
