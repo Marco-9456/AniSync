@@ -7,10 +7,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -32,6 +28,7 @@ import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.SheetLabel
 import com.anisync.android.presentation.details.components.ThemeSheetIdentity
 import com.anisync.android.presentation.details.components.SourceChip
+import com.anisync.android.presentation.library.components.SortIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -589,9 +586,8 @@ internal fun CloudStreamWatchContent(
                     shape = androidx.compose.foundation.shape.CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Sort,
-                        contentDescription = if (newestFirst) "Urutkan episode paling lama" else "Urutkan episode paling baru",
+                    SortIcon(
+                        isAscending = !newestFirst,
                         modifier = Modifier.padding(11.dp).size(20.dp)
                     )
                 }
