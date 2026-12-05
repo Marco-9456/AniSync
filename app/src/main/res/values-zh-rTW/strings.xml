@@ -2119,4 +2119,11 @@
     <string name="stats_best_format_one_shot_theirs">看起來他更偏愛短篇</string>
     <string name="stats_best_format_other_theirs">看起來這種媒體類型更受他偏愛</string>
     <string name="profile_list_empty_other">%1$s 的 %2$s 空空如也</string>
+    <string name="recap_song_opening_top">你榜首動畫的片頭曲</string>
+    <string name="recap_song_opening_of">%1$s 的片頭曲</string>
+    <string name="recap_in_progress_pill">共看了 %2$s · %1$s，其中以 %3$s · %4$s 居首</string>
+    <string name="profile_list_sort">排序方式</string>
+    <string name="cd_sort_library">排序倉庫方式</string>
+    <string name="profile_list_show_grid">改以網格式展示</string>
+    <string name="profile_list_show_rows">改以清單式展示</string>
 </resources>
