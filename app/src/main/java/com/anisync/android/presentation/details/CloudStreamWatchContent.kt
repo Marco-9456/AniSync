@@ -109,8 +109,8 @@ internal fun CloudStreamWatchContent(
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
-            // Prevent manual dismissal so the episode sheet remains the player owner.
-            target != SheetValue.Hidden || episodeFullscreenActive || FullscreenVideoBridge.isFullscreen
+            // Allow manual dismissal only outside fullscreen; leave fullscreen rotation handling unchanged.
+            target != SheetValue.Hidden || (!episodeFullscreenActive && !FullscreenVideoBridge.isFullscreen)
         },
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
