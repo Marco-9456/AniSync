@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,13 +70,20 @@ fun rememberDataAgeLabel(
     return label
 }
 
+private val DataAgeRowPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp)
+
 /**
- * The line itself, pinned under a screen's header so it stays in view however far the list below has
- * scrolled. It grows into place and shrinks away when [label] comes and goes, and keeps the last
- * words it showed while it leaves.
+ * The line itself. The Library pins it under its header so it stays in view however far the list
+ * below has scrolled, the profile keeps it in the header that scrolls away. It grows into place and
+ * shrinks away when [label] comes and goes, and keeps the last words it showed while it leaves.
+ * [contentPadding] lines it up with whatever sits above it.
  */
 @Composable
-fun DataAgeRow(label: String?, modifier: Modifier = Modifier) {
+fun DataAgeRow(
+    label: String?,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = DataAgeRowPadding,
+) {
     var shown by remember { mutableStateOf("") }
     if (label != null) shown = label
     val motion = MaterialTheme.motionScheme
@@ -88,7 +96,7 @@ fun DataAgeRow(label: String?, modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, top = 8.dp),
+                .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
