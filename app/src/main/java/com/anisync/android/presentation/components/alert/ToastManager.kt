@@ -157,11 +157,12 @@ class ToastManager @Inject constructor(
      * Called from [RateLimitNotice], which owns the decision to raise it at all and re-raises it for
      * as long as the block lasts.
      */
-    fun showRateLimit(retryAtElapsedMs: Long, totalSeconds: Long, key: String) {
+    fun showRateLimit(retryAtElapsedMs: Long, totalSeconds: Long, key: String, shared: Boolean = false) {
+        val body = if (shared) R.string.alert_rate_limited_shared_body else R.string.alert_rate_limited_body
         showToast(
             type = ToastType.RATE_LIMITED,
             title = titleFor(ToastType.RATE_LIMITED),
-            message = AppLocale.wrap(context).getString(R.string.alert_rate_limited_body),
+            message = AppLocale.wrap(context).getString(body),
             countdown = ToastCountdown(retryAtElapsedMs, totalSeconds),
             key = key,
         )
