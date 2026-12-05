@@ -1063,7 +1063,15 @@ internal fun PlayerSurface(
                 httpClient = requestHttpClient,
                 mimeType = requestMimeType,
                 audioRenderer = audioRenderer
-            )
+            ).also { backgroundPlayer ->
+                // The ambient image is blurred, so decoding at full resolution wastes GPU/decoder
+                // resources. Disable audio entirely and cap this secondary stream at 1280px.
+                backgroundPlayer.trackSelectionParameters = backgroundPlayer.trackSelectionParameters
+                    .buildUpon()
+                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
+                    .setMaxVideoSize(1280, 1280)
+                    .build()
+            }
         } else null
     }
     DisposableEffect(cinematicPlayer) {
