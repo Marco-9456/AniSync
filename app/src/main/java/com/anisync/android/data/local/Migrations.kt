@@ -149,11 +149,18 @@ object Migrations {
         }
     }
 
-    /** v33 to v34: add durable AniList rich-text preview cache. */\n    val MIGRATION_33_34 = object : Migration(33, 34) {\n        override fun migrate(db: SupportSQLiteDatabase) {\n            db.execSQL(\"CREATE TABLE IF NOT EXISTS `link_previews` (`cacheKey` TEXT NOT NULL, `type` TEXT NOT NULL, `mediaId` INTEGER NOT NULL, `slug` TEXT, `title` TEXT NOT NULL, `imageUrl` TEXT, `coverColor` TEXT, `subtitle` TEXT, `score` INTEGER, `genres` TEXT NOT NULL, `cachedAt` INTEGER NOT NULL, PRIMARY KEY(`cacheKey`))\")\n            db.execSQL(\"CREATE INDEX IF NOT EXISTS `index_link_previews_cachedAt` ON `link_previews` (`cachedAt`)\")\n        }\n    }\n\n    val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+    /** v33 to v34: add durable AniList rich-text preview cache. */
+    val MIGRATION_33_34 = object : Migration(33, 34) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `link_previews` (`cacheKey` TEXT NOT NULL, `type` TEXT NOT NULL, `mediaId` INTEGER NOT NULL, `slug` TEXT, `title` TEXT NOT NULL, `imageUrl` TEXT, `coverColor` TEXT, `subtitle` TEXT, `score` INTEGER, `genres` TEXT NOT NULL, `cachedAt` INTEGER NOT NULL, PRIMARY KEY(`cacheKey`))")
+        }
+    }
+\n    val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         MIGRATION_22_23,
         MIGRATION_30_31,
         MIGRATION_31_32,
-        MIGRATION_32_33,\n        MIGRATION_33_34,
+        MIGRATION_32_33,
+        MIGRATION_33_34,
     )
 
     // ─────────────────────────────────────────────────────────────────────────────
