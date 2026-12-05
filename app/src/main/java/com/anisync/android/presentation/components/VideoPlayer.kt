@@ -1000,13 +1000,23 @@ internal fun PlayerSurface(
             var bufferHeight = 0
             var bufferIndex = 0
             var disposed = false
+            var lastCaptureFrameNanos = 0L
+            // Capture at 30 fps rather than every display refresh. This leaves enough time
+            // for TextureView.getBitmap() to finish while keeping the ambient image responsive.
+            val captureIntervalNanos = 33_333_333L
 
-            fun captureLatestFrame() {
+            fun captureLatestFrame(frameTimeNanos: Long) {
                 if (disposed || !exoPlayer.isPlaying || !view.isAvailable ||
                     view.width <= 0 || view.height <= 0
                 ) return
-                val width = (view.width / 4).coerceAtLeast(1)
-                val height = (view.height / 4).coerceAtLeast(1)
+                if (lastCaptureFrameNanos != 0L &&
+                    frameTimeNanos - lastCaptureFrameNanos < captureIntervalNanos
+                ) return
+                lastCaptureFrameNanos = frameTimeNanos
+                // Half-size preserves noticeably more detail than the old quarter-size
+                // snapshot. The 30 fps cap keeps the extra bitmap bandwidth bounded.
+                val width = (view.width / 2).coerceAtLeast(1)
+                val height = (view.height / 2).coerceAtLeast(1)
                 if (width != bufferWidth || height != bufferHeight) {
                     // Do not recycle frames here. Compose's BitmapPainter / recorded
                     // graphics layers can retain the previous ImageBitmap for another draw
@@ -1034,7 +1044,7 @@ internal fun PlayerSurface(
             val frameCallback = object : android.view.Choreographer.FrameCallback {
                 override fun doFrame(frameTimeNanos: Long) {
                     if (disposed) return
-                    captureLatestFrame()
+                    captureLatestFrame(frameTimeNanos)
                     if (!disposed && exoPlayer.isPlaying) choreographer.postFrameCallback(this)
                 }
             }
