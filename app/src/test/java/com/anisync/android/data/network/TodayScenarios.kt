@@ -73,6 +73,9 @@ import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.mediaHalfForSave
 import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.data.ResultMemory
+import com.anisync.android.data.ReviewListMemory
+import com.anisync.android.domain.ReviewSortOption
+import com.anisync.android.domain.UserReviewsPage
 import com.anisync.android.domain.ResultCategory
 import com.anisync.android.presentation.discover.SearchBuckets
 import com.anisync.android.presentation.discover.SearchTiers
@@ -1387,6 +1390,95 @@ internal suspend fun ScenarioNetwork.s20bOverviewFeedSwitch() {
     overview.openRecent()
     delay(30_000)
     overview.switchBack()
+}
+
+// --- Recent reviews ---
+
+/**
+ * RV2. The recent reviews list as Discover's rail and the Reviews screen ask for it, through the same
+ * [ReviewListMemory] the repository reads with: a page of one filter and sort, from memory inside
+ * [Lifetimes.REVIEW_LIST]. A pull on Discover asks again, and a vote ends what is remembered.
+ */
+internal class ReviewListsScript(private val net: ScenarioNetwork) {
+    private val memory = ReviewListMemory(net.wallClock) { Assumed.ME }
+
+    /** Discover's reviews rail, page 1 of one media type. [refresh] is the pull to refresh. */
+    suspend fun rail(type: MediaType, refresh: Boolean = false) =
+        withRequestSource("discover.rails") { read(type, ReviewSortOption.Default, refresh) }
+
+    /** The Reviews screen on one media type and sort, page 1. */
+    suspend fun screen(type: MediaType?, sort: ReviewSortOption = ReviewSortOption.Default) =
+        withRequestSource("reviews.list") { read(type, sort, refresh = false) }
+
+    /** A vote on a review, which the repository reports to the memory once the mutation is answered. */
+    suspend fun vote() = withRequestSource("review.rate") {
+        net.send(RateReviewMutation(reviewId = Optional.present(31), rating = Optional.present(ReviewRating.UP_VOTE)))
+        memory.changed()
+    }
+
+    private suspend fun read(type: MediaType?, sort: ReviewSortOption, refresh: Boolean) =
+        memory.page(type, null, null, sort, page = 1, refresh = refresh) {
+            net.answered(
+                GetRecentReviewsQuery(
+                    mediaType = type?.let { Optional.present(it) } ?: Optional.absent(),
+                    sort = Optional.present(listOf(sort.apiValue)),
+                    page = Optional.present(1),
+                ),
+                UserReviewsPage(reviews = emptyList(), hasNextPage = true),
+            )
+        }
+}
+
+/** RV2. Discover's rail, See all on the same media type, then the media filter flipped back and forth. */
+internal suspend fun ScenarioNetwork.rv2ReviewFilters() {
+    val reviews = ReviewListsScript(this)
+    reviews.rail(MediaType.ANIME)
+    delay(5_000)
+    reviews.screen(MediaType.ANIME)
+    delay(3_000)
+    reviews.screen(MediaType.MANGA)
+    delay(3_000)
+    reviews.screen(null)
+    delay(3_000)
+    reviews.screen(MediaType.ANIME)
+    delay(3_000)
+    reviews.screen(MediaType.MANGA)
+}
+
+/** RV2. The sort changed and changed back, which is the same page twice. */
+internal suspend fun ScenarioNetwork.rv2bSortFlipped() {
+    val reviews = ReviewListsScript(this)
+    reviews.screen(null)
+    delay(3_000)
+    reviews.screen(null, ReviewSortOption.HIGHEST_SCORE)
+    delay(3_000)
+    reviews.screen(null)
+}
+
+/** RV2. See all opened after the rail's page has outlived [Lifetimes.REVIEW_LIST]. */
+internal suspend fun ScenarioNetwork.rv2cSeeAllAfterTheLifetime() {
+    val reviews = ReviewListsScript(this)
+    reviews.rail(MediaType.ANIME)
+    delay(Lifetimes.REVIEW_LIST.inWholeMilliseconds + 60_000)
+    reviews.screen(MediaType.ANIME)
+}
+
+/** RV2. A vote between the rail and See all makes the remembered page out of date, so See all asks. */
+internal suspend fun ScenarioNetwork.rv2dVoteBetween() {
+    val reviews = ReviewListsScript(this)
+    reviews.rail(MediaType.ANIME)
+    delay(20_000)
+    reviews.vote()
+    delay(20_000)
+    reviews.screen(MediaType.ANIME)
+}
+
+/** RV2. A pull on Discover asks for the rail again although its page is a few seconds old. */
+internal suspend fun ScenarioNetwork.rv2ePullOnDiscover() {
+    val reviews = ReviewListsScript(this)
+    reviews.rail(MediaType.ANIME)
+    delay(15_000)
+    reviews.rail(MediaType.ANIME, refresh = true)
 }
 
 // --- Link previews ---

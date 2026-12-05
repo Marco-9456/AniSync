@@ -664,6 +664,28 @@ class ScenarioBaselineTest {
         scenario("S19d", "open a thread, pull it three times two seconds apart", 4) { s19dThreadPulls() }
     }
 
+    @Test fun rv2ReviewFiltersFlippedBackAndForth() = runTest {
+        // Was 6: See all asked although the rail had just done, and every flip back asked again.
+        scenario("RV2", "Discover's reviews rail, See all, then the media filter flipped back and forth", 3) { rv2ReviewFilters() }
+    }
+
+    @Test fun rv2bReviewSortFlippedBack() = runTest {
+        // Was 3: the way back asked again.
+        scenario("RV2b", "the reviews sort changed and changed back", 2) { rv2bSortFlipped() }
+    }
+
+    @Test fun rv2cSeeAllAfterTheLifetime() = runTest {
+        scenario("RV2c", "See all after the rail's page outlived its lifetime", 2) { rv2cSeeAllAfterTheLifetime() }
+    }
+
+    @Test fun rv2dVoteBetweenTheRailAndSeeAll() = runTest {
+        scenario("RV2d", "a vote between the rail and See all", 3) { rv2dVoteBetween() }
+    }
+
+    @Test fun rv2ePullOnDiscover() = runTest {
+        scenario("RV2e", "a pull on Discover fifteen seconds after the rail", 2) { rv2ePullOnDiscover() }
+    }
+
     @Test fun s22aLibraryPulledFiveSecondsAfterTheList() = runTest {
         // Was twice the list's cost: the pull fetched all of it again.
         scenario("S22a", "the Library list, then a pull five seconds later", 1) { s22LibraryPull(gapSeconds = 5) }
