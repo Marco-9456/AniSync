@@ -1091,10 +1091,11 @@ internal fun PlayerSurface(
                 val primaryPosition = exoPlayer.currentPosition
                 if (!initialSeekCompleted) {
                     // The duplicate can finish preparing after the foreground has already
-                    // advanced. Always align its first frame before allowing it to play.
+                    // advanced. Keep it paused until its playhead has actually reached that point.
                     background.playWhenReady = false
                     background.seekTo(primaryPosition)
-                    initialSeekCompleted = true
+                    initialSeekCompleted =
+                        kotlin.math.abs(primaryPosition - background.currentPosition) <= 80L
                 } else {
                     // Separate decoders do not share a playback clock. Correct drift frequently
                     // and at a much tighter threshold so the ambient image stays visually aligned.
@@ -1107,7 +1108,7 @@ internal fun PlayerSurface(
                 if (background.playbackParameters.speed != primarySpeed) {
                     background.playbackParameters = exoPlayer.playbackParameters
                 }
-                background.playWhenReady = exoPlayer.playWhenReady
+                background.playWhenReady = initialSeekCompleted && exoPlayer.playWhenReady
             } else {
                 background.playWhenReady = false
             }
