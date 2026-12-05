@@ -1076,9 +1076,9 @@ internal fun PlayerSurface(
             return@LaunchedEffect
         }
         background.volume = 0f
-        background.playWhenReady = exoPlayer.playWhenReady
+        background.playWhenReady = false
         while (true) {
-            if (background.playbackState == Player.STATE_READY || background.playbackState == Player.STATE_BUFFERING) {
+            if (background.playbackState == Player.STATE_READY) {
                 val primaryPosition = exoPlayer.currentPosition
                 if (kotlin.math.abs(background.currentPosition - primaryPosition) > 300L) {
                     background.seekTo(primaryPosition)
@@ -1086,7 +1086,11 @@ internal fun PlayerSurface(
                 if (background.playbackParameters.speed != exoPlayer.playbackParameters.speed) {
                     background.playbackParameters = exoPlayer.playbackParameters
                 }
+                // Start the ambient layer only after its first seek, so it never flashes
+                // the beginning of the episode while the foreground is already further ahead.
                 background.playWhenReady = exoPlayer.playWhenReady
+            } else {
+                background.playWhenReady = false
             }
             delay(250L)
         }
