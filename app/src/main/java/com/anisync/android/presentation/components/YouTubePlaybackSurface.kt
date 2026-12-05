@@ -85,7 +85,8 @@ internal fun YouTubePlaybackSurface(
                 onPreferredVideoHeightChange = { selectedQuality = it },
                 startMuted = false,
                 loop = false,
-                autoPlay = true
+                autoPlay = true,
+                playbackSpeedOverride = 1f
             )
             loading -> androidx.compose.material3.CircularProgressIndicator(color = Color.White)
             else -> Text(
