@@ -80,9 +80,11 @@ class MediaDetailsViewModel @Inject constructor(
 
     // A run of tracker taps becomes one check and one save of the count it settles on, as the
     // library card does it, and the row only moves when that save goes out. The scope is not the
-    // page's, so a reader who leaves before the run settles still sends it.
+    // page's, so a reader who leaves before the run settles still sends it, and so it is the run
+    // that remembers which account it was made under.
     private val progressBurst = ProgressBurst(
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + requestSource("title.progress")),
+        activeOwner = accountStore::activeOwnerId,
         commit = ::commitProgress
     )
     // Taps queue here so the first one's row read finishes before the next counts from it.
@@ -435,17 +437,19 @@ class MediaDetailsViewModel @Inject constructor(
     }
 
     /** The settled count of a run of taps. Returns what the row holds afterwards, see [ProgressBurst]. */
-    private suspend fun commitProgress(startedFrom: Int, settled: Int): Int? {
+    private suspend fun commitProgress(startedFrom: Int, settled: Int, owner: Int): Int? {
         val statusBefore = currentListStatus()
         _isSaving.value = true
         try {
             val elsewhere = progressChangedElsewhere(detailsRepository, libraryRepository, mediaId, startedFrom)
+            // A switch during the check leaves the row and the answer to the other account.
+            if (accountStore.activeOwnerId() != owner) return null
             if (elsewhere != null) {
                 // The taps counted from an older row. The page follows the row, so it shows AniList's count.
                 toastManager.showToast(ToastType.INFO, R.string.library_progress_changed_elsewhere, elsewhere)
                 return elsewhere
             }
-            return when (val result = libraryRepository.updateProgress(mediaId, settled)) {
+            return when (val result = libraryRepository.updateProgress(mediaId, settled, owner)) {
                 is Result.Success -> {
                     askForScoreIfFinished(statusBefore)
                     settled

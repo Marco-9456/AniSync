@@ -495,7 +495,7 @@ internal suspend fun ScenarioNetwork.s4cTitlePulls(pulls: Int = 3, gapSeconds: L
  */
 internal suspend fun ScenarioNetwork.s7TenProgressTaps(gapMs: Long = 300) = withRequestSource("title.progress") {
     coroutineScope {
-        val burst = ProgressBurst(this) { _, settled ->
+        val burst = ProgressBurst(this) { _, settled, _ ->
             prefetch("title.progress") { get(GetViewerListEntryQuery(mediaId = 11), store = false) }
             send(saveEntry(11, progress = settled))
             settled

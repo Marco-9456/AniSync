@@ -64,6 +64,7 @@ class LibraryViewModel @Inject constructor(
     private val toastManager: ToastManager,
     private val recapEntries: RecapEntries,
     private val freshness: FreshnessStore,
+    private val accountStore: com.anisync.android.data.account.AccountStore,
     tabReselectBus: TabReselectBus
 ) : ViewModel() {
 
@@ -772,6 +773,8 @@ class LibraryViewModel @Inject constructor(
     // The status before the first tap of a burst, so the settled save can tell whether the burst is
     // what finished the entry.
     private val statusBaseline = java.util.concurrent.ConcurrentHashMap<Int, LibraryStatus>()
+    // The account active at the latest tap, which the save is made out to and refused without.
+    private val progressOwner = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     private val progressCoalescer: com.anisync.android.presentation.util.MutationCoalescer<Int, Int> =
         com.anisync.android.presentation.util.MutationCoalescer(viewModelScope, debounceMs = com.anisync.android.presentation.util.PROGRESS_BURST_MS) { mediaId, progress ->
             val startedFrom = progressBaseline[mediaId]
@@ -787,7 +790,8 @@ class LibraryViewModel @Inject constructor(
                 toastManager.showToast(ToastType.INFO, R.string.library_progress_changed_elsewhere, elsewhere)
                 return@MutationCoalescer false
             }
-            when (val result = libraryRepository.updateProgress(mediaId, progress)) {
+            val owner = progressOwner[mediaId] ?: accountStore.activeOwnerId()
+            when (val result = libraryRepository.updateProgress(mediaId, progress, owner)) {
                 is Result.Success -> {
                     progressBaseline[mediaId] = progress
                     askForScoreIfFinished(mediaId, statusBaseline.remove(mediaId))
@@ -807,6 +811,7 @@ class LibraryViewModel @Inject constructor(
         progressCoalescer.seed(mediaId, entry.progress)
         progressBaseline.putIfAbsent(mediaId, entry.progress)
         statusBaseline.putIfAbsent(mediaId, entry.status)
+        progressOwner[mediaId] = accountStore.activeOwnerId()
         val newProgress = (entry.progress + delta).coerceAtLeast(0)
         patchEntryProgress(mediaId, newProgress)
         progressCoalescer.submit(mediaId, newProgress)

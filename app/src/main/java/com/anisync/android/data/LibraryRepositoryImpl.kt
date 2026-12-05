@@ -22,6 +22,7 @@ import com.anisync.android.data.mapper.toScoreMap
 import com.anisync.android.data.mapper.todayUtcMillis
 import com.anisync.android.data.mapper.withHeader
 import com.anisync.android.data.util.dataOrThrow
+import com.anisync.android.data.util.ApiError
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
@@ -336,15 +337,20 @@ class LibraryRepositoryImpl @Inject constructor(
      * Automatically changes status to COMPLETED if progress reaches total.
      * A first finish with no date gets today's, a finished rewatch keeps its date and counts.
      */
-    override suspend fun updateProgress(mediaId: Int, progress: Int): Result<Unit> {
-        val before = libraryDao.getEntry(currentOwnerId(), mediaId)
+    override suspend fun updateProgress(mediaId: Int, progress: Int, owner: Int): Result<Unit> {
+        // A run of taps can outlive its page, and the request carries whatever token is active when
+        // it is sent, so a run for another account is turned away before it touches a row.
+        if (currentOwnerId() != owner) {
+            return safeApiCall { throw ApiError.SessionChanged() }
+        }
+        val before = libraryDao.getEntry(owner, mediaId)
         // 1. Update local
-        val localResult = updateProgressLocal(mediaId, progress)
+        val localResult = updateProgressLocal(owner, mediaId, progress)
         if (localResult is Result.Error) return localResult
 
         // 2. Need to recalculate completion status for Sync parameters
         // (Refetching entry or duplicating logic - refetching is safer)
-        val entry = libraryDao.getEntry(currentOwnerId(), mediaId) ?: return Result.Error("Entry not found")
+        val entry = libraryDao.getEntry(owner, mediaId) ?: return Result.Error("Entry not found")
         val isCompleted = entry.status == LibraryStatus.COMPLETED
         // AniList counts the rewatch itself and leaves the date, so only a date the row gained is sent.
         val newDate = entry.completedAt?.takeIf { isCompleted && before?.completedAt == null }
@@ -367,7 +373,7 @@ class LibraryRepositoryImpl @Inject constructor(
         }
         // A count AniList never took stays out of the row, or the next edit would send it along.
         if (result is Result.Error && before != null &&
-            libraryDao.getEntry(currentOwnerId(), mediaId)?.progress == progress
+            libraryDao.getEntry(owner, mediaId)?.progress == progress
         ) {
             libraryDao.updateEntry(before)
             runCatching { WidgetRefresh.all(context) }
@@ -376,8 +382,10 @@ class LibraryRepositoryImpl @Inject constructor(
         return result
     }
 
-    override suspend fun updateProgressLocal(mediaId: Int, progress: Int): Result<Unit> {
-        val owner = currentOwnerId()
+    override suspend fun updateProgressLocal(mediaId: Int, progress: Int): Result<Unit> =
+        updateProgressLocal(currentOwnerId(), mediaId, progress)
+
+    private suspend fun updateProgressLocal(owner: Int, mediaId: Int, progress: Int): Result<Unit> {
         val entry = libraryDao.getEntry(owner, mediaId) ?: return Result.Error("Entry not found")
 
         // Determine the total based on media type

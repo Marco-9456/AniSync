@@ -26,16 +26,22 @@ const val PROGRESS_BURST_MS = 600L
  * A tap that arrives while one is out waits for it and carries on from what it wrote, or is
  * dropped when the save did not take, since it counted from a number that is no longer the row's.
  *
+ * A run belongs to the account that is active at its first tap. The scope can outlive the page,
+ * and so a switch, and a save sent then would go out under the other account's token. A run whose
+ * account is no longer active when it settles is dropped, and [commit] never sees it.
+ *
  * Not thread safe. Call it from the dispatcher of [scope], which is the main thread in the app.
  *
- * @param commit sends [settled], and returns the count the row holds afterwards: [settled] when it
- *   saved, AniList's count when the entry turned out to have changed elsewhere, the old count when
- *   the save failed, or null when that is unknown.
+ * @param activeOwner the id of the account that is active now.
+ * @param commit sends [settled] for [owner], the account the run started under, and returns the
+ *   count the row holds afterwards: [settled] when it saved, AniList's count when the entry turned
+ *   out to have changed elsewhere, the old count when the save failed, or null when that is unknown.
  */
 class ProgressBurst(
     private val scope: CoroutineScope,
     private val quietMs: Long = PROGRESS_BURST_MS,
-    private val commit: suspend (startedFrom: Int, settled: Int) -> Int?
+    private val activeOwner: () -> Int = { 0 },
+    private val commit: suspend (startedFrom: Int, settled: Int, owner: Int) -> Int?
 ) {
     private val _shown = MutableStateFlow<Int?>(null)
 
@@ -43,6 +49,7 @@ class ProgressBurst(
     val shown: StateFlow<Int?> = _shown.asStateFlow()
 
     private var startedFrom: Int? = null
+    private var owner: Int? = null
     private var target: Int? = null
     private var timer: Job? = null
     private var committing = false
@@ -52,7 +59,10 @@ class ProgressBurst(
      * matters for the first tap of a run.
      */
     fun tap(rowProgress: Int, target: Int) {
-        if (startedFrom == null) startedFrom = rowProgress
+        if (startedFrom == null) {
+            startedFrom = rowProgress
+            owner = activeOwner()
+        }
         this.target = target
         _shown.value = target
         if (!committing) restart()
@@ -69,13 +79,14 @@ class ProgressBurst(
     private suspend fun flush() {
         val from = startedFrom ?: return
         val settled = target ?: return
-        if (settled == from) {
+        val runOwner = owner ?: return
+        if (settled == from || activeOwner() != runOwner) {
             end()
             return
         }
         committing = true
         val held = try {
-            commit(from, settled)
+            commit(from, settled, runOwner)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -94,6 +105,7 @@ class ProgressBurst(
 
     private fun end() {
         startedFrom = null
+        owner = null
         target = null
         _shown.value = null
     }

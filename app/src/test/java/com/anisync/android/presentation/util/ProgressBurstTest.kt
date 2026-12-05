@@ -13,12 +13,15 @@ import org.junit.Test
 class ProgressBurstTest {
 
     private val sent = mutableListOf<Pair<Int, Int>>()
+    private val sentFor = mutableListOf<Int>()
+    private var account = 1
 
     private fun TestScope.burst(
         saveTakes: Long = 0,
         held: (startedFrom: Int, settled: Int) -> Int? = { _, settled -> settled }
-    ) = ProgressBurst(this, quietMs = 600) { startedFrom, settled ->
+    ) = ProgressBurst(this, quietMs = 600, activeOwner = { account }) { startedFrom, settled, owner ->
         sent += startedFrom to settled
+        sentFor += owner
         delay(saveTakes)
         held(startedFrom, settled)
     }
@@ -135,7 +138,7 @@ class ProgressBurstTest {
     @Test
     fun `a save that throws ends the run and the next tap starts a new one`() = runTest {
         var fail = true
-        val burst = ProgressBurst(this, quietMs = 600) { startedFrom, settled ->
+        val burst = ProgressBurst(this, quietMs = 600) { startedFrom, settled, _ ->
             sent += startedFrom to settled
             if (fail) throw IllegalStateException("boom")
             settled
@@ -150,5 +153,60 @@ class ProgressBurstTest {
         advanceUntilIdle()
 
         assertEquals(listOf(0 to 1, 0 to 1), sent)
+    }
+
+    @Test
+    fun `a run settles under the account it started under`() = runTest {
+        val burst = burst()
+
+        burst.tap(rowProgress = 0, target = 1)
+        advanceUntilIdle()
+
+        assertEquals(listOf(1), sentFor)
+    }
+
+    @Test
+    fun `a run is dropped when another account is active by the time it settles`() = runTest {
+        val burst = burst()
+
+        burst.tap(rowProgress = 0, target = 1)
+        burst.tap(rowProgress = 0, target = 2)
+        advanceTimeBy(300)
+        account = 2
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Pair<Int, Int>>(), sent)
+        assertNull(burst.shown.value)
+    }
+
+    @Test
+    fun `the first tap under the new account starts a run of its own`() = runTest {
+        val burst = burst()
+
+        burst.tap(rowProgress = 0, target = 1)
+        advanceTimeBy(300)
+        account = 2
+        advanceUntilIdle()
+        burst.tap(rowProgress = 5, target = 6)
+        advanceUntilIdle()
+
+        assertEquals(listOf(5 to 6), sent)
+        assertEquals(listOf(2), sentFor)
+    }
+
+    @Test
+    fun `taps carried on after a save are dropped when the account changed during it`() = runTest {
+        val burst = burst(saveTakes = 1_000)
+
+        burst.tap(rowProgress = 0, target = 1)
+        advanceTimeBy(700)
+        runCurrent()
+        burst.tap(rowProgress = 0, target = 2)
+        account = 2
+        advanceUntilIdle()
+
+        assertEquals(listOf(0 to 1), sent)
+        assertEquals(listOf(1), sentFor)
+        assertNull(burst.shown.value)
     }
 }
