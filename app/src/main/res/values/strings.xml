@@ -491,6 +491,8 @@
     <string name="data_usage_budget_blocks">Blocked today</string>
     <string name="data_usage_budget_shared">Other devices or apps on your network used about %1$d of these.</string>
     <string name="data_usage_budget_note">AniList counts requests per network address, so other devices and apps on the same network share them. Nothing here is sent anywhere.</string>
+    <string name="data_usage_report_title">Copy usage report</string>
+    <string name="data_usage_report_desc">For bug reports. Copies 14 days of request counts and these settings. Nothing is sent until you paste it.</string>
     <string name="settings_app_links">Open App Links</string>
     <string name="settings_app_links_desc">Enable opening anilist.co links directly in app</string>
     <string name="settings_account">Account</string>

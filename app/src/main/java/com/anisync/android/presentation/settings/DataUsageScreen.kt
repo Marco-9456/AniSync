@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DataSaverOn
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.TouchApp
@@ -44,6 +45,7 @@ import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.settings.components.InfoNotice
 import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.rememberCopyToClipboard
 
 /**
  * Data usage: how eagerly the app refreshes, how often it checks for notifications, whether the
@@ -59,6 +61,7 @@ fun DataUsageScreen(
     val budget by viewModel.budget.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
     val whatsNewStore = LocalWhatsNew.current
+    val copyToClipboard = rememberCopyToClipboard()
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.SETTINGS_DATA_USAGE) }
 
     var showCheckSheet by rememberSaveable { mutableStateOf(false) }
@@ -149,8 +152,18 @@ fun DataUsageScreen(
         Spacer(Modifier.height(8.dp))
         SettingsSectionLabel(stringResource(R.string.data_usage_section_requests))
         RequestBudgetCard(budget)
+        SettingsGroup {
+            SettingsItem(
+                title = stringResource(R.string.data_usage_report_title),
+                subtitle = stringResource(R.string.data_usage_report_desc),
+                icon = Icons.Outlined.ContentCopy,
+                onClick = { copyToClipboard(REPORT_CLIP_LABEL, viewModel.usageReport()) },
+            )
+        }
     }
 }
+
+private const val REPORT_CLIP_LABEL = "AniSync usage report"
 
 @Composable
 private fun RequestBudgetCard(budget: RequestBudget, modifier: Modifier = Modifier) {

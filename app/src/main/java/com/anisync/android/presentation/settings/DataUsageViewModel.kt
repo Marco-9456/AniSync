@@ -1,15 +1,22 @@
 package com.anisync.android.presentation.settings
 
+import android.content.Context
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.anisync.android.BuildConfig
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.RefreshPolicy
+import com.anisync.android.data.account.AccountManager
 import com.anisync.android.data.network.RateLimitMonitor
 import com.anisync.android.data.network.RequestLedger
+import com.anisync.android.data.network.UsageReport
 import com.anisync.android.data.util.Clock
+import com.anisync.android.widget.core.WidgetUse
 import com.anisync.android.worker.NotificationScheduler
 import com.anisync.android.worker.WidgetSync
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,12 +28,14 @@ import javax.inject.Inject
 
 @HiltViewModel
 class DataUsageViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val appSettings: AppSettings,
-    refreshPolicy: RefreshPolicy,
+    private val refreshPolicy: RefreshPolicy,
     private val notificationScheduler: NotificationScheduler,
     private val widgetSync: WidgetSync,
+    private val accountManager: AccountManager,
     rateLimitMonitor: RateLimitMonitor,
-    requestLedger: RequestLedger,
+    private val requestLedger: RequestLedger,
 ) : ViewModel() {
 
     val uiState: StateFlow<DataUsageUiState> = combine(
@@ -73,6 +82,21 @@ class DataUsageViewModel @Inject constructor(
             }
         }
     }
+
+    /** The text for the Copy usage report row, read from the values as they are when it is asked for. */
+    fun usageReport(): String = UsageReport.format(
+        UsageReport.Input(
+            appVersion = BuildConfig.VERSION_NAME,
+            android = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            refreshMode = appSettings.refreshMode.value,
+            androidDataSaver = refreshPolicy.androidDataSaverOn.value,
+            notificationMinutes = appSettings.notificationIntervalMinutes.value.takeIf { appSettings.notificationsEnabled.value },
+            widgetsUpdateInBackground = appSettings.widgetsUpdateInBackground.value,
+            widgets = UsageReport.Widgets(airing = WidgetUse.airing(context), trending = WidgetUse.trending(context)),
+            accounts = accountManager.accounts.value.size,
+            days = requestLedger.state.value.days,
+        ),
+    )
 
     private fun setNotificationMinutes(minutes: Int) {
         appSettings.setNotificationIntervalMinutes(minutes)
