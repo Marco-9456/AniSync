@@ -2429,7 +2429,7 @@
     <string name="toast_title_api_disabled">AniList has paused its API</string>
     <string name="toast_title_error">Something went wrong</string>
     <string name="alert_rate_limited_body">AniList is holding new requests. This retries on its own.</string>
-    <string name="alert_rate_limited_shared_body">AniList is holding new requests. Other devices or apps on your network share this limit. This retries on its own.</string>
+    <string name="alert_rate_limited_shared_body">Other devices or apps on your network share this limit. This retries on its own.</string>
     <string name="alert_offline_body">Check your network and try again.</string>
     <string name="alert_timeout_body">The request reached AniList but did not finish.</string>
     <string name="alert_deferred_notice">Background sync is waiting for spare requests</string>
