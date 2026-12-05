@@ -108,6 +108,8 @@ fun ActivityCard(
     onReplyDraftChange: (String) -> Unit = {},
     onSubmitReply: () -> Unit = {},
     onRetryReplies: () -> Unit = {},
+    onReplyLikeClick: (Int) -> Unit = {},
+    pendingReplyLikeIds: Set<Int> = emptySet(),
     showEngagement: Boolean = true,
     showOverflow: Boolean = true,
     postTitle: String? = null,
@@ -292,7 +294,9 @@ fun ActivityCard(
                     onDraftChange = onReplyDraftChange,
                     onSubmit = onSubmitReply,
                     onRetry = onRetryReplies,
-                    onUserClick = onUserClick
+                    onUserClick = onUserClick,
+                    onReplyLikeClick = onReplyLikeClick,
+                    pendingLikeIds = pendingReplyLikeIds
                 )
             }
         }
