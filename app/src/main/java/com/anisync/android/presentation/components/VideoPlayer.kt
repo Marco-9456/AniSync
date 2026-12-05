@@ -1064,13 +1064,11 @@ internal fun PlayerSurface(
                 mimeType = requestMimeType,
                 audioRenderer = audioRenderer
             ).also { backgroundPlayer ->
-                // The ambient image is blurred, so decoding at full resolution wastes GPU/decoder
-                // resources. Disable audio entirely and cap this secondary stream at 720px.
+                // Keep the original video quality and frame rate. Only disable audio on
+                // the ambient decoder; synchronization must not be achieved by lowering quality.
                 backgroundPlayer.trackSelectionParameters = backgroundPlayer.trackSelectionParameters
                     .buildUpon()
                     .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
-                    .setMaxVideoSize(480, 480)
-                    .setMaxVideoFrameRate(24)
                     .build()
             }
         } else null
@@ -1142,7 +1140,12 @@ internal fun PlayerSurface(
                     newPosition: Player.PositionInfo,
                     reason: Int
                 ) {
-                    if (initialPositionSet && background.playbackState == Player.STATE_READY) {
+                    // Follow explicit user seeks only. Other discontinuities (for example
+                    // automatic transitions) must not trigger repeated decoder seeks.
+                    if (initialPositionSet &&
+                        reason == Player.DISCONTINUITY_REASON_SEEK &&
+                        background.playbackState == Player.STATE_READY
+                    ) {
                         background.seekTo(exoPlayer.currentPosition)
                         syncPlaybackState()
                     }
@@ -1187,33 +1190,6 @@ internal fun PlayerSurface(
                 exoPlayer.removeListener(mainListener)
                 background.removeListener(backgroundListener)
                 background.pause()
-            }
-        }
-    }
-
-    // Two independent decoders do not share a playback clock. Reconcile only meaningful drift
-    // at a low cadence; never issue tiny repeated seeks that would make the ambient layer stutter.
-    LaunchedEffect(exoPlayer, cinematicPlayer, active, cinematicActive) {
-        val background = cinematicPlayer ?: return@LaunchedEffect
-        if (!active || !cinematicActive) return@LaunchedEffect
-        var lastCorrectionAtMs = 0L
-        while (true) {
-            delay(500L)
-            if (exoPlayer.playbackState != Player.STATE_READY ||
-                background.playbackState != Player.STATE_READY ||
-                !exoPlayer.isPlaying || !background.isPlaying
-            ) continue
-
-            val mainPosition = exoPlayer.currentPosition
-            val backgroundPosition = background.currentPosition
-            val driftMs = mainPosition - backgroundPosition
-            val now = android.os.SystemClock.elapsedRealtime()
-            // At elevated playback speeds a 400 ms threshold caused constant hard seeks,
-            // which looked like freezes. Let the blurred layer drift slightly rather than
-            // repeatedly interrupting its decoder; correct only substantial accumulated drift.
-            if (kotlin.math.abs(driftMs) >= 1_600L && now - lastCorrectionAtMs >= 3_000L) {
-                background.seekTo(mainPosition)
-                lastCorrectionAtMs = now
             }
         }
     }
