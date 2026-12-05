@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +75,7 @@ internal fun CloudStreamWatchContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { context.getSharedPreferences("anisync_auto_resolve", 0) }
     val providerPriorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
@@ -103,20 +105,31 @@ internal fun CloudStreamWatchContent(
     var error by remember { mutableStateOf<String?>(null) }
     var correction by remember { mutableStateOf(false) }
     var sheet by rememberSaveable(mediaId) { mutableStateOf(false) }
-    // Keep the episode sheet expanded while fullscreen rotates the Activity. Material's
-    // modal sheet can otherwise attempt a transient Hidden transition during configuration change.
+    // A modal sheet can receive a transient Hidden transition while its window is resized for
+    // rotation. Keep that transition from being interpreted as a user dismissal.
+    var lastSheetOrientation by remember { mutableIntStateOf(configuration.orientation) }
+    var orientationChangeInProgress by remember { mutableStateOf(false) }
     var episodeFullscreenActive by rememberSaveable(mediaId) { mutableStateOf(false) }
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
-            // Allow manual dismissal only outside fullscreen; leave fullscreen rotation handling unchanged.
-            target != SheetValue.Hidden || (!episodeFullscreenActive && !FullscreenVideoBridge.isFullscreen)
+            target != SheetValue.Hidden ||
+                orientationChangeInProgress ||
+                episodeFullscreenActive ||
+                FullscreenVideoBridge.isFullscreen
         },
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
-    // A transient Hidden report can still arrive from the modal window while Android is
-    // applying the fullscreen orientation. Re-expand instead of allowing that transition
-    // to tear down the episode/player composition.
+    LaunchedEffect(configuration.orientation) {
+        if (lastSheetOrientation != configuration.orientation) {
+            lastSheetOrientation = configuration.orientation
+            orientationChangeInProgress = true
+            if (sheet) episodeSheetState.expand()
+            delay(900L)
+            orientationChangeInProgress = false
+        }
+    }
+    // A transient Hidden report can still arrive from the modal window during fullscreen resize.
     LaunchedEffect(episodeFullscreenActive) {
         if (episodeFullscreenActive && episodeSheetState.currentValue == SheetValue.Hidden) {
             episodeSheetState.expand()
@@ -765,17 +778,20 @@ internal fun CloudStreamWatchContent(
             }
         }
         ThemeSheet(sheetState = episodeSheetState, onDismiss = {
-            // A fullscreen rotation can make Material3 report a transient sheet dismissal.
-            // Keep the episode owner mounted while fullscreen is active: the fullscreen Dialog
-            // and its player are children of this sheet, so removing it would orphan audio.
-            if (episodeFullscreenActive || FullscreenVideoBridge.isFullscreen) {
-                // Some modal implementations can still report dismissal during a window
-                // resize. Keep the sheet and its player owner alive and restore Expanded.
-                scope.launch { episodeSheetState.expand() }
-            } else {
-                sheet = false
-                episode = null
-                FullscreenVideoBridge.episodeLabel.value = null
+            // The modal window can report dismissal just before Compose delivers the new
+            // orientation. Delay the decision briefly so a rotation cannot close the episode.
+            scope.launch {
+                delay(300L)
+                if (orientationChangeInProgress ||
+                    episodeFullscreenActive ||
+                    FullscreenVideoBridge.isFullscreen
+                ) {
+                    episodeSheetState.expand()
+                } else {
+                    sheet = false
+                    episode = null
+                    FullscreenVideoBridge.episodeLabel.value = null
+                }
             }
         }) {
             Column(
