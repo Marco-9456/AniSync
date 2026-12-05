@@ -2393,50 +2393,58 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, malStats: 
     } else null
     val numberFormat = remember { NumberFormat.getIntegerInstance(Locale("id", "ID")) }
 
-    Row(
+    Column(
         modifier = Modifier.clickable(
             onClickLabel = stringResource(R.string.a11y_score_info),
             role = Role.Button,
             onClick = onClick
         ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(
-            text = "Skor",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = formattedScore ?: "—",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = "Popularitas",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = combinedPopularity?.let(numberFormat::format) ?: "—",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = "Peringkat MAL",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = malStats?.popularityRank?.let { "#${numberFormat.format(it)}" } ?: "—",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Skor",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = formattedScore ?: "—",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = "Popularitas",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = combinedPopularity?.let(numberFormat::format) ?: "—",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Peringkat MAL",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = malStats?.popularityRank?.let { "#${numberFormat.format(it)}" } ?: "—",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
 
