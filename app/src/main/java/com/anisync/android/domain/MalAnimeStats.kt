@@ -3,7 +3,7 @@ package com.anisync.android.domain
 /** Public MyAnimeList community figures returned by Jikan. */
 data class MalAnimeStats(
     val members: Int?,
-    val popularityRank: Int?
+    val rank: Int?
 )
 
 /** Public MAL community status counts for one anime or manga, returned by Jikan. */
