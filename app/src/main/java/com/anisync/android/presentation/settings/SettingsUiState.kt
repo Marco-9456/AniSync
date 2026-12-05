@@ -90,7 +90,11 @@ sealed interface SettingsAction {
     data object BumpInboxBadge : SettingsAction
     data object ClearAllNotifications : SettingsAction
 
-    data class ShowTestToast(val type: com.anisync.android.presentation.components.alert.ToastType) : SettingsAction
+    /** [shared] picks the rate limit copy that says other devices on the network share the limit. */
+    data class ShowTestToast(
+        val type: com.anisync.android.presentation.components.alert.ToastType,
+        val shared: Boolean = false,
+    ) : SettingsAction
 
     /** Pins the request budget the gate believes it has, or null to use the real one. */
     data class SetSimulatedRateLimit(val limit: Int?) : SettingsAction

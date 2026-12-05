@@ -449,7 +449,7 @@ class SettingsViewModel @Inject constructor(
             SettingsAction.SendTestImminentNotification -> notificationDebugService.sendTestImminentNotification()
             SettingsAction.BumpInboxBadge -> notificationDebugService.bumpInboxBadge()
             SettingsAction.ClearAllNotifications -> notificationDebugService.clearAllNotifications()
-            is SettingsAction.ShowTestToast -> showSampleToast(action.type)
+            is SettingsAction.ShowTestToast -> showSampleToast(action.type, action.shared)
             is SettingsAction.SetSimulatedRateLimit -> {
                 rateLimitGate.simulatedLimit = action.limit
                 _simulatedRateLimit.value = action.limit
@@ -478,7 +478,7 @@ class SettingsViewModel @Inject constructor(
      * the samples carry the parts that cannot be seen in a preview: a real deadline, more than one
      * field message, and an action.
      */
-    private fun showSampleToast(type: ToastType) {
+    private fun showSampleToast(type: ToastType, shared: Boolean = false) {
         when (type) {
             ToastType.PACING -> toastManager.showThrottleNotice()
 
@@ -493,6 +493,7 @@ class SettingsViewModel @Inject constructor(
                 retryAtElapsedMs = SystemClock.elapsedRealtime() + SAMPLE_BLOCK_MS,
                 totalSeconds = SAMPLE_BLOCK_MS / 1_000,
                 key = "rate-limit:preview:" + SystemClock.elapsedRealtime(),
+                shared = shared,
             )
 
             ToastType.VALIDATION_ERROR -> toastManager.showToast(

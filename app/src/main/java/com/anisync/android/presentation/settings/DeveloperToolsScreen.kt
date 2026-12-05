@@ -469,18 +469,22 @@ fun DeveloperToolsScreen(
                     // several kinds (pacing, deferred, a deferred background request) never had a
                     // status to be reached by.
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ToastType.entries.chunked(2).forEach { row ->
+                        // The rate limit has two bodies, so it gets a second button for the shared one.
+                        val samples = ToastType.entries.flatMap { type ->
+                            if (type == ToastType.RATE_LIMITED) listOf(type to false, type to true) else listOf(type to false)
+                        }
+                        samples.chunked(2).forEach { row ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                row.forEach { type ->
+                                row.forEach { (type, shared) ->
                                     FilledTonalButton(
-                                        onClick = { viewModel.onAction(SettingsAction.ShowTestToast(type)) },
+                                        onClick = { viewModel.onAction(SettingsAction.ShowTestToast(type, shared)) },
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = type.name.lowercase().replace('_', ' '),
+                                            text = if (shared) "shared limit" else type.name.lowercase().replace('_', ' '),
                                             style = MaterialTheme.typography.labelMedium,
                                             maxLines = 1
                                         )
