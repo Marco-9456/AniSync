@@ -14,6 +14,7 @@ import com.anisync.android.domain.WidgetSyncPlan
 import com.anisync.android.widget.core.WidgetUse
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.hours
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,12 +32,16 @@ class WidgetSync @Inject constructor(
 ) {
     /** Makes the schedule match what is placed and what the person asked for. Cheap, safe to call often. */
     fun reconcile() {
+        val airingLifetime = Lifetimes.AIRING_SCHEDULE
+        val trendingLifetime = Lifetimes.TRENDING
+        val airingAge = freshness.ageMs(FreshnessKey.AIRING_SCHEDULE)
+        val trendingAge = freshness.ageMs(FreshnessKey.TRENDING)
         val plan = WidgetSyncPlan.of(
             enabled = appSettings.widgetsUpdateInBackground.value,
             airingPlaced = WidgetUse.airing(context),
             trendingPlaced = WidgetUse.trending(context),
-            airingFresh = freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, Lifetimes.AIRING_SCHEDULE),
-            trendingFresh = freshness.isFresh(FreshnessKey.TRENDING, Lifetimes.TRENDING),
+            airingFresh = freshness.isFresh(FreshnessKey.AIRING_SCHEDULE, airingLifetime),
+            trendingFresh = freshness.isFresh(FreshnessKey.TRENDING, trendingLifetime),
         )
         val workManager = WorkManager.getInstance(context)
         val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -48,7 +53,10 @@ class WidgetSync @Inject constructor(
             workManager.enqueueUniquePeriodicWork(
                 AIRING_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<AiringScheduleWorker>(6, TimeUnit.HOURS).setConstraints(network).build(),
+                PeriodicWorkRequestBuilder<AiringScheduleWorker>(AIRING_PERIOD.inWholeHours, TimeUnit.HOURS)
+                    .setConstraints(network)
+                    .setInitialDelay(WidgetSyncPlan.firstRunIn(airingAge, airingLifetime, AIRING_PERIOD).inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                    .build(),
             )
             if (plan.airingNow) AiringScheduleWorker.enqueueImmediate(context)
         } else {
@@ -60,7 +68,10 @@ class WidgetSync @Inject constructor(
             workManager.enqueueUniquePeriodicWork(
                 TRENDING_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<TrendingWorker>(12, TimeUnit.HOURS).setConstraints(network).build(),
+                PeriodicWorkRequestBuilder<TrendingWorker>(TRENDING_PERIOD.inWholeHours, TimeUnit.HOURS)
+                    .setConstraints(network)
+                    .setInitialDelay(WidgetSyncPlan.firstRunIn(trendingAge, trendingLifetime, TRENDING_PERIOD).inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                    .build(),
             )
             if (plan.trendingNow) TrendingWorker.enqueueImmediate(context)
         } else {
@@ -72,5 +83,7 @@ class WidgetSync @Inject constructor(
     private companion object {
         const val AIRING_NAME = "AiringScheduleWorker"
         const val TRENDING_NAME = "TrendingWorker"
+        val AIRING_PERIOD = 6.hours
+        val TRENDING_PERIOD = 12.hours
     }
 }

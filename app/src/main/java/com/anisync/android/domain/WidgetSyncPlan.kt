@@ -1,5 +1,8 @@
 package com.anisync.android.domain
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+
 /**
  * What the two syncs that only widgets read should be doing: the global airing schedule and the
  * trending list. They run while a widget that shows them is on the home screen and the person left
@@ -27,6 +30,19 @@ data class WidgetSyncPlan(
                 trending = trending,
                 trendingNow = trending && !trendingFresh,
             )
+        }
+
+        /**
+         * When a periodic sync created now should first run. WorkManager runs a new periodic request
+         * at once, so a sync that was cancelled and comes back would spend requests on data it fetched
+         * minutes ago. Fresh data waits until it would go stale. Stale or unknown data is covered by
+         * the sync asked for with [WidgetSyncPlan.airingNow] and [WidgetSyncPlan.trendingNow], so the
+         * periodic one waits a whole [period].
+         */
+        fun firstRunIn(ageMs: Long?, lifetime: Duration, period: Duration): Duration {
+            val age = ageMs?.milliseconds ?: return period
+            if (age >= lifetime) return period
+            return minOf(lifetime - age, period)
         }
     }
 }
