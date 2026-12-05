@@ -99,7 +99,8 @@ class LibraryViewModel @Inject constructor(
             sortOption = runCatching { LibrarySort.valueOf(appSettings.librarySortOption.value) }
                 .getOrDefault(LibrarySort.AIRING_SOON),
             isAscending = appSettings.librarySortAscending.value,
-            titleLanguage = appSettings.titleLanguage.value
+            titleLanguage = appSettings.titleLanguage.value,
+            dataFetchedAt = freshness.fetchedAt(FreshnessKey.library(appSettings.libraryMediaType.value))
         )
     )
     val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
@@ -190,6 +191,9 @@ class LibraryViewModel @Inject constructor(
             _uiState.update { it.copy(recentSearches = recent) }
         }.launchIn(viewModelScope)
 
+        // A sync that finishes while the screen is open, such as the widget's, moves the list's age too.
+        freshness.version.onEach { readDataAge() }.launchIn(viewModelScope)
+
         // Turning adult content off drops any adult tag still selected, the same as Search does, so
         // a filter the sheet no longer shows cannot keep narrowing the list.
         appSettings.showAdultContent.onEach { show ->
@@ -237,6 +241,7 @@ class LibraryViewModel @Inject constructor(
                         filters = LibraryFilters.None
                     )
                 }
+                readDataAge()
                 refreshIfStale()
             }
 
@@ -700,10 +705,17 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun onScreenVisible() {
+        readDataAge()
         if (!hasLoadedInitially) {
             hasLoadedInitially = true
             refreshIfStale()
         }
+    }
+
+    /** Reads when the open type's list last came down, which the line under the header turns into its words. */
+    private fun readDataAge() {
+        val fetchedAt = freshness.fetchedAt(FreshnessKey.library(_uiState.value.mediaType))
+        _uiState.update { if (it.dataFetchedAt == fetchedAt) it else it.copy(dataFetchedAt = fetchedAt) }
     }
 
     /** Room already holds a list that came down lately, so showing it costs nothing. */
@@ -732,6 +744,7 @@ class LibraryViewModel @Inject constructor(
                 is Result.Error -> showResultError(result)
             }
             _uiState.update { it.copy(isRefreshing = false) }
+            readDataAge()
         }
     }
 

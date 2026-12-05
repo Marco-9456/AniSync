@@ -2358,6 +2358,8 @@
     <string name="time_ago_weeks">%1$dw ago</string>
     <string name="time_ago_months">%1$dmo ago</string>
     <string name="time_ago_years">%1$dy ago</string>
+    <!-- Line above a list or page showing data older than it should be: %1$s is a relative time such as "5m ago" or "just now" -->
+    <string name="data_age_updated">Updated %1$s</string>
     <!-- Last reply line on a thread or activity card: %1$s is the user, %2$s a relative time -->
     <string name="forum_last_by">Last by %1$s • %2$s</string>
     <!-- Expandable cards -->

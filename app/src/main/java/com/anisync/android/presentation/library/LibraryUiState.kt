@@ -100,6 +100,8 @@ data class LibraryUiState(
     val sortOption: LibrarySort = LibrarySort.AIRING_SOON,
     val isAscending: Boolean = true,
     val isRefreshing: Boolean = false,
+    /** When the open type's list last came down, wall clock, for the line that says how old it is. */
+    val dataFetchedAt: Long? = null,
     val searchQuery: String = "",
     val recentSearches: List<String> = emptyList(),
     /** Bumped when the Library tab is reselected, asking the open list to scroll to the top. */

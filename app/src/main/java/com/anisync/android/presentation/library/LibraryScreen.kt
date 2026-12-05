@@ -97,10 +97,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.presentation.components.AppPullToRefreshBox
+import com.anisync.android.presentation.components.DataAgeRow
 import com.anisync.android.presentation.components.EmbeddedFullScreenSearchBar
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.ExpandSearchOnRequest
@@ -116,6 +118,7 @@ import com.anisync.android.presentation.components.alert.rememberRateLimitedRefr
 import com.anisync.android.presentation.components.coveredBySearch
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
 import com.anisync.android.presentation.components.rememberAppSearchBarState
+import com.anisync.android.presentation.components.rememberDataAgeLabel
 import com.anisync.android.presentation.components.rememberSearchFieldCollapse
 import com.anisync.android.presentation.components.result.ResultGroupHeader
 import com.anisync.android.presentation.components.searchBarAnchor
@@ -340,6 +343,11 @@ fun LibraryScreen(
 
     val isGridView = uiState.isGridView
     val compactBar = LocalAdaptiveInfo.current.isCompact
+    val dataAgeLabel = rememberDataAgeLabel(
+        fetchedAtMs = uiState.dataFetchedAt,
+        lifetime = { Lifetimes.LIBRARY },
+        hold = uiState.isRefreshing || uiState.isLoading || uiState.isSelectionMode,
+    )
 
     val inputField: @Composable (Boolean) -> Unit = { isExpanded ->
         val whatsNew = rememberActiveWhatsNew()
@@ -453,6 +461,7 @@ fun LibraryScreen(
                                     viewModel.onAction(LibraryAction.OnMediaTypeChange(it))
                                 }
                             )
+                            DataAgeRow(label = dataAgeLabel)
                         }
                         Spacer(Modifier.height(8.dp))
                     }
