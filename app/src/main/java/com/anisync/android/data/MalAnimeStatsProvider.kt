@@ -109,7 +109,7 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                 // is temporarily unavailable or returns an incomplete payload.
                 suspend fun requestStats(path: String): MalAnimeStats? {
                     val request = Request.Builder()
-                        .url("https://api.jikan.moe/v4/$type/$malId/$path".trimEnd('/'))
+                        .url(if (path.isBlank()) "https://api.jikan.moe/v4/$type/$malId" else "https://api.jikan.moe/v4/$type/$malId/$path")
                         .header("Accept", "application/json")
                         .header("User-Agent", "AniSync/1.0 (Android; Jikan API client)")
                         .get()
