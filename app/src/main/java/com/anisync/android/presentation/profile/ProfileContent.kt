@@ -1044,6 +1044,33 @@ internal fun ProfileRefreshList(
                 contentPadding = PaddingValues(top = topPadding, bottom = bottomPadding)
             ) {
                 content()
+                if (uiState.selectedTab == ProfileTab.SOCIAL) {
+                    item(key = "social_dock_spacer", contentType = "social_dock_spacer") {
+                        val density = LocalDensity.current
+                        val spacerHeight by remember(listState, topPadding, bottomPadding, density) {
+                            derivedStateOf {
+                                val info = listState.layoutInfo
+                                val visible = info.visibleItemsInfo
+                                if (visible.size != info.totalItemsCount) {
+                                    0.dp
+                                } else {
+                                    val contentHeight = visible
+                                        .filterNot { it.key == "social_dock_spacer" }
+                                        .sumOf { it.size }
+                                    val viewportHeight = info.viewportSize.height
+                                    val topPx = with(density) { topPadding.roundToPx() }
+                                    val bottomPx = with(density) { bottomPadding.roundToPx() }
+                                    val currentScrollRange =
+                                        (contentHeight + topPx + bottomPx - viewportHeight).coerceAtLeast(0)
+                                    with(density) {
+                                        (topPx - currentScrollRange).coerceAtLeast(0).toDp()
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.fillMaxWidth().height(spacerHeight))
+                    }
+                }
             }
         }
     }
