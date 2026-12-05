@@ -45,7 +45,8 @@ object Lifetimes {
 
     /**
      * How long a title's details stay fresh, given the age its status already allows. Data saver
-     * triples it and Manual keeps it until a pull. An airing countdown that ran out still ends it.
+     * triples it and Manual keeps it until a pull. In Automatic an airing countdown that ran out
+     * still ends it, the other modes leave that to the lifetime.
      */
     fun details(ladder: Duration): Duration = pick(ladder, ladder * 3)
 

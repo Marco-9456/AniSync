@@ -69,6 +69,7 @@ import com.anisync.android.R
 import com.anisync.android.domain.MediaDetails
 import com.anisync.android.domain.MediaRanking
 import com.anisync.android.domain.MediaRankingType
+import com.anisync.android.domain.NextAiringEpisode
 import com.anisync.android.domain.StudioRef
 import com.anisync.android.presentation.components.AppModalBottomSheet
 import com.anisync.android.presentation.components.HeaderLevel
@@ -412,7 +413,7 @@ private fun buildInfoItems(
 
     // 1b. Airing countdown (only when next episode known)
     if (includeAiringCountdown) details.nextAiringEpisode?.let { airing ->
-        val remaining = rememberLiveCountdownSeconds(airing.airingAt, airing.timeUntilAiring)
+        val remaining = rememberLiveCountdownSeconds(airing)
         if (remaining > 0) {
             items.add(
                 InfoItem(
@@ -686,23 +687,19 @@ private fun InfoPillContent(
 }
 
 /**
- * Live ticker that returns seconds remaining until [airingAt] (unix seconds, absolute).
- * Uses absolute time so the value stays accurate across cache reads and backgrounding.
- * [fallbackSeconds] is used only if airingAt is in the past relative to device clock
- * (e.g., clock skew vs. server-snapshot time).
+ * Live ticker that returns the seconds until [airing] airs, 0 once it has. A title fetched before
+ * the episode aired still carries the countdown it had then, which is no longer true, so an aired
+ * episode reads 0 and the callers leave the countdown out.
  */
 @Composable
-internal fun rememberLiveCountdownSeconds(airingAt: Long, fallbackSeconds: Int): Int {
-    var secs by remember(airingAt) {
-        val now = System.currentTimeMillis() / 1000
-        val initial = (airingAt - now).toInt()
-        mutableIntStateOf(if (initial > 0) initial else fallbackSeconds.coerceAtLeast(0))
+internal fun rememberLiveCountdownSeconds(airing: NextAiringEpisode): Int {
+    var secs by remember(airing) {
+        mutableIntStateOf(airing.secondsLeft(System.currentTimeMillis() / 1000))
     }
-    LaunchedEffect(airingAt) {
+    LaunchedEffect(airing) {
         while (secs > 0) {
             delay(1_000)
-            val now = System.currentTimeMillis() / 1000
-            secs = ((airingAt - now).coerceAtLeast(0)).toInt()
+            secs = airing.secondsLeft(System.currentTimeMillis() / 1000)
         }
     }
     return secs

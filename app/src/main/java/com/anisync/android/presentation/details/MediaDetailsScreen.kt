@@ -1150,7 +1150,7 @@ fun DetailsPageContent(
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
                     }
-                    if (details.nextAiringEpisode != null) {
+                    if (details.nextAiringEpisode?.let { it.secondsLeft(System.currentTimeMillis() / 1000) > 0 } == true) {
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
                         NextEpisodeStrip(
                             details = details,
