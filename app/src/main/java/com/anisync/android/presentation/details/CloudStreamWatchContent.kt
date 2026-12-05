@@ -557,8 +557,10 @@ internal fun CloudStreamWatchContent(
             var newestFirst by rememberSaveable(mediaId) { mutableStateOf(false) }
             var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(0) }
             val maxEpisodeNumber = remember(episodes) {
-                episodes.mapNotNull { (it["episode"] as? Number)?.toInt() }.maxOrNull()
-                    ?: episodes.size
+                maxOf(
+                    episodes.mapNotNull { episodeNumber(it)?.toInt() }.maxOrNull() ?: 0,
+                    episodes.size
+                )
             }
             val episodeRanges = remember(maxEpisodeNumber) {
                 if (maxEpisodeNumber <= 12) {
@@ -577,12 +579,18 @@ internal fun CloudStreamWatchContent(
             val activeEpisodeRange = episodeRanges.firstOrNull { it.first == selectedEpisodeRange }
                 ?: episodeRanges.firstOrNull()
             val displayedEpisodes = remember(episodes, newestFirst, activeEpisodeRange) {
-                val inRange = if (activeEpisodeRange == null) episodes else episodes.filter { item ->
-                    val number = (item["episode"] as? Number)?.toInt()
-                    number != null && number in activeEpisodeRange
+                val numberedEpisodes = episodes.mapIndexed { index, item ->
+                    item to (episodeNumber(item)?.toInt() ?: index + 1)
                 }
-                if (newestFirst) inRange.sortedByDescending { (it["episode"] as? Number)?.toInt() ?: Int.MIN_VALUE }
-                else inRange.sortedBy { (it["episode"] as? Number)?.toInt() ?: Int.MAX_VALUE }
+                val inRange = numberedEpisodes.filter { (_, number) ->
+                    activeEpisodeRange == null || number in activeEpisodeRange
+                }
+                val ordered = if (newestFirst) {
+                    inRange.sortedByDescending { it.second }
+                } else {
+                    inRange.sortedBy { it.second }
+                }
+                ordered.map { it.first }
             }
             Row(
                 Modifier.fillMaxWidth(),
