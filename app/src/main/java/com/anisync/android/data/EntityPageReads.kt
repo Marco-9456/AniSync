@@ -53,18 +53,21 @@ class EntityPageReads @Inject constructor(
         firstPage: Boolean,
         owner: Int,
     ): Boolean {
-        val set = overrides.get(entity, id)
-        if (!fromCache) overrides.clearIfMatches(entity, id, serverValue)
+        val set = overrides.get(owner, entity, id)
+        if (!fromCache) overrides.clearIfMatches(owner, entity, id, serverValue)
         if (firstPage && (set == null || set == serverValue)) {
             freshness.recordAnswer(key(entity, id), fromCache, owner)
         }
         return set ?: serverValue
     }
 
-    /** A toggle AniList accepted. The cached page still holds the old flag, so it is not served until fetched again. */
-    fun toggled(entity: FavouriteEntity, id: Int, newState: Boolean) {
-        overrides.set(entity, id, newState)
-        freshness.forget(key(entity, id))
+    /**
+     * A toggle AniList accepted for [owner], the account that sent it. The cached page still holds
+     * the old flag, so it is not served until fetched again.
+     */
+    fun toggled(entity: FavouriteEntity, id: Int, newState: Boolean, owner: Int) {
+        overrides.set(owner, entity, id, newState)
+        freshness.forget(key(entity, id), owner)
     }
 
     private fun key(entity: FavouriteEntity, id: Int) = when (entity) {

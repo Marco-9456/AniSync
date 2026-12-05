@@ -1156,7 +1156,8 @@ internal class PeoplePagesScript(private val net: ScenarioNetwork) {
             staffId = Optional.absent(),
             studioId = Optional.absent(),
         )
-        if (net.send(toggle)) reads.toggled(FavouriteEntity.CHARACTER, id, newState)
+        val owner = reads.owner()
+        if (net.send(toggle)) reads.toggled(FavouriteEntity.CHARACTER, id, newState, owner)
     }
 
     private suspend fun <D : Query.Data> open(entity: FavouriteEntity, id: Int, query: Query<D>): Boolean = attempt {

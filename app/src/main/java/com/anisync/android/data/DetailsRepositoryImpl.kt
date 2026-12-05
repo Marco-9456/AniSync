@@ -622,6 +622,7 @@ class DetailsRepositoryImpl @Inject constructor(
         characterId: Int,
         newState: Boolean
     ): Result<Unit> {
+        val owner = pageReads.owner()
         return safeApiCall {
             val mutation = ToggleFavouriteMutation(
                 animeId = Optional.absent(),
@@ -644,7 +645,7 @@ class DetailsRepositoryImpl @Inject constructor(
             // Character(id) query can still return the pre-toggle isFavourite for
             // several seconds. Cleared by getCharacterDetails once server catches up.
             // The cached page still holds the old flag, so it stops being served as well.
-            pageReads.toggled(FavouriteEntity.CHARACTER, characterId, newState)
+            pageReads.toggled(FavouriteEntity.CHARACTER, characterId, newState, owner)
         }
     }
 
@@ -652,6 +653,7 @@ class DetailsRepositoryImpl @Inject constructor(
         staffId: Int,
         newState: Boolean
     ): Result<Unit> {
+        val owner = pageReads.owner()
         return safeApiCall {
             val mutation = ToggleFavouriteMutation(
                 animeId = Optional.absent(),
@@ -669,7 +671,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 throw Exception(errorMessage)
             }
             // See toggleCharacterFavourite — paged response + EC window.
-            pageReads.toggled(FavouriteEntity.STAFF, staffId, newState)
+            pageReads.toggled(FavouriteEntity.STAFF, staffId, newState, owner)
         }
     }
 
@@ -677,6 +679,7 @@ class DetailsRepositoryImpl @Inject constructor(
         studioId: Int,
         newState: Boolean
     ): Result<Unit> {
+        val owner = pageReads.owner()
         return safeApiCall {
             val mutation = ToggleFavouriteMutation(
                 animeId = Optional.absent(),
@@ -694,7 +697,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 throw Exception(errorMessage)
             }
             // See toggleCharacterFavourite — paged response + EC window.
-            pageReads.toggled(FavouriteEntity.STUDIO, studioId, newState)
+            pageReads.toggled(FavouriteEntity.STUDIO, studioId, newState, owner)
         }
     }
 

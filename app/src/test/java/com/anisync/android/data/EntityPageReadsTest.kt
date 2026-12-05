@@ -115,7 +115,7 @@ class EntityPageReadsTest {
     @Test
     fun `a toggle makes the page stale at once`() {
         answer()
-        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true)
+        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true, owner = account)
 
         assertEquals(FetchPolicy.NetworkOnly, policy())
     }
@@ -123,47 +123,79 @@ class EntityPageReadsTest {
     @Test
     fun `what the viewer set wins over an answer that has not caught up and the page stays stale`() {
         answer()
-        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true)
+        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true, owner = account)
 
         val shown = answer(serverFavourite = false)
 
         assertTrue(shown)
-        assertEquals(true, overrides.get(FavouriteEntity.CHARACTER, 5))
+        assertEquals(true, overrides.get(account, FavouriteEntity.CHARACTER, 5))
         assertEquals(FetchPolicy.NetworkOnly, policy())
     }
 
     @Test
     fun `an answer that agrees clears the toggle and counts as a fetch`() {
-        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true)
+        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true, owner = account)
         answer(serverFavourite = false)
 
         val shown = answer(serverFavourite = true)
 
         assertTrue(shown)
-        assertNull(overrides.get(FavouriteEntity.CHARACTER, 5))
+        assertNull(overrides.get(account, FavouriteEntity.CHARACTER, 5))
         assertEquals(FetchPolicy.CacheFirst, policy())
     }
 
     @Test
     fun `a cache hit neither clears the toggle nor counts as a fetch`() {
-        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true)
+        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true, owner = account)
 
         val shown = answer(serverFavourite = true, fromCache = true)
 
         assertTrue(shown)
-        assertEquals(true, overrides.get(FavouriteEntity.CHARACTER, 5))
+        assertEquals(true, overrides.get(account, FavouriteEntity.CHARACTER, 5))
         assertEquals(FetchPolicy.NetworkOnly, policy())
     }
 
     @Test
     fun `an un favourite is held the same way`() {
-        reads.toggled(FavouriteEntity.STAFF, 9, newState = false)
+        reads.toggled(FavouriteEntity.STAFF, 9, newState = false, owner = account)
 
         assertFalse(answer(entity = FavouriteEntity.STAFF, id = 9, serverFavourite = true))
         assertEquals(FetchPolicy.NetworkOnly, policy(FavouriteEntity.STAFF, 9))
 
         assertFalse(answer(entity = FavouriteEntity.STAFF, id = 9, serverFavourite = false))
-        assertNull(overrides.get(FavouriteEntity.STAFF, 9))
+        assertNull(overrides.get(account, FavouriteEntity.STAFF, 9))
         assertEquals(FetchPolicy.CacheFirst, policy(FavouriteEntity.STAFF, 9))
+    }
+
+    @Test
+    fun `a toggle made by one account is not shown to another`() {
+        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true, owner = account)
+        account = 2
+
+        val shown = answer(serverFavourite = false)
+
+        assertFalse(shown)
+        assertNull(overrides.get(account, FavouriteEntity.CHARACTER, 5))
+    }
+
+    @Test
+    fun `an answer for another account leaves the first account's toggle in place`() {
+        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true, owner = 1)
+        account = 2
+        answer(serverFavourite = true)
+        account = 1
+
+        assertEquals(true, overrides.get(1, FavouriteEntity.CHARACTER, 5))
+        assertTrue(answer(serverFavourite = false))
+    }
+
+    @Test
+    fun `a toggle that lands after a switch is held for the account that sent it`() {
+        account = 2
+
+        reads.toggled(FavouriteEntity.CHARACTER, 5, newState = true, owner = 1)
+
+        assertNull(overrides.get(2, FavouriteEntity.CHARACTER, 5))
+        assertEquals(true, overrides.get(1, FavouriteEntity.CHARACTER, 5))
     }
 }
