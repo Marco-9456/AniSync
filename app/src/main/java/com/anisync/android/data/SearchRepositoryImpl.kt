@@ -1,5 +1,7 @@
 package com.anisync.android.data
 
+import com.anisync.android.data.local.dao.LinkPreviewDao
+import com.anisync.android.data.local.entity.LinkPreviewEntity
 import com.anisync.android.data.util.InflightTracker
 import com.anisync.android.GetSearchTaxonomyQuery
 import com.anisync.android.SearchAllQuery
@@ -37,6 +39,7 @@ import java.util.concurrent.ConcurrentHashMap
 class SearchRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
     private val appSettings: AppSettings,
+    private val linkPreviewDao: LinkPreviewDao,
 ) : SearchRepository {
 
     /**
@@ -134,6 +137,7 @@ class SearchRepositoryImpl @Inject constructor(
             val pageData = response.data?.Page
             val pageInfo = pageData?.pageInfo
             val mappedEntries = pageData?.media?.filterNotNull()?.map { it.toLibraryEntry() } ?: emptyList()
+            persistSearchPreviews(mappedEntries)
             val entries = if (randomSort) mappedEntries.shuffled() else mappedEntries
             SearchPage(
                 entries = entries,
@@ -285,6 +289,8 @@ class SearchRepositoryImpl @Inject constructor(
                     ?.map { it.mediaCardFields.toSearchEntry() }.orEmpty()
                 val mangaResults = mangaPage?.media?.filterNotNull()
                     ?.map { it.mediaCardFields.toSearchEntry() }.orEmpty()
+                persistSearchPreviews(animeResults)
+                persistSearchPreviews(mangaResults)
                 val animeEntries = if (randomSort) animeResults.shuffled() else animeResults
                 val mangaEntries = if (randomSort) mangaResults.shuffled() else mangaResults
 
@@ -352,6 +358,57 @@ class SearchRepositoryImpl @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * Search results already contain the lightweight fields used by rich-text media cards.
+     * Save them into the shared cache so previews can reuse data without another AniList call.
+     */
+    private suspend fun persistSearchPreviews(entries: List<LibraryEntry>) {
+        if (entries.isEmpty()) return
+        val rows = entries.mapNotNull { entry ->
+            val type = when (entry.type) {
+                MediaType.ANIME -> "anime"
+                MediaType.MANGA -> "manga"
+                else -> return@mapNotNull null
+            }
+            LinkPreviewEntity(
+                cacheKey = "$type:${entry.mediaId}:",
+                type = type,
+                mediaId = entry.mediaId,
+                slug = null,
+                title = entry.titleUserPreferred,
+                imageUrl = entry.coverUrl ?: entry.cover?.url(),
+                coverColor = entry.coverColor,
+                subtitle = listOfNotNull(
+                    entry.format?.rawValue?.let(::prettyPreviewFormat),
+                    entry.season?.rawValue?.let { season ->
+                        listOfNotNull(prettyPreviewSeason(season), entry.seasonYear?.toString()).joinToString(" ")
+                    } ?: entry.seasonYear?.toString(),
+                    if (type == "anime") entry.totalEpisodes?.takeIf { it > 0 }?.let { "$it Episode" }
+                    else entry.totalChapters?.takeIf { it > 0 }?.let { "$it Chapter" },
+                    entry.averageScore?.takeIf { it > 0 }?.let { "$it%" }
+                ).joinToString(" • ").takeIf { it.isNotBlank() },
+                score = entry.averageScore,
+                genres = entry.genres
+            )
+        }
+        runCatching { linkPreviewDao.insertAll(rows) }
+    }
+
+    private fun prettyPreviewSeason(raw: String): String = when (raw.uppercase()) {
+        "WINTER" -> "Winter"
+        "SPRING" -> "Spring"
+        "SUMMER" -> "Summer"
+        "FALL" -> "Fall"
+        else -> raw.lowercase().replaceFirstChar { it.uppercase() }
+    }
+
+    private fun prettyPreviewFormat(raw: String): String = when (raw.uppercase()) {
+        "TV_SHORT" -> "TV Pendek"
+        "ONE_SHOT" -> "One-shot"
+        "NOVEL" -> "Light Novel"
+        else -> raw.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
 
     override suspend fun getGenres(): Result<List<String>> {
