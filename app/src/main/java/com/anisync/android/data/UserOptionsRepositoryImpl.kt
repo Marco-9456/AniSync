@@ -110,9 +110,9 @@ class UserOptionsRepositoryImpl @Inject constructor(
     override suspend fun pullIfStale(lifetime: Duration): Result<Unit> {
         if (freshness.isFresh(FreshnessKey.USER_OPTIONS, lifetime)) return Result.Success(Unit)
         // The unread badge fetches the same viewer at the first resume, and its answer holds these
-        // options too, so one request serves both.
+        // options too, so one request serves both when it is as young as the caller wants.
         val accountId = currentAccountId()
-        val shared = if (accountId != null) viewerSnapshot.recent() else null
+        val shared = if (accountId != null) viewerSnapshot.recent(within = lifetime) else null
         if (accountId != null && shared != null) {
             reconcile(accountId, shared.viewer.toDomain())
             freshness.markFetched(FreshnessKey.USER_OPTIONS, accountId)

@@ -365,7 +365,7 @@ internal suspend fun ScenarioNetwork.s1Start(
             val owner = freshness.owner()
             // UserOptionsRepositoryImpl.pullIfStale: the viewer the badge fetched a moment ago holds
             // the options too, so it stands in for the pull.
-            val pulled = viewer.recent() != null ||
+            val pulled = viewer.recent(within = Lifetimes.USER_OPTIONS) != null ||
                 withRequestSource("options.pull") { get(GetViewerQuery(), FetchPolicy.NetworkFirst) }
             if (pulled) freshness.markFetched(FreshnessKey.USER_OPTIONS, owner)
         }
@@ -389,6 +389,29 @@ internal suspend fun ScenarioNetwork.s1Start(
     launch {
         delay(600)
         badge.refresh()
+    }
+}
+
+/**
+ * ST1, ST4 and the AniList options page. The badge fetches the viewer through the same [ViewerSnapshot]
+ * the options pull reads. The page asks the way UserOptionsRepositoryImpl.pullIfStale does with its fixed
+ * [Lifetimes.USER_OPTIONS_SCREEN]: nothing while its options are that fresh, else the badge's answer when
+ * that is as young, else the network, and an answer from the network replaces the held one.
+ */
+internal class OptionsPageScript(private val net: ScenarioNetwork) {
+    private val viewer = ViewerSnapshot(net.client, { Assumed.ME }, net.wallClock)
+    private val badge = NotificationBadgeStore(viewer, net.wallClock)
+
+    /** A resume of the main screen, where the badge asks for the viewer unless its figure is young. */
+    suspend fun resume() = badge.refresh()
+
+    /** The options page opened. */
+    suspend fun open() = withRequestSource("options.pull") {
+        val owner = net.freshness.owner()
+        if (net.freshness.isFresh(FreshnessKey.USER_OPTIONS, Lifetimes.USER_OPTIONS_SCREEN)) return@withRequestSource
+        val shared = viewer.recent(within = Lifetimes.USER_OPTIONS_SCREEN) != null
+        val pulled = shared || net.get(GetViewerQuery(), FetchPolicy.NetworkFirst).also { if (it) viewer.clear() }
+        if (pulled) net.freshness.markFetched(FreshnessKey.USER_OPTIONS, owner)
     }
 }
 

@@ -13,6 +13,7 @@ import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 
 /**
  * The last `GetViewer` answer, shared by the unread badge and the options pull.
@@ -21,8 +22,10 @@ import javax.inject.Singleton
  * later when it is due, so each used to pay a unit for what the other already held. The badge
  * fetches through here, and the options pull takes what is [recent] before it asks for itself.
  *
- * The answer is kept for [Lifetimes.VIEWER] and only for the account that asked. Whoever changes
- * what the answer describes calls [clear], or a reader would reconcile against the old values.
+ * The answer is kept for [Lifetimes.VIEWER] and only for the account that asked. A reader that
+ * wants it younger than that says so in [recent], since in Manual the answer would otherwise stand
+ * until the next pull. Whoever changes what the answer describes calls [clear], or a reader would
+ * reconcile against the old values.
  */
 @Singleton
 class ViewerSnapshot(
@@ -62,12 +65,15 @@ class ViewerSnapshot(
         return result
     }
 
-    /** The answer from the last [Lifetimes.VIEWER] for the signed in account, or null. */
-    fun recent(): Held? {
+    /**
+     * The answer from the last [Lifetimes.VIEWER], or from the last [within] when that is shorter,
+     * for the signed in account, or null. A zero [within] never shares.
+     */
+    fun recent(within: Duration = Lifetimes.VIEWER): Held? {
         val current = slot ?: return null
         if (current.owner != ownerId()) return null
         val age = wallClock() - current.held.requestedAt
-        return current.held.takeIf { age in 0 until Lifetimes.VIEWER.inWholeMilliseconds }
+        return current.held.takeIf { age in 0 until minOf(within, Lifetimes.VIEWER).inWholeMilliseconds }
     }
 
     fun clear() {

@@ -383,6 +383,18 @@ class ScenarioBaselineTest {
         }
     }
 
+    @Test fun s1oOptionsPageThreeMinutesAfterTheBadge() = runTest {
+        // The page looks every two minutes in every mode, so the badge's answer of three minutes ago is too old.
+        inEachMode("S1o", "badge at the start, the options page at once and three minutes later", listOf(2, 2, 2)) {
+            val options = OptionsPageScript(this)
+            options.resume()
+            delay(1_000)
+            options.open()
+            delay(3.minutes)
+            options.open()
+        }
+    }
+
     @Test fun s2mDiscoverReopenedFortyMinutesLater() = runTest {
         inEachMode("S2m", "Discover anime opened, then again forty minutes later", listOf(6, 3, 3)) {
             val discover = DiscoverScript(this)
