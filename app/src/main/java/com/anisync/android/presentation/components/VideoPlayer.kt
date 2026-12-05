@@ -1069,7 +1069,8 @@ internal fun PlayerSurface(
                 backgroundPlayer.trackSelectionParameters = backgroundPlayer.trackSelectionParameters
                     .buildUpon()
                     .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
-                    .setMaxVideoSize(1280, 1280)
+                    .setMaxVideoSize(720, 720)
+                    .setMaxVideoFrameRate(30)
                     .build()
             }
         } else null
@@ -1083,36 +1084,20 @@ internal fun PlayerSurface(
             background?.pause()
             onDispose { }
         } else {
-            // The ambient player follows user/player events only. It is positioned once when
-            // ready, then follows play/pause, seek and speed changes without drift polling.
             background.volume = 0f
             var initialPositionSet = false
             fun syncPlaybackState() {
-                background.playbackParameters = exoPlayer.playbackParameters
                 background.playWhenReady =
                     initialPositionSet && exoPlayer.playbackState == Player.STATE_READY && exoPlayer.isPlaying
-            }
-            val backgroundListener = object : Player.Listener {
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_READY) {
-                        if (!initialPositionSet) {
-                            background.seekTo(exoPlayer.currentPosition)
-                            initialPositionSet = true
-                        }
-                        syncPlaybackState()
-                    } else {
-                        background.pause()
-                    }
-                }
             }
             val listener = object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_READY) {
                         if (!initialPositionSet) {
                             background.seekTo(exoPlayer.currentPosition)
+                            background.playbackParameters = exoPlayer.playbackParameters
                             initialPositionSet = true
                         }
-                        background.playbackParameters = exoPlayer.playbackParameters
                         syncPlaybackState()
                     } else {
                         background.pause()
@@ -1139,8 +1124,6 @@ internal fun PlayerSurface(
                 }
             }
             exoPlayer.addListener(listener)
-            background.addListener(backgroundListener)
-            // Handle the case where the foreground was already ready before this effect ran.
             if (exoPlayer.playbackState == Player.STATE_READY) {
                 background.seekTo(exoPlayer.currentPosition)
                 background.playbackParameters = exoPlayer.playbackParameters
@@ -1149,8 +1132,31 @@ internal fun PlayerSurface(
             }
             onDispose {
                 exoPlayer.removeListener(listener)
-                background.removeListener(backgroundListener)
                 background.pause()
+            }
+        }
+    }
+
+    // Two independent decoders do not share a playback clock. Reconcile only meaningful drift
+    // at a low cadence; never issue tiny repeated seeks that would make the ambient layer stutter.
+    LaunchedEffect(exoPlayer, cinematicPlayer, active, cinematicActive) {
+        val background = cinematicPlayer ?: return@LaunchedEffect
+        if (!active || !cinematicActive) return@LaunchedEffect
+        var lastCorrectionAtMs = 0L
+        while (true) {
+            delay(200L)
+            if (exoPlayer.playbackState != Player.STATE_READY ||
+                background.playbackState != Player.STATE_READY ||
+                !exoPlayer.isPlaying || !background.isPlaying
+            ) continue
+
+            val mainPosition = exoPlayer.currentPosition
+            val backgroundPosition = background.currentPosition
+            val driftMs = mainPosition - backgroundPosition
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (kotlin.math.abs(driftMs) >= 400L && now - lastCorrectionAtMs >= 600L) {
+                background.seekTo(mainPosition)
+                lastCorrectionAtMs = now
             }
         }
     }
