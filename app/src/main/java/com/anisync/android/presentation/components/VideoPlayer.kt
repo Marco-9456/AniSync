@@ -1085,6 +1085,7 @@ internal fun PlayerSurface(
         }
         background.volume = 0f
         background.playWhenReady = false
+        var initialSeekRequested = false
         var initialSeekCompleted = false
         while (true) {
             if (background.playbackState == Player.STATE_READY) {
@@ -1093,7 +1094,10 @@ internal fun PlayerSurface(
                     // The duplicate can finish preparing after the foreground has already
                     // advanced. Keep it paused until its playhead has actually reached that point.
                     background.playWhenReady = false
-                    background.seekTo(primaryPosition)
+                    if (!initialSeekRequested) {
+                        background.seekTo(primaryPosition)
+                        initialSeekRequested = true
+                    }
                     initialSeekCompleted =
                         kotlin.math.abs(primaryPosition - background.currentPosition) <= 80L
                 } else {
