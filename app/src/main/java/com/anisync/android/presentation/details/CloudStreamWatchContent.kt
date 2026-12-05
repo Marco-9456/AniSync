@@ -115,9 +115,12 @@ internal fun CloudStreamWatchContent(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
             target != SheetValue.Hidden ||
-                orientationChangeInProgress ||
-                episodeFullscreenActive ||
-                FullscreenVideoBridge.isFullscreen
+                (
+                    !orientationChangeInProgress &&
+                    currentOrientation == lastSheetOrientation &&
+                    !episodeFullscreenActive &&
+                    !FullscreenVideoBridge.isFullscreen
+                )
         },
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
