@@ -228,26 +228,15 @@ class MediaDetailsViewModel @Inject constructor(
         malStatsJob?.cancel()
         _malAnimeStats.value = null
         malStatsJob = viewModelScope.launch {
-            // Jikan can fail transiently (especially after a cold start or when the Stats tab
-            // requests its status breakdown at the same time). A failed first response must not
-            // leave the header's combined popularity and MAL rank stuck at placeholders forever.
-            val fetch: suspend () -> MalAnimeStats? = {
-                if (mediaType == MediaType.MANGA) {
-                    malAnimeStatsProvider.getMangaStats(malId)
-                } else {
-                    malAnimeStatsProvider.getStats(malId)
-                }
+            // The provider resolves the full Jikan resource first and falls back to its basic
+            // resource when needed. Keep this as one keyed load instead of repeatedly issuing
+            // the same failed request from the screen layer.
+            val result = if (mediaType == MediaType.MANGA) {
+                malAnimeStatsProvider.getMangaStats(malId)
+            } else {
+                malAnimeStatsProvider.getStats(malId)
             }
-            var result: MalAnimeStats? = null
-            repeat(3) { attempt ->
-                if (result == null) {
-                    result = fetch()
-                    if (result == null && attempt < 2) {
-                        delay(if (attempt == 0) 2_000L else 5_000L)
-                    }
-                }
-            }
-            // A title can change while a retry is waiting. Never publish stale MAL data.
+            // A title can change while the request is in flight. Never publish stale MAL data.
             if (malStatsFetchId == malId && malStatsFetchType == mediaType) {
                 _malAnimeStats.value = result
             }
