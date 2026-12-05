@@ -55,8 +55,12 @@ class RefreshPolicy @Inject constructor(
         }
     }
 
-    /** Restricted means Data Saver is on and this app is not on its allow list. */
-    private fun readAndroidDataSaver(): Boolean =
-        context.getSystemService(ConnectivityManager::class.java)?.restrictBackgroundStatus ==
-            ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+    private fun readAndroidDataSaver(): Boolean = androidDataSaverOn(context)
+
+    companion object {
+        /** Restricted means Data Saver is on and this app is not on its allow list. */
+        fun androidDataSaverOn(context: Context): Boolean =
+            context.getSystemService(ConnectivityManager::class.java)?.restrictBackgroundStatus ==
+                ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+    }
 }

@@ -128,9 +128,14 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
         installCrashHandler()
 
-        // The first screen already asks "is this fresh" by the saved refresh mode. Android's Data
-        // Saver is folded in once the policy starts, with the other deferred work.
-        com.anisync.android.data.freshness.Lifetimes.use(AppSettings.persistedRefreshMode(this))
+        // The first screen and a sync that started this process already ask "is this fresh" by the
+        // saved refresh mode, with Android's Data Saver folded in. The policy follows later changes.
+        com.anisync.android.data.freshness.Lifetimes.use(
+            com.anisync.android.domain.RefreshModes.effective(
+                AppSettings.persistedRefreshMode(this),
+                com.anisync.android.data.RefreshPolicy.androidDataSaverOn(this),
+            )
+        )
 
         // App lock: observe app-level background/foreground so the lock re-arms when AniSync is sent
         // to the background. Registered here (main thread, once) rather than per-activity.
