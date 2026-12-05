@@ -1065,7 +1065,7 @@ internal fun PlayerSurface(
                 audioRenderer = audioRenderer
             ).also { backgroundPlayer ->
                 // The ambient image is blurred, so decoding at full resolution wastes GPU/decoder
-                // resources. Disable audio entirely and cap this secondary stream at 1280px.
+                // resources. Disable audio entirely and cap this secondary stream at 720px.
                 backgroundPlayer.trackSelectionParameters = backgroundPlayer.trackSelectionParameters
                     .buildUpon()
                     .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
@@ -1085,20 +1085,25 @@ internal fun PlayerSurface(
             onDispose { }
         } else {
             background.volume = 0f
+            var initialSyncStarted = false
             var initialPositionSet = false
+            var resumeAfterInitialSync = false
 
-            // Wait until BOTH players have prepared before taking the initial timestamp.
-            // Seeking the background while it is still preparing can leave it a little behind
-            // when its decoder actually starts.
+            // The main video may have advanced while the secondary decoder was preparing.
+            // Briefly hold the main clock, seek the background to its exact current position,
+            // and only release both players after Media3 confirms that seek has completed.
+            // This avoids starting the ambient layer from a stale timestamp.
             fun alignInitialPositionIfReady() {
-                if (!initialPositionSet &&
+                if (!initialSyncStarted &&
                     exoPlayer.playbackState == Player.STATE_READY &&
                     background.playbackState == Player.STATE_READY
                 ) {
+                    initialSyncStarted = true
+                    resumeAfterInitialSync = exoPlayer.playWhenReady
+                    exoPlayer.playWhenReady = false
                     background.playWhenReady = false
                     background.setPlaybackParameters(exoPlayer.playbackParameters)
-                    background.seekTo(exoPlayer.currentPosition)
-                    initialPositionSet = true
+                    background.seekTo(exoPlayer.currentMediaItemIndex, exoPlayer.currentPosition)
                 }
             }
 
@@ -1143,6 +1148,21 @@ internal fun PlayerSurface(
                         syncPlaybackState()
                     } else {
                         background.pause()
+                    }
+                }
+
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo,
+                    newPosition: Player.PositionInfo,
+                    reason: Int
+                ) {
+                    if (initialSyncStarted && !initialPositionSet &&
+                        reason == Player.DISCONTINUITY_REASON_SEEK
+                    ) {
+                        initialPositionSet = true
+                        exoPlayer.playWhenReady = resumeAfterInitialSync
+                        background.playWhenReady = resumeAfterInitialSync
+                        syncPlaybackState()
                     }
                 }
             }
