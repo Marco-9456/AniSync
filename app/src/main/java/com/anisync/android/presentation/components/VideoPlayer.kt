@@ -1086,6 +1086,7 @@ internal fun PlayerSurface(
         } else {
             background.volume = 0f
             var initialSyncStarted = false
+            var initialSeekCompleted = false
             var initialPositionSet = false
             var resumeAfterInitialSync = false
 
@@ -1113,6 +1114,17 @@ internal fun PlayerSurface(
                     exoPlayer.playbackState == Player.STATE_READY &&
                     background.playbackState == Player.STATE_READY &&
                     exoPlayer.isPlaying
+            }
+
+            fun finishInitialSyncIfReady() {
+                if (initialSyncStarted && initialSeekCompleted && !initialPositionSet &&
+                    background.playbackState == Player.STATE_READY
+                ) {
+                    initialPositionSet = true
+                    exoPlayer.playWhenReady = resumeAfterInitialSync
+                    background.playWhenReady = resumeAfterInitialSync
+                    syncPlaybackState()
+                }
             }
 
             val mainListener = object : Player.Listener {
@@ -1145,6 +1157,7 @@ internal fun PlayerSurface(
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_READY) {
                         alignInitialPositionIfReady()
+                        finishInitialSyncIfReady()
                         syncPlaybackState()
                     } else {
                         background.pause()
@@ -1159,10 +1172,8 @@ internal fun PlayerSurface(
                     if (initialSyncStarted && !initialPositionSet &&
                         reason == Player.DISCONTINUITY_REASON_SEEK
                     ) {
-                        initialPositionSet = true
-                        exoPlayer.playWhenReady = resumeAfterInitialSync
-                        background.playWhenReady = resumeAfterInitialSync
-                        syncPlaybackState()
+                        initialSeekCompleted = true
+                        finishInitialSyncIfReady()
                     }
                 }
             }
