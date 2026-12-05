@@ -9,6 +9,7 @@ import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.CalendarRepository
+import com.anisync.android.domain.ListMembership
 import com.anisync.android.domain.Result
 import com.anisync.android.type.MediaType
 import com.apollographql.apollo.ApolloClient
@@ -23,7 +24,8 @@ class CalendarRepositoryImpl @Inject constructor(
     private val appSettings: AppSettings,
     private val libraryDao: LibraryDao,
     private val accountStore: AccountStore,
-    private val memory: AiringWindowMemory
+    private val memory: AiringWindowMemory,
+    private val membership: ListMembership
 ) : CalendarRepository {
 
     override suspend fun getWeekSchedule(
@@ -61,7 +63,8 @@ class CalendarRepositoryImpl @Inject constructor(
             mine = mine,
             showAdult = appSettings.showAdultContent.value,
             startSec = startSec,
-            endSec = endSec
+            endSec = endSec,
+            listChanges = if (mine) membership.count.value else 0L
         )
         return memory.load(key, refresh) { safeApiCall { load() } }
     }

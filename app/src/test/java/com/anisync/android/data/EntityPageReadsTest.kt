@@ -3,6 +3,7 @@ package com.anisync.android.data
 import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.freshness.InMemoryFreshness
 import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.domain.ListMembership
 import com.apollographql.cache.normalized.FetchPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,7 +17,8 @@ class EntityPageReadsTest {
     private var account = 1
     private val freshness = FreshnessStore(InMemoryFreshness(), ownerId = { account }, wallClock = { now })
     private val overrides = FavouriteOverrideStore()
-    private val reads = EntityPageReads(freshness, overrides)
+    private val membership = ListMembership()
+    private val reads = EntityPageReads(freshness, overrides, membership)
 
     private val lifetimeMs = Lifetimes.ENTITY_PAGE.inWholeMilliseconds
 
@@ -216,6 +218,16 @@ class EntityPageReadsTest {
         answer()
 
         assertEquals(FetchPolicy.CacheFirst, policy())
+    }
+
+    @Test
+    fun `a list change is counted for the views built from the list`() {
+        assertEquals(0L, membership.count.value)
+
+        reads.listMembershipChanged(reads.owner())
+        reads.listMembershipChanged(reads.owner())
+
+        assertEquals(2L, membership.count.value)
     }
 
     @Test

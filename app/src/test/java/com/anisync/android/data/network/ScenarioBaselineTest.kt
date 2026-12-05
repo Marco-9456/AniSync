@@ -248,6 +248,11 @@ class ScenarioBaselineTest {
         }
     }
 
+    @Test fun s6fCalendarOnMyListAfterAnAdd() = runTest {
+        // The week is built from the titles on the list, so an add asks for it again: the week, the save, the week.
+        scenario("S6f", "calendar on my list, a title is added, the week again", 3) { s6fCalendarAfterAnAdd() }
+    }
+
     @Test fun s7TenProgressTapsOnATitlePage() = runTest {
         scenario("S7", "ten progress taps on a title page", 2) { s7TenProgressTaps() }
     }

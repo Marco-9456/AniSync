@@ -18,7 +18,8 @@ class AiringWindowMemoryTest {
         mine: Boolean = true,
         adult: Boolean = false,
         start: Long = 0,
-    ) = AiringWindowMemory.Key(owner, mine, adult, startSec = start, endSec = start + 604_800)
+        listChanges: Long = 0,
+    ) = AiringWindowMemory.Key(owner, mine, adult, startSec = start, endSec = start + 604_800, listChanges = listChanges)
 
     private fun episode(id: Int) = AiringEpisode(
         id = id, episode = 1, airingAt = 0, mediaId = id, titleRomaji = null, titleEnglish = null,
@@ -39,6 +40,15 @@ class AiringWindowMemoryTest {
 
         assertEquals(1, loads)
         assertEquals(listOf(1), (second as Result.Success).data.map { it.id })
+    }
+
+    @Test
+    fun `a title joining or leaving the list asks for the viewer's window again`() = runTest {
+        load(key(listChanges = 0))
+        load(key(listChanges = 1))
+        load(key(listChanges = 1))
+
+        assertEquals(2, loads)
     }
 
     @Test

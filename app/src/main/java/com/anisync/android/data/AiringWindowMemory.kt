@@ -38,6 +38,12 @@ class AiringWindowMemory(
         val showAdult: Boolean,
         val startSec: Long,
         val endSec: Long,
+        /**
+         * [ListMembership] when the window was asked for. The viewer's own window is built from the
+         * titles on their list, so one that joined or left makes the remembered window wrong. The
+         * window of everything does not depend on the list and keeps 0.
+         */
+        val listChanges: Long = 0,
     )
 
     private val windows = ResultMemory<Key, List<AiringEpisode>>(lifetime, MAX_WINDOWS, wallClock)

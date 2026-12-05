@@ -55,6 +55,7 @@ import com.anisync.android.domain.ActivityType
 import com.anisync.android.domain.ForumComment
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.LinkPreview
+import com.anisync.android.domain.ListMembership
 import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.domain.PageRequest
 import com.anisync.android.domain.PageSchedule
@@ -741,6 +742,14 @@ internal class CalendarScript(
     private var mine: Boolean = true,
 ) {
     private val memory = AiringWindowMemory(lifetime = Lifetimes.CALENDAR, wallClock = net.wallClock)
+    private val membership = ListMembership()
+    private val reads = EntityPageReads(net.freshness, FavouriteOverrideStore(), membership)
+
+    /** A title added to the list from its page: the save, and the bookkeeping once AniList accepted it. */
+    suspend fun addToList(mediaId: Int) = withRequestSource("title.status") {
+        val owner = reads.owner()
+        if (net.send(saveEntry(mediaId, status = MediaListStatus.PLANNING))) reads.listMembershipChanged(owner)
+    }
 
     /** The viewer's list or everything, as the toggle in the top bar chooses. */
     fun showMine(value: Boolean) {
@@ -756,6 +765,7 @@ internal class CalendarScript(
             showAdult = false,
             startSec = offset * week.toLong(),
             endSec = (offset + 1) * week.toLong(),
+            listChanges = if (mine) membership.count.value else 0L,
         )
         memory.load(key, refresh) {
             var complete = true
@@ -771,6 +781,16 @@ internal class CalendarScript(
     private companion object {
         val VIEWER_IDS = listOf(101, 102, 103, 104, 105)
     }
+}
+
+/** CalendarViewModel.loadWeek. The viewer's week, a title added to the list, the same week again. */
+internal suspend fun ScenarioNetwork.s6fCalendarAfterAnAdd() {
+    val calendar = CalendarScript(this)
+    calendar.openWeek(0)
+    delay(60_000)
+    calendar.addToList(mediaId = 1535)
+    delay(60_000)
+    calendar.openWeek(0)
 }
 
 /** CalendarViewModel.loadWeek. Open the calendar, then step to the next week twice. */
@@ -1137,7 +1157,7 @@ internal suspend fun ScenarioNetwork.s15bFlipBetweenTwoFilters(inbox: InboxScrip
  * it came back, and whether the favourite agrees with a toggle is the unit tests' business.
  */
 internal class PeoplePagesScript(private val net: ScenarioNetwork) {
-    private val reads = EntityPageReads(net.freshness, FavouriteOverrideStore())
+    private val reads = EntityPageReads(net.freshness, FavouriteOverrideStore(), ListMembership())
 
     suspend fun character(id: Int) = withRequestSource("character.open") {
         open(FavouriteEntity.CHARACTER, id, GetCharacterDetailsQuery(id = id, page = Optional.present(1)))

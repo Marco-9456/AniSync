@@ -8,7 +8,6 @@ import com.anisync.android.GetViewerQuery
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
-import com.anisync.android.data.freshness.forgetEntityPages
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.MediaTagsDao
@@ -76,6 +75,7 @@ class LibraryRepositoryImpl @Inject constructor(
     private val accountStore: AccountStore,
     private val freshness: FreshnessStore,
     private val listSaves: ListSaves,
+    private val pageReads: EntityPageReads,
     @param:ApplicationContext private val context: Context
 ) : LibraryRepository {
     private val apolloClient: ApolloClient get() = apolloClientLazy.get()
@@ -468,7 +468,7 @@ class LibraryRepositoryImpl @Inject constructor(
         if (result is Result.Success) {
             listSaves.note()
             if (stored == null) {
-                freshness.forgetEntityPages(owner)
+                pageReads.listMembershipChanged(owner)
                 insertSavedEntry(owner, updatedEntry, result.data, askedAt)
             }
         }
@@ -517,7 +517,7 @@ class LibraryRepositoryImpl @Inject constructor(
             ).execute()
 
             if (response.data?.DeleteMediaListEntry?.deleted == true && !response.hasErrors()) {
-                freshness.forgetEntityPages(owner)
+                pageReads.listMembershipChanged(owner)
             } else {
                 val errorMessage = response.errors?.firstOrNull()?.message ?: "Delete failed"
                 throw Exception(errorMessage)
@@ -622,7 +622,7 @@ class LibraryRepositoryImpl @Inject constructor(
             when (result) {
                 is Result.Success -> {
                     libraryDao.deleteByMediaId(owner, entry.mediaId)
-                    freshness.forgetEntityPages(owner)
+                    pageReads.listMembershipChanged(owner)
                     done++
                     onProgress(done)
                 }
