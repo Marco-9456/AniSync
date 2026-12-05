@@ -2,6 +2,9 @@ package com.anisync.android.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 class WidgetSyncPlanTest {
 
@@ -37,6 +40,28 @@ class WidgetSyncPlanTest {
         val stale = plan(airingFresh = false, trendingFresh = false, trendingPlaced = false)
 
         assertEquals(WidgetSyncPlan(airing = true, airingNow = true, trending = false, trendingNow = false), stale)
+    }
+
+    @Test
+    fun `fresh data lets the new periodic sync wait until it would go stale`() {
+        val ageMs = 80.minutes.inWholeMilliseconds
+
+        assertEquals(100.minutes, WidgetSyncPlan.firstRunIn(ageMs, lifetime = 3.hours, period = 6.hours))
+    }
+
+    @Test
+    fun `fresh data is never held longer than a period`() {
+        val ageMs = 10.minutes.inWholeMilliseconds
+
+        assertEquals(6.hours, WidgetSyncPlan.firstRunIn(ageMs, lifetime = 12.hours, period = 6.hours))
+        assertEquals(6.hours, WidgetSyncPlan.firstRunIn(ageMs, lifetime = Duration.INFINITE, period = 6.hours))
+    }
+
+    @Test
+    fun `stale or unknown data waits a whole period because the sync asked for now covers it`() {
+        assertEquals(6.hours, WidgetSyncPlan.firstRunIn(null, lifetime = 3.hours, period = 6.hours))
+        assertEquals(6.hours, WidgetSyncPlan.firstRunIn(3.hours.inWholeMilliseconds, lifetime = 3.hours, period = 6.hours))
+        assertEquals(12.hours, WidgetSyncPlan.firstRunIn(5.hours.inWholeMilliseconds, lifetime = 3.hours, period = 12.hours))
     }
 
     @Test
