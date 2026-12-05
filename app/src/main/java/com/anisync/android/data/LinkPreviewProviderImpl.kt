@@ -4,7 +4,7 @@ import android.os.SystemClock
 import android.util.LruCache
 import com.anisync.android.GetLinkPreviewsQuery
 import com.anisync.android.GetUserPreviewQuery
-import com.anisync.android.data.local.dao.MediaDetailsDao
+import com.anisync.android.data.local.dao.LinkPreviewDao\nimport com.anisync.android.data.local.entity.LinkPreviewEntity\nimport com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.domain.LinkPreview
 import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.domain.parser.LinkPreviewKey
@@ -241,6 +241,18 @@ class LinkPreviewProviderImpl @Inject constructor(
         lastNetworkRequestAt = SystemClock.elapsedRealtime()
     }
 
+    private fun RichTextBlock.AnilistLink.cacheKey(): String =
+        "${previewKey.type}:${previewKey.id}:${previewKey.name.orEmpty()}"
+
+    private fun LinkPreviewEntity.toPreview() = LinkPreview(
+        title = title,
+        imageUrl = imageUrl,
+        coverColor = coverColor,
+        subtitle = subtitle,
+        score = score,
+        genres = genres
+    )
+
     /** Media secondary line, e.g. "TV · Summer 2024 · 12 Episode". */
     private fun buildMediaSubtitle(
         format: String?,
@@ -294,6 +306,6 @@ class LinkPreviewProviderImpl @Inject constructor(
     private companion object {
         const val MAX_IDS_PER_QUERY = 25
         const val BATCH_WINDOW_MS = 150L
-        const val MIN_REQUEST_INTERVAL_MS = 3_500L
+        const val MIN_REQUEST_INTERVAL_MS = 3_500L\n        const val CACHE_TTL_MS = 30L * 24 * 60 * 60 * 1000
     }
 }
