@@ -1753,14 +1753,6 @@ internal fun VideoControlsOverlay(
                                             }
                                         )
                                     }
-                                    Text("Intensitas cahaya · ${(cinematicIntensity * 100).toInt()}%")
-                                    Slider(
-                                        value = cinematicIntensity,
-                                        onValueChange = { cinematicIntensity = it; if (cinematicEnabled) onCinematicLightingChange(it) },
-                                        onValueChangeFinished = { PlayerPreferences.setCinematicIntensity(context, cinematicIntensity) },
-                                        valueRange = 0.05f..0.8f,
-                                        enabled = cinematicEnabled
-                                    )
                                     TextButton(onClick = {
                                         context.startActivity(
                                             Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=$openInYouTubeVideoId"))
@@ -1864,14 +1856,6 @@ internal fun VideoControlsOverlay(
                                             }
                                         )
                                     }
-                                    Text("Intensitas cahaya · ${(cinematicIntensity * 100).toInt()}%")
-                                    Slider(
-                                        value = cinematicIntensity,
-                                        onValueChange = { cinematicIntensity = it; if (cinematicEnabled) onCinematicLightingChange(it) },
-                                        onValueChangeFinished = { PlayerPreferences.setCinematicIntensity(context, cinematicIntensity) },
-                                        valueRange = 0.05f..0.8f,
-                                        enabled = cinematicEnabled
-                                    )
                                     TextButton(onClick = { onResetStretch(); poke() }) { Text("Reset Stretch") }
                                     Text(
                                         "Cubit layar dengan dua jari untuk mengatur lebar video. Garis rasio dan snap akan muncul selama pengaturan.",
@@ -1921,8 +1905,6 @@ internal fun VideoControlsOverlay(
                                     Text("Aktifkan pencahayaan")
                                     androidx.compose.material3.Switch(checked = cinematicEnabled, onCheckedChange = { enabled -> cinematicEnabled = enabled; PlayerPreferences.setCinematicEnabled(context, enabled); onCinematicLightingChange(if (enabled) cinematicIntensity else 0f) })
                                 }
-                                Text("Intensitas cahaya")
-                                Slider(value = cinematicIntensity, onValueChange = { cinematicIntensity = it; if (cinematicEnabled) onCinematicLightingChange(it) }, onValueChangeFinished = { PlayerPreferences.setCinematicIntensity(context, cinematicIntensity) }, valueRange = 0.05f..0.8f, enabled = cinematicEnabled)
                                 Text("Blur · " + cinematicBlur.toInt())
                                 Slider(value = cinematicBlur, onValueChange = { cinematicBlur = it; FullscreenVideoBridge.cinematicBlur.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicBlur(context, cinematicBlur) }, valueRange = 0f..60f, enabled = cinematicEnabled)
                                 Text("Kecerahan · " + (cinematicBrightness * 100).toInt() + "%")
