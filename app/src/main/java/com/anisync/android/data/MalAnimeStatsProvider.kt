@@ -103,31 +103,38 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
             }
 
             try {
-                val request = Request.Builder()
-                    .url("https://api.jikan.moe/v4/$type/$malId")
-                    .header("Accept", "application/json")
-                    .header("User-Agent", "AniSync/1.0 (Android; Jikan API client)")
-                    .get()
-                    .build()
-
-                executeJikan(request) { response ->
-                    if (!response.isSuccessful) return@executeJikan null
-                    val root = JSONObject(response.body?.string().orEmpty())
-                    val data = root.optJSONObject("data") ?: return@executeJikan null
-                    val members = data.optInt("members").takeIf { it > 0 }
-                    val rank = data.optInt("popularity").takeIf { it > 0 }
-                    if (members == null && rank == null) return@executeJikan null
-
-                    val stats = MalAnimeStats(members = members, popularityRank = rank)
-                    cache[key] = Cached(stats, now)
-                    stats
+                // Use Jikan's full-resource endpoint as the primary source. It returns the
+                // community counters in the same response, avoiding a second dependent request.
+                // The basic resource is a compatibility fallback for titles whose full endpoint
+                // is temporarily unavailable or returns an incomplete payload.
+                suspend fun requestStats(path: String): MalAnimeStats? {
+                    val request = Request.Builder()
+                        .url("https://api.jikan.moe/v4/$type/$malId/$path".trimEnd('/'))
+                        .header("Accept", "application/json")
+                        .header("User-Agent", "AniSync/1.0 (Android; Jikan API client)")
+                        .get()
+                        .build()
+                    return executeJikan(request) { response ->
+                        if (!response.isSuccessful) return@executeJikan null
+                        val data = JSONObject(response.body?.string().orEmpty())
+                            .optJSONObject("data") ?: return@executeJikan null
+                        val members = data.optInt("members").takeIf { it > 0 }
+                        val rank = data.optInt("popularity").takeIf { it > 0 }
+                        if (members == null && rank == null) null
+                        else MalAnimeStats(members = members, popularityRank = rank)
+                    }
                 }
+
+                val stats = requestStats("full") ?: requestStats("")
+                if (stats != null) cache[key] = Cached(stats, System.currentTimeMillis())
+                stats
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null
             }
         }
+
 
 
     private suspend fun <T> executeJikan(
