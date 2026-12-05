@@ -31,6 +31,10 @@ class TrendingSync @Inject constructor(
     private val freshness: FreshnessStore,
 ) {
 
+    private companion object {
+        const val TAG = "TrendingSync"
+    }
+
     suspend fun run(): SyncOutcome {
         return try {
             val calendar = Calendar.getInstance()
@@ -51,7 +55,7 @@ class TrendingSync @Inject constructor(
                 .execute()
 
             if (response.hasErrors()) {
-                Log.e("TrendingWorker", "API Error: ${response.errors?.firstOrNull()?.message}")
+                Log.e(TAG, "API Error: ${response.errors?.firstOrNull()?.message}")
                 return SyncOutcome.Retry
             }
 
@@ -79,22 +83,22 @@ class TrendingSync @Inject constructor(
 
             SyncOutcome.Done
         } catch (e: ApiError.RateLimited) {
-            Log.w("TrendingWorker", "Rate limited, will retry. Wait: ${e.retryAfterSeconds}s")
+            Log.w(TAG, "Rate limited, will retry. Wait: ${e.retryAfterSeconds}s")
             SyncOutcome.Retry
         } catch (e: ApiError.Deferred) {
-            Log.i("TrendingWorker", "Deferred for ${e.retryAfterSeconds}s, will retry")
+            Log.i(TAG, "Deferred for ${e.retryAfterSeconds}s, will retry")
             SyncOutcome.Retry
         } catch (e: ApiError.SessionExpired) {
-            Log.w("TrendingWorker", "Session expired, skipping")
+            Log.w(TAG, "Session expired, skipping")
             SyncOutcome.Failed
         } catch (e: ApiError.ServerError) {
-            Log.e("TrendingWorker", "Server error ${e.statusCode}, will retry")
+            Log.e(TAG, "Server error ${e.statusCode}, will retry")
             SyncOutcome.Retry
         } catch (e: java.io.IOException) {
-            Log.w("TrendingWorker", "Network error, will retry", e)
+            Log.w(TAG, "Network error, will retry", e)
             SyncOutcome.Retry
         } catch (e: Exception) {
-            Log.e("TrendingWorker", "Unexpected error", e)
+            Log.e(TAG, "Unexpected error", e)
             SyncOutcome.Failed
         }
     }
