@@ -13,6 +13,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,10 +39,12 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -840,7 +846,8 @@ private fun DetailsTabsButtonGroup(
     tabs: List<DetailsTab>,
     selectedTab: DetailsTab,
     onTabSelected: (DetailsTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollState: ScrollState
 ) {
     SegmentedTabGroup(
         options = tabs,
@@ -848,7 +855,8 @@ private fun DetailsTabsButtonGroup(
         onSelect = onTabSelected,
         label = { stringResource(it.titleRes) },
         modifier = modifier.padding(vertical = 8.dp),
-        icon = ::detailsTabIcon
+        icon = ::detailsTabIcon,
+        scrollState = scrollState
     )
 }
 
@@ -1003,6 +1011,18 @@ fun DetailsPageContent(
     val pageListStates = remember(availableTabs) {
         availableTabs.associateWith { LazyListState() }
     }
+    // The inline strip and its pinned overlay are two renderings of one logical control.
+    // Sharing this state keeps their horizontal offset identical across page swipes.
+    val tabsScrollState = rememberScrollState()
+
+    // Each page's LazyColumn reports vertical edge events to one shared effect. Drawing that
+    // effect around the pager stretches the complete page (including the neighboring page),
+    // instead of stretching only the currently touched LazyColumn.
+    val pageOverscrollEffect = rememberOverscrollEffect()
+    val pageOverscrollWithoutVisual = remember(pageOverscrollEffect) {
+        pageOverscrollEffect?.withoutVisualEffect()
+    }
+    val pageOverscrollModifier = pageOverscrollEffect?.let { Modifier.overscroll(it) } ?: Modifier
     val activeListState = pageListStates[effectiveTab] ?: pageListStates.values.first()
     val pagerScope = rememberCoroutineScope()
     val isSwipeTransitioning = pagerState.isScrollInProgress
@@ -1070,16 +1090,13 @@ fun DetailsPageContent(
     // Staff sort is server-side (see StaffSortOption), so the loaded list is already ordered.
     val displayedStaff = if (staff.items.isNotEmpty()) staff.items else details.staff
 
-    // Lazily fetch the full list the first time its tab (or, for Cast, its half) is opened.
-    LaunchedEffect(effectiveTab, effectiveCastSection) {
-        when (effectiveTab) {
-            DetailsTab.CAST -> when (effectiveCastSection) {
-                CastSection.CHARACTERS -> onEnsureCastLoaded()
-                CastSection.STAFF -> onEnsureStaffLoaded()
-            }
-            DetailsTab.STATS -> onEnsureStatsLoaded()
-            else -> {}
-        }
+    // Kick off the data for every tab as soon as the detail page is ready. The ViewModel
+    // marks these requests as Prefetch priority, so they run in the background while Overview
+    // remains immediately interactive.
+    LaunchedEffect(details.id) {
+        onEnsureCastLoaded()
+        onEnsureStaffLoaded()
+        onEnsureStatsLoaded()
     }
 
     // Sticky tabs. The strip is a real in-list item that rides with the scroll, so it can never
@@ -1109,6 +1126,7 @@ fun DetailsPageContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .then(pageOverscrollModifier)
             .onGloballyPositioned {
                 contentTopWindow = it.boundsInWindow().top
             }
@@ -1117,13 +1135,16 @@ fun DetailsPageContent(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
             pageSpacing = 0.dp,
-            beyondViewportPageCount = 1
+            // Keep every tab page composed from entry, so each tab can initialize in the
+            // background instead of waiting for the user to swipe to it.
+            beyondViewportPageCount = (availableTabs.size - 1).coerceAtLeast(0)
         ) { page ->
             val pageTab = availableTabs[page]
             val listState = pageListStates.getValue(pageTab)
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
+                overscrollEffect = pageOverscrollWithoutVisual,
                 // No floating action button to clear any more: the tracker took its job.
                 contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
             ) {
@@ -1235,7 +1256,8 @@ fun DetailsPageContent(
                     DetailsTabsButtonGroup(
                         tabs = availableTabs,
                         selectedTab = effectiveTab,
-                        onTabSelected = selectPagerTab
+                        onTabSelected = selectPagerTab,
+                        scrollState = tabsScrollState
                     )
                 }
             }
@@ -1718,7 +1740,8 @@ fun DetailsPageContent(
                 DetailsTabsButtonGroup(
                     tabs = availableTabs,
                     selectedTab = effectiveTab,
-                    onTabSelected = selectPagerTab
+                    onTabSelected = selectPagerTab,
+                    scrollState = tabsScrollState
                 )
             }
         }
