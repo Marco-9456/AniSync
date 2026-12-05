@@ -1,6 +1,5 @@
 package com.anisync.android.data
 
-import com.anisync.android.data.media.MediaHttp
 import com.anisync.android.domain.MalAnimeStats
 import com.anisync.android.domain.MalMediaStatusDistribution
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +8,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
@@ -18,6 +20,17 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @javax.inject.Singleton
 class MalAnimeStatsProvider @javax.inject.Inject constructor() {
+
+    // Jikan is a JSON API, not a media CDN. Keep it off MediaHttp.imageClient,
+    // whose Encrypted ClientHello configuration is intended for third-party media hosts.
+    private val jikanClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
 
     private data class Cached(val stats: MalAnimeStats, val fetchedAt: Long)
     private val cache = ConcurrentHashMap<String, Cached>()
@@ -49,6 +62,7 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                 val request = Request.Builder()
                     .url("https://api.jikan.moe/v4/$type/$malId/statistics")
                     .header("Accept", "application/json")
+                    .header("User-Agent", "AniSync/1.0 (Android; Jikan API client)")
                     .get()
                     .build()
 
@@ -72,6 +86,8 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                     statusCache[key] = CachedStatus(distribution, now)
                     distribution
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 null
             }
@@ -90,6 +106,7 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                 val request = Request.Builder()
                     .url("https://api.jikan.moe/v4/$type/$malId")
                     .header("Accept", "application/json")
+                    .header("User-Agent", "AniSync/1.0 (Android; Jikan API client)")
                     .get()
                     .build()
 
@@ -105,6 +122,8 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                     cache[key] = Cached(stats, now)
                     stats
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 null
             }
@@ -122,7 +141,7 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
             if (waitMs > 0L) delay(waitMs)
 
             val response = try {
-                MediaHttp.imageClient.newCall(request).execute()
+                jikanClient.newCall(request).execute()
             } catch (error: java.io.IOException) {
                 if (attempt >= 2) throw error
                 attempt++
