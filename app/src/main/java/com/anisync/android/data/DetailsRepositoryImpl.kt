@@ -451,7 +451,12 @@ class DetailsRepositoryImpl @Inject constructor(
             cached.nextAiringEpisodeTime?.let { it * 1000L < now } == true
 
         val age = now - cached.lastUpdated
-        val stale = countdownElapsed || age >= staleAfterMillis(cached.status)
+        // Older cached rows can be missing the community fields needed by the title header.
+        // Do not keep treating such a row as fresh for seven days: fetch the current AniList
+        // payload so score, popularity and the MAL mapping can populate.
+        val missingCommunityMetrics =
+            cached.score == null || cached.popularity == null || cached.idMal == null
+        val stale = missingCommunityMetrics || countdownElapsed || age >= staleAfterMillis(cached.status)
 
         return if (stale) refreshMediaDetails(id) else Result.Success(Unit)
     }
@@ -1316,9 +1321,9 @@ class DetailsRepositoryImpl @Inject constructor(
             val response = apolloClient.query(
                 GetMediaStatsQuery(id = Optional.present(mediaId))
             )
-                // Score distributions and status breakdowns move over days, not minutes, and
-                // expire with Media's three hour window.
-                .fetchPolicy(FetchPolicy.CacheFirst)
+                // Always request the current stats payload. CacheFirst can treat a previously
+                // cached empty stats object as complete and never ask AniList again.
+                .fetchPolicy(FetchPolicy.NetworkOnly)
                 .execute()
 
             val media = response.data?.Media ?: throw Exception("Media not found")
