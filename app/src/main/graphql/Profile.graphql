@@ -717,6 +717,8 @@ fragment FavoriteStaffFields on Staff {
 }
 
 query GetUserPeopleCounts($userId: Int!) {
+  # followers asks for 2 so the two pages do not share a cache record. The cache keys a field by its
+  # name and arguments and ignores the alias, so equal arguments gave both counts the same total.
   following: Page(perPage: 1) {
     pageInfo {
       total
@@ -725,7 +727,7 @@ query GetUserPeopleCounts($userId: Int!) {
       id
     }
   }
-  followers: Page(perPage: 1) {
+  followers: Page(perPage: 2) {
     pageInfo {
       total
     }
