@@ -2431,7 +2431,7 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, malStats: 
             )
             Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                text = malStats?.popularityRank?.let { "#${numberFormat.format(it)}" } ?: "—",
+                text = malStats?.rank?.let { "#${numberFormat.format(it)}" } ?: "—",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
