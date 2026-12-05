@@ -1045,111 +1045,9 @@ internal fun PlayerSurface(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    var ambientPlayer by remember(exoPlayer) { mutableStateOf<ExoPlayer?>(null) }
-    var ambientMediaTransition by remember(exoPlayer) { mutableIntStateOf(0) }
-
-    DisposableEffect(exoPlayer) {
-        val listener = object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                ambientMediaTransition++
-            }
-        }
-        exoPlayer.addListener(listener)
-        onDispose { exoPlayer.removeListener(listener) }
-    }
-
     val cinematicActive = active && cinematicEnabled && cinematicIntensity > 0f
-    DisposableEffect(
-        exoPlayer, cinematicActive, sourceUrl, requestHeaders, requestHttpClient,
-        requestMimeType, useWsolaAudio, audioRenderer, ambientMediaTransition
-    ) {
-        val duplicate = if (cinematicActive && !sourceUrl.isNullOrBlank()) {
-            buildVideoExoPlayer(
-                context.applicationContext,
-                sourceUrl,
-                muted = true,
-                loop = exoPlayer.repeatMode == Player.REPEAT_MODE_ONE,
-                autoPlay = false,
-                headers = requestHeaders,
-                httpClient = requestHttpClient,
-                mimeType = requestMimeType,
-                useWsolaAudio = useWsolaAudio,
-                audioRenderer = audioRenderer
-            ).also { player ->
-                player.volume = 0f
-                player.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                    .build()
-                player.setPlaybackParameters(exoPlayer.playbackParameters)
-                player.repeatMode = exoPlayer.repeatMode
-                player.seekTo(exoPlayer.currentPosition.coerceAtLeast(0L))
-                player.playWhenReady = exoPlayer.isPlaying
-            }
-        } else null
-        ambientPlayer = duplicate
-        onDispose {
-            if (ambientPlayer === duplicate) ambientPlayer = null
-            duplicate?.clearVideoSurface()
-            duplicate?.release()
-        }
-    }
-
-    LaunchedEffect(exoPlayer, ambientPlayer, cinematicActive) {
-        val duplicate = ambientPlayer ?: return@LaunchedEffect
-        while (cinematicActive && ambientPlayer === duplicate) {
-            duplicate.volume = 0f
-            duplicate.repeatMode = exoPlayer.repeatMode
-            if (duplicate.playbackParameters != exoPlayer.playbackParameters) {
-                duplicate.setPlaybackParameters(exoPlayer.playbackParameters)
-            }
-            val currentVideoSize = exoPlayer.videoSize
-            val trackBuilder = exoPlayer.trackSelectionParameters.buildUpon()
-                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-            if (currentVideoSize.width > 0 && currentVideoSize.height > 0) {
-                // Pin the ambient decoder to the exact dimensions currently rendered by the
-                // primary player instead of letting its adaptive selector choose another rung.
-                trackBuilder
-                    .setMinVideoSize(currentVideoSize.width, currentVideoSize.height)
-                    .setMaxVideoSize(currentVideoSize.width, currentVideoSize.height)
-            }
-            val matchingTracks = trackBuilder.build()
-            if (duplicate.trackSelectionParameters != matchingTracks) {
-                duplicate.trackSelectionParameters = matchingTracks
-            }
-
-            if (exoPlayer.playWhenReady && exoPlayer.playbackState != Player.STATE_BUFFERING) {
-                if (duplicate.playbackState == Player.STATE_READY) duplicate.play()
-                val drift = exoPlayer.currentPosition - duplicate.currentPosition
-                if (kotlin.math.abs(drift) > 140L && duplicate.playbackState == Player.STATE_READY) {
-                    duplicate.seekTo(exoPlayer.currentPosition.coerceAtLeast(0L))
-                }
-            } else {
-                duplicate.pause()
-                if (exoPlayer.playbackState == Player.STATE_READY &&
-                    kotlin.math.abs(exoPlayer.currentPosition - duplicate.currentPosition) > 140L
-                ) {
-                    duplicate.seekTo(exoPlayer.currentPosition.coerceAtLeast(0L))
-                }
-            }
-            delay(180L)
-        }
-    }
 
     Box(modifier) {
-        if (cinematicActive) {
-            ambientPlayer?.let { duplicate ->
-                CinematicBackgroundSurface(
-                    player = duplicate,
-                    zoom = zoom,
-                    blur = blur
-                )
-                if (brightness < 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = -brightness * 0.75f)))
-                if (brightness > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = brightness * 0.45f)))
-                if (vignette > 0f) Box(Modifier.fillMaxSize().background(
-                    Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = vignette * 0.9f)), radius = 900f)
-                ))
-            }
-        }
         AndroidView(
             factory = { ctx ->
                 TextureView(ctx).also { view ->
@@ -1189,7 +1087,28 @@ internal fun PlayerSurface(
                 updateTextureTransform(view)
             },
             modifier = Modifier.fillMaxSize()
+                .graphicsLayer(
+                    scaleX = if (cinematicActive) zoom else 1f,
+                    scaleY = if (cinematicActive) zoom else 1f
+                )
+                .then(if (cinematicActive && blur > 0f) Modifier.blur(blur.dp) else Modifier)
         )
+        if (cinematicActive) {
+            if (brightness < 0f) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = -brightness * 0.75f)))
+            }
+            if (brightness > 0f) {
+                Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = brightness * 0.45f)))
+            }
+            if (vignette > 0f) {
+                Box(Modifier.fillMaxSize().background(
+                    Brush.radialGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = vignette * 0.9f)),
+                        radius = 900f
+                    )
+                ))
+            }
+        }
     }
 }
 
