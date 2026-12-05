@@ -657,7 +657,9 @@ class MediaDetailsViewModel @Inject constructor(
         val sort = castApiSort
         viewModelScope.launch {
             val next = castPage + 1
-            val result = detailsRepository.getMediaCharacters(mediaId, next, PEOPLE_PAGE_SIZE, sort)
+            val result = withRequestPriority(RequestPriority.Prefetch) {
+                detailsRepository.getMediaCharacters(mediaId, next, PEOPLE_PAGE_SIZE, sort)
+            }
             // A sort change since this load began owns the state now — drop this stale page.
             if (generation != castGeneration) return@launch
             when (result) {
@@ -744,7 +746,9 @@ class MediaDetailsViewModel @Inject constructor(
                 }
             }
 
-            when (val result = detailsRepository.getMediaStats(mediaId)) {
+            when (val result = withRequestPriority(RequestPriority.Prefetch) {
+                detailsRepository.getMediaStats(mediaId)
+            }) {
                 is Result.Success -> _stats.value = MediaStatsState(
                     stats = result.data,
                     initialized = true
@@ -788,7 +792,9 @@ class MediaDetailsViewModel @Inject constructor(
         val sort = staffApiSort
         viewModelScope.launch {
             val next = staffPage + 1
-            val result = detailsRepository.getMediaStaff(mediaId, next, PEOPLE_PAGE_SIZE, sort)
+            val result = withRequestPriority(RequestPriority.Prefetch) {
+                detailsRepository.getMediaStaff(mediaId, next, PEOPLE_PAGE_SIZE, sort)
+            }
             // A sort change since this load began owns the state now — drop this stale page.
             if (generation != staffGeneration) return@launch
             when (result) {
