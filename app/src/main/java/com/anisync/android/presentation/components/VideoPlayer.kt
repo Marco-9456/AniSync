@@ -597,7 +597,7 @@ fun VideoPlayer(
             handedOff = true
             fullscreenOverlayVisible = true
             // Fullscreen may start in landscape, but must still follow the sensor back to portrait.
-            hostActivity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            hostActivity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             onFullscreenEntered()
         }
     }
@@ -607,20 +607,6 @@ fun VideoPlayer(
     // current configuration in the effect keys and re-apply immersive mode after each rotation.
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    var lastFullscreenOrientation by remember { mutableIntStateOf(configuration.orientation) }
-    LaunchedEffect(fullscreenOverlayVisible, configuration.orientation) {
-        val currentOrientation = configuration.orientation
-        if (!fullscreenOverlayVisible) {
-            lastFullscreenOrientation = currentOrientation
-            return@LaunchedEffect
-        }
-        val wasLandscape = lastFullscreenOrientation == Configuration.ORIENTATION_LANDSCAPE
-        lastFullscreenOrientation = currentOrientation
-        // Returning the device to portrait exits fullscreen and reveals the still-open episode sheet.
-        if (wasLandscape && currentOrientation == Configuration.ORIENTATION_PORTRAIT) {
-            closeFullscreen()
-        }
-    }
     LaunchedEffect(fullscreenOverlayVisible, hostActivity, isLandscape) {
         val window = hostActivity?.window ?: return@LaunchedEffect
         val controller = WindowInsetsControllerCompat(window, window.decorView)
