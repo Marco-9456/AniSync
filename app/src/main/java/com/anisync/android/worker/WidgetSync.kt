@@ -10,19 +10,25 @@ import com.anisync.android.data.AppSettings
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.domain.BackgroundSyncPlan
+import com.anisync.android.domain.WidgetSyncJob
 import com.anisync.android.domain.WidgetSyncPlan
+import com.anisync.android.domain.WidgetSyncState
 import com.anisync.android.widget.core.WidgetUse
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
-import kotlin.time.Duration.Companion.hours
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 
 /**
  * Keeps the airing schedule sync and the trending sync scheduled only while something reads them.
  * Both feed widgets and nothing else, so they stand down when no widget that shows them is placed
  * or Update widgets in the background is off, and start again, with a sync at once if what they hold
  * is old, when a widget is placed or the setting comes back on.
+ *
+ * Both run from one periodic job, [BackgroundSyncWorker]. Its name carries its period, so a change in
+ * which widgets are placed that moves the period replaces the job instead of editing it in place.
  */
 @Singleton
 class WidgetSync @Inject constructor(
@@ -44,46 +50,53 @@ class WidgetSync @Inject constructor(
             trendingFresh = freshness.isFresh(FreshnessKey.TRENDING, trendingLifetime),
         )
         val workManager = WorkManager.getInstance(context)
-        val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-        if (plan.airing) {
-            // Six hourly, not hourly. The query window is bucketed to the start of the day, so an
-            // hourly run refetched three pages of near-identical data twenty four times over, and the
-            // countdown users actually see is computed locally from each episode's airingAt.
+        // The two periodic syncs an earlier version scheduled one by one, now run by the job below.
+        workManager.cancelUniqueWork(LEGACY_AIRING_NAME)
+        workManager.cancelUniqueWork(LEGACY_TRENDING_NAME)
+
+        val placed = buildList {
+            if (plan.airing) add(WidgetSyncState(WidgetSyncJob.Airing, airingAge, airingLifetime))
+            if (plan.trending) add(WidgetSyncState(WidgetSyncJob.Trending, trendingAge, trendingLifetime))
+        }
+        val period = BackgroundSyncPlan.period(placed)
+        if (period == null) {
+            TICK_NAMES.forEach { workManager.cancelUniqueWork(it) }
+        } else {
+            val name = tickName(period)
+            TICK_NAMES.filter { it != name }.forEach { workManager.cancelUniqueWork(it) }
+            // Six hourly with the airing schedule, twelve hourly with the trending list alone. The
+            // schedule's query window is bucketed to the start of the day, so an hourly run refetched
+            // three pages of near-identical data twenty four times over, and the countdown users
+            // actually see is computed locally from each episode's airingAt.
+            val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             workManager.enqueueUniquePeriodicWork(
-                AIRING_NAME,
+                name,
                 ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<AiringScheduleWorker>(AIRING_PERIOD.inWholeHours, TimeUnit.HOURS)
+                PeriodicWorkRequestBuilder<BackgroundSyncWorker>(period.inWholeHours, TimeUnit.HOURS)
                     .setConstraints(network)
-                    .setInitialDelay(WidgetSyncPlan.firstRunIn(airingAge, airingLifetime, AIRING_PERIOD).inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                    .setInitialDelay((BackgroundSyncPlan.firstRunIn(placed) ?: period).inWholeMilliseconds, TimeUnit.MILLISECONDS)
                     .build(),
             )
-            if (plan.airingNow) AiringScheduleWorker.enqueueImmediate(context)
-        } else {
-            workManager.cancelUniqueWork(AIRING_NAME)
-            AiringScheduleWorker.cancelImmediate(context)
         }
 
+        if (plan.airing) {
+            if (plan.airingNow) AiringScheduleWorker.enqueueImmediate(context)
+        } else {
+            AiringScheduleWorker.cancelImmediate(context)
+        }
         if (plan.trending) {
-            workManager.enqueueUniquePeriodicWork(
-                TRENDING_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<TrendingWorker>(TRENDING_PERIOD.inWholeHours, TimeUnit.HOURS)
-                    .setConstraints(network)
-                    .setInitialDelay(WidgetSyncPlan.firstRunIn(trendingAge, trendingLifetime, TRENDING_PERIOD).inWholeMilliseconds, TimeUnit.MILLISECONDS)
-                    .build(),
-            )
             if (plan.trendingNow) TrendingWorker.enqueueImmediate(context)
         } else {
-            workManager.cancelUniqueWork(TRENDING_NAME)
             TrendingWorker.cancelImmediate(context)
         }
     }
 
     private companion object {
-        const val AIRING_NAME = "AiringScheduleWorker"
-        const val TRENDING_NAME = "TrendingWorker"
-        val AIRING_PERIOD = 6.hours
-        val TRENDING_PERIOD = 12.hours
+        const val LEGACY_AIRING_NAME = "AiringScheduleWorker"
+        const val LEGACY_TRENDING_NAME = "TrendingWorker"
+        val TICK_NAMES = WidgetSyncJob.entries.map { tickName(it.period) }.distinct()
+
+        fun tickName(period: Duration) = "BackgroundSync-${period.inWholeHours}h"
     }
 }

@@ -21,8 +21,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
 /**
- * The trending sync as a WorkManager job, for the recurring schedule and for the one asked for at
- * once when the trending widget is placed or Update widgets in the background comes back on.
+ * The trending sync asked for at once, when the trending widget is placed or Update widgets in the
+ * background comes back on. The recurring runs go through [BackgroundSyncWorker].
  */
 @HiltWorker
 class TrendingWorker @AssistedInject constructor(

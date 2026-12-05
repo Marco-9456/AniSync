@@ -21,8 +21,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
 /**
- * The airing sync as a WorkManager job, for the recurring schedule and for the one asked for at once
- * when a schedule widget is placed or Update widgets in the background comes back on.
+ * The airing sync asked for at once, when a schedule widget is placed or Update widgets in the
+ * background comes back on. The recurring runs go through [BackgroundSyncWorker].
  */
 @HiltWorker
 class AiringScheduleWorker @AssistedInject constructor(
