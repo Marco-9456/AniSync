@@ -984,6 +984,8 @@ class DetailsRepositoryImpl @Inject constructor(
     private var cachedViewerId: Int? = null
 
     private suspend fun resolveViewerId(): Int? {
+        // The signed in account's id is the viewer's id, so nothing needs asking AniList.
+        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { return it }
         cachedViewerId?.let { return it }
         return try {
             val response = apolloClient.query(com.anisync.android.GetViewerQuery())
