@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
@@ -221,6 +222,13 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.settings_storage_subtitle, uiState.cacheSize),
                 icon = Icons.Outlined.Storage,
                 onClick = { onCategorySelected(SettingsCategory.Storage) }
+            ),
+            CategoryData(
+                key = "data_usage",
+                title = stringResource(R.string.settings_data_usage),
+                subtitle = stringResource(R.string.settings_data_usage_desc),
+                icon = Icons.Outlined.DataUsage,
+                onClick = { onCategorySelected(SettingsCategory.DataUsage) }
             ),
             CategoryData(
                 key = "media_upload",
@@ -422,6 +430,7 @@ private fun SettingsCategory.cardKey(): String = when (this) {
     SettingsCategory.Notifications -> "notifications"
     SettingsCategory.Recaps -> "recaps"
     SettingsCategory.Storage -> "storage"
+    SettingsCategory.DataUsage -> "data_usage"
     SettingsCategory.MediaUpload -> "media_upload"
     SettingsCategory.Updates -> "updates"
     SettingsCategory.Support -> "support"
@@ -439,6 +448,7 @@ private fun categoryBadge(key: String, active: Set<WhatsNewItem>): (@Composable 
         "lookandfeel" -> WhatsNewItem.SETTINGS_LOOK_AND_FEEL
         "recaps" -> WhatsNewItem.SETTINGS_RECAPS
         "support" -> WhatsNewItem.SETTINGS_SUPPORT
+        "data_usage" -> WhatsNewItem.SETTINGS_DATA_USAGE
         else -> null
     }
     if (leaf != null && leaf in active) return { WhatsNewPill(leaf.kind) }
@@ -465,6 +475,7 @@ private fun getCategoryColors(key: String, isDark: Boolean): Pair<Color, Color> 
             "anilist" -> Color(0xFF2E4B5F) to Color(0xFFB8E6FF)
             "notifications", "recaps" -> Color(0xFF3E4C63) to Color(0xFFD7E3FF)
             "storage" -> Color(0xFF3B4869) to Color(0xFFD9E2FF)
+            "data_usage" -> Color(0xFF4D3E6D) to Color(0xFFE9DDFF)
             "media_upload" -> Color(0xFF004F58) to Color(0xFF88FAFF)
             "account" -> Color(0xFF37474F) to Color(0xFFBBD9E8)
             "links" -> Color(0xFF324F34) to Color(0xFFCBEFD0)
@@ -481,6 +492,7 @@ private fun getCategoryColors(key: String, isDark: Boolean): Pair<Color, Color> 
             "anilist" -> Color(0xFFB8E6FF) to Color(0xFF0E3346)
             "notifications", "recaps" -> Color(0xFFD7E3FF) to Color(0xFF253347)
             "storage" -> Color(0xFFD9E2FF) to Color(0xFF27304E)
+            "data_usage" -> Color(0xFFE9DDFF) to Color(0xFF241A3E)
             "media_upload" -> Color(0xFFCCE8EA) to Color(0xFF004F58)
             "account" -> Color(0xFFD6EAF5) to Color(0xFF103548)
             "links" -> Color(0xFFCBEFD0) to Color(0xFF042106)
