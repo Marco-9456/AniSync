@@ -686,6 +686,11 @@ class ScenarioBaselineTest {
         scenario("RV2e", "a pull on Discover fifteen seconds after the rail", 2) { rv2ePullOnDiscover() }
     }
 
+    @Test fun lb10CustomListCreated() = runTest {
+        // Was 2: the whole list was fetched again although a new list has no entries.
+        scenario("LB10", "a custom list created on the Library screen", 1) { lb10CreateCustomList() }
+    }
+
     @Test fun s22aLibraryPulledFiveSecondsAfterTheList() = runTest {
         // Was twice the list's cost: the pull fetched all of it again.
         scenario("S22a", "the Library list, then a pull five seconds later", 1) { s22LibraryPull(gapSeconds = 5) }

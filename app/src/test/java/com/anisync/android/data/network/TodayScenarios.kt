@@ -36,6 +36,7 @@ import com.anisync.android.SaveActivityReplyMutation
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.SaveRecommendationMutation
 import com.anisync.android.SaveTextActivityMutation
+import com.anisync.android.UpdateCustomListsMutation
 import com.anisync.android.ToggleFavouriteMutation
 import com.anisync.android.SearchEverythingQuery
 import com.anisync.android.SearchMediaQuery
@@ -330,6 +331,11 @@ internal suspend fun ScenarioNetwork.s22LibraryPull(gapSeconds: Long) {
     refreshLibraryIfStale(MediaType.ANIME)
     delay(gapSeconds * 1_000)
     pullLibrary(MediaType.ANIME)
+}
+
+/** LB10. A custom list created on the Library screen: the mutation, and no list fetch because a new list is empty. */
+internal suspend fun ScenarioNetwork.lb10CreateCustomList() = withRequestSource("library.lists") {
+    send(UpdateCustomListsMutation(animeCustomLists = Optional.present(listOf("Rewatch")), mangaCustomLists = Optional.absent()))
 }
 
 /**

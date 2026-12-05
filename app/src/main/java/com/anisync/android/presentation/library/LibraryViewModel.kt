@@ -950,10 +950,8 @@ class LibraryViewModel @Inject constructor(
     private fun createCustomList(listName: String, type: com.anisync.android.type.MediaType) {
         viewModelScope.launch {
             when (val result = libraryRepository.createCustomList(listName, type)) {
-                is Result.Success -> {
-                    toastManager.showToast(ToastType.SUCCESS, R.string.list_created, listName)
-                    refresh()
-                }
+                // A new list has no entries to fetch, and its tab comes from the order saved with it.
+                is Result.Success -> toastManager.showToast(ToastType.SUCCESS, R.string.list_created, listName)
                 is Result.Error -> showResultError(result)
             }
         }
