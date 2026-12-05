@@ -337,6 +337,7 @@ class LinkPreviewProviderImpl @Inject constructor(
     private companion object {
         const val MAX_IDS_PER_QUERY = 25
         const val BATCH_WINDOW_MS = 150L
-        const val MIN_REQUEST_INTERVAL_MS = 3_500L\n        const val CACHE_TTL_MS = 30L * 24 * 60 * 60 * 1000
+        const val MIN_REQUEST_INTERVAL_MS = 3_500L
+        const val CACHE_TTL_MS = 30L * 24 * 60 * 60 * 1000
     }
 }
