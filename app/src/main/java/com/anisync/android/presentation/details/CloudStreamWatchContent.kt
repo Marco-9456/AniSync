@@ -106,7 +106,6 @@ internal fun CloudStreamWatchContent(
     var error by remember { mutableStateOf<String?>(null) }
     var correction by remember { mutableStateOf(false) }
     var sheet by rememberSaveable(mediaId) { mutableStateOf(false) }
-    var manualEpisodeSheetDismiss by remember { mutableStateOf(false) }
     // A modal sheet can receive a transient Hidden transition while its window is resized for
     // rotation. Keep that transition from being interpreted as a user dismissal.
     var lastSheetOrientation by remember { mutableIntStateOf(configuration.orientation) }
@@ -116,7 +115,6 @@ internal fun CloudStreamWatchContent(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
             target != SheetValue.Hidden ||
-                manualEpisodeSheetDismiss ||
                 orientationChangeInProgress ||
                 episodeFullscreenActive ||
                 FullscreenVideoBridge.isFullscreen
@@ -880,25 +878,6 @@ internal fun CloudStreamWatchContent(
                 } else if (resolving) {
                     Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                if (!episodeFullscreenActive && !FullscreenVideoBridge.isFullscreen) {
-                                    manualEpisodeSheetDismiss = true
-                                    episodeSheetState.hide()
-                                    manualEpisodeSheetDismiss = false
-                                }
-                            }
-                        }
-                    ) {
-                        Text("Tutup")
                     }
                 }
 
