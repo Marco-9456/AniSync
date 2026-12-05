@@ -1069,8 +1069,8 @@ internal fun PlayerSurface(
                 backgroundPlayer.trackSelectionParameters = backgroundPlayer.trackSelectionParameters
                     .buildUpon()
                     .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
-                    .setMaxVideoSize(720, 720)
-                    .setMaxVideoFrameRate(30)
+                    .setMaxVideoSize(480, 480)
+                    .setMaxVideoFrameRate(24)
                     .build()
             }
         } else null
@@ -1198,7 +1198,7 @@ internal fun PlayerSurface(
         if (!active || !cinematicActive) return@LaunchedEffect
         var lastCorrectionAtMs = 0L
         while (true) {
-            delay(200L)
+            delay(500L)
             if (exoPlayer.playbackState != Player.STATE_READY ||
                 background.playbackState != Player.STATE_READY ||
                 !exoPlayer.isPlaying || !background.isPlaying
@@ -1208,7 +1208,10 @@ internal fun PlayerSurface(
             val backgroundPosition = background.currentPosition
             val driftMs = mainPosition - backgroundPosition
             val now = android.os.SystemClock.elapsedRealtime()
-            if (kotlin.math.abs(driftMs) >= 400L && now - lastCorrectionAtMs >= 600L) {
+            // At elevated playback speeds a 400 ms threshold caused constant hard seeks,
+            // which looked like freezes. Let the blurred layer drift slightly rather than
+            // repeatedly interrupting its decoder; correct only substantial accumulated drift.
+            if (kotlin.math.abs(driftMs) >= 1_600L && now - lastCorrectionAtMs >= 3_000L) {
                 background.seekTo(mainPosition)
                 lastCorrectionAtMs = now
             }
