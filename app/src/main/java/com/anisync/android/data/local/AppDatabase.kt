@@ -24,7 +24,10 @@ import com.anisync.android.data.local.entity.UserProfileEntity
  *
  * Version History:
  * ─────────────────────────────────────────────────────────────────────────────
- * v34 (Dec 2026):\n *   - Added persistent link_previews cache for AniList rich-text previews.\n *\n * v32 (Nov 2026):
+ * v34 (Dec 2026):
+ *   - Added persistent link_previews cache for AniList rich-text previews.
+ *
+ * v32 (Nov 2026):
  *   - Added nullable `coverColor` to library_entries for AniList artwork placeholders.
  *
  * v31 (Nov 2026):
