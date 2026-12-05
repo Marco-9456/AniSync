@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Coalesces rapid, idempotent mutations (likes, favourites, ratings, progress)
  * keyed by entity id, so a burst of taps collapses into at most one network call.
  *
- * Each [submit] restarts the quiet time of the pending flush for that key; only the
+ * Each [submit] restarts the quiet time of the pending flush for that key. Only the
  * value that survives [debounceMs] of quiet is committed. If the settled value
  * equals the last server-committed value — e.g. like → unlike → like, or +1 then
  * −1 on progress — **nothing** is sent. Optimistic UI updates happen at the call
