@@ -76,6 +76,7 @@ internal fun CloudStreamWatchContent(
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    val currentOrientation by rememberUpdatedState(configuration.orientation)
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { context.getSharedPreferences("anisync_auto_resolve", 0) }
     val providerPriorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
@@ -778,11 +779,12 @@ internal fun CloudStreamWatchContent(
             }
         }
         ThemeSheet(sheetState = episodeSheetState, onDismiss = {
-            // The modal window can report dismissal just before Compose delivers the new
-            // orientation. Delay the decision briefly so a rotation cannot close the episode.
+            // Modal dismissal can race ahead of the configuration update during rotation.
+            val orientationAtDismiss = currentOrientation
             scope.launch {
-                delay(300L)
+                delay(650L)
                 if (orientationChangeInProgress ||
+                    currentOrientation != orientationAtDismiss ||
                     episodeFullscreenActive ||
                     FullscreenVideoBridge.isFullscreen
                 ) {
