@@ -746,35 +746,46 @@ class MediaDetailsViewModel @Inject constructor(
         statsLoading = true
         _stats.update { it.copy(isLoading = true, isError = false) }
         viewModelScope.launch {
-            // Run the matching MAL request alongside AniList's media statistics.
-            // The MAL ID is already supplied by the AniList media details response.
-            val malStatusRequest = async {
-                if (malId != null && malId > 0 &&
-                    (mediaType == MediaType.ANIME || mediaType == MediaType.MANGA)
-                ) {
-                    malAnimeStatsProvider.getStatusDistribution(
-                        malId = malId,
-                        isManga = mediaType == MediaType.MANGA
+            try {
+                // Start MAL's status breakdown in parallel, but never let it hold up
+                // AniList's charts. The Stats page should render as soon as its main
+                // response arrives; MAL is supplementary data.
+                val malStatusRequest = async {
+                    if (malId != null && malId > 0 &&
+                        (mediaType == MediaType.ANIME || mediaType == MediaType.MANGA)
+                    ) {
+                        malAnimeStatsProvider.getStatusDistribution(
+                            malId = malId,
+                            isManga = mediaType == MediaType.MANGA
+                        )
+                    } else {
+                        null
+                    }
+                }
+
+                val result = withRequestPriority(RequestPriority.Interactive) {
+                    detailsRepository.getMediaStats(mediaId)
+                }
+                when (result) {
+                    is Result.Success -> _stats.value = MediaStatsState(
+                        stats = result.data,
+                        initialized = true
                     )
-                } else {
-                    null
-                }
-            }
 
-            when (val result = withRequestPriority(RequestPriority.Prefetch) {
-                detailsRepository.getMediaStats(mediaId)
-            }) {
-                is Result.Success -> _stats.value = MediaStatsState(
-                    stats = result.data,
-                    initialized = true
-                )
-
-                is Result.Error -> _stats.update {
-                    it.copy(isLoading = false, isError = true)
+                    is Result.Error -> _stats.update {
+                        it.copy(isLoading = false, isError = true)
+                    }
                 }
+
+                // MAL can be slower or rate-limited; update its section independently.
+                _malStatusDistribution.value = runCatching { malStatusRequest.await() }.getOrNull()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _stats.update { it.copy(isLoading = false, isError = true) }
+            } finally {
+                statsLoading = false
             }
-            _malStatusDistribution.value = malStatusRequest.await()
-            statsLoading = false
         }
     }
 
