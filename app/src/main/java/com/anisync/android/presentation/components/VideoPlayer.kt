@@ -276,6 +276,14 @@ fun VideoPlayer(
     }
     var pendingRendererResumeMs by remember(url) { mutableLongStateOf(0L) }
 
+    LaunchedEffect(headers, httpClient, mimeType, useWsolaAudio, selectedAudioRenderer) {
+        FullscreenVideoBridge.requestHeaders = headers
+        FullscreenVideoBridge.requestHttpClient = httpClient
+        FullscreenVideoBridge.requestMimeType = mimeType
+        FullscreenVideoBridge.requestUseWsolaAudio = useWsolaAudio
+        FullscreenVideoBridge.requestAudioRenderer = selectedAudioRenderer
+    }
+
     // Recreate only episode players when the selected audio path changes; retain the playhead.
     val exoPlayer = if (playerCache != null && !useWsolaAudio && httpClient == null) {
         remember(url, headers) { playerCache.getOrCreate(url, headers) }
@@ -1053,35 +1061,39 @@ internal fun PlayerSurface(
     }
 
     val cinematicActive = active && cinematicEnabled && cinematicIntensity > 0f
-    LaunchedEffect(
+    DisposableEffect(
         exoPlayer, cinematicActive, sourceUrl, requestHeaders, requestHttpClient,
         requestMimeType, useWsolaAudio, audioRenderer, ambientMediaTransition
     ) {
-        ambientPlayer?.release()
-        ambientPlayer = null
-        if (!cinematicActive || sourceUrl.isNullOrBlank()) return@LaunchedEffect
-
-        val duplicate = buildVideoExoPlayer(
-            context.applicationContext,
-            sourceUrl,
-            muted = true,
-            loop = exoPlayer.repeatMode == Player.REPEAT_MODE_ONE,
-            autoPlay = false,
-            headers = requestHeaders,
-            httpClient = requestHttpClient,
-            mimeType = requestMimeType,
-            useWsolaAudio = useWsolaAudio,
-            audioRenderer = audioRenderer
-        )
-        duplicate.volume = 0f
-        duplicate.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-            .build()
-        duplicate.setPlaybackParameters(exoPlayer.playbackParameters)
-        duplicate.repeatMode = exoPlayer.repeatMode
-        duplicate.seekTo(exoPlayer.currentPosition.coerceAtLeast(0L))
+        val duplicate = if (cinematicActive && !sourceUrl.isNullOrBlank()) {
+            buildVideoExoPlayer(
+                context.applicationContext,
+                sourceUrl,
+                muted = true,
+                loop = exoPlayer.repeatMode == Player.REPEAT_MODE_ONE,
+                autoPlay = false,
+                headers = requestHeaders,
+                httpClient = requestHttpClient,
+                mimeType = requestMimeType,
+                useWsolaAudio = useWsolaAudio,
+                audioRenderer = audioRenderer
+            ).also { player ->
+                player.volume = 0f
+                player.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                    .build()
+                player.setPlaybackParameters(exoPlayer.playbackParameters)
+                player.repeatMode = exoPlayer.repeatMode
+                player.seekTo(exoPlayer.currentPosition.coerceAtLeast(0L))
+                player.playWhenReady = exoPlayer.isPlaying
+            }
+        } else null
         ambientPlayer = duplicate
-        duplicate.playWhenReady = exoPlayer.isPlaying
+        onDispose {
+            if (ambientPlayer === duplicate) ambientPlayer = null
+            duplicate?.clearVideoSurface()
+            duplicate?.release()
+        }
     }
 
     LaunchedEffect(exoPlayer, ambientPlayer, cinematicActive) {
@@ -1092,9 +1104,17 @@ internal fun PlayerSurface(
             if (duplicate.playbackParameters != exoPlayer.playbackParameters) {
                 duplicate.setPlaybackParameters(exoPlayer.playbackParameters)
             }
-            val matchingTracks = exoPlayer.trackSelectionParameters.buildUpon()
+            val currentVideoSize = exoPlayer.videoSize
+            val trackBuilder = exoPlayer.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                .build()
+            if (currentVideoSize.width > 0 && currentVideoSize.height > 0) {
+                // Pin the ambient decoder to the exact dimensions currently rendered by the
+                // primary player instead of letting its adaptive selector choose another rung.
+                trackBuilder
+                    .setMinVideoSize(currentVideoSize.width, currentVideoSize.height)
+                    .setMaxVideoSize(currentVideoSize.width, currentVideoSize.height)
+            }
+            val matchingTracks = trackBuilder.build()
             if (duplicate.trackSelectionParameters != matchingTracks) {
                 duplicate.trackSelectionParameters = matchingTracks
             }
@@ -1114,13 +1134,6 @@ internal fun PlayerSurface(
                 }
             }
             delay(180L)
-        }
-    }
-
-    DisposableEffect(ambientPlayer) {
-        onDispose {
-            ambientPlayer?.clearVideoSurface()
-            ambientPlayer?.release()
         }
     }
 
