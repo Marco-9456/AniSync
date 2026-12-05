@@ -1046,8 +1046,60 @@ internal fun PlayerSurface(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val cinematicActive = active && cinematicEnabled && cinematicIntensity > 0f
+    // Cinematic mode owns a second, muted decoder. The main ExoPlayer cannot render to two
+    // TextureViews simultaneously; a separate player is required for a real ambient layer.
+    val cinematicPlayer = remember(
+        exoPlayer, sourceUrl, requestHeaders, requestHttpClient, requestMimeType,
+        audioRenderer, cinematicActive
+    ) {
+        if (cinematicActive && !sourceUrl.isNullOrBlank()) {
+            buildVideoExoPlayer(
+                context = context,
+                url = sourceUrl,
+                muted = true,
+                loop = false,
+                autoPlay = false,
+                headers = requestHeaders,
+                httpClient = requestHttpClient,
+                mimeType = requestMimeType,
+                audioRenderer = audioRenderer
+            )
+        } else null
+    }
+    DisposableEffect(cinematicPlayer) {
+        onDispose { cinematicPlayer?.release() }
+    }
+    LaunchedEffect(exoPlayer, cinematicPlayer, active, cinematicActive) {
+        val background = cinematicPlayer ?: return@LaunchedEffect
+        if (!active || !cinematicActive) {
+            background.pause()
+            return@LaunchedEffect
+        }
+        background.volume = 0f
+        background.playWhenReady = exoPlayer.playWhenReady
+        while (true) {
+            if (background.playbackState == Player.STATE_READY || background.playbackState == Player.STATE_BUFFERING) {
+                val primaryPosition = exoPlayer.currentPosition
+                if (kotlin.math.abs(background.currentPosition - primaryPosition) > 300L) {
+                    background.seekTo(primaryPosition)
+                }
+                if (background.playbackParameters.speed != exoPlayer.playbackParameters.speed) {
+                    background.playbackParameters = exoPlayer.playbackParameters
+                }
+                background.playWhenReady = exoPlayer.playWhenReady
+            }
+            delay(250L)
+        }
+    }
 
     Box(modifier) {
+        if (cinematicActive && cinematicPlayer != null) {
+            CinematicBackgroundSurface(
+                player = cinematicPlayer,
+                zoom = zoom,
+                blur = blur
+            )
+        }
         AndroidView(
             factory = { ctx ->
                 TextureView(ctx).also { view ->
@@ -1086,12 +1138,9 @@ internal fun PlayerSurface(
                 view.scaleX = latestStretchScaleX
                 updateTextureTransform(view)
             },
+            // Keep the foreground video sharp and at its original scale. Only the
+            // duplicated background surface receives cinematic zoom and blur.
             modifier = Modifier.fillMaxSize()
-                .graphicsLayer(
-                    scaleX = if (cinematicActive) zoom else 1f,
-                    scaleY = if (cinematicActive) zoom else 1f
-                )
-                .then(if (cinematicActive && blur > 0f) Modifier.blur(blur.dp) else Modifier)
         )
         if (cinematicActive) {
             if (brightness < 0f) {
