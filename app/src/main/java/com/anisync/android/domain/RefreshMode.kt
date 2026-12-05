@@ -1,5 +1,9 @@
 package com.anisync.android.domain
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+
 /** How eagerly the app refreshes what it shows, chosen in Settings. */
 enum class RefreshMode {
     /** Refreshes what has gone old enough to matter. The default. */
@@ -19,6 +23,10 @@ object RefreshModes {
      */
     fun effective(chosen: RefreshMode, androidDataSaver: Boolean): RefreshMode =
         if (chosen == RefreshMode.Automatic && androidDataSaver) RefreshMode.DataSaver else chosen
+
+    /** The mode in force as the setting and Android's Data Saver change, each change once. */
+    fun follow(chosen: Flow<RefreshMode>, androidDataSaver: Flow<Boolean>): Flow<RefreshMode> =
+        combine(chosen, androidDataSaver, ::effective).distinctUntilChanged()
 
     /** A stored name that no build knows reads as the default. */
     fun fromName(name: String?): RefreshMode = RefreshMode.entries.firstOrNull { it.name == name } ?: RefreshMode.Automatic

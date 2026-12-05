@@ -43,23 +43,15 @@ class BackgroundSyncWorker @AssistedInject constructor(
                 add(WidgetSyncState(WidgetSyncJob.Trending, freshness.ageMs(FreshnessKey.TRENDING), Lifetimes.TRENDING))
             }
         }
-        var failed = false
-        for (job in BackgroundSyncPlan.due(placed, Lifetimes.current)) {
+        return runTick(BackgroundSyncPlan.due(placed, Lifetimes.current)) { job ->
             // Every request a job makes yields to whatever the user is doing. When the budget is
             // short the gate refuses instead of waiting, and WorkManager reruns the tick.
-            val outcome = when (job) {
+            when (job) {
                 WidgetSyncJob.Airing ->
                     withRequestPriority(RequestPriority.Background, source = "worker.airing") { airing.run() }
                 WidgetSyncJob.Trending ->
                     withRequestPriority(RequestPriority.Background, source = "worker.trending") { trending.run() }
             }
-            when (outcome) {
-                SyncOutcome.Retry -> return Result.retry()
-                SyncOutcome.Failed -> failed = true
-                SyncOutcome.Done -> Unit
-            }
-        }
-        // A failed sync does not hold back the next one, but the tick still reads as failed in the work metrics.
-        return if (failed) Result.failure() else Result.success()
+        }.toResult()
     }
 }

@@ -14,8 +14,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,9 +51,7 @@ class RefreshPolicy @Inject constructor(
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         scope.launch {
-            combine(appSettings.refreshMode, androidDataSaver, RefreshModes::effective)
-                .distinctUntilChanged()
-                .collect { Lifetimes.use(it) }
+            RefreshModes.follow(appSettings.refreshMode, androidDataSaver).collect { Lifetimes.use(it) }
         }
     }
 
