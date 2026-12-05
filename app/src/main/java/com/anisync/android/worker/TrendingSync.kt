@@ -61,11 +61,9 @@ class TrendingSync @Inject constructor(
 
             val mediaList = response.data?.Page?.media?.filterNotNull() ?: emptyList()
 
-            val entities = mediaList.mapIndexedNotNull { index, media ->
-                 val mId = media.id ?: return@mapIndexedNotNull null
-
-                 TrendingEntity(
-                    id = mId,
+            val entities = mediaList.mapIndexed { index, media ->
+                TrendingEntity(
+                    id = media.id,
                     titleUserPreferred = media.title?.userPreferred ?: "Unknown",
                     titleRomaji = media.title?.romaji,
                     titleEnglish = media.title?.english,

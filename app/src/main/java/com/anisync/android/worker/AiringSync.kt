@@ -105,10 +105,7 @@ class AiringSync @Inject constructor(
 
                 val pageEntities = schedules.mapNotNull { schedule ->
                     val media = schedule.media ?: return@mapNotNull null
-
-                    // Safely handle nullable ids from GraphQL
-                    val sId = schedule.id ?: return@mapNotNull null
-                    val mId = media.id ?: return@mapNotNull null
+                    val mId = media.id
 
                     // The viewer's own list status comes back with the query, so prefer it over a
                     // local lookup. The local library may not have synced yet, and this worker
@@ -127,11 +124,11 @@ class AiringSync @Inject constructor(
                     )
 
                     AiringScheduleEntity(
-                        id = sId,
+                        id = schedule.id,
                         ownerId = ownerId,
                         mediaId = mId,
-                        airingAt = schedule.airingAt?.toLong() ?: 0L,
-                        episode = schedule.episode ?: 0,
+                        airingAt = schedule.airingAt.toLong(),
+                        episode = schedule.episode,
                         titleUserPreferred = media.title?.userPreferred ?: "Unknown",
                         titleRomaji = media.title?.romaji,
                         titleEnglish = media.title?.english,
@@ -209,7 +206,7 @@ class AiringSync @Inject constructor(
                     ?: return@mapNotNull null
 
                 StreamingCandidate(
-                    site = link.site?.trim()?.takeIf { it.isNotBlank() },
+                    site = link.site.trim().takeIf { it.isNotBlank() },
                     url = validUrl
                 )
             }
