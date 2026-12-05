@@ -484,7 +484,6 @@
     <string name="data_usage_widgets_title">Update widgets in the background</string>
     <string name="data_usage_widgets_desc">Keeps the airing schedule and trending list behind your widgets current. Off leaves them as they are.</string>
     <string name="data_usage_section_requests">Requests</string>
-    <string name="data_usage_budget_of">of %1$d requests this minute</string>
     <string name="data_usage_budget_idle">Nothing counted in the last minute</string>
     <string name="data_usage_budget_paused">AniList is not accepting requests right now. Updates in the background are paused for a few minutes.</string>
     <string name="data_usage_budget_today">Requests counted today</string>

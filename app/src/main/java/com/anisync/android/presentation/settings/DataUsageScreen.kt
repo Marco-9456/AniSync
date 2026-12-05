@@ -177,7 +177,7 @@ private fun RequestBudgetCard(budget: RequestBudget, modifier: Modifier = Modifi
                     color = if (budget.blocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = stringResource(R.string.data_usage_budget_of, budget.limit),
+                    text = pluralStringResourceOrDefault(R.plurals.data_usage_budget_limit, budget.limit, budget.limit),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp),
