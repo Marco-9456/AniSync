@@ -272,9 +272,9 @@ class AccountManager @Inject constructor(
     private suspend fun clearLocalState() {
         withContext(Dispatchers.IO) {
             runCatching { apolloClient.get().apolloStore.clearAll() }
-            // Cached title pages are shared by every account, and a page falls back to the entry
-            // on its row when the library has none for the title.
-            mediaDetailsDao.get().clearListEntries()
+            // Cached title pages are shared by every account. A page falls back to the entry on its
+            // row when the library has none for the title, and its heart and votes are the viewer's.
+            mediaDetailsDao.get().clearViewerState()
             savedForumThreadDao.get().deleteAll()
             // Notification dedup is per-account now (kept across switches) and not wiped here.
             appSettings.clearAccountScoped()

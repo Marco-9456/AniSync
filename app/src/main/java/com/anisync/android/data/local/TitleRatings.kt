@@ -1,5 +1,6 @@
 package com.anisync.android.data.local
 
+import com.anisync.android.data.local.entity.MediaDetailsEntity
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.RecommendedMedia
 
@@ -21,3 +22,9 @@ internal fun List<RecommendedMedia>.withRating(
 ): List<RecommendedMedia> = map {
     if (it.id == recommendedId) it.copy(rating = rating, userRating = userRating) else it
 }
+
+/** The title with the votes of whoever fetched it taken off its reviews and recommendations. */
+internal fun MediaDetailsEntity.withoutVotes(): MediaDetailsEntity = copy(
+    reviews = reviews.map { it.copy(userRating = null) },
+    recommendations = recommendations.map { it.copy(userRating = null) },
+)

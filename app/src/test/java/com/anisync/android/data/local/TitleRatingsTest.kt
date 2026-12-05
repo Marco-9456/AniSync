@@ -1,8 +1,10 @@
 package com.anisync.android.data.local
 
+import com.anisync.android.data.local.entity.MediaDetailsEntity
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.RecommendedMedia
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -31,6 +33,49 @@ class TitleRatingsTest {
         score = 80,
         rating = rating,
         userRating = userRating,
+    )
+
+    private fun title(
+        reviews: List<MediaReview> = emptyList(),
+        recommendations: List<RecommendedMedia> = emptyList(),
+        isFavourite: Boolean = false,
+    ) = MediaDetailsEntity(
+        id = 7,
+        titleRomaji = "Title 7",
+        titleEnglish = null,
+        titleNative = null,
+        titleUserPreferred = "Title 7",
+        coverUrl = null,
+        bannerUrl = null,
+        description = "About it",
+        score = 80,
+        episodes = 12,
+        chapters = null,
+        volumes = null,
+        mediaType = null,
+        status = "FINISHED",
+        format = "TV",
+        genres = listOf("Drama"),
+        source = null,
+        studio = null,
+        year = 2020,
+        startDate = null,
+        endDate = null,
+        season = null,
+        seasonYear = null,
+        duration = 24,
+        tags = emptyList(),
+        trailer = null,
+        listEntryId = null,
+        listStatus = null,
+        listProgress = null,
+        characters = emptyList(),
+        relations = emptyList(),
+        externalLinks = emptyList(),
+        recommendations = recommendations,
+        reviews = reviews,
+        isFavourite = isFavourite,
+        lastUpdated = 5_000L,
     )
 
     @Test
@@ -83,5 +128,32 @@ class TitleRatingsTest {
         val recommendations = listOf(recommendation(10))
 
         assertEquals(recommendations, recommendations.withRating(recommendedId = 99, rating = 9, userRating = "RATE_UP"))
+    }
+
+    @Test
+    fun `a switch takes the viewer's votes off a title and leaves the rest of it`() {
+        val stored = title(
+            reviews = listOf(review(1, rating = 11, amount = 13, userRating = "UP_VOTE"), review(2)),
+            recommendations = listOf(recommendation(10, rating = 6, userRating = "RATE_UP"), recommendation(20)),
+            isFavourite = true,
+        )
+
+        val cleared = stored.withoutVotes()
+
+        assertEquals(listOf(null, null), cleared.reviews.map { it.userRating })
+        assertEquals(listOf(null, null), cleared.recommendations.map { it.userRating })
+        assertEquals(11, cleared.reviews[0].rating)
+        assertEquals(13, cleared.reviews[0].ratingAmount)
+        assertEquals(6, cleared.recommendations[0].rating)
+        assertEquals(stored.titleUserPreferred, cleared.titleUserPreferred)
+        assertEquals(stored.genres, cleared.genres)
+    }
+
+    @Test
+    fun `a title with no votes comes back as it was`() {
+        val stored = title(reviews = listOf(review(1)), recommendations = listOf(recommendation(10)))
+
+        assertEquals(stored, stored.withoutVotes())
+        assertFalse(stored.withoutVotes().isFavourite)
     }
 }

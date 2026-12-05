@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.anisync.android.data.local.entity.MediaDetailsEntity
 import com.anisync.android.data.local.withRating
+import com.anisync.android.data.local.withoutVotes
 import com.anisync.android.domain.LibraryStatus
 import kotlinx.coroutines.flow.Flow
 
@@ -77,12 +78,30 @@ interface MediaDetailsDao {
         insert(current.copy(recommendations = current.recommendations.withRating(recommendedId, rating, userRating)))
     }
 
-    /** Takes the viewer's entry off every cached title, since it belongs to whoever fetched it. */
+    /**
+     * Takes what is the viewer's own off every cached title, since it belongs to whoever fetched it:
+     * the entry, the favourite heart and the votes on reviews and recommendations. The rows are
+     * marked old as well, so the next open of a title asks for the account switched to.
+     */
+    @Transaction
+    suspend fun clearViewerState() {
+        clearViewerColumns()
+        for (id in idsWithVotes()) {
+            val row = getById(id) ?: continue
+            insert(row.withoutVotes())
+        }
+    }
+
     @Query(
         "UPDATE media_details SET listEntryId = NULL, listStatus = NULL, listProgress = NULL, " +
-            "listNotes = NULL, listEntryPrivate = NULL, listEntryHiddenFromStatusLists = NULL"
+            "listNotes = NULL, listEntryPrivate = NULL, listEntryHiddenFromStatusLists = NULL, " +
+            "isFavourite = 0, lastUpdated = 0"
     )
-    suspend fun clearListEntries()
+    suspend fun clearViewerColumns()
+
+    /** The titles whose reviews or recommendations carry a vote. Only those need rewriting. */
+    @Query("SELECT id FROM media_details WHERE reviews LIKE '%userRating%' OR recommendations LIKE '%userRating%'")
+    suspend fun idsWithVotes(): List<Int>
 
     /**
      * Clear all cached media details.
