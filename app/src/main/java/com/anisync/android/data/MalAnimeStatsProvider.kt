@@ -125,7 +125,16 @@ class MalAnimeStatsProvider @javax.inject.Inject constructor() {
                     }
                 }
 
-                val stats = requestStats("full") ?: requestStats("")
+                val fullStats = requestStats("full")
+                // Fill either missing field from the basic resource instead of treating a
+                // partially populated full response as a complete success.
+                val basicStats = if (fullStats?.members == null || fullStats.popularityRank == null) {
+                    requestStats("")
+                } else null
+                val stats = MalAnimeStats(
+                    members = fullStats?.members ?: basicStats?.members,
+                    popularityRank = fullStats?.popularityRank ?: basicStats?.popularityRank
+                ).takeIf { it.members != null || it.popularityRank != null }
                 if (stats != null) cache[key] = Cached(stats, System.currentTimeMillis())
                 stats
             } catch (cancelled: CancellationException) {
