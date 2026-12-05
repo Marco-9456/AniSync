@@ -425,6 +425,8 @@ class RateLimitGate(
                 retried = retried.get(),
                 rateLimited = rateLimited.get(),
                 apiPausedForMs = (apiDisabledUntilMs - now).coerceAtLeast(0),
+                usedUnits = (state.limit - state.headroom).coerceAtLeast(0),
+                atMs = now,
             ),
         )
     }
