@@ -1086,22 +1086,34 @@ internal fun PlayerSurface(
         } else {
             background.volume = 0f
             var initialPositionSet = false
+
+            // Wait until BOTH players have prepared before taking the initial timestamp.
+            // Seeking the background while it is still preparing can leave it a little behind
+            // when its decoder actually starts.
+            fun alignInitialPositionIfReady() {
+                if (!initialPositionSet &&
+                    exoPlayer.playbackState == Player.STATE_READY &&
+                    background.playbackState == Player.STATE_READY
+                ) {
+                    background.playWhenReady = false
+                    background.setPlaybackParameters(exoPlayer.playbackParameters)
+                    background.seekTo(exoPlayer.currentPosition)
+                    initialPositionSet = true
+                }
+            }
+
             fun syncPlaybackState() {
                 background.playWhenReady =
-                    initialPositionSet && exoPlayer.playbackState == Player.STATE_READY && exoPlayer.isPlaying
+                    initialPositionSet &&
+                    exoPlayer.playbackState == Player.STATE_READY &&
+                    background.playbackState == Player.STATE_READY &&
+                    exoPlayer.isPlaying
             }
-            val listener = object : Player.Listener {
+
+            val mainListener = object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_READY) {
-                        if (!initialPositionSet) {
-                            background.seekTo(exoPlayer.currentPosition)
-                            background.playbackParameters = exoPlayer.playbackParameters
-                            initialPositionSet = true
-                        }
-                        syncPlaybackState()
-                    } else {
-                        background.pause()
-                    }
+                    alignInitialPositionIfReady()
+                    syncPlaybackState()
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -1113,25 +1125,36 @@ internal fun PlayerSurface(
                     newPosition: Player.PositionInfo,
                     reason: Int
                 ) {
-                    if (initialPositionSet) {
+                    if (initialPositionSet && background.playbackState == Player.STATE_READY) {
                         background.seekTo(exoPlayer.currentPosition)
                         syncPlaybackState()
                     }
                 }
 
                 override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-                    background.playbackParameters = playbackParameters
+                    background.setPlaybackParameters(playbackParameters)
                 }
             }
-            exoPlayer.addListener(listener)
-            if (exoPlayer.playbackState == Player.STATE_READY) {
-                background.seekTo(exoPlayer.currentPosition)
-                background.playbackParameters = exoPlayer.playbackParameters
-                initialPositionSet = true
-                syncPlaybackState()
+
+            val backgroundListener = object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY) {
+                        alignInitialPositionIfReady()
+                        syncPlaybackState()
+                    } else {
+                        background.pause()
+                    }
+                }
             }
+
+            exoPlayer.addListener(mainListener)
+            background.addListener(backgroundListener)
+            alignInitialPositionIfReady()
+            syncPlaybackState()
+
             onDispose {
-                exoPlayer.removeListener(listener)
+                exoPlayer.removeListener(mainListener)
+                background.removeListener(backgroundListener)
                 background.pause()
             }
         }
