@@ -20,7 +20,7 @@ query GetMediaStats($id: Int) {
             nodes {
                 episode
                 date
-                averageScore: weightedScore
+                averageScore
                 inProgress
             }
         }
