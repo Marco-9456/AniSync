@@ -208,7 +208,8 @@ fun VideoPlayer(
     aniskipEpisodeNumber: Int? = null,
     youtubeVideoId: String? = null,
     preferredVideoHeight: Int? = null,
-    onPreferredVideoHeightChange: (Int) -> Unit = {}
+    onPreferredVideoHeightChange: (Int) -> Unit = {},
+    containerCornerRadius: Dp = 24.dp
 ) {
     val context = LocalContext.current
     val hostActivity = remember(context) {
@@ -637,7 +638,7 @@ fun VideoPlayer(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(displayAspect)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(containerCornerRadius))
             // Black, not a surface tint: any letterboxing a clip's aspect leaves should read as
             // part of the picture rather than a pale frame around it.
             .background(Color.Black)
