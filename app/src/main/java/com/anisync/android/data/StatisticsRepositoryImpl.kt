@@ -9,6 +9,7 @@ import com.anisync.android.type.UserStatisticsSort
 import com.anisync.android.GetUserStatisticsQuery
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.allowStaleInManual
 import com.anisync.android.data.util.dataOrThrow
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.ActivityHistoryDay
@@ -51,7 +52,7 @@ class StatisticsRepositoryImpl @Inject constructor(
             val owner = freshness.owner()
             val response = apolloClient.query(
                 GetUserStatisticsQuery(userId = Optional.present(userId))
-            ).fetchPolicy(policy.toFetchPolicy()).execute()
+            ).fetchPolicy(policy.toFetchPolicy()).allowStaleInManual().execute()
 
             val user = response.dataOrThrow().User
                 ?: throw Exception("User not found")

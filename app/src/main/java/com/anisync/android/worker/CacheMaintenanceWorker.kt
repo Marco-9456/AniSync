@@ -10,6 +10,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.anisync.android.cache.Cache
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.freshness.staleAllowedIn
 import com.anisync.android.worker.CacheMaintenanceWorker.Companion.MAX_CACHE_BYTES
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.api.SchemaCoordinatesMaxAgeProvider
@@ -27,7 +29,8 @@ import kotlin.time.Duration.Companion.days
  * 5.5 MB of records that nothing read. Two passes bound it:
  *
  * - **Garbage collection** drops fields older than their max age, then the references and records
- *   left unreachable behind them. This is the pass that reflects actual staleness.
+ *   left unreachable behind them. This is the pass that reflects actual staleness. In Manual it
+ *   leaves old fields alone, since the screens may still be showing them.
  * - **Trim** is the backstop. If collection cannot keep up, the oldest records are removed until
  *   the cache is back under [MAX_CACHE_BYTES], so the ceiling holds regardless.
  *
@@ -44,7 +47,9 @@ class CacheMaintenanceWorker @AssistedInject constructor(
         return try {
             val store = apolloClient.apolloStore
             val collected = store.garbageCollect(
-                SchemaCoordinatesMaxAgeProvider(Cache.maxAges, defaultMaxAge = DEFAULT_MAX_AGE)
+                SchemaCoordinatesMaxAgeProvider(Cache.maxAges, defaultMaxAge = DEFAULT_MAX_AGE),
+                // Manual keeps what the screens hold until they are pulled, so only the trim bounds it.
+                maxStale = staleAllowedIn(Lifetimes.current)
             )
             val remaining = store.trim(maxSizeBytes = MAX_CACHE_BYTES, trimFactor = TRIM_FACTOR)
             Log.d(TAG, "Garbage collected $collected, cache now $remaining bytes")

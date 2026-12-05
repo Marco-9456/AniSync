@@ -14,6 +14,7 @@ import com.anisync.android.GetViewerListEntryQuery
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.ToggleFavouriteMutation
 import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.freshness.allowStaleInManual
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.entity.LibraryEntryEntity
@@ -711,6 +712,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 GetCharacterDetailsQuery(id = id, page = Optional.presentIfNotNull(page))
             )
                 .fetchPolicy(pageReads.policy(FavouriteEntity.CHARACTER, id, firstPage, allowCached, owner))
+                .allowStaleInManual()
                 .execute()
 
             val charData = response.data?.Character
@@ -1080,6 +1082,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 )
             )
                 .fetchPolicy(pageReads.policy(FavouriteEntity.STAFF, id, firstPage, allowCached, owner))
+                .allowStaleInManual()
                 .execute()
 
             val staffData = response.data?.Staff
@@ -1193,6 +1196,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 GetStudioDetailsQuery(id = Optional.present(id), page = Optional.present(page))
             )
                 .fetchPolicy(pageReads.policy(FavouriteEntity.STUDIO, id, firstPage, allowCached, owner))
+                .allowStaleInManual()
                 .execute()
 
             val studioData = response.data?.Studio

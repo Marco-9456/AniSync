@@ -12,6 +12,7 @@ import com.anisync.android.ToggleUserFollowMutation
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.allowStaleInManual
 import com.anisync.android.data.local.dao.UserProfileDao
 import com.anisync.android.data.local.toDomain
 import com.anisync.android.data.local.toEntity
@@ -146,6 +147,7 @@ class ProfileRepositoryImpl @Inject constructor(
                     )
                 )
                     .fetchPolicy(policy)
+                    .allowStaleInManual()
                     .execute()
             } finally {
                 Trace.endSection()
@@ -208,6 +210,7 @@ class ProfileRepositoryImpl @Inject constructor(
             val activitiesResponse = if (isLocked) null else try {
                 apolloClient.query(activityPagesQuery(user.id, setOf(ActivityRoot.ALL)))
                     .fetchPolicy(policy)
+                    .allowStaleInManual()
                     .execute()
             } catch (e: CancellationException) {
                 throw e
