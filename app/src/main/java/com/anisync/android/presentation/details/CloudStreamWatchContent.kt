@@ -555,7 +555,7 @@ internal fun CloudStreamWatchContent(
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (anime != null && episodes.isNotEmpty()) {
             var newestFirst by rememberSaveable(mediaId) { mutableStateOf(false) }
-            var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(0) }
+            var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(-1) }
             val maxEpisodeNumber = remember(episodes) {
                 maxOf(
                     episodes.mapNotNull { episodeNumber(it)?.toInt() }.maxOrNull() ?: 0,
@@ -570,14 +570,13 @@ internal fun CloudStreamWatchContent(
                         add(0..12)
                         var start = 13
                         while (start <= maxEpisodeNumber) {
-                            add(start..(start + 11))
+                            add(start..minOf(start + 11, maxEpisodeNumber))
                             start += 12
                         }
                     }
                 }
             }
             val activeEpisodeRange = episodeRanges.firstOrNull { it.first == selectedEpisodeRange }
-                ?: episodeRanges.firstOrNull()
             val displayedEpisodes = remember(episodes, newestFirst, activeEpisodeRange) {
                 val numberedEpisodes = episodes.mapIndexed { index, item ->
                     item to (episodeNumber(item)?.toInt() ?: index + 1)
@@ -605,7 +604,7 @@ internal fun CloudStreamWatchContent(
                 ) {
                     SortIcon(
                         isAscending = !newestFirst,
-                        modifier = Modifier.padding(11.dp).size(20.dp)
+                        modifier = Modifier.padding(9.dp).size(24.dp)
                     )
                 }
             }
@@ -614,6 +613,13 @@ internal fun CloudStreamWatchContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(vertical = 2.dp)
                 ) {
+                    item(key = "all_episodes") {
+                        FilterChip(
+                            selected = activeEpisodeRange == null,
+                            onClick = { selectedEpisodeRange = -1 },
+                            label = { Text("Semua") }
+                        )
+                    }
                     items(episodeRanges, key = { it.first }) { range ->
                         FilterChip(
                             selected = activeEpisodeRange?.first == range.first,
