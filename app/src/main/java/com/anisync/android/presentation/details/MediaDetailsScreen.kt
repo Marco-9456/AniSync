@@ -1098,6 +1098,12 @@ fun DetailsPageContent(
         onEnsureStatsLoaded()
     }
 
+    // A prefetch may be deferred while AniList is rate-limited. Request again when the
+    // viewer actually opens Stats so the request is promoted to the interactive path.
+    LaunchedEffect(effectiveTab, details.id) {
+        if (effectiveTab == DetailsTab.STATS) onEnsureStatsLoaded()
+    }
+
     // Sticky tabs. The strip is a real in-list item that rides with the scroll, so it can never
     // desync from the content — the old overlay tracked listState item offsets and drifted while the
     // two-pane splitter was being dragged (a continuous resize), pinning the strip mid-content. A
