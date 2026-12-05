@@ -91,7 +91,7 @@
         <item quantity="other">動畫生涯共橫跨了%1$s個年代，</item>
     </plurals>
     <plurals name="stats_eras_decades_manga">
-        <item quantity="other">漫畫生涯共橫跨了%1$s個年代</item>
+        <item quantity="other">漫畫生涯共橫跨了%1$s個年代，</item>
     </plurals>
     <plurals name="stats_eras_peak_titles">
         <item quantity="other">巔峰，共 %1$s 項</item>
