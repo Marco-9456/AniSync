@@ -1717,13 +1717,16 @@ fun DetailsPageContent(
                             synonyms = details.synonyms,
                             malId = details.idMal,
                             trackedProgress = details.listProgress.takeIf { details.listEntryId != null },
-                            // Let the Watch item grow to the full episode list height.
-                            // fillParentMaxHeight() constrains long lists to the viewport and
-                            // clips episodes after the first few rows.
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
+                    }
+                    // Preserve the scroll room that lets the tab strip reach the top even
+                    // when this title has only a few episodes. Keeping it as a separate lazy
+                    // item means a long episode list can grow naturally without being clipped.
+                    item(key = "watch_tab_scroll_space") {
+                        Spacer(Modifier.fillParentMaxHeight())
                     }
                 }
             }
@@ -2410,7 +2413,6 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, onClick: (
             fontWeight = FontWeight.Bold,
             color = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Icon(
             imageVector = Icons.Rounded.Visibility,
             contentDescription = "Popularitas",
