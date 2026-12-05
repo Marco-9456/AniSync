@@ -3,6 +3,7 @@ package com.anisync.android.presentation.details
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -548,9 +549,34 @@ internal fun CloudStreamWatchContent(
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (anime != null && episodes.isNotEmpty()) {
             var newestFirst by rememberSaveable(mediaId) { mutableStateOf(false) }
-            val displayedEpisodes = remember(episodes, newestFirst) {
-                if (newestFirst) episodes.sortedByDescending { (it["episode"] as? Number)?.toInt() ?: Int.MIN_VALUE }
-                else episodes.sortedBy { (it["episode"] as? Number)?.toInt() ?: Int.MAX_VALUE }
+            var selectedEpisodeRange by rememberSaveable(mediaId) { mutableIntStateOf(0) }
+            val maxEpisodeNumber = remember(episodes) {
+                episodes.mapNotNull { (it["episode"] as? Number)?.toInt() }.maxOrNull()
+                    ?: episodes.size
+            }
+            val episodeRanges = remember(maxEpisodeNumber) {
+                if (maxEpisodeNumber <= 12) {
+                    emptyList()
+                } else {
+                    buildList {
+                        add(0..12)
+                        var start = 13
+                        while (start <= maxEpisodeNumber) {
+                            add(start..minOf(start + 11, maxEpisodeNumber))
+                            start += 12
+                        }
+                    }
+                }
+            }
+            val activeEpisodeRange = episodeRanges.firstOrNull { it.first == selectedEpisodeRange }
+                ?: episodeRanges.firstOrNull()
+            val displayedEpisodes = remember(episodes, newestFirst, activeEpisodeRange) {
+                val inRange = if (activeEpisodeRange == null) episodes else episodes.filter { item ->
+                    val number = (item["episode"] as? Number)?.toInt()
+                    number != null && number in activeEpisodeRange
+                }
+                if (newestFirst) inRange.sortedByDescending { (it["episode"] as? Number)?.toInt() ?: Int.MIN_VALUE }
+                else inRange.sortedBy { (it["episode"] as? Number)?.toInt() ?: Int.MAX_VALUE }
             }
             Row(
                 Modifier.fillMaxWidth(),
@@ -568,6 +594,20 @@ internal fun CloudStreamWatchContent(
                         contentDescription = if (newestFirst) "Urutkan episode paling lama" else "Urutkan episode paling baru",
                         modifier = Modifier.padding(11.dp).size(20.dp)
                     )
+                }
+            }
+            if (episodeRanges.isNotEmpty()) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp)
+                ) {
+                    items(episodeRanges, key = { it.first }) { range ->
+                        FilterChip(
+                            selected = activeEpisodeRange?.first == range.first,
+                            onClick = { selectedEpisodeRange = range.first },
+                            label = { Text("${range.first}-${range.last}") }
+                        )
+                    }
                 }
             }
             // Render episodes as one continuous list inside the detail page. The previous nested
