@@ -123,7 +123,7 @@ fun LazyListScope.profileSocialTab(
                     Spacer(modifier = Modifier.height(16.dp))
                     PlaceholderTabContent(
                         message = stringResource(R.string.profile_social_placeholder, stringResource(selectedTab.labelRes)),
-                        modifier = modifier
+                        modifier = modifier.height(360.dp)
                     )
                 }
             } else {
@@ -159,7 +159,7 @@ fun LazyListScope.profileSocialTab(
                     Spacer(modifier = Modifier.height(16.dp))
                     PlaceholderTabContent(
                         message = stringResource(R.string.profile_social_placeholder, stringResource(selectedTab.labelRes)),
-                        modifier = modifier
+                        modifier = modifier.height(360.dp)
                     )
                 }
             } else {
