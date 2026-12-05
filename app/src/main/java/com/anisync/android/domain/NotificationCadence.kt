@@ -39,6 +39,20 @@ object Dormancy {
     }
 }
 
+/**
+ * The minutes between two polls, or null when nothing should poll. The master switch, a signed in
+ * account and the system's leave to post all have to hold, or the requests go out for notifications
+ * that are never shown. The poll asks this itself, so a run that starts as the switch goes off finds
+ * nothing to schedule instead of putting the poll back.
+ */
+fun pollMinutes(
+    switchedOn: Boolean,
+    signedIn: Boolean,
+    mayPost: Boolean,
+    chosen: Int,
+    sinceOpenedMs: Long,
+): Int? = if (switchedOn && signedIn && mayPost) Dormancy.effectiveMinutes(chosen, sinceOpenedMs) else null
+
 /** What to do with the periodic poll to make it match what [Dormancy] and the setting ask for. */
 enum class ScheduleAction {
     /** Nothing should poll. */

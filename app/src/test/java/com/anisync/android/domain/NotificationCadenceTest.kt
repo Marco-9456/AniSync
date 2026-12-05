@@ -89,4 +89,33 @@ class NotificationCadenceTest {
     fun `a day of dormancy stays well inside the slow window`() {
         assertEquals(15, Dormancy.effectiveMinutes(15, 1.days.inWholeMilliseconds + 90.minutes.inWholeMilliseconds))
     }
+
+    @Test
+    fun `the poll runs at the chosen cadence when the switch, an account and the system all allow it`() {
+        NotificationIntervals.CHOICES.forEach { chosen ->
+            assertEquals(chosen, pollMinutes(switchedOn = true, signedIn = true, mayPost = true, chosen = chosen, sinceOpenedMs = 0))
+        }
+        assertEquals(60, pollMinutes(switchedOn = true, signedIn = true, mayPost = true, chosen = 15, sinceOpenedMs = 4.days.inWholeMilliseconds))
+    }
+
+    @Test
+    fun `a switched off poll never runs, whatever the cadence`() {
+        NotificationIntervals.CHOICES.forEach { chosen ->
+            assertNull(pollMinutes(switchedOn = false, signedIn = true, mayPost = true, chosen = chosen, sinceOpenedMs = 0))
+        }
+    }
+
+    @Test
+    fun `a poll with nobody signed in or nowhere to post does not run`() {
+        assertNull(pollMinutes(switchedOn = true, signedIn = false, mayPost = true, chosen = 15, sinceOpenedMs = 0))
+        assertNull(pollMinutes(switchedOn = true, signedIn = true, mayPost = false, chosen = 15, sinceOpenedMs = 0))
+    }
+
+    @Test
+    fun `a run that starts as the switch goes off cancels and does not schedule itself again`() {
+        // The switch was turned off and the schedule cleared, so what the poll remembers is 0.
+        val minutes = pollMinutes(switchedOn = false, signedIn = true, mayPost = true, chosen = 15, sinceOpenedMs = 0)
+
+        assertEquals(ScheduleAction.Cancel, scheduleAction(minutes, scheduledMinutes = 0))
+    }
 }
