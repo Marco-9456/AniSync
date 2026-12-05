@@ -115,7 +115,7 @@ class RecentReviewsViewModel @Inject constructor(
     }
 
     private fun loadInitial() {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("reviews.list")) {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             knownIds = emptySet()
 
@@ -145,7 +145,7 @@ class RecentReviewsViewModel @Inject constructor(
         val current = _uiState.value
         if (current.isLoadingMore || !current.hasNextPage || current.isLoading) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("reviews.list")) {
             _uiState.update { it.copy(isLoadingMore = true) }
 
             when (val result = fetch(page = current.currentPage + 1)) {

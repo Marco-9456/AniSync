@@ -9,6 +9,7 @@ import com.anisync.android.data.freshness.FreshnessKey
 import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.network.RequestPriority
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.LibraryEntry
@@ -949,7 +950,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun createCustomList(listName: String, type: com.anisync.android.type.MediaType) {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("library.lists")) {
             when (val result = libraryRepository.createCustomList(listName, type)) {
                 // A new list has no entries to fetch, and its tab comes from the order saved with it.
                 is Result.Success -> toastManager.showToast(ToastType.SUCCESS, R.string.list_created, listName)
@@ -959,7 +960,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun deleteCustomList(listName: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("library.lists")) {
             when (val result =
                 libraryRepository.deleteCustomList(listName, _uiState.value.mediaType)) {
                 is Result.Success -> {
