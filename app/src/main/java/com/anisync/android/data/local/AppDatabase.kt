@@ -3,11 +3,13 @@ package com.anisync.android.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.anisync.android.data.local.dao.LinkPreviewDao
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.SavedForumThreadDao
 import com.anisync.android.data.local.dao.UserProfileDao
 import com.anisync.android.data.local.entity.AiringScheduleEntity
+import com.anisync.android.data.local.entity.LinkPreviewEntity
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.local.entity.MediaDetailsEntity
 import com.anisync.android.data.local.entity.MediaTagsEntity
@@ -22,7 +24,7 @@ import com.anisync.android.data.local.entity.UserProfileEntity
  *
  * Version History:
  * ─────────────────────────────────────────────────────────────────────────────
- * v32 (Nov 2026):
+ * v34 (Dec 2026):\n *   - Added persistent link_previews cache for AniList rich-text previews.\n *\n * v32 (Nov 2026):
  *   - Added nullable `coverColor` to library_entries for AniList artwork placeholders.
  *
  * v31 (Nov 2026):
@@ -147,7 +149,7 @@ import com.anisync.android.data.local.entity.UserProfileEntity
         MediaTagsEntity::class,
         RecapEntity::class
     ],
-    version = 33,
+    version = 34,
     exportSchema = true,
     autoMigrations = [
         androidx.room.AutoMigration(from = 2, to = 3),
@@ -180,7 +182,7 @@ import com.anisync.android.data.local.entity.UserProfileEntity
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
-    abstract fun libraryDao(): LibraryDao
+    abstract fun linkPreviewDao(): LinkPreviewDao\n    abstract fun libraryDao(): LibraryDao
     abstract fun mediaDetailsDao(): MediaDetailsDao
     abstract fun userProfileDao(): UserProfileDao
     abstract fun airingScheduleDao(): com.anisync.android.data.local.dao.AiringScheduleDao
