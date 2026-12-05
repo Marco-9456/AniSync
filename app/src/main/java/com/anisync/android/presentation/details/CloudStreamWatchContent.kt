@@ -72,6 +72,7 @@ internal fun CloudStreamWatchContent(
     synonyms: List<String>,
     malId: Int?,
     trackedProgress: Int? = null,
+    onEpisodeCountChange: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -89,6 +90,7 @@ internal fun CloudStreamWatchContent(
     var selected by remember { mutableStateOf<ResolveHit?>(null) }
     var anime by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var episodes by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
+    LaunchedEffect(episodes.size) { onEpisodeCountChange(episodes.size) }
     var metadata by remember { mutableStateOf<Map<Int, AniZipEpisode>>(emptyMap()) }
     var episode by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var streams by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
