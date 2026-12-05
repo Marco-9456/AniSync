@@ -2405,10 +2405,10 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, malStats: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = "Skor",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ScoreStar(
+                score = scoreValue,
+                tint = if (formattedScore != null) scoreTint else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp)
             )
             Text(
                 text = formattedScore ?: "—",
@@ -2418,26 +2418,12 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, malStats: 
             )
             Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                text = "Popularitas",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
                 text = combinedPopularity?.let(numberFormat::format) ?: "—",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = "Peringkat MAL",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 text = malStats?.popularityRank?.let { "#${numberFormat.format(it)}" } ?: "—",
                 style = MaterialTheme.typography.titleSmall,
@@ -2447,7 +2433,6 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, malStats: 
         }
     }
 }
-
 /**
  * Filters matching what AniList's site opens when a ranking card is clicked:
  * the ranking's sort (score/popularity), plus the season/year for seasonal and
