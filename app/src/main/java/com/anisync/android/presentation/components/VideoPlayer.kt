@@ -1092,14 +1092,27 @@ internal fun PlayerSurface(
                 background.playWhenReady =
                     initialPositionSet && exoPlayer.playbackState == Player.STATE_READY && exoPlayer.isPlaying
             }
+            val backgroundListener = object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY) {
+                        if (!initialPositionSet) {
+                            background.seekTo(exoPlayer.currentPosition)
+                            initialPositionSet = true
+                        }
+                        syncPlaybackState()
+                    } else {
+                        background.pause()
+                    }
+                }
+            }
             val listener = object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_READY) {
                         if (!initialPositionSet) {
                             background.seekTo(exoPlayer.currentPosition)
-                            background.playbackParameters = exoPlayer.playbackParameters
                             initialPositionSet = true
                         }
+                        background.playbackParameters = exoPlayer.playbackParameters
                         syncPlaybackState()
                     } else {
                         background.pause()
@@ -1126,6 +1139,7 @@ internal fun PlayerSurface(
                 }
             }
             exoPlayer.addListener(listener)
+            background.addListener(backgroundListener)
             // Handle the case where the foreground was already ready before this effect ran.
             if (exoPlayer.playbackState == Player.STATE_READY) {
                 background.seekTo(exoPlayer.currentPosition)
@@ -1135,6 +1149,7 @@ internal fun PlayerSurface(
             }
             onDispose {
                 exoPlayer.removeListener(listener)
+                background.removeListener(backgroundListener)
                 background.pause()
             }
         }
