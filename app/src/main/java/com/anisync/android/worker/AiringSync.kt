@@ -23,6 +23,7 @@ import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 /**
@@ -167,6 +168,8 @@ class AiringSync @Inject constructor(
             WidgetRefresh.refresh(context, WeeklyCalendarWidgetProvider::class.java)
 
             SyncOutcome.Done
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: ApiError.RateLimited) {
             SyncOutcome.Retry
         } catch (e: ApiError.Deferred) {

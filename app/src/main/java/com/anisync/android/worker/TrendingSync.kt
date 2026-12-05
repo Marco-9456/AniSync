@@ -17,6 +17,7 @@ import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -80,6 +81,8 @@ class TrendingSync @Inject constructor(
             WidgetRefresh.refresh(context, TrendingWidgetProvider::class.java)
 
             SyncOutcome.Done
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: ApiError.RateLimited) {
             Log.w(TAG, "Rate limited, will retry. Wait: ${e.retryAfterSeconds}s")
             SyncOutcome.Retry
