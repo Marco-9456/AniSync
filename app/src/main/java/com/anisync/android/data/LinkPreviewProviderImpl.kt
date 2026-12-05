@@ -4,7 +4,9 @@ import android.os.SystemClock
 import android.util.LruCache
 import com.anisync.android.GetLinkPreviewsQuery
 import com.anisync.android.GetUserPreviewQuery
-import com.anisync.android.data.local.dao.LinkPreviewDao\nimport com.anisync.android.data.local.entity.LinkPreviewEntity\nimport com.anisync.android.data.local.dao.MediaDetailsDao
+import com.anisync.android.data.local.dao.LinkPreviewDao
+import com.anisync.android.data.local.entity.LinkPreviewEntity
+import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.domain.LinkPreview
 import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.domain.parser.LinkPreviewKey
@@ -31,6 +33,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class LinkPreviewProviderImpl @Inject constructor(
+    private val linkPreviewDao: LinkPreviewDao,
     private val mediaDetailsDao: MediaDetailsDao,
     private val apolloClient: ApolloClient
 ) : LinkPreviewProvider {
@@ -66,11 +69,19 @@ class LinkPreviewProviderImpl @Inject constructor(
         val result = mutableMapOf<LinkPreviewKey, LinkPreview>()
         val unresolved = mutableListOf<RichTextBlock.AnilistLink>()
 
-        // Reuse the persistent media-details database before entering the network queue.
+        // Reuse the durable preview cache first; it survives process death and app restarts.
         for (link in uniqueLinks) {
             val memoryHit = synchronized(cache) { cache.get(link.previewKey) }
             if (memoryHit != null) {
                 result[link.previewKey] = memoryHit
+                continue
+            }
+
+            val persisted = runCatching { linkPreviewDao.get(link.cacheKey()) }.getOrNull()
+            if (persisted != null && System.currentTimeMillis() - persisted.cachedAt < CACHE_TTL_MS) {
+                val preview = persisted.toPreview()
+                synchronized(cache) { cache.put(link.previewKey, preview) }
+                result[link.previewKey] = preview
                 continue
             }
 
@@ -220,6 +231,26 @@ class LinkPreviewProviderImpl @Inject constructor(
         synchronized(cache) {
             resolved.forEach { (key, preview) -> cache.put(key, preview) }
         }
+
+        // Persist media preview data for reuse by other posts and future app sessions.
+        val linksByKey = links.distinctBy { it.previewKey }.associateBy { it.previewKey }
+        val persistedRows = resolved.mapNotNull { (key, preview) ->
+            if (key.type != "anime" && key.type != "manga") return@mapNotNull null
+            val link = linksByKey[key] ?: return@mapNotNull null
+            LinkPreviewEntity(
+                cacheKey = link.cacheKey(),
+                type = key.type,
+                mediaId = key.id,
+                slug = key.name,
+                title = preview.title,
+                imageUrl = preview.imageUrl,
+                coverColor = preview.coverColor,
+                subtitle = preview.subtitle,
+                score = preview.score,
+                genres = preview.genres
+            )
+        }
+        if (persistedRows.isNotEmpty()) runCatching { linkPreviewDao.insertAll(persistedRows) }
 
         synchronized(inFlight) {
             links.distinctBy { it.previewKey }.forEach { link ->
