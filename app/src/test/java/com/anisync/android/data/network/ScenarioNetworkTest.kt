@@ -3,6 +3,7 @@ package com.anisync.android.data.network
 import com.anisync.android.AiringScheduleQuery
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.data.DiscoverRepositoryImpl
+import com.anisync.android.data.ReviewListMemory
 import com.anisync.android.type.MediaType
 import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
@@ -30,7 +31,7 @@ class ScenarioNetworkTest {
 
     /** Discover's six rails on the anime tab, the way `DiscoverViewModel.loadDiscoveryData` asks. */
     private suspend fun ScenarioNetwork.openDiscoverAnime() {
-        val repository = DiscoverRepositoryImpl(client)
+        val repository = DiscoverRepositoryImpl(client, ReviewListMemory(System::currentTimeMillis) { Assumed.ME })
         coroutineScope {
             listOf(
                 async { repository.getTrending(MediaType.ANIME) },

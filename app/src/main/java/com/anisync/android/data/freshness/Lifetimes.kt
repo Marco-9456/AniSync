@@ -109,6 +109,13 @@ object Lifetimes {
     val THREAD_PAGE get() = pick(2.minutes, 15.minutes)
 
     /**
+     * A page of the recent reviews list, held in memory. The Reviews screen has no pull, so Manual keeps
+     * Data saver's figure and does not wait for a gesture the screen lacks. A vote, a saved review or a
+     * deleted one ends it at once.
+     */
+    val REVIEW_LIST get() = pick(5.minutes, 30.minutes, manual = 30.minutes)
+
+    /**
      * An open activity page, when a reply of the viewer's is saved. Inside it nobody else is likely
      * to have replied, so the page is not read again to find out.
      */

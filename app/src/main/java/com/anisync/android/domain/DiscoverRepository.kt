@@ -67,6 +67,7 @@ interface DiscoverRepository {
      * @param userId Optional author filter (only reviews written by this user)
      * @param sort Ordering applied to the results; defaults to newest first
      * @param page Page number (1-indexed)
+     * @param refresh Ask again and replace the page the app remembers, for a pull to refresh
      * @return Paginated reviews or error
      */
     suspend fun getRecentReviews(
@@ -74,7 +75,8 @@ interface DiscoverRepository {
         mediaId: Int? = null,
         userId: Int? = null,
         sort: ReviewSortOption = ReviewSortOption.Default,
-        page: Int
+        page: Int,
+        refresh: Boolean = false
     ): Result<UserReviewsPage>
     
     /**

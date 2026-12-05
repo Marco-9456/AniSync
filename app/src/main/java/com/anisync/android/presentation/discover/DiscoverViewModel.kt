@@ -194,7 +194,7 @@ class DiscoverViewModel @Inject constructor(
             )
             DiscoverSection.REVIEWS -> settle(
                 type, section,
-                discoverRepository.getRecentReviews(mediaType = type, page = 1).map { it.reviews },
+                discoverRepository.getRecentReviews(mediaType = type, page = 1, refresh = isRefresh).map { it.reviews },
                 keepOnError,
                 { it.reviews }, { f, v -> f.copy(reviews = v) }
             )

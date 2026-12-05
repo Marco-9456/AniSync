@@ -122,7 +122,8 @@ class DetailsRepositoryImpl @Inject constructor(
     private val libraryDao: LibraryDao,
     private val pageReads: EntityPageReads,
     private val refreshTimes: LibraryRefreshTimes,
-    private val accountStore: com.anisync.android.data.account.AccountStore
+    private val accountStore: com.anisync.android.data.account.AccountStore,
+    private val reviewLists: ReviewListMemory
 ) : DetailsRepository {
 
     private fun currentOwnerId(): Int = accountStore.activeOwnerId()
@@ -908,6 +909,7 @@ class DetailsRepositoryImpl @Inject constructor(
 
             val rateReviewData = response.data?.RateReview
                 ?: throw Exception("Failed to rate review")
+            reviewLists.changed()
 
             mediaId?.let {
                 mediaDetailsDao.updateReviewRating(
@@ -1032,6 +1034,7 @@ class DetailsRepositoryImpl @Inject constructor(
             if (response.hasErrors() || response.data?.SaveReview == null) {
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Failed to save review")
             }
+            reviewLists.changed()
 
             // Pull the new review into the cached details so the section updates.
             refreshMediaDetails(mediaId)
@@ -1049,6 +1052,7 @@ class DetailsRepositoryImpl @Inject constructor(
             if (response.hasErrors() || response.data?.DeleteReview?.deleted != true) {
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Failed to delete review")
             }
+            reviewLists.changed()
 
             // Drop the deleted review from the cached details.
             refreshMediaDetails(mediaId)

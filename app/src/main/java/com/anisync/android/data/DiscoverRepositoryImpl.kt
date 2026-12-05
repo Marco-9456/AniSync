@@ -25,7 +25,8 @@ import com.apollographql.cache.normalized.fetchPolicy
 import javax.inject.Inject
 
 class DiscoverRepositoryImpl @Inject constructor(
-    private val apolloClient: ApolloClient
+    private val apolloClient: ApolloClient,
+    private val reviewLists: ReviewListMemory
 ) : DiscoverRepository {
 
     override suspend fun getTrending(type: MediaType): Result<List<LibraryEntry>> {
@@ -41,6 +42,18 @@ class DiscoverRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getRecentReviews(
+        mediaType: MediaType?,
+        mediaId: Int?,
+        userId: Int?,
+        sort: com.anisync.android.domain.ReviewSortOption,
+        page: Int,
+        refresh: Boolean
+    ): Result<com.anisync.android.domain.UserReviewsPage> =
+        reviewLists.page(mediaType, mediaId, userId, sort, page, refresh) {
+            fetchRecentReviews(mediaType, mediaId, userId, sort, page)
+        }
+
+    private suspend fun fetchRecentReviews(
         mediaType: MediaType?,
         mediaId: Int?,
         userId: Int?,

@@ -69,6 +69,18 @@ class LifetimesTest {
     }
 
     @Test
+    fun `manual keeps the reviews list for half an hour because that screen has no pull`() {
+        Lifetimes.use(RefreshMode.Automatic)
+        assertEquals(5.minutes, Lifetimes.REVIEW_LIST)
+
+        Lifetimes.use(RefreshMode.DataSaver)
+        assertEquals(30.minutes, Lifetimes.REVIEW_LIST)
+
+        Lifetimes.use(RefreshMode.Manual)
+        assertEquals(30.minutes, Lifetimes.REVIEW_LIST)
+    }
+
+    @Test
     fun `the pull cooldown and the options screen never change`() {
         RefreshMode.entries.forEach { mode ->
             Lifetimes.use(mode)
@@ -117,7 +129,7 @@ class LifetimesTest {
             Lifetimes.DISCOVER_RAILS, Lifetimes.AIRING_SCHEDULE, Lifetimes.FEED_REVISIT, Lifetimes.FORUM_OVERVIEW,
             Lifetimes.INBOX_FILTER, Lifetimes.CALENDAR, Lifetimes.LIBRARY, Lifetimes.USER_OPTIONS, Lifetimes.PROFILE,
             Lifetimes.SEARCH_RESULT, Lifetimes.UNREAD_BADGE, Lifetimes.VIEWER, Lifetimes.PEOPLE_COUNTS,
-            Lifetimes.ENTITY_PAGE, Lifetimes.THREAD_PAGE, Lifetimes.ACTIVITY_PAGE,
+            Lifetimes.ENTITY_PAGE, Lifetimes.THREAD_PAGE, Lifetimes.ACTIVITY_PAGE, Lifetimes.REVIEW_LIST,
         )
     }
 
