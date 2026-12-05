@@ -56,7 +56,9 @@ data class FeedUiState(
     val loadingReplyIds: Set<Int> = emptySet(),
     val replyLoadErrors: Map<Int, String> = emptyMap(),
     val replyDrafts: Map<Int, String> = emptyMap(),
-    val submittingReplyIds: Set<Int> = emptySet()
+    val submittingReplyIds: Set<Int> = emptySet(),
+    /** Reply IDs whose like mutation is currently in flight. */
+    val pendingReplyLikeIds: ImmutableSet<Int> = persistentSetOf()
 )
 
 sealed interface FeedAction {
@@ -76,6 +78,7 @@ sealed interface FeedAction {
     data class RetryReplies(val activityId: Int) : FeedAction
     data class UpdateReplyDraft(val activityId: Int, val text: String) : FeedAction
     data class SubmitInlineReply(val activityId: Int) : FeedAction
+    data class ToggleReplyLike(val activityId: Int, val replyId: Int) : FeedAction
     data class DeleteActivity(val activityId: Int) : FeedAction
     data class EditActivity(val activityId: Int) : FeedAction
     data object DismissEdit : FeedAction
