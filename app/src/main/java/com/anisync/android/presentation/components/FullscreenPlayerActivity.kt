@@ -52,6 +52,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import okhttp3.OkHttpClient
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -153,6 +154,11 @@ internal object FullscreenVideoBridge {
     var closeFullscreen: (() -> Unit)? = null
     var onPlaybackEnded: (() -> Unit)? = null
     var onAutoNextChange: ((Boolean) -> Unit)? = null
+    var requestHeaders by mutableStateOf<Map<String, String>>(emptyMap())
+    var requestHttpClient by mutableStateOf<OkHttpClient?>(null)
+    var requestMimeType by mutableStateOf<String?>(null)
+    var requestUseWsolaAudio by mutableStateOf(false)
+    var requestAudioRenderer by mutableStateOf(EpisodeAudioRenderer.MEDIA3_SONIC)
     val cinematicIntensity = mutableFloatStateOf(0f)
     val cinematicBlur = mutableFloatStateOf(18f)
     val cinematicBrightness = mutableFloatStateOf(0f)
@@ -388,6 +394,11 @@ internal fun FullscreenVideoContent(
                 PlayerSurface(
                     exoPlayer = player,
                     active = true,
+                    requestHeaders = FullscreenVideoBridge.requestHeaders,
+                    requestHttpClient = FullscreenVideoBridge.requestHttpClient,
+                    requestMimeType = FullscreenVideoBridge.requestMimeType,
+                    useWsolaAudio = FullscreenVideoBridge.requestUseWsolaAudio,
+                    audioRenderer = FullscreenVideoBridge.requestAudioRenderer,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = when (displayMode) {
                         "Isi layar" -> ContentScale.Crop
