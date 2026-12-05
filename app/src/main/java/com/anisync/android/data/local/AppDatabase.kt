@@ -147,7 +147,8 @@ import com.anisync.android.data.local.entity.UserProfileEntity
         SavedForumThreadEntity::class,
         MediaThemesEntity::class,
         MediaTagsEntity::class,
-        RecapEntity::class
+        RecapEntity::class,
+        LinkPreviewEntity::class
     ],
     version = 34,
     exportSchema = true,
@@ -182,7 +183,8 @@ import com.anisync.android.data.local.entity.UserProfileEntity
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
-    abstract fun linkPreviewDao(): LinkPreviewDao\n    abstract fun libraryDao(): LibraryDao
+    abstract fun linkPreviewDao(): LinkPreviewDao
+    abstract fun libraryDao(): LibraryDao
     abstract fun mediaDetailsDao(): MediaDetailsDao
     abstract fun userProfileDao(): UserProfileDao
     abstract fun airingScheduleDao(): com.anisync.android.data.local.dao.AiringScheduleDao
