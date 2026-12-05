@@ -1718,11 +1718,11 @@ fun DetailsPageContent(
                             synonyms = details.synonyms,
                             malId = details.idMal,
                             trackedProgress = details.listProgress.takeIf { details.listEntryId != null },
-                            // Keep short/empty Watch pages at least as tall as the
-                            // available viewport. When the episode list is longer, the item
-                            // naturally grows with its content instead of clipping the list.
+                            // Let the Watch item grow to the full episode list height.
+                            // fillParentMaxHeight() constrains long lists to the viewport and
+                            // clips episodes after the first few rows.
                             modifier = Modifier
-                                .fillParentMaxHeight()
+                                .fillMaxWidth()
                                 .padding(horizontal = dimensionResource(R.dimen.spacing_large))
                         )
                     }
