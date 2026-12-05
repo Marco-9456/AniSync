@@ -33,6 +33,7 @@ fun LazyListScope.profileReviewsTab(
         item(key = "reviews_loading") {
             Box(
                 modifier = modifier
+                    .height(360.dp)
                     .fillMaxWidth()
                     .padding(32.dp),
                 contentAlignment = Alignment.Center
