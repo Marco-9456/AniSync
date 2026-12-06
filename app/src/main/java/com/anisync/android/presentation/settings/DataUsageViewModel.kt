@@ -12,12 +12,14 @@ import com.anisync.android.data.network.RateLimitMonitor
 import com.anisync.android.data.network.RequestLedger
 import com.anisync.android.data.network.UsageReport
 import com.anisync.android.data.util.Clock
+import com.anisync.android.util.NotificationPermissionHelper
 import com.anisync.android.widget.core.WidgetUse
 import com.anisync.android.worker.NotificationScheduler
 import com.anisync.android.worker.WidgetSync
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -38,6 +40,9 @@ class DataUsageViewModel @Inject constructor(
     private val requestLedger: RequestLedger,
 ) : ViewModel() {
 
+    /** What the system lets the app post, read again whenever the screen comes back to the front. */
+    private val canPost = MutableStateFlow(NotificationPermissionHelper.hasNotificationPermission(context))
+
     val uiState: StateFlow<DataUsageUiState> = combine(
         appSettings.refreshMode,
         refreshPolicy.androidDataSaverOn,
@@ -48,6 +53,8 @@ class DataUsageViewModel @Inject constructor(
         DataUsageUiState(mode, androidSaver, notifications, minutes, widgets)
     }.combine(appSettings.userLinkPreviews) { state, users ->
         state.copy(userLinkPreviews = users)
+    }.combine(canPost) { state, can ->
+        state.copy(canPostNotifications = can)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -58,6 +65,7 @@ class DataUsageViewModel @Inject constructor(
             notificationMinutes = appSettings.notificationIntervalMinutes.value,
             widgetsUpdateInBackground = appSettings.widgetsUpdateInBackground.value,
             userLinkPreviews = appSettings.userLinkPreviews.value,
+            canPostNotifications = canPost.value,
         ),
     )
 
@@ -76,6 +84,7 @@ class DataUsageViewModel @Inject constructor(
 
     fun onAction(action: DataUsageAction) {
         when (action) {
+            DataUsageAction.Resumed -> canPost.value = NotificationPermissionHelper.hasNotificationPermission(context)
             is DataUsageAction.SetRefreshMode -> appSettings.setRefreshMode(action.mode)
             is DataUsageAction.SetNotificationMinutes -> setNotificationMinutes(action.minutes)
             is DataUsageAction.SetNotificationsEnabled -> setNotificationsEnabled(action.enabled)
@@ -88,20 +97,28 @@ class DataUsageViewModel @Inject constructor(
     }
 
     /** The text for the Copy usage report row, read from the values as they are when it is asked for. */
-    fun usageReport(): String = UsageReport.format(
-        UsageReport.Input(
-            appVersion = BuildConfig.VERSION_NAME,
-            android = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-            refreshMode = appSettings.refreshMode.value,
-            androidDataSaver = refreshPolicy.androidDataSaverOn.value,
-            notificationMinutes = appSettings.notificationIntervalMinutes.value.takeIf { appSettings.notificationsEnabled.value },
-            widgetsUpdateInBackground = appSettings.widgetsUpdateInBackground.value,
-            widgets = UsageReport.Widgets(airing = WidgetUse.airing(context), trending = WidgetUse.trending(context)),
-            userLinkPreviews = appSettings.userLinkPreviews.value,
-            accounts = accountManager.accounts.value.size,
-            days = requestLedger.state.value.days,
-        ),
-    )
+    fun usageReport(): String {
+        val check = DataUsageUiState(
+            notificationsEnabled = appSettings.notificationsEnabled.value,
+            notificationMinutes = appSettings.notificationIntervalMinutes.value,
+            canPostNotifications = NotificationPermissionHelper.hasNotificationPermission(context),
+        )
+        return UsageReport.format(
+            UsageReport.Input(
+                appVersion = BuildConfig.VERSION_NAME,
+                android = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                refreshMode = appSettings.refreshMode.value,
+                androidDataSaver = refreshPolicy.androidDataSaverOn.value,
+                notificationMinutes = check.checkMinutes,
+                notificationsBlocked = check.notificationsBlocked,
+                widgetsUpdateInBackground = appSettings.widgetsUpdateInBackground.value,
+                widgets = UsageReport.Widgets(airing = WidgetUse.airing(context), trending = WidgetUse.trending(context)),
+                userLinkPreviews = appSettings.userLinkPreviews.value,
+                accounts = accountManager.accounts.value.size,
+                days = requestLedger.state.value.days,
+            ),
+        )
+    }
 
     private fun setNotificationMinutes(minutes: Int) {
         appSettings.setNotificationIntervalMinutes(minutes)

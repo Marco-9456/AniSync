@@ -14,9 +14,19 @@ data class DataUsageUiState(
     val notificationMinutes: Int = NotificationIntervals.DEFAULT,
     val widgetsUpdateInBackground: Boolean = true,
     val userLinkPreviews: Boolean = false,
-)
+    /** False while the system will not show a notification from the app, whatever the switch says. */
+    val canPostNotifications: Boolean = true,
+) {
+    /** The cadence the check really runs at, null while it is switched off or the system blocks it. */
+    val checkMinutes: Int? get() = notificationMinutes.takeIf { notificationsEnabled && canPostNotifications }
+
+    /** The switch is on but the system blocks notifications, so the check stands down. */
+    val notificationsBlocked: Boolean get() = notificationsEnabled && !canPostNotifications
+}
 
 sealed interface DataUsageAction {
+    /** The screen is back in front, so what the system allows may have changed since it was last read. */
+    data object Resumed : DataUsageAction
     data class SetRefreshMode(val mode: RefreshMode) : DataUsageAction
     data class SetNotificationMinutes(val minutes: Int) : DataUsageAction
     data class SetNotificationsEnabled(val enabled: Boolean) : DataUsageAction

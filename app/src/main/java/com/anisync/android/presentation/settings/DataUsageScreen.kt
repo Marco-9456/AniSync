@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
@@ -44,6 +46,7 @@ import com.anisync.android.domain.NotificationIntervals
 import com.anisync.android.domain.RefreshMode
 import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.settings.components.InfoNotice
+import com.anisync.android.presentation.settings.components.NotificationPermissionBanner
 import com.anisync.android.presentation.settings.components.SettingsPickerSheet
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberCopyToClipboard
@@ -66,6 +69,8 @@ fun DataUsageScreen(
     val copyToClipboard = rememberCopyToClipboard()
     val reportClipLabel = stringResource(R.string.clip_label_usage_report)
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.SETTINGS_DATA_USAGE) }
+    // Back from the system's notification settings the answer may differ from the one on screen.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { onAction(DataUsageAction.Resumed) }
 
     var showCheckSheet by rememberSaveable { mutableStateOf(false) }
     var pendingMinutes by rememberSaveable { mutableIntStateOf(NotificationIntervals.DEFAULT) }
@@ -80,13 +85,13 @@ fun DataUsageScreen(
         SettingsPickerSheet<Int?>(
             title = stringResource(R.string.data_usage_check_title),
             items = listOf(null) + NotificationIntervals.CHOICES,
-            selected = if (uiState.notificationsEnabled) uiState.notificationMinutes else null,
+            selected = uiState.checkMinutes,
             itemLabel = { checkLabel(it) },
             onSelect = { minutes ->
                 showCheckSheet = false
                 when {
                     minutes == null -> onAction(DataUsageAction.SetNotificationsEnabled(false))
-                    uiState.notificationsEnabled -> onAction(DataUsageAction.SetNotificationMinutes(minutes))
+                    uiState.checkMinutes != null -> onAction(DataUsageAction.SetNotificationMinutes(minutes))
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
                         pendingMinutes = minutes
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -129,10 +134,11 @@ fun DataUsageScreen(
             SelectionSettingsItem(
                 icon = Icons.Outlined.NotificationsActive,
                 title = stringResource(R.string.data_usage_check_title),
-                currentValue = checkLabel(if (uiState.notificationsEnabled) uiState.notificationMinutes else null),
+                currentValue = checkLabel(uiState.checkMinutes),
                 onClick = { showCheckSheet = true },
             )
         }
+        NotificationPermissionBanner(visible = uiState.notificationsBlocked)
         Text(
             text = stringResource(R.string.data_usage_check_note),
             style = MaterialTheme.typography.bodySmall,
