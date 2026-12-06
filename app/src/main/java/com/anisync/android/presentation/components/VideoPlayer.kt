@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.components
 
+import androidx.compose.runtime.withFrameNanos
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -1073,9 +1074,13 @@ internal fun PlayerSurface(
         val source = textureView
         val backdrop = cinematicBackdrop
         if (!cinematicActive || source == null || backdrop == null) return@LaunchedEffect
+        // Capture once per display vsync instead of polling at 12 fps. The mirrored
+        // layer therefore updates at the same presentation cadence as the TextureView output.
         while (true) {
-            if (source.isAttachedToWindow && source.isAvailable) backdrop.capture(source, blur, zoom)
-            delay(83L)
+            withFrameNanos { }
+            if (source.isAttachedToWindow && source.isAvailable) {
+                backdrop.capture(source, blur, zoom)
+            }
         }
     }
 
