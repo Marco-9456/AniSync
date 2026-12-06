@@ -17,9 +17,9 @@ import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import java.util.Calendar
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 /**
  * The trending list sync that the trending widget reads, one request for the season's ten most
