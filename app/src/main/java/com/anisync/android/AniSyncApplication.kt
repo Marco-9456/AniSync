@@ -10,6 +10,9 @@ import androidx.core.os.LocaleListCompat
 import androidx.hilt.work.HiltWorkerFactory
 import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.RefreshPolicy
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.domain.RefreshModes
 import com.anisync.android.presentation.components.ExoPlayerCache
 import androidx.work.Configuration
 import androidx.work.Constraints
@@ -60,7 +63,7 @@ class AniSyncApplication : Application(), Configuration.Provider,
     lateinit var appSettings: Lazy<AppSettings>
 
     @Inject
-    lateinit var refreshPolicy: Lazy<com.anisync.android.data.RefreshPolicy>
+    lateinit var refreshPolicy: Lazy<RefreshPolicy>
 
     @Inject
     lateinit var widgetSync: Lazy<com.anisync.android.worker.WidgetSync>
@@ -130,11 +133,8 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
         // The first screen and a sync that started this process already ask "is this fresh" by the
         // saved refresh mode, with Android's Data Saver folded in. The policy follows later changes.
-        com.anisync.android.data.freshness.Lifetimes.use(
-            com.anisync.android.domain.RefreshModes.effective(
-                AppSettings.persistedRefreshMode(this),
-                com.anisync.android.data.RefreshPolicy.androidDataSaverOn(this),
-            )
+        Lifetimes.use(
+            RefreshModes.effective(AppSettings.persistedRefreshMode(this), RefreshPolicy.androidDataSaverOn(this))
         )
 
         // App lock: observe app-level background/foreground so the lock re-arms when AniSync is sent
