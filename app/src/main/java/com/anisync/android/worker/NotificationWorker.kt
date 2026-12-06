@@ -237,8 +237,8 @@ class NotificationWorker @AssistedInject constructor(
      */
     private suspend fun onAccountFailure(e: Exception, ctx: AcctCtx): androidx.work.ListenableWorker.Result? = when (e) {
         is ApiError.RateLimited -> {
-            // Back off the whole worker; per-account dedup makes the retry idempotent.
-            Log.w(TAG, "Rate limited on ${ctx.name} (wait ${e.retryAfterSeconds}s) — retrying worker")
+            // Back off the whole worker. Per-account dedup makes the retry idempotent.
+            Log.w(TAG, "Rate limited on ${ctx.name} (wait ${e.retryAfterSeconds}s), retrying worker")
             androidx.work.ListenableWorker.Result.retry()
         }
 

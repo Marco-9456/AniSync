@@ -544,7 +544,7 @@ class FeedViewModel @Inject constructor(
                 }
 
                 is Result.Error -> {
-                    // A refresh that failed under a drawn feed keeps what is on screen; with nothing
+                    // A refresh that failed under a drawn feed keeps what is on screen. With nothing
                     // drawn there is nothing to protect, and silence would read as "no activity"
                     // rather than "this did not load".
                     _uiState.update { it.afterFailedLoad(step, silent, result.message, result.code) }

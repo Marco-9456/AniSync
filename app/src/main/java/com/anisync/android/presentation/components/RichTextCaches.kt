@@ -8,12 +8,13 @@ import com.anisync.android.domain.parser.RichTextBlock
 import com.anisync.android.domain.parser.RichTextParser
 
 /**
- * Process-wide LRU cache (keyed by raw HTML) of parsed rich text. A status/message body re-enters
- * composition every time its card is recycled back into view in a lazy list; without caching, each
- * re-entry re-parses the HTML and flashes the estimate→content height change — which the card's
- * animateContentSize then replays as a "settling" wiggle on every scroll-back. Seeding from here
- * lets a revisited body render at full height on the first frame, so nothing animates, and skips the
- * repeat parse. Bounded to 200 entries; android.util.LruCache is internally synchronized.
+ * Process-wide LRU cache (keyed by raw HTML) of parsed rich text. A status or message body re-enters
+ * composition every time its card is recycled back into view in a lazy list. Without caching, each
+ * re-entry re-parses the HTML and flashes the change from the estimated height to the content
+ * height, which the card's animateContentSize then replays as a "settling" wiggle on every
+ * scroll-back. Seeding from here lets a revisited body render at full height on the first frame, so
+ * nothing animates, and skips the repeat parse. Bounded to 200 entries. android.util.LruCache is
+ * internally synchronized.
  */
 internal object RichTextParseCache {
     private val cache = android.util.LruCache<String, ParsedRichText>(200)
