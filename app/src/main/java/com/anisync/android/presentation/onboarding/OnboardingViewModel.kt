@@ -87,7 +87,9 @@ class OnboardingViewModel @Inject constructor(
             OnboardingAction.DismissSignInSheet -> _uiState.update { copy(showSignInSheet = false) }
             OnboardingAction.Next -> advance()
             OnboardingAction.Back -> back()
-            OnboardingAction.Skip -> advance()
+            // Skip leaves the rest of the set-up to Settings, where every choice already has its
+            // default, so it goes straight to the summary rather than one step along.
+            OnboardingAction.Skip -> _uiState.update { copy(step = OnboardingStep.DONE, showSignInSheet = false) }
             OnboardingAction.Finish -> appSettings.completeOnboarding()
             OnboardingAction.RefreshPermissions -> refreshPermissions()
 
