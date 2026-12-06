@@ -28,6 +28,11 @@ class SharedPreferencesLedgerPersistence @Inject constructor(
         prefs.edit { putString(PREFIX + totals.day, encode(totals)) }
     }
 
+    override fun keepOnly(days: Set<String>) {
+        val stale = prefs.all.keys.filter { it.startsWith(PREFIX) && it.removePrefix(PREFIX) !in days }
+        if (stale.isNotEmpty()) prefs.edit { stale.forEach(::remove) }
+    }
+
     internal companion object {
         private const val FILE = "request_ledger"
         private const val PREFIX = "day."

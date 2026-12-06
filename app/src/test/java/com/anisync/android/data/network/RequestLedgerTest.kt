@@ -24,6 +24,9 @@ class RequestLedgerTest {
         override fun writeDay(totals: DayTotals) {
             stored[totals.day] = totals
         }
+        override fun keepOnly(days: Set<String>) {
+            stored.keys.retainAll(days)
+        }
     }
 
     private fun ledger(
@@ -260,6 +263,36 @@ class RequestLedgerTest {
         }
 
         assertEquals(RequestLedger.KEEP_DAYS, ledger.state.value.days.size)
+    }
+
+    @Test
+    fun `a day that leaves the ledger leaves the stored copy too`() {
+        val persistence = MemoryPersistence()
+        val ledger = ledger(persistence)
+
+        repeat(20) {
+            ledger.send()
+            wallMs += 24 * 60 * 60 * 1000L
+        }
+
+        val kept = ledger.state.value.days.map { it.day }
+        assertEquals(RequestLedger.KEEP_DAYS, persistence.stored.size)
+        assertEquals(kept, persistence.stored.keys.sorted())
+        assertTrue("2026-12-02" !in persistence.stored)
+    }
+
+    @Test
+    fun `days an older run left behind are cleared at the next start`() {
+        val persistence = MemoryPersistence()
+        repeat(20) { offset ->
+            val day = java.time.LocalDate.of(2026, 11, 1).plusDays(offset.toLong()).toString()
+            persistence.writeDay(DayTotals(day, requests = 1, units = 1))
+        }
+
+        val ledger = ledger(persistence)
+
+        assertEquals(RequestLedger.KEEP_DAYS, ledger.state.value.days.size)
+        assertEquals(ledger.state.value.days.map { it.day }, persistence.stored.keys.sorted())
     }
 
     @Test

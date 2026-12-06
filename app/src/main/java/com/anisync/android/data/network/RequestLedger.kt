@@ -129,9 +129,13 @@ interface LedgerPersistence {
     fun readDays(): List<DayTotals>
     fun writeDay(totals: DayTotals)
 
+    /** Forgets every stored day that is not in [days], so the file stays as long as the ledger. */
+    fun keepOnly(days: Set<String>)
+
     object None : LedgerPersistence {
         override fun readDays(): List<DayTotals> = emptyList()
         override fun writeDay(totals: DayTotals) = Unit
+        override fun keepOnly(days: Set<String>) = Unit
     }
 }
 
@@ -180,7 +184,9 @@ class RequestLedger(
     val state: StateFlow<LedgerState> = _state.asStateFlow()
 
     init {
-        persistence.readDays().sortedBy { it.day }.takeLast(KEEP_DAYS).forEach { days[it.day] = it }
+        val stored = persistence.readDays().sortedBy { it.day }
+        stored.takeLast(KEEP_DAYS).forEach { days[it.day] = it }
+        if (stored.size > KEEP_DAYS) persistence.keepOnly(days.keys.toSet())
         publish()
     }
 
@@ -295,11 +301,14 @@ class RequestLedger(
         )
         if (after == before) return
         days[day] = after
+        var dropped = false
         while (days.size > KEEP_DAYS) {
             val oldest = days.keys.minOrNull() ?: break
             days.remove(oldest)
+            dropped = true
         }
         persistence.writeDay(after)
+        if (dropped) persistence.keepOnly(days.keys.toSet())
     }
 
     private fun publish() {
