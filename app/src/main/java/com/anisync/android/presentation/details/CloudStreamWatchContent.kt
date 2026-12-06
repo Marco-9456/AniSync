@@ -2,6 +2,9 @@ package com.anisync.android.presentation.details
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -25,7 +28,6 @@ import com.anisync.android.presentation.components.VideoPlayer
 import com.anisync.android.presentation.components.FullscreenVideoHost
 import com.anisync.android.presentation.components.FullscreenVideoBridge
 import com.anisync.android.presentation.components.PlayerPreferences
-import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.SheetLabel
 import com.anisync.android.presentation.details.components.ThemeSheetIdentity
 import com.anisync.android.presentation.details.components.SourceChip
@@ -108,47 +110,6 @@ internal fun CloudStreamWatchContent(
     var error by remember { mutableStateOf<String?>(null) }
     var correction by remember { mutableStateOf(false) }
     var sheet by rememberSaveable(mediaId) { mutableStateOf(false) }
-    // A modal sheet can receive a transient Hidden transition while its window is resized for
-    // rotation. Keep that transition from being interpreted as a user dismissal.
-    var lastSheetOrientation by remember { mutableIntStateOf(configuration.orientation) }
-    var orientationChangeInProgress by remember { mutableStateOf(false) }
-    var rotationGuardUntilMs by remember { mutableStateOf(0L) }
-    // Only a real, accepted Hidden transition counts as the user's manual close action.
-    // Android can dismiss the ModalBottomSheet window during a configuration resize without
-    // going through confirmValueChange; that must not clear the selected episode.
-    var manualSheetDismissRequested by remember { mutableStateOf(false) }
-    var episodeFullscreenActive by rememberSaveable(mediaId) { mutableStateOf(false) }
-    // Latched for the whole fullscreen handoff. A modal sheet's platform window may report a
-    // dismissal while Android is rotating; that must never be mistaken for a user's close action.
-    var fullscreenSessionActive by rememberSaveable(mediaId) { mutableStateOf(false) }
-    val episodeSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        confirmValueChange = { target ->
-            if (target != SheetValue.Hidden) {
-                true
-            } else {
-                val acceptedAsManualClose =
-                    !orientationChangeInProgress &&
-                    android.os.SystemClock.elapsedRealtime() >= rotationGuardUntilMs &&
-                    currentOrientation == lastSheetOrientation
-                if (acceptedAsManualClose) manualSheetDismissRequested = true
-                acceptedAsManualClose
-            }
-        },
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    LaunchedEffect(configuration.orientation) {
-        if (lastSheetOrientation != configuration.orientation) {
-            lastSheetOrientation = configuration.orientation
-            orientationChangeInProgress = true
-            // Keep a longer guard than the sheet's dismissal animation. Some devices dispatch
-            // the Hidden callback late in the resize, after the old 900 ms guard has expired.
-            rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 2_500L
-            if (sheet) episodeSheetState.expand()
-            delay(2_500L)
-            orientationChangeInProgress = false
-        }
-    }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
     var autoNextHandledEpisode by remember { mutableStateOf<String?>(null) }
     var autoNextFullscreen by remember { mutableStateOf(false) }
@@ -772,6 +733,12 @@ internal fun CloudStreamWatchContent(
     // Keep fullscreen window in this parent composition, not inside ThemeSheet's dialog.
     FullscreenVideoHost()
 
+    BackHandler(enabled = sheet && episode != null) {
+        sheet = false
+        episode = null
+        FullscreenVideoBridge.episodeLabel.value = null
+    }
+
     if (sheet && episode != null) {
         val current = episode!!
         val number = (current["episode"] as? Number)?.toInt()
@@ -791,35 +758,19 @@ internal fun CloudStreamWatchContent(
                 episodePopupVisible = false
             }
         }
-        ThemeSheet(sheetState = episodeSheetState, onDismiss = {
-            // The sheet's Dialog can report Hidden just before Android delivers the new
-            // Configuration. Delay the decision so a rotation cannot be mistaken for a manual
-            // swipe/back dismissal merely because the old orientation is still visible here.
-            val orientationAtDismiss = currentOrientation
-            scope.launch {
-                delay(700L)
-                val rotationDismissal =
-                    orientationChangeInProgress ||
-                    android.os.SystemClock.elapsedRealtime() < rotationGuardUntilMs ||
-                    currentOrientation != orientationAtDismiss
-                val wasManualClose = manualSheetDismissRequested
-                manualSheetDismissRequested = false
-                if (rotationDismissal || !wasManualClose) {
-                    // Keep the selected episode and let the modal return after its window resize.
-                    sheet = true
-                    episodeSheetState.expand()
-                } else {
-                    // A confirmed user dismissal closes normally, including during fullscreen.
-                    sheet = false
-                    episode = null
-                    FullscreenVideoBridge.episodeLabel.value = null
-                }
-            }
-        }) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f),
+                shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 8.dp
             ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                 if (selectedStream != null) {
                     val stream = selectedStream!!
                     val url = stream["url"]?.toString()
@@ -972,6 +923,7 @@ internal fun CloudStreamWatchContent(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
+                }
             }
         }
     }
