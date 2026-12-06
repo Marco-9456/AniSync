@@ -132,10 +132,12 @@ val ProfileAvatarHalfSize = ProfileAvatarSize / 2
 /**
  * The user's banner image with a top and bottom scrim, back at its start and [endControl] at its
  * end. [height] lets the phone header use its taller banner while the wide column uses a card.
+ * [name] is whose banner it is, for the image's description.
  */
 @Composable
 fun ProfileBannerSurface(
-    profile: UserProfile,
+    bannerUrl: String?,
+    name: String,
     height: Dp,
     endControl: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -155,10 +157,10 @@ fun ProfileBannerSurface(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        if (profile.bannerUrl != null) {
+        if (bannerUrl != null) {
             Image(
-                painter = painter ?: rememberAsyncImagePainter(profile.bannerUrl, contentScale = ContentScale.Crop),
-                contentDescription = stringResource(R.string.content_description_cover, profile.name),
+                painter = painter ?: rememberAsyncImagePainter(bannerUrl, contentScale = ContentScale.Crop),
+                contentDescription = stringResource(R.string.content_description_cover, name),
                 contentScale = ContentScale.Crop,
                 // Anchor the crop to the top so the banner shows from above — banners often carry the
                 // details the user put up top, which center-cropping would hide.

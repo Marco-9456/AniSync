@@ -229,7 +229,8 @@ internal fun ProfileBackdrop(
         }
     } else {
         ProfileBannerSurface(
-            profile = profile,
+            bannerUrl = profile.bannerUrl,
+            name = profile.name,
             height = height,
             onBackClick = onBackClick,
             // Settings on your own banner sits where the docked bar has it.

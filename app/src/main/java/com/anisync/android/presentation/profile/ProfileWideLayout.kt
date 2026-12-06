@@ -105,6 +105,10 @@ private val WideBannerHeight = 168.dp
 private const val WideBannerAspect = 0.43f
 private val WideBannerMinHeight = 120.dp
 
+/** How tall the banner card stands when it is [width] wide, in a window [compactHeight] or not. */
+internal fun wideBannerHeight(width: Dp, compactHeight: Boolean): Dp =
+    if (compactHeight) WideBannerMinHeight else (width * WideBannerAspect).coerceIn(WideBannerMinHeight, WideBannerHeight)
+
 /** The least room between the avatar and the actions for the two to share a row. */
 private val WideActionsGap = 12.dp
 
@@ -462,17 +466,14 @@ private fun ProfileIdentityColumn(
     val hasBanner = profile.bannerUrl != null
     val compactHeight = LocalAdaptiveInfo.current.isCompactHeight
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val bannerHeight = if (compactHeight) {
-            WideBannerMinHeight
-        } else {
-            ((maxWidth - WideBannerInset * 2) * WideBannerAspect).coerceIn(WideBannerMinHeight, WideBannerHeight)
-        }
+        val bannerHeight = wideBannerHeight(maxWidth - WideBannerInset * 2, compactHeight)
         Layout(
             contents = listOf(
                 {
                     if (hasBanner) {
                         ProfileBannerSurface(
-                            profile = profile,
+                            bannerUrl = profile.bannerUrl,
+                            name = profile.name,
                             height = bannerHeight,
                             onBackClick = onBackClick,
                             shape = TwoPaneDefaults.PaneShape,
