@@ -14,6 +14,7 @@ class UsageReportTest {
         notificationMinutes: Int? = 15,
         widgetsUpdate: Boolean = true,
         widgets: UsageReport.Widgets = UsageReport.Widgets(airing = true, trending = true),
+        userLinkPreviews: Boolean = false,
         accounts: Int = 2,
         days: List<DayTotals> = emptyList(),
     ) = UsageReport.Input(
@@ -24,6 +25,7 @@ class UsageReportTest {
         notificationMinutes = notificationMinutes,
         widgetsUpdateInBackground = widgetsUpdate,
         widgets = widgets,
+        userLinkPreviews = userLinkPreviews,
         accounts = accounts,
         days = days,
     )
@@ -60,6 +62,7 @@ class UsageReportTest {
             Check for notifications: every 15 minutes
             Update widgets in the background: on
             Widgets placed: airing schedule, trending list
+            User previews in links: off
             Accounts: 2
 
             date, requests, units, interactive, prefetch, background, rate limited, deferred
@@ -129,6 +132,15 @@ class UsageReportTest {
     }
 
     @Test
+    fun `user previews are reported as they are`() {
+        fun line(on: Boolean) = UsageReport.format(input(userLinkPreviews = on))
+            .lines().first { it.startsWith("User previews in links:") }
+
+        assertEquals("User previews in links: off", line(on = false))
+        assertEquals("User previews in links: on", line(on = true))
+    }
+
+    @Test
     fun `placed widgets are named by what they sync`() {
         fun placed(airing: Boolean, trending: Boolean) =
             UsageReport.format(input(widgets = UsageReport.Widgets(airing, trending)))
@@ -144,7 +156,8 @@ class UsageReportTest {
     fun `every line is a known label or a day row, so nothing else can slip in`() {
         val labels = listOf(
             "AniSync usage report", "App version: ", "Android: ", "Refresh data: ", "Android Data Saver: ",
-            "Check for notifications: ", "Update widgets in the background: ", "Widgets placed: ", "Accounts: ",
+            "Check for notifications: ", "Update widgets in the background: ", "Widgets placed: ",
+            "User previews in links: ", "Accounts: ",
         )
         val dayRow = Regex("""\d{4}-\d{2}-\d{2}(, \d+){7}""")
         val text = UsageReport.format(input(days = (1..14).map { day("2026-11-%02d".format(it), requests = it * 7) }))

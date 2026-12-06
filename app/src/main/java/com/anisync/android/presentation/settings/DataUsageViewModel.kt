@@ -97,6 +97,7 @@ class DataUsageViewModel @Inject constructor(
             days = requestLedger.state.value.days,
         ),
     )
+            userLinkPreviews = appSettings.userLinkPreviews.value,
 
     private fun setNotificationMinutes(minutes: Int) {
         appSettings.setNotificationIntervalMinutes(minutes)

@@ -21,6 +21,7 @@ object UsageReport {
         val notificationMinutes: Int?,
         val widgetsUpdateInBackground: Boolean,
         val widgets: Widgets,
+        val userLinkPreviews: Boolean,
         val accounts: Int,
         /** In any order. The newest [RequestLedger.KEEP_DAYS] are listed. */
         val days: List<DayTotals>,
@@ -36,6 +37,7 @@ object UsageReport {
             "Check for notifications: ${input.notificationMinutes?.let { "every $it minutes" } ?: "off"}",
             "Update widgets in the background: ${input.widgetsUpdateInBackground.onOff()}",
             "Widgets placed: ${input.widgets.label()}",
+            "User previews in links: ${input.userLinkPreviews.onOff()}",
             "Accounts: ${input.accounts}",
             "",
         )
