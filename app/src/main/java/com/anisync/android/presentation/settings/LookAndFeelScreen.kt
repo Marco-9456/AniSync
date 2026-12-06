@@ -37,11 +37,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RoundedCorner
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +60,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -73,10 +69,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,10 +78,7 @@ import com.anisync.android.R
 import com.anisync.android.data.AppIcon
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.AvatarShape
-import com.anisync.android.data.DisplaySize
 import com.anisync.android.data.MotionStyle
-import com.anisync.android.data.NavBarStyle
-import com.anisync.android.data.ThemeMode
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.presentation.components.CollapsingTopBarScaffold
 import com.anisync.android.presentation.components.LocalWhatsNew
@@ -96,8 +87,11 @@ import com.anisync.android.presentation.components.rememberControlledSliderState
 import com.anisync.android.presentation.settings.components.CUSTOM_PALETTE_ID
 import com.anisync.android.presentation.settings.components.ColorPickerSheet
 import com.anisync.android.presentation.settings.components.ColorSchemeGrid
+import com.anisync.android.presentation.settings.components.DisplaySizeChoices
 import com.anisync.android.presentation.settings.components.LookAndFeelPreview
+import com.anisync.android.presentation.settings.components.NavBarStyleChoices
 import com.anisync.android.presentation.settings.components.PaletteStyleSheet
+import com.anisync.android.presentation.settings.components.ThemeModeChoices
 import com.anisync.android.presentation.util.adaptiveReadingWidth
 import com.anisync.android.presentation.util.rememberAnimationsEnabled
 import com.anisync.android.ui.theme.PresetPalettes
@@ -232,16 +226,11 @@ fun LookAndFeelScreen(
         {
             SettingsSectionLabel(stringResource(R.string.settings_section_appearance))
             SettingsGroup {
-                SettingsBlock(modifier = Modifier.selectableGroup()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemeMode.entries.forEach { mode ->
-                            ThemeModeTile(
-                                mode = mode,
-                                selected = uiState.themeMode == mode,
-                                onClick = { viewModel.onAction(SettingsAction.SetThemeMode(mode)) }
-                            )
-                        }
-                    }
+                SettingsBlock {
+                    ThemeModeChoices(
+                        selected = uiState.themeMode,
+                        onSelect = { viewModel.onAction(SettingsAction.SetThemeMode(it)) }
+                    )
                 }
                 SwitchSettingsItem(
                     icon = Icons.Default.Contrast,
@@ -258,28 +247,18 @@ fun LookAndFeelScreen(
         {
             SettingsSectionLabel(stringResource(R.string.settings_section_display_size))
             SettingsGroup {
-                SettingsBlock(
-                    modifier = Modifier
-                        .selectableGroup()
-                        .onGloballyPositioned { displaySizeTilesY = it.positionInRoot().y }
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DisplaySize.entries.forEach { size ->
-                            DisplaySizeTile(
-                                size = size,
-                                current = uiState.displaySize,
-                                selected = uiState.displaySize == size,
-                                onClick = {
-                                    if (size != uiState.displaySize) {
-                                        displaySizeAnchorY = displaySizeTilesY
-                                        displaySizeSectionOffset = listState.layoutInfo.visibleItemsInfo
-                                            .firstOrNull { it.index == displaySizeIndex }?.offset ?: 0
-                                        viewModel.onAction(SettingsAction.SetDisplaySize(size))
-                                    }
-                                }
-                            )
+                SettingsBlock(modifier = Modifier.onGloballyPositioned { displaySizeTilesY = it.positionInRoot().y }) {
+                    DisplaySizeChoices(
+                        selected = uiState.displaySize,
+                        onSelect = { size ->
+                            if (size != uiState.displaySize) {
+                                displaySizeAnchorY = displaySizeTilesY
+                                displaySizeSectionOffset = listState.layoutInfo.visibleItemsInfo
+                                    .firstOrNull { it.index == displaySizeIndex }?.offset ?: 0
+                                viewModel.onAction(SettingsAction.SetDisplaySize(size))
+                            }
                         }
-                    }
+                    )
                 }
             }
             Text(
@@ -359,16 +338,11 @@ fun LookAndFeelScreen(
         {
             SettingsSectionLabel(stringResource(R.string.settings_section_bottom_bar))
             SettingsGroup {
-                SettingsBlock(modifier = Modifier.selectableGroup()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NavBarStyle.entries.forEach { style ->
-                            NavBarStyleTile(
-                                style = style,
-                                selected = uiState.navBarStyle == style,
-                                onClick = { viewModel.onAction(SettingsAction.SetNavBarStyle(style)) }
-                            )
-                        }
-                    }
+                SettingsBlock {
+                    NavBarStyleChoices(
+                        selected = uiState.navBarStyle,
+                        onSelect = { viewModel.onAction(SettingsAction.SetNavBarStyle(it)) }
+                    )
                 }
                 SwitchSettingsItem(
                     icon = Icons.AutoMirrored.Filled.Label,
@@ -504,73 +478,6 @@ private fun LookAndFeelSection(modifier: Modifier, content: @Composable ColumnSc
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
-@Composable
-private fun RowScope.ThemeModeTile(mode: ThemeMode, selected: Boolean, onClick: () -> Unit) {
-    val (icon, label) = when (mode) {
-        ThemeMode.LIGHT -> Icons.Default.WbSunny to R.string.theme_light
-        ThemeMode.DARK -> Icons.Default.DarkMode to R.string.theme_dark
-        ThemeMode.SYSTEM -> Icons.Default.Smartphone to R.string.theme_system
-    }
-    SettingsChoiceTile(selected = selected, onClick = onClick, modifier = Modifier.weight(1f)) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(vertical = 16.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (selected) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(text = stringResource(label), style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-/**
- * "Aa" as it will look at [size]. The page is already drawn at [current], so the sample is sized
- * relative to it and the selected tile always shows text at today's size.
- */
-@Composable
-private fun RowScope.DisplaySizeTile(
-    size: DisplaySize,
-    current: DisplaySize,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val label = when (size) {
-        DisplaySize.SMALL -> R.string.display_size_small
-        DisplaySize.DEFAULT -> R.string.display_size_default
-        DisplaySize.LARGE -> R.string.display_size_large
-        DisplaySize.LARGER -> R.string.display_size_larger
-    }
-    SettingsChoiceTile(selected = selected, onClick = onClick, modifier = Modifier.weight(1f)) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(vertical = 12.dp)
-        ) {
-            // Fixed height, so the four tiles stay level while their samples differ in size.
-            Box(modifier = Modifier.height(44.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = stringResource(R.string.display_size_sample),
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = (24f * size.scale / current.scale).sp
-                    ),
-                    maxLines = 1,
-                    modifier = Modifier.clearAndSetSemantics { }
-                )
-            }
-            Text(
-                text = stringResource(label),
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
 /**
  * Each style drawn as what it produces, a dot crossing its track on that style's spring. Both dots
  * cross on one shared beat, so the bounce shows beside its absence. Still while animations are off.
@@ -667,77 +574,6 @@ private fun StyleSwatches(seedColor: Color, isDarkMode: Boolean, style: PaletteS
                     .padding(2.dp)
                     .background(color, CircleShape)
             )
-        }
-    }
-}
-
-@Composable
-private fun RowScope.NavBarStyleTile(style: NavBarStyle, selected: Boolean, onClick: () -> Unit) {
-    val label = when (style) {
-        NavBarStyle.ANCHORED -> R.string.setting_nav_bar_style_anchored
-        NavBarStyle.FLOATING -> R.string.setting_nav_bar_style_floating_short
-    }
-    SettingsChoiceTile(selected = selected, onClick = onClick, modifier = Modifier.weight(1f)) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(12.dp)
-        ) {
-            NavBarSketch(style)
-            Text(text = stringResource(label), style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-/** A screen in miniature: two lines of content and the bar in [style], first tab selected. */
-@Composable
-private fun NavBarSketch(style: NavBarStyle) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(76.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surface)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(Modifier.fillMaxWidth(0.75f).height(8.dp).background(colors.surfaceContainerHighest, CircleShape))
-            Box(Modifier.fillMaxWidth(0.5f).height(8.dp).background(colors.surfaceContainerHighest, CircleShape))
-        }
-        val barModifier = when (style) {
-            NavBarStyle.ANCHORED -> Modifier
-                .fillMaxWidth()
-                .height(26.dp)
-                .background(colors.surfaceContainerHigh, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
-            NavBarStyle.FLOATING -> Modifier
-                .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
-                .fillMaxWidth()
-                .height(24.dp)
-                .shadow(3.dp, RoundedCornerShape(12.dp))
-                .background(colors.surfaceContainerHigh, RoundedCornerShape(12.dp))
-        }
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .then(barModifier),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(5) { index ->
-                Box(
-                    modifier = Modifier
-                        .width(if (index == 0) 20.dp else 8.dp)
-                        .height(8.dp)
-                        .background(
-                            if (index == 0) colors.secondaryContainer
-                            else colors.onSurfaceVariant.copy(alpha = 0.5f),
-                            CircleShape
-                        )
-                )
-            }
         }
     }
 }
