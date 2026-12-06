@@ -56,32 +56,13 @@ enum class PermissionRow { Notifications, Battery, Links, Hibernation }
 fun PermissionsStep(
     permissions: PermissionStates,
     onRequest: (PermissionRow) -> Unit,
-    onSkip: () -> Unit,
     onContinue: () -> Unit,
-    modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     val wide = isWideOnboarding()
     val margin = onboardingMargin()
 
     Column(modifier = modifier.fillMaxSize()) {
-        OnboardingStepHeader(
-            step = 1,
-            total = 2,
-            onSkip = onSkip,
-            onBack = onBack,
-            modifier = if (wide) {
-                Modifier
-                    .padding(horizontal = OnboardingWidePadding)
-                    .padding(top = 12.dp)
-            } else {
-                Modifier
-                    .onboardingColumn(StepMaxWidth)
-                    .padding(horizontal = margin)
-                    .padding(top = 12.dp)
-            }
-        )
-
         if (wide) {
             Row(
                 modifier = Modifier
@@ -124,7 +105,7 @@ fun PermissionsStep(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .onboardingColumn(StepMaxWidth)
+                .onboardingColumn(OnboardingStepMaxWidth)
                 .padding(horizontal = margin)
         ) {
             Spacer(modifier = Modifier.height(20.dp))
@@ -149,7 +130,7 @@ fun PermissionsStep(
         OnboardingNote(
             text = stringResource(R.string.onboarding_permissions_note),
             modifier = Modifier
-                .onboardingColumn(StepMaxWidth)
+                .onboardingColumn(OnboardingStepMaxWidth)
                 .padding(horizontal = margin)
         )
 
@@ -166,8 +147,6 @@ fun PermissionsStep(
     }
 }
 
-/** Widest the set-up step runs: enough for two cards side by side without cramping them. */
-private val StepMaxWidth = 840.dp
 
 /** The four rows, stacked. Both layouts give them a column narrow enough to read as cards. */
 @Composable

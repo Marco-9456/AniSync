@@ -33,7 +33,7 @@ import com.anisync.android.ui.theme.PresetPalettes
 import com.materialkolor.PaletteStyle
 
 /** Widest the step runs: enough for the choices and the live preview side by side. */
-private val StepMaxWidth = 980.dp
+private val PersonaliseMaxWidth = 980.dp
 
 /**
  * Step 2 of 2: the four choices worth making before the first screen loads. Each writes straight
@@ -54,32 +54,13 @@ fun PersonaliseStep(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onTitleLanguageSelected: (TitleLanguage) -> Unit,
     onStartScreenSelected: (StartScreen) -> Unit,
-    onSkip: () -> Unit,
     onContinue: () -> Unit,
-    modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     val wide = isWideOnboarding()
     val margin = onboardingMargin()
 
     Column(modifier = modifier.fillMaxSize()) {
-        OnboardingStepHeader(
-            step = 2,
-            total = 2,
-            onSkip = onSkip,
-            onBack = onBack,
-            modifier = if (wide) {
-                Modifier
-                    .padding(horizontal = OnboardingWidePadding)
-                    .padding(top = 12.dp)
-            } else {
-                Modifier
-                    .onboardingColumn(StepMaxWidth)
-                    .padding(horizontal = margin)
-                    .padding(top = 12.dp)
-            }
-        )
-
         if (wide) {
             Row(
                 modifier = Modifier
@@ -144,7 +125,7 @@ fun PersonaliseStep(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .onboardingColumn(StepMaxWidth)
+                .onboardingColumn(PersonaliseMaxWidth)
         ) {
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -195,7 +176,7 @@ fun PersonaliseStep(
         OnboardingNote(
             text = stringResource(R.string.onboarding_personalise_note),
             modifier = Modifier
-                .onboardingColumn(StepMaxWidth)
+                .onboardingColumn(PersonaliseMaxWidth)
                 .padding(horizontal = margin)
         )
 

@@ -1,56 +1,75 @@
 package com.anisync.android.presentation.onboarding.components
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.EaseOutQuart
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import com.anisync.android.R
+import com.anisync.android.presentation.onboarding.OnboardingStep
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 
 /**
- * Shared furniture for the first-run steps: the numbered header, the type scale the steps share, the
- * scalloped icon plate, and the one full-width action at the bottom of every screen.
+ * Shared furniture for the first-run steps: the header the numbered steps share, the type scale,
+ * the scalloped icon plate, and the one full-width action at the bottom of every screen.
  */
 
 /** Side margin every onboarding screen sits on. */
@@ -62,6 +81,12 @@ val OnboardingMargin = 20.dp
  * a tablet.
  */
 val OnboardingColumnMaxWidth = 520.dp
+
+/** Widest a numbered step runs in its single column layout, its header included. */
+val OnboardingStepMaxWidth = 840.dp
+
+/** Room the numbered steps leave above their content for [OnboardingTopBar], below the status bar. */
+val OnboardingTopBarHeight = 64.dp
 
 /** Wide enough to put a step's artwork beside its content instead of above it. */
 @Composable
@@ -139,70 +164,136 @@ object OnboardingAccents {
     val Red = Color(0xFFE2685C)
 }
 
+/**
+ * What a step needs to hand its primary action to the next step: the flow's shared transition and
+ * the step's own place in it.
+ */
+@Stable
+class OnboardingMotion(val shared: SharedTransitionScope, val step: AnimatedVisibilityScope)
+
+val LocalOnboardingMotion = staticCompositionLocalOf<OnboardingMotion?> { null }
+
+/**
+ * The header of the numbered steps. It is drawn above the steps rather than inside them, so a step
+ * change slides the content under a header that stays put while its progress fills and its count
+ * rolls over. Driven by the step transition itself, so a predictive back drags it too.
+ */
 @Composable
-fun OnboardingStepHeader(
-    step: Int,
+fun OnboardingTopBar(
+    state: SeekableTransitionState<OnboardingStep>,
+    transition: Transition<OnboardingStep>,
     total: Int,
+    onBack: () -> Unit,
     onSkip: () -> Unit,
-    modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(OnboardingTopBarHeight),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (onBack != null) {
-            // Same control the settings screens use: a default-size IconButton so the touch
-            // target and the glyph match the rest of the app rather than shrinking for the header.
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.navigate_back),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Spacer(modifier = Modifier.width(4.dp))
+        // Same control the settings screens use: a default-size IconButton so the touch target and
+        // the glyph match the rest of the app rather than shrinking for the header.
+        IconButton(onClick = onBack) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.navigate_back),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
         }
+        Spacer(modifier = Modifier.width(4.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(total) { index ->
-                val filled = index < step
-                val color by animateColorAsState(
-                    targetValue = if (filled) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
-                    },
-                    label = "StepSegment"
-                )
-                Box(
-                    modifier = Modifier
-                        .width(34.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(color)
-                )
-            }
-        }
+        // Read from the seek state while drawing rather than animated on the transition: an animation
+        // added mid-step keeps its start value, and the transition re-seeks to zero once it settles.
+        StepSegments(total = total, progress = { state.headerProgress(total) })
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Text(
-            text = stringResource(R.string.onboarding_step_of, step, total),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        transition.AnimatedContent(
+            transitionSpec = {
+                val rise = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                (slideInVertically { rise * it } + fadeIn()) togetherWith
+                    (slideOutVertically { -rise * it } + fadeOut()) using SizeTransform(clip = false)
+            },
+            contentKey = { it.headerNumber(total) },
             modifier = Modifier.weight(1f)
-        )
+        ) { step ->
+            Text(
+                text = stringResource(R.string.onboarding_step_of, step.headerNumber(total), total),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
-        TextButton(onClick = onSkip, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
+        TextButton(onClick = onSkip, contentPadding = PaddingValues(horizontal = 8.dp)) {
             Text(
                 text = stringResource(R.string.onboarding_skip),
                 style = MaterialTheme.typography.labelLarge
             )
         }
     }
+}
+
+/**
+ * One pill per numbered step, filled up to [progress]. Drawn rather than laid out, so the fill can
+ * follow its spring every frame without composing anything.
+ */
+@Composable
+private fun StepSegments(total: Int, progress: () -> Float) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val fill = MaterialTheme.colorScheme.primary
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(
+        modifier = Modifier
+            .width(SegmentWidth * total + SegmentGap * (total - 1))
+            .height(SegmentHeight)
+            .drawBehind {
+                val width = SegmentWidth.toPx()
+                val gap = SegmentGap.toPx()
+                val radius = CornerRadius(size.height / 2f)
+                val value = progress()
+                repeat(total) { index ->
+                    val start = if (rtl) size.width - (index + 1) * width - index * gap else index * (width + gap)
+                    drawRoundRect(track, Offset(start, 0f), Size(width, size.height), radius)
+                    val filled = (value - index).coerceIn(0f, 1f) * width
+                    if (filled > 0f) {
+                        val left = if (rtl) start + width - filled else start
+                        drawRoundRect(fill, Offset(left, 0f), Size(filled, size.height), radius)
+                    }
+                }
+            }
+    )
+}
+
+private val SegmentWidth = 34.dp
+private val SegmentGap = 6.dp
+private val SegmentHeight = 4.dp
+
+/**
+ * How far the pills are filled right now. The seek fraction runs linearly over the slowest spring's
+ * whole tail, so it is eased to keep pace with the content it accompanies.
+ */
+private fun SeekableTransitionState<OnboardingStep>.headerProgress(total: Int): Float {
+    val from = currentState.headerProgress(total)
+    val to = targetState.headerProgress(total)
+    return if (from == to) to else lerp(from, to, EaseOutQuart.transform(fraction))
+}
+
+/** How far the header's pills are filled at [this] step. Past the last step they stay full. */
+private fun OnboardingStep.headerProgress(total: Int): Float = when {
+    numberedIndex > 0 -> numberedIndex.toFloat()
+    this == OnboardingStep.DONE -> total.toFloat()
+    else -> 0f
+}
+
+/** The count the header reads at [this] step, held at its ends while the header comes and goes. */
+private fun OnboardingStep.headerNumber(total: Int): Int = when {
+    numberedIndex > 0 -> numberedIndex
+    this == OnboardingStep.DONE -> total
+    else -> 1
 }
 
 @Composable
@@ -262,6 +353,11 @@ fun OnboardingNote(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * The one action of every screen. Each step draws its own, and they all share one key, so a step
+ * change carries the button from where the old step had it to where the new one wants it while its
+ * label cross-fades. Where both steps keep it docked at the bottom it simply stays.
+ */
 @Composable
 fun OnboardingPrimaryButton(
     text: String,
@@ -269,12 +365,25 @@ fun OnboardingPrimaryButton(
     modifier: Modifier = Modifier,
     leading: @Composable (() -> Unit)? = null
 ) {
+    val motion = LocalOnboardingMotion.current
+    val shared = if (motion == null) {
+        Modifier
+    } else {
+        with(motion.shared) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberSharedContentState(PrimaryActionKey),
+                animatedVisibilityScope = motion.step,
+                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
+            )
+        }
+    }
     Button(
         onClick = onClick,
-        shape = RoundedCornerShape(28.dp),
+        shapes = ButtonDefaults.shapesFor(PrimaryButtonHeight),
         modifier = modifier
+            .then(shared)
             .fillMaxWidth()
-            .height(56.dp)
+            .height(PrimaryButtonHeight)
     ) {
         if (leading != null) {
             leading()
@@ -287,6 +396,9 @@ fun OnboardingPrimaryButton(
         )
     }
 }
+
+private const val PrimaryActionKey = "OnboardingPrimaryAction"
+private val PrimaryButtonHeight = 56.dp
 
 /**
  * The scalloped plate the flow puts behind every icon. Same construction the Settings rows use: a
@@ -318,18 +430,4 @@ fun IconBlob(
             modifier = Modifier.size(iconSize)
         )
     }
-}
-
-/** Vertical rhythm helper so the steps do not each invent their own spacing constants. */
-@Composable
-fun OnboardingColumn(
-    modifier: Modifier = Modifier,
-    spacing: Dp = 16.dp,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
-) {
-    Column(
-        modifier = modifier.padding(horizontal = OnboardingMargin),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        content = content
-    )
 }

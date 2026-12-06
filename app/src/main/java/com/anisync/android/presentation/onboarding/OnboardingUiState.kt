@@ -36,6 +36,11 @@ enum class OnboardingStep {
             PERSONALISE -> 2
             else -> 0
         }
+
+    companion object {
+        /** How many steps the header counts through. */
+        val numberedCount: Int = entries.count { it.numberedIndex > 0 }
+    }
 }
 
 /** One row of the account-import checklist on the syncing step. */

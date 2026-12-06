@@ -6,28 +6,44 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -35,27 +51,38 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.presentation.login.AniListAuth
 import com.anisync.android.presentation.onboarding.components.AllSetStep
+import com.anisync.android.presentation.onboarding.components.LocalOnboardingMotion
+import com.anisync.android.presentation.onboarding.components.OnboardingMotion
+import com.anisync.android.presentation.onboarding.components.OnboardingStepMaxWidth
+import com.anisync.android.presentation.onboarding.components.OnboardingTopBar
+import com.anisync.android.presentation.onboarding.components.OnboardingTopBarHeight
+import com.anisync.android.presentation.onboarding.components.OnboardingWidePadding
 import com.anisync.android.presentation.onboarding.components.PermissionRow
 import com.anisync.android.presentation.onboarding.components.PermissionsStep
 import com.anisync.android.presentation.onboarding.components.PersonaliseStep
 import com.anisync.android.presentation.onboarding.components.SignInSheet
 import com.anisync.android.presentation.onboarding.components.SyncingStep
 import com.anisync.android.presentation.onboarding.components.WelcomeStep
-import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.onboarding.components.isWideOnboarding
+import com.anisync.android.presentation.onboarding.components.onboardingColumn
+import com.anisync.android.presentation.onboarding.components.onboardingMargin
 import com.anisync.android.presentation.util.LocalAppSettings
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.ui.theme.resolveDarkTheme
 import com.anisync.android.util.AppLinksUtil
 import com.anisync.android.util.BackgroundWorkUtil
 import com.anisync.android.util.NotificationPermissionHelper
 import com.anisync.android.widget.UpNextWidgetProvider
 import com.anisync.android.widget.core.WidgetPin
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private const val ANILIST_REGISTER_URL = "https://anilist.co/signup"
 
 /**
- * Host for the first-run flow. Owns everything that needs an Activity — the browser handoff, the
- * runtime permission launcher, and the system settings screens — and leaves the step order and the
- * account import to [OnboardingViewModel].
+ * Host for the first-run flow. It owns what needs an Activity (the browser handoff, the runtime
+ * permission launcher and the system settings screens) and leaves the step order and the account
+ * import to [OnboardingViewModel].
  */
 @Composable
 fun OnboardingScreen(
@@ -116,97 +143,142 @@ fun OnboardingScreen(
     }
 
     val goBack = { viewModel.onAction(OnboardingAction.Back) }
+    val skip = { viewModel.onAction(OnboardingAction.Skip) }
 
-    // Back walks the steps in reverse where there is somewhere to go, and is swallowed where there
-    // is not — leaving the flow by accident would drop the user onto a half-configured app.
-    BackHandler(enabled = uiState.step != OnboardingStep.WELCOME) {
-        if (uiState.step.previous != null) goBack()
+    // One transition drives everything that moves between steps: the steps themselves, the header
+    // above them and the action they share. It is seekable, so a predictive back drags all of it
+    // toward the previous step and lets go exactly where the gesture leaves it.
+    val stepState = remember { SeekableTransitionState(uiState.step) }
+    LaunchedEffect(uiState.step) {
+        if (stepState.currentState != uiState.step || stepState.targetState != uiState.step) {
+            stepState.animateTo(uiState.step)
+        }
     }
+    val transition = rememberTransition(stepState, label = "OnboardingStep")
 
-    Box(
+    val scope = rememberCoroutineScope()
+    PredictiveBackHandler(enabled = uiState.step.previous != null) { events ->
+        val target = uiState.step.previous ?: return@PredictiveBackHandler
+        try {
+            events.collect { event ->
+                stepState.seekTo(event.progress.coerceIn(0f, 0.99f), targetState = target)
+            }
+            goBack()
+        } catch (e: CancellationException) {
+            // The system has already eased the gesture back to nothing by the time it cancels, so
+            // the step snaps the last sliver home. Animating there instead would swap the
+            // transition's two states and flick the header pills back a whole step first.
+            scope.launch { stepState.snapTo(stepState.currentState) }
+            throw e
+        }
+    }
+    // Syncing has nothing behind it but the welcome it already left, so back is swallowed there:
+    // leaving the flow by accident would drop the user onto a half-configured app.
+    BackHandler(enabled = uiState.step != OnboardingStep.WELCOME && uiState.step.previous == null) {}
+
+    val slide = AppMotion.rememberOffsetSpatialSpec()
+    val fadeInSpec = AppMotion.rememberEffectsSpec()
+    val fadeOutSpec = AppMotion.rememberFastEffectsSpec()
+    val slideDistance = with(LocalDensity.current) { StepSlideDistance.roundToPx() }
+    val wide = isWideOnboarding()
+
+    SharedTransitionLayout(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Steps travel with the direction they are taken in: forward slides the new screen in
-        // from the trailing edge, back reverses it, so a back press never reads as another advance.
-        // The offset spring is the app's shared spatial spec, the same motion the tab transitions use.
-        val stepMotion = AppMotion.rememberOffsetSpatialSpec()
-        val stepFadeIn = AppMotion.rememberEffectsSpec()
-        val stepFadeOut = AppMotion.rememberFastEffectsSpec()
-        AnimatedContent(
-            targetState = uiState.step,
-            transitionSpec = {
-                val forward = targetState.ordinal >= initialState.ordinal
-                val direction = if (forward) 1 else -1
-                (
-                    slideInHorizontally(stepMotion) { width -> direction * width / 4 } +
-                        fadeIn(stepFadeIn)
-                    ).togetherWith(
-                    slideOutHorizontally(stepMotion) { width -> -direction * width / 4 } +
-                        fadeOut(stepFadeOut)
-                ).using(SizeTransform(clip = false))
-            },
-            label = "OnboardingStep"
-        ) { step ->
-            when (step) {
-                // The welcome step takes no inset padding from here: its artwork bleeds to every
-                // edge and only the copy beside it has to clear the bars, so it applies its own.
-                OnboardingStep.WELCOME -> WelcomeStep(
-                    covers = uiState.heroCovers,
-                    onContinue = { viewModel.onAction(OnboardingAction.ContinueWithAniList) },
-                    onCreateAccount = {
-                        AppLinksUtil.openInBrowser(context, ANILIST_REGISTER_URL)
+        Box(modifier = Modifier.fillMaxSize()) {
+            transition.AnimatedContent(
+                transitionSpec = { stepTransform(slide, fadeInSpec, fadeOutSpec, slideDistance) },
+                modifier = Modifier.fillMaxSize()
+            ) { step ->
+                CompositionLocalProvider(
+                    LocalOnboardingMotion provides OnboardingMotion(this@SharedTransitionLayout, this)
+                ) {
+                    when (step) {
+                        // The welcome step takes no inset padding from here: its artwork bleeds to
+                        // every edge and only the copy beside it has to clear the bars.
+                        OnboardingStep.WELCOME -> WelcomeStep(
+                            covers = uiState.heroCovers,
+                            onContinue = { viewModel.onAction(OnboardingAction.ContinueWithAniList) },
+                            onCreateAccount = {
+                                AppLinksUtil.openInBrowser(context, ANILIST_REGISTER_URL)
+                            }
+                        )
+
+                        OnboardingStep.SYNCING -> SyncingStep(
+                            username = uiState.username,
+                            avatarUrl = uiState.avatarUrl,
+                            bannerUrl = uiState.bannerUrl,
+                            progress = uiState.sync,
+                            onContinue = { viewModel.onAction(OnboardingAction.Next) },
+                            modifier = Modifier.navigationBarsPadding()
+                        )
+
+                        OnboardingStep.PERMISSIONS -> PermissionsStep(
+                            permissions = uiState.permissions,
+                            onRequest = requestPermission,
+                            onContinue = { viewModel.onAction(OnboardingAction.Next) },
+                            modifier = Modifier.underTopBar()
+                        )
+
+                        OnboardingStep.PERSONALISE -> PersonaliseStep(
+                            personalise = uiState.personalise,
+                            isDarkMode = uiState.personalise.themeMode.resolveDarkTheme(),
+                            paletteStyle = paletteStyle,
+                            previewEntry = uiState.previewEntry,
+                            onPaletteSelected = { viewModel.onAction(OnboardingAction.SetPalette(it)) },
+                            onThemeModeSelected = { viewModel.onAction(OnboardingAction.SetThemeMode(it)) },
+                            onTitleLanguageSelected = {
+                                viewModel.onAction(OnboardingAction.SetTitleLanguage(it))
+                            },
+                            onStartScreenSelected = {
+                                viewModel.onAction(OnboardingAction.SetStartScreen(it))
+                            },
+                            onContinue = { viewModel.onAction(OnboardingAction.Next) },
+                            modifier = Modifier.underTopBar()
+                        )
+
+                        OnboardingStep.DONE -> AllSetStep(
+                            libraryEntries = uiState.sync.libraryEntries,
+                            alertsOn = uiState.permissions.notifications,
+                            linksOn = uiState.permissions.linksVerified,
+                            widgetPinSupported = uiState.widgetPinSupported,
+                            onAddWidget = {
+                                WidgetPin.request(context, ComponentName(context, UpNextWidgetProvider::class.java))
+                            },
+                            onFinish = { viewModel.onAction(OnboardingAction.Finish) },
+                            modifier = Modifier.systemBarsPadding()
+                        )
                     }
-                )
+                }
+            }
 
-                OnboardingStep.SYNCING -> SyncingStep(
-                    username = uiState.username,
-                    avatarUrl = uiState.avatarUrl,
-                    bannerUrl = uiState.bannerUrl,
-                    progress = uiState.sync,
-                    onContinue = { viewModel.onAction(OnboardingAction.Next) },
-                    modifier = Modifier.navigationBarsOnly()
-                )
-
-                OnboardingStep.PERMISSIONS -> PermissionsStep(
-                    permissions = uiState.permissions,
-                    onRequest = requestPermission,
-                    onSkip = { viewModel.onAction(OnboardingAction.Skip) },
-                    onContinue = { viewModel.onAction(OnboardingAction.Next) },
-                    onBack = goBack.takeIf { step.previous != null },
-                    modifier = Modifier.systemBarsOnly()
-                )
-
-                OnboardingStep.PERSONALISE -> PersonaliseStep(
-                    personalise = uiState.personalise,
-                    isDarkMode = uiState.personalise.themeMode.resolveDarkTheme(),
-                    paletteStyle = paletteStyle,
-                    previewEntry = uiState.previewEntry,
-                    onPaletteSelected = { viewModel.onAction(OnboardingAction.SetPalette(it)) },
-                    onThemeModeSelected = { viewModel.onAction(OnboardingAction.SetThemeMode(it)) },
-                    onTitleLanguageSelected = {
-                        viewModel.onAction(OnboardingAction.SetTitleLanguage(it))
-                    },
-                    onStartScreenSelected = {
-                        viewModel.onAction(OnboardingAction.SetStartScreen(it))
-                    },
-                    onSkip = { viewModel.onAction(OnboardingAction.Skip) },
-                    onContinue = { viewModel.onAction(OnboardingAction.Next) },
-                    onBack = goBack.takeIf { step.previous != null },
-                    modifier = Modifier.systemBarsOnly()
-                )
-
-                OnboardingStep.DONE -> AllSetStep(
-                    libraryEntries = uiState.sync.libraryEntries,
-                    alertsOn = uiState.permissions.notifications,
-                    linksOn = uiState.permissions.linksVerified,
-                    widgetPinSupported = uiState.widgetPinSupported,
-                    onAddWidget = {
-                        WidgetPin.request(context, ComponentName(context, UpNextWidgetProvider::class.java))
-                    },
-                    onFinish = { viewModel.onAction(OnboardingAction.Finish) },
-                    modifier = Modifier.systemBarsOnly()
+            transition.AnimatedVisibility(
+                visible = { it.numberedIndex > 0 },
+                enter = fadeIn(fadeInSpec) + slideInVertically(slide) { -it / 2 },
+                exit = fadeOut(fadeOutSpec) + slideOutVertically(slide) { -it / 2 },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+            ) {
+                OnboardingTopBar(
+                    state = stepState,
+                    transition = transition,
+                    total = OnboardingStep.numberedCount,
+                    onBack = goBack,
+                    onSkip = skip,
+                    // The back glyph and the Skip label line up with the step's own margins, the
+                    // buttons' touch targets reach past them.
+                    modifier = if (wide) {
+                        Modifier.padding(start = OnboardingWidePadding - 12.dp, end = OnboardingWidePadding - 8.dp)
+                    } else {
+                        val margin = onboardingMargin()
+                        Modifier
+                            .onboardingColumn(OnboardingStepMaxWidth)
+                            .padding(start = margin - 12.dp, end = margin - 8.dp)
+                    }
                 )
             }
         }
@@ -227,13 +299,27 @@ fun OnboardingScreen(
 }
 
 /**
- * Onboarding draws edge to edge, so each step states which bars it wants to sit clear of. The two
- * screens built on artwork keep the status bar over the image and only dodge the gesture bar.
+ * Shared axis along the reading direction: forward pushes the old step a short way toward the start
+ * as the new one arrives from the end, and back mirrors it. The distance is short on purpose, the
+ * fade carries most of the change, and both directions follow the layout direction.
  */
-@Composable
-private fun Modifier.navigationBarsOnly(): Modifier =
-    windowInsetsPadding(WindowInsets.navigationBars)
+private fun AnimatedContentTransitionScope<OnboardingStep>.stepTransform(
+    slide: FiniteAnimationSpec<IntOffset>,
+    fadeInSpec: FiniteAnimationSpec<Float>,
+    fadeOutSpec: FiniteAnimationSpec<Float>,
+    distance: Int
+): ContentTransform {
+    val towards = if (targetState.ordinal >= initialState.ordinal) SlideDirection.Start else SlideDirection.End
+    return (slideIntoContainer(towards, slide) { distance } + fadeIn(fadeInSpec)) togetherWith
+        (slideOutOfContainer(towards, slide) { distance } + fadeOut(fadeOutSpec)) using
+        SizeTransform(clip = false)
+}
 
+private val StepSlideDistance = 40.dp
+
+/** The numbered steps sit below the status bar and the header the host draws over them. */
 @Composable
-private fun Modifier.systemBarsOnly(): Modifier =
-    windowInsetsPadding(WindowInsets.systemBars)
+private fun Modifier.underTopBar(): Modifier =
+    statusBarsPadding()
+        .padding(top = OnboardingTopBarHeight)
+        .navigationBarsPadding()
