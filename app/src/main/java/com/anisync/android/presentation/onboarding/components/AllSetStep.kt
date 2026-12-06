@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -39,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,7 +53,6 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
 import com.anisync.android.R
 import com.anisync.android.presentation.util.AppMotion
-import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberAnimationsEnabled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,15 +61,13 @@ import kotlinx.coroutines.launch
 private val DoneMaxWidth = 560.dp
 
 /**
- * The closing screen: what the flow actually achieved, then the one thing worth doing next. The
+ * The closing screen: one line on where things stand, then the one thing worth doing next. The
  * widget nudge renders the same rows the widget picker shows, so what the user taps to add looks
  * like what they saw a moment ago in the picker.
  */
 @Composable
 fun AllSetStep(
-    libraryEntries: Int,
     alertsOn: Boolean,
-    linksOn: Boolean,
     widgetPinSupported: Boolean,
     onAddWidget: () -> Unit,
     onFinish: () -> Unit,
@@ -80,9 +75,7 @@ fun AllSetStep(
 ) {
     if (isWideOnboarding()) {
         WideAllSet(
-            libraryEntries = libraryEntries,
             alertsOn = alertsOn,
-            linksOn = linksOn,
             widgetPinSupported = widgetPinSupported,
             onAddWidget = onAddWidget,
             onFinish = onFinish,
@@ -132,22 +125,13 @@ fun AllSetStep(
                     .padding(horizontal = onboardingMargin())
             )
 
-            Spacer(modifier = Modifier.height(22.dp))
-
-            StatPills(
-                libraryEntries = libraryEntries,
-                alertsOn = alertsOn,
-                linksOn = linksOn,
-                modifier = Modifier.onboardingCascade(3)
-            )
-
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
             if (widgetPinSupported) {
                 WidgetNudge(
                     onClick = onAddWidget,
                     modifier = Modifier
-                        .onboardingCascade(4)
+                        .onboardingCascade(3)
                         .padding(horizontal = onboardingMargin())
                 )
             }
@@ -171,9 +155,7 @@ fun AllSetStep(
  */
 @Composable
 private fun WideAllSet(
-    libraryEntries: Int,
     alertsOn: Boolean,
-    linksOn: Boolean,
     widgetPinSupported: Boolean,
     onAddWidget: () -> Unit,
     onFinish: () -> Unit,
@@ -210,13 +192,6 @@ private fun WideAllSet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.onboardingCascade(2)
             )
-            Spacer(modifier = Modifier.height(22.dp))
-            StatPills(
-                libraryEntries = libraryEntries,
-                alertsOn = alertsOn,
-                linksOn = linksOn,
-                modifier = Modifier.onboardingCascade(3)
-            )
             Spacer(modifier = Modifier.height(32.dp))
             OnboardingPrimaryButton(
                 text = stringResource(R.string.onboarding_done_cta),
@@ -231,7 +206,7 @@ private fun WideAllSet(
                 .fillMaxHeight()
         ) {
             if (widgetPinSupported) {
-                WidgetNudge(onClick = onAddWidget, modifier = Modifier.onboardingCascade(4))
+                WidgetNudge(onClick = onAddWidget, modifier = Modifier.onboardingCascade(3))
             }
         }
     }
@@ -308,66 +283,6 @@ private const val CheckDelayMillis = 220L
 @Composable
 private fun doneBody(alertsOn: Boolean): String =
     stringResource(if (alertsOn) R.string.onboarding_done_body else R.string.onboarding_done_body_alerts_off)
-
-/** What the flow actually achieved, in three readings. */
-@Composable
-private fun StatPills(
-    libraryEntries: Int,
-    alertsOn: Boolean,
-    linksOn: Boolean,
-    modifier: Modifier = Modifier
-) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.padding(horizontal = onboardingMargin())
-    ) {
-        StatPill(
-            dot = OnboardingAccents.Blue,
-            text = pluralStringResourceOrDefault(R.plurals.onboarding_sync_entry_count, libraryEntries, libraryEntries)
-        )
-        StatPill(
-            dot = if (alertsOn) OnboardingAccents.Green else MaterialTheme.colorScheme.outline,
-            text = stringResource(
-                if (alertsOn) R.string.onboarding_done_pill_alerts_on
-                else R.string.onboarding_done_pill_alerts_off
-            )
-        )
-        StatPill(
-            dot = if (linksOn) OnboardingAccents.Amber else MaterialTheme.colorScheme.outline,
-            text = stringResource(
-                if (linksOn) R.string.onboarding_done_pill_links_on
-                else R.string.onboarding_done_pill_links_off
-            )
-        )
-    }
-}
-
-@Composable
-private fun StatPill(dot: Color, text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = CircleShape
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(dot)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
 
 @Composable
 private fun WidgetNudge(onClick: () -> Unit, modifier: Modifier = Modifier) {

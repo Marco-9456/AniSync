@@ -255,9 +255,7 @@ fun OnboardingScreen(
                         )
 
                         OnboardingStep.DONE -> AllSetStep(
-                            libraryEntries = uiState.sync.libraryEntries,
                             alertsOn = uiState.permissions.notifications,
-                            linksOn = uiState.permissions.linksVerified,
                             widgetPinSupported = uiState.widgetPinSupported,
                             onAddWidget = {
                                 WidgetPin.request(context, ComponentName(context, UpNextWidgetProvider::class.java))
