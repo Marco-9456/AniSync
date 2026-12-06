@@ -75,6 +75,7 @@ class SettingsViewModel @Inject constructor(
     private val toastManager: ToastManager,
     private val rateLimitGate: com.anisync.android.data.network.RateLimitGate,
     rateLimitMonitor: com.anisync.android.data.network.RateLimitMonitor,
+    private val requestLedger: com.anisync.android.data.network.RequestLedger,
     private val supportPrompt: com.anisync.android.data.SupportPromptStore,
     supportersRepository: com.anisync.android.domain.SupportersRepository,
     @ApplicationContext private val context: Context
@@ -82,6 +83,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Live request budget readout for the developer screen. */
     val rateLimitStats = rateLimitMonitor.stats
+
+    /** Who spent the budget, for the developer screen. */
+    val requestLedgerState = requestLedger.state
 
     val appIcon = appIconManager.current
 
@@ -445,11 +449,12 @@ class SettingsViewModel @Inject constructor(
             SettingsAction.SendTestImminentNotification -> notificationDebugService.sendTestImminentNotification()
             SettingsAction.BumpInboxBadge -> notificationDebugService.bumpInboxBadge()
             SettingsAction.ClearAllNotifications -> notificationDebugService.clearAllNotifications()
-            is SettingsAction.ShowTestToast -> showSampleToast(action.type)
+            is SettingsAction.ShowTestToast -> showSampleToast(action.type, action.shared)
             is SettingsAction.SetSimulatedRateLimit -> {
                 rateLimitGate.simulatedLimit = action.limit
                 _simulatedRateLimit.value = action.limit
             }
+            SettingsAction.ClearRequestLedger -> requestLedger.reset()
 
             SettingsAction.FetchLatestRelease -> fetchLatestRelease()
             SettingsAction.ShowSupportCard -> supportPrompt.show()
@@ -473,7 +478,7 @@ class SettingsViewModel @Inject constructor(
      * the samples carry the parts that cannot be seen in a preview: a real deadline, more than one
      * field message, and an action.
      */
-    private fun showSampleToast(type: ToastType) {
+    private fun showSampleToast(type: ToastType, shared: Boolean = false) {
         when (type) {
             ToastType.PACING -> toastManager.showThrottleNotice()
 
@@ -488,6 +493,7 @@ class SettingsViewModel @Inject constructor(
                 retryAtElapsedMs = SystemClock.elapsedRealtime() + SAMPLE_BLOCK_MS,
                 totalSeconds = SAMPLE_BLOCK_MS / 1_000,
                 key = "rate-limit:preview:" + SystemClock.elapsedRealtime(),
+                shared = shared,
             )
 
             ToastType.VALIDATION_ERROR -> toastManager.showToast(

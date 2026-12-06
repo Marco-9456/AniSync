@@ -16,12 +16,12 @@ interface NotificationRepository {
     /**
      * Fetch paginated notifications with optional type filtering and pagination metadata.
      * Used by the dedicated Notifications screen.
-     * @param page Page number (1-indexed)
+     * @param step Which request this is, counting from 1. [PageSchedule] turns it into AniList's page and size.
      * @param typeFilter Optional list of types (null = all)
      * @param resetUnreadCount Server-side mark-as-read on this fetch
      */
     suspend fun getNotificationsPage(
-        page: Int,
+        step: Int,
         typeFilter: List<com.anisync.android.type.NotificationType>? = null,
         resetUnreadCount: Boolean = false
     ): Result<NotificationPage>
@@ -44,4 +44,11 @@ interface NotificationRepository {
         mediaIds: List<Int>,
         withinHours: Int = 24
     ): Result<List<AiringSchedule>>
+
+    /**
+     * When the first episode of each of [mediaIds] airs inside [window] (epoch seconds), past or
+     * future, in one request of one unit. Only ids and times, which is enough to know whether a
+     * premiere alert can be due. The alerts themselves ask for titles and covers when they fire.
+     */
+    suspend fun getPlanningPremieres(mediaIds: List<Int>, window: LongRange): Result<List<PlanningPremiere>>
 }

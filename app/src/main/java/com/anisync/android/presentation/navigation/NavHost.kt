@@ -63,6 +63,7 @@ import com.anisync.android.presentation.review.WriteReviewScreen
 import com.anisync.android.presentation.settings.AboutScreen
 import com.anisync.android.presentation.settings.AcknowledgmentsScreen
 import com.anisync.android.presentation.settings.AniListSettingsScreen
+import com.anisync.android.presentation.settings.DataUsageScreen
 import com.anisync.android.presentation.settings.DeveloperToolsScreen
 import com.anisync.android.presentation.settings.FontSettingsScreen
 import com.anisync.android.presentation.settings.GeneralScreen
@@ -1106,6 +1107,13 @@ fun AniSyncNavHost(
             // Storage Settings
             page<SettingsStorage>(transitions) {
                 StorageScreen(
+                    onBackClick = popBack
+                )
+            }
+
+            // Data usage
+            page<SettingsDataUsage>(transitions) {
+                DataUsageScreen(
                     onBackClick = popBack
                 )
             }

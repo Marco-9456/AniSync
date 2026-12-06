@@ -3,6 +3,7 @@ package com.anisync.android.presentation.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.data.account.AccountManager
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.SyncUserOptionsUseCase
 import com.anisync.android.domain.UserOptionsPatch
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration
 
 @HiltViewModel
 class AniListOptionsViewModel @Inject constructor(
@@ -45,12 +47,12 @@ class AniListOptionsViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AniListOptionsUiState())
 
     init {
-        refresh()
+        refresh(Lifetimes.USER_OPTIONS_SCREEN)
     }
 
     fun onAction(action: AniListOptionsAction) {
         when (action) {
-            AniListOptionsAction.Refresh -> refresh()
+            AniListOptionsAction.Refresh -> refresh(Duration.ZERO)
 
             is AniListOptionsAction.SetAdultContent ->
                 repository.applyEdit(UserOptionsPatch(displayAdultContent = action.enabled))
@@ -96,14 +98,14 @@ class AniListOptionsViewModel @Inject constructor(
         }
     }
 
-    private fun refresh() {
+    private fun refresh(lifetime: Duration) {
         viewModelScope.launch {
             if (accountManager.activeAccount.value == null) {
                 _loading.value = false
                 return@launch
             }
             _loading.value = true
-            when (val result = syncUserOptions()) {
+            when (val result = syncUserOptions(lifetime)) {
                 is Result.Error -> {
                     _error.value = result.message
                     toastManager.showResultError(result)

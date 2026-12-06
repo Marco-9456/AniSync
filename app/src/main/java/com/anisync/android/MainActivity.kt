@@ -537,6 +537,17 @@ class MainActivity : AppCompatActivity() {
         if (intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0) intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Opening the app ends any slowdown of the notification poll. The time is written before
+        // the deferred start schedules the poll, so that schedule reads this open and not the last.
+        val scheduler = notificationScheduler.get()
+        scheduler.markOpened()
+        if (appSettings.notificationsEnabled.value && accountManager.activeAccount.value != null) {
+            lifecycleScope.launch(Dispatchers.IO) { scheduler.adjust() }
+        }
+    }
+
     private fun syncLibrariesIfStale() {
         listOf(MediaType.ANIME, MediaType.MANGA).forEach { type ->
             LibrarySyncWorker.enqueueIfStale(this, type)

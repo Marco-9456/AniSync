@@ -69,6 +69,8 @@ data class ProfileUiState(
     val viewerAvatarUrl: String? = null,
     val compareExpanded: Set<String> = emptySet(),
     val isShowingSavedCopy: Boolean = false,
+    /** When this profile last came down over the network, which the line under its header puts in words. */
+    val dataFetchedAt: Long? = null,
     val isPostingStatus: Boolean = false,
     val peopleOrder: PeopleOrder = PeopleOrder.NEWEST,
     val selectedStatsType: ProfileStatsType = ProfileStatsType.ANIME,
@@ -132,6 +134,10 @@ data class ProfileUiState(
     val activitiesHasNextPage: Boolean = false,
     /** True while an older activity page is being fetched (drives the inline spinner). */
     val isActivitiesPaginating: Boolean = false,
+    /** The open Status or Messages filter is still fetching the pages only it lists. */
+    val isActivityKindLoading: Boolean = false,
+    /** Those pages did not come, so the filter has nothing to show and offers another try. */
+    val isActivityKindFailed: Boolean = false,
     /** Activity currently being edited via the inline compose sheet, or null if none. */
     val editingActivity: com.anisync.android.domain.UserActivity? = null,
     val isSavingActivityEdit: Boolean = false,
@@ -364,6 +370,9 @@ sealed interface ProfileAction {
      */
     data class Refresh(val forceNetwork: Boolean = true) : ProfileAction
 
+    /** The pull gesture: a refresh, unless the profile came back from the network a moment ago. */
+    data object PullRefresh : ProfileAction
+
     /** Statistics failed to load, try them again on their own. */
     data object RetryStats : ProfileAction
 
@@ -378,7 +387,7 @@ sealed interface ProfileAction {
     data class UpdateAbout(val about: String) : ProfileAction
     data class SelectTab(val tab: ProfileTab) : ProfileAction
     data object ClosePage : ProfileAction
-    data class AddToPlanning(val mediaId: Int) : ProfileAction
+    data class AddToPlanning(val media: LibraryEntry) : ProfileAction
     data class SelectPeopleOrder(val order: PeopleOrder) : ProfileAction
     data class TogglePersonFollow(val user: SocialUser) : ProfileAction
     data class SelectActivityFilter(val filter: ProfileActivityFilter) : ProfileAction
@@ -416,6 +425,9 @@ sealed interface ProfileAction {
     data object ConfirmRemoveFollower : ProfileAction
     data object DismissRemoveFollower : ProfileAction
     data object LoadMoreReviews : ProfileAction
+
+    /** The Overview reached its review card, which is what asks for the latest review. */
+    data object LoadOverviewReviews : ProfileAction
     data class ToggleActivitySubscription(val activityId: Int) : ProfileAction
     data class ToggleActivityLike(val activityId: Int) : ProfileAction
     data class DeleteActivity(val activityId: Int) : ProfileAction
@@ -426,6 +438,7 @@ sealed interface ProfileAction {
     data object RetrySocial : ProfileAction
     data class ExpandCompareSection(val key: String) : ProfileAction
     data object RetryReviews : ProfileAction
+    data object RetryActivities : ProfileAction
     data class PostStatus(val text: String) : ProfileAction
     data class SubmitActivityEdit(val text: String) : ProfileAction
     data object ConsumeActivitySnackbar : ProfileAction

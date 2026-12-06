@@ -186,6 +186,9 @@ enum class ForumSheet { SORT_AND_FILTER, THREAD_ACTIONS, FEED_PICKER }
 
 sealed interface ForumAction {
     data object Refresh : ForumAction
+
+    /** The pull gesture: a refresh, unless the Overview came back a moment ago. */
+    data object PullRefresh : ForumAction
     data object LoadMore : ForumAction
     data class OnFeedChange(val feed: ForumFeed) : ForumAction
     data class OnCategoryChange(val categoryId: Int?) : ForumAction

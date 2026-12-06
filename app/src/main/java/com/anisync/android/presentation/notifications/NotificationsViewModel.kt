@@ -6,6 +6,7 @@ import com.anisync.android.R
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.NotificationPreferences
 import com.anisync.android.data.NotificationReadStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowRequestRepository
 import com.anisync.android.domain.GetNotificationsUseCase
@@ -15,6 +16,7 @@ import com.anisync.android.domain.NotificationReadState
 import com.anisync.android.domain.Result
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.util.RevisitCooldown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,17 +57,28 @@ class NotificationsViewModel @Inject constructor(
     )
     val uiState: StateFlow<NotificationsUiState> = _uiState.asStateFlow()
 
-    private var nextPage = 1
+    /** The next request's step in the page schedule, counting from 1. */
+    private var nextStep = 1
     private var loadJob: Job? = null
 
     private data class FilterSnapshot(
         val items: List<Notification>,
         val entries: List<NotificationEntry>,
-        val nextPage: Int,
+        val nextStep: Int,
         val hasNextPage: Boolean
     )
 
     private val snapshots = mutableMapOf<NotificationFilter, FilterSnapshot>()
+
+    /**
+     * When each filter's first page last came back. A chip tapped again inside
+     * [Lifetimes.INBOX_FILTER] shows the page it holds and asks for nothing, and a pull right after
+     * a page has nothing newer to bring.
+     */
+    private val fetched = mutableMapOf<NotificationFilter, RevisitCooldown>()
+
+    private fun fetchedFor(filter: NotificationFilter) =
+        fetched.getOrPut(filter) { RevisitCooldown({ Lifetimes.INBOX_FILTER }) }
 
     /**
      * The unfiltered list. Placing the watermark is only ever done from this one: a filtered page
@@ -107,7 +120,11 @@ class NotificationsViewModel @Inject constructor(
     fun onAction(action: NotificationsAction) {
         when (action) {
             is NotificationsAction.SetFilter -> selectFilter(action.filter)
-            NotificationsAction.Refresh -> load(reset = true, isInitial = false, refreshing = true)
+            NotificationsAction.Refresh -> {
+                if (fetchedFor(_uiState.value.filter).due(Lifetimes.PULL_COOLDOWN)) {
+                    load(reset = true, isInitial = false, refreshing = true)
+                }
+            }
             NotificationsAction.LoadNextPage -> {
                 val s = _uiState.value
                 if (!s.hasNextPage || s.isLoading || s.isPaginating || s.isRefreshing) return
@@ -217,14 +234,14 @@ class NotificationsViewModel @Inject constructor(
             snapshots[current.filter] = FilterSnapshot(
                 items = current.items,
                 entries = current.entries,
-                nextPage = nextPage,
+                nextStep = nextStep,
                 hasNextPage = current.hasNextPage
             )
         }
 
         val cached = snapshots[filter]
         if (cached != null) {
-            nextPage = cached.nextPage
+            nextStep = cached.nextStep
             _uiState.update {
                 it.copy(
                     filter = filter,
@@ -236,10 +253,10 @@ class NotificationsViewModel @Inject constructor(
                     errorMessage = null
                 ).withEntries(cached.entries)
             }
-            // Silent background refresh; UI shows cached data immediately, no spinner.
-            load(reset = true, isInitial = false, quiet = true)
+            // Silent background refresh, no spinner, unless the page came back inside its window.
+            if (fetchedFor(filter).due()) load(reset = true, isInitial = false, quiet = true)
         } else {
-            nextPage = 1
+            nextStep = 1
             _uiState.update {
                 it.copy(
                     filter = filter,
@@ -262,7 +279,7 @@ class NotificationsViewModel @Inject constructor(
         quiet: Boolean = false
     ) {
         loadJob?.cancel()
-        if (reset) nextPage = 1
+        if (reset) nextStep = 1
 
         if (!quiet) {
             _uiState.update {
@@ -285,7 +302,7 @@ class NotificationsViewModel @Inject constructor(
 
         loadJob = viewModelScope.launch {
             val result = getNotifications.getPage(
-                page = nextPage,
+                step = nextStep,
                 typeFilter = filter.types,
                 resetUnreadCount = resetCount
             )
@@ -296,6 +313,7 @@ class NotificationsViewModel @Inject constructor(
                 is Result.Success -> {
                     val page = result.data
                     val state = _uiState.value
+                    if (reset) fetchedFor(filter).fetched()
                     // Dedupe by id: new notifications push older ones across page boundaries, so a
                     // page can re-deliver an item already held. Ungrouped rows key off "single_<id>",
                     // and a duplicate id crashes the LazyColumn with a duplicate key.
@@ -327,10 +345,10 @@ class NotificationsViewModel @Inject constructor(
                     snapshots[filter] = FilterSnapshot(
                         items = merged,
                         entries = _uiState.value.entries,
-                        nextPage = if (page.hasNextPage) nextPage + 1 else nextPage,
+                        nextStep = if (page.hasNextPage) nextStep + 1 else nextStep,
                         hasNextPage = page.hasNextPage
                     )
-                    if (page.hasNextPage) nextPage++
+                    if (page.hasNextPage) nextStep++
                     markOnOpenIfRequested(filter, merged)
                 }
                 is Result.Error -> {

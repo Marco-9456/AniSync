@@ -15,7 +15,8 @@ data class SectionGridUiState(
     val isLoadingMore: Boolean = false,
     val hasNextPage: Boolean = true,
     val errorMessage: String? = null,
-    val currentPage: Int = 1
+    /** How many requests have come back, counted in the page schedule's steps and not AniList's pages. */
+    val pagesLoaded: Int = 1
 )
 
 sealed interface SectionGridAction {

@@ -2,6 +2,10 @@ package com.anisync.android.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.local.AppDatabase
 import com.anisync.android.data.local.Migrations
 import com.anisync.android.data.local.dao.LibraryDao
@@ -24,7 +28,10 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
+    fun provideDatabase(
+        @ApplicationContext context: Context,
+        freshness: dagger.Lazy<FreshnessStore>,
+    ): AppDatabase {
         return Room.databaseBuilder(
             context,
             AppDatabase::class.java,
@@ -43,6 +50,19 @@ object DatabaseModule {
             // │  4. Run MigrationTest.kt to verify all migrations               │
             // └─────────────────────────────────────────────────────────────────┘
             .fallbackToDestructiveMigration(dropAllTables = true)
+            // A wipe takes the rows a recorded fetch time vouches for. Without this the library
+            // would stay empty until its lifetime ran out, because the app would think it was fresh.
+            .addCallback(
+                object : RoomDatabase.Callback() {
+                    override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
+                        freshness.get().forgetAll()
+                    }
+
+                    override fun onDestructiveMigration(connection: SQLiteConnection) {
+                        freshness.get().forgetAll()
+                    }
+                }
+            )
             .build()
     }
 

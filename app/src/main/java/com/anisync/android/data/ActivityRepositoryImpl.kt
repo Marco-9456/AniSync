@@ -11,6 +11,7 @@ import com.anisync.android.SaveTextActivityMutation
 import com.anisync.android.ToggleActivityLikeMutation
 import com.anisync.android.ToggleActivityReplyLikeMutation
 import com.anisync.android.ToggleActivitySubscriptionMutation
+import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.mapper.toDomain
 import com.anisync.android.data.util.ApiError
 import com.anisync.android.data.util.safeApiCall
@@ -33,7 +34,8 @@ import javax.inject.Inject
 
 class ActivityRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
-    private val appSettings: AppSettings
+    private val appSettings: AppSettings,
+    private val accountStore: AccountStore
 ) : ActivityRepository {
 
     @Volatile private var cachedViewerId: Int? = null
@@ -251,6 +253,8 @@ class ActivityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getViewerId(): Int? {
+        // The signed in account's id is the viewer's id, so nothing needs asking AniList.
+        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { return it }
         cachedViewerId?.let { return it }
         return try {
             val response = apolloClient
@@ -353,6 +357,7 @@ class ActivityRepositoryImpl @Inject constructor(
             return ActivityDetail(
                 id = m.id,
                 body = m.message.orEmpty(),
+                bodyMarkdown = m.rawMessage,
                 createdAt = m.createdAt.toLong(),
                 likeCount = m.likeCount,
                 isLiked = m.isLiked == true,

@@ -2,6 +2,7 @@ package com.anisync.android.presentation.discover
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.domain.AiringEpisode
 import com.anisync.android.domain.CalendarRepository
 import com.anisync.android.domain.DiscoverRepository
@@ -9,8 +10,8 @@ import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.DiscoverSection
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.map
 import com.anisync.android.type.MediaType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -37,13 +38,25 @@ class DiscoverViewModel @Inject constructor(
     val titleLanguage = appSettings.titleLanguage
 
     private val _uiState = MutableStateFlow(
-        DiscoverUiState(mediaType = appSettings.discoverMediaType.value)
+        appSettings.discoverMediaType.value.let { type ->
+            DiscoverUiState(
+                mediaType = type,
+                sectionOrder = visibleSections(type),
+                hiddenSections = hiddenSections(type)
+            )
+        }
     )
     val uiState: StateFlow<DiscoverUiState> = _uiState.asStateFlow()
 
+    /** What each rail was asked for and when, so only what is unknown or old goes to AniList. */
+    private val rails = DiscoverRailMemory()
+
+    /** The other tab's rails, kept so switching back inside their lifetime asks for nothing. */
+    private val parked = HashMap<MediaType, DiscoverFeeds>()
+
     init {
         observeSectionOrder()
-        loadDiscoveryData()
+        loadRails(rails.dueOnOpen(_uiState.value.mediaType, _uiState.value.sectionOrder), keepOnError = true)
         observeTabReselect()
     }
 
@@ -64,87 +77,67 @@ class DiscoverViewModel @Inject constructor(
             is DiscoverAction.ReorderSections -> reorderSections(action.order)
             is DiscoverAction.SetSectionVisible -> setSectionVisible(action.section, action.visible)
             is DiscoverAction.ResetSectionOrder -> resetSectionOrder()
-            is DiscoverAction.AddToPlanning -> addToPlanning(action.mediaId)
+            is DiscoverAction.AddToPlanning -> addToPlanning(action.media)
             is DiscoverAction.RetrySection -> retrySection(action.section)
+            is DiscoverAction.RailVisible -> railVisible(action.section)
         }
     }
 
     private fun onMediaTypeChange(type: MediaType) {
-        val currentState = _uiState.value
-        if (currentState.mediaType == type) return
+        val current = _uiState.value
+        if (current.mediaType == type) return
         appSettings.setDiscoverMediaType(type)
-        // The tabs do not share a rail set, so the order and the feeds both start over.
+        // The tabs do not share a rail set, so the order changes with the tab. The rails do not
+        // start over: the tab being left is parked and the other one comes back as it was.
+        parked[current.mediaType] = current.feeds
         _uiState.update {
-            currentState.copy(
+            it.copy(
                 mediaType = type,
-                feeds = DiscoverFeeds(),
+                feeds = parked.remove(type) ?: DiscoverFeeds(),
                 sectionOrder = visibleSections(type),
                 hiddenSections = hiddenSections(type)
             )
         }
-
-        loadDiscoveryData()
+        loadRails(rails.dueOnOpen(type, _uiState.value.sectionOrder), keepOnError = true)
     }
 
     private fun refresh() {
-        loadDiscoveryData(isRefresh = true)
+        val state = _uiState.value
+        loadRails(rails.dueOnPull(state.mediaType, state.sectionOrder), keepOnError = false, isRefresh = true)
+    }
+
+    /** The list reached a rail nobody has asked for yet, or one whose answer is older than its lifetime. */
+    private fun railVisible(section: DiscoverSection) {
+        val type = _uiState.value.mediaType
+        loadRails(rails.dueWhenSeen(type, listOf(section)), keepOnError = true)
     }
 
     /**
-     * Fans every rail out and lets each land on its own.
+     * Asks for [sections] and lets each land on its own.
      *
      * The old version awaited all five media requests and, if any one of them failed, replaced the
      * whole screen with a single error. Each rail now writes only its own slice of the state, so a
-     * failed request costs that rail and nothing else. Only rails the current tab actually shows
-     * are requested: the airing timeline is anime only and Releasing now is manga only.
+     * failed request costs that rail and nothing else. Only the rails the viewer can see are asked
+     * for, which is what [DiscoverRailMemory] decides: the airing timeline is anime only,
+     * Releasing now is manga only, and a hidden rail never costs a request.
+     *
+     * [keepOnError] is for asks the viewer did not make. A rail that already shows something keeps
+     * it when such an ask fails, while a pull or a Retry replaces it with the error.
      */
-    private fun loadDiscoveryData(isRefresh: Boolean = false) {
-        val mediaType = _uiState.value.mediaType
-        val supported = DiscoverSection.defaultOrder(mediaType).toSet()
-
-        viewModelScope.launch {
+    private fun loadRails(
+        sections: List<DiscoverSection>,
+        keepOnError: Boolean,
+        isRefresh: Boolean = false
+    ) {
+        val type = _uiState.value.mediaType
+        val begun = sections.filter { rails.begin(type, it) }
+        if (isRefresh) _uiState.update { it.copy(isRefreshing = true) }
+        if (begun.isNotEmpty()) {
+            publish(type) { feeds -> begun.fold(feeds) { f, section -> f.markLoading(section) } }
+        }
+        viewModelScope.launch(requestSource("discover.rails")) {
             val startTime = System.currentTimeMillis()
-            _uiState.update { state ->
-                state.copy(
-                    isRefreshing = isRefresh,
-                    feeds = state.feeds.let { f ->
-                        f.copy(
-                            trending = f.trending.copy(isLoading = true, error = null),
-                            airingToday = f.airingToday.copy(isLoading = true, error = null),
-                            releasing = f.releasing.copy(isLoading = true, error = null),
-                            popular = f.popular.copy(isLoading = true, error = null),
-                            notYetReleased = f.notYetReleased.copy(isLoading = true, error = null),
-                            newlyAdded = f.newlyAdded.copy(isLoading = true, error = null),
-                            reviews = f.reviews.copy(isLoading = true, error = null)
-                        )
-                    }
-                )
-            }
-
-            val jobs = buildList {
-                add(launch {
-                    loadEntries(mediaType, { discoverRepository.getTrending(it) }) { f, v -> f.copy(trending = v) }
-                })
-                add(launch {
-                    loadEntries(mediaType, { discoverRepository.getPopular(it) }) { f, v -> f.copy(popular = v) }
-                })
-                add(launch {
-                    loadEntries(mediaType, { discoverRepository.getNotYetReleased(it) }) { f, v -> f.copy(notYetReleased = v) }
-                })
-                add(launch {
-                    loadEntries(mediaType, { discoverRepository.getNewlyAdded(it) }) { f, v -> f.copy(newlyAdded = v) }
-                })
-                add(launch { loadReviews(mediaType) })
-                if (DiscoverSection.AIRING_TODAY in supported) {
-                    add(launch { loadAiringToday(mediaType) })
-                }
-                if (DiscoverSection.RELEASING_NOW in supported) {
-                    add(launch {
-                        loadEntries(mediaType, { discoverRepository.getReleasing(it) }) { f, v -> f.copy(releasing = v) }
-                    })
-                }
-            }
-            jobs.forEach { it.join() }
+            begun.map { section -> launch { loadRail(type, section, keepOnError, isRefresh) } }.forEach { it.join() }
 
             if (isRefresh) {
                 // The pull-to-refresh spinner reads as a glitch if it vanishes instantly.
@@ -155,53 +148,86 @@ class DiscoverViewModel @Inject constructor(
         }
     }
 
-    /** Run one media rail's request and fold the outcome into its own slot. */
-    private suspend fun loadEntries(
-        mediaType: MediaType,
-        request: suspend (MediaType) -> Result<List<LibraryEntry>>,
-        assign: (DiscoverFeeds, SectionFeed<LibraryEntry>) -> DiscoverFeeds
-    ) {
-        val feed = when (val result = request(mediaType)) {
-            is Result.Success -> SectionFeed(items = result.data, isLoading = false)
-            is Result.Error -> SectionFeed<LibraryEntry>(isLoading = false, error = result.message)
+    /**
+     * Writes a change to [type]'s rails. A tab switch mid-flight must not write the old tab's rail
+     * over the new one, so an answer for the tab that is not showing lands in its parked rails.
+     */
+    private fun publish(type: MediaType, change: (DiscoverFeeds) -> DiscoverFeeds) {
+        var showing = false
+        _uiState.update { state ->
+            showing = state.mediaType == type
+            if (showing) state.copy(feeds = change(state.feeds)) else state
         }
-        // A tab switch mid-flight must not write the old tab's rail over the new one.
-        _uiState.update {
-            if (it.mediaType != mediaType) it else it.copy(feeds = assign(it.feeds, feed))
+        if (!showing) parked[type] = change(parked[type] ?: DiscoverFeeds())
+    }
+
+    private suspend fun loadRail(
+        type: MediaType,
+        section: DiscoverSection,
+        keepOnError: Boolean,
+        isRefresh: Boolean
+    ) {
+        when (section) {
+            DiscoverSection.TRENDING -> settle(
+                type, section, discoverRepository.getTrending(type), keepOnError,
+                { it.trending }, { f, v -> f.copy(trending = v) }
+            )
+            DiscoverSection.POPULAR -> settle(
+                type, section, discoverRepository.getPopular(type), keepOnError,
+                { it.popular }, { f, v -> f.copy(popular = v) }
+            )
+            DiscoverSection.NOT_YET_RELEASED -> settle(
+                type, section, discoverRepository.getNotYetReleased(type), keepOnError,
+                { it.notYetReleased }, { f, v -> f.copy(notYetReleased = v) }
+            )
+            DiscoverSection.NEWLY_ADDED -> settle(
+                type, section, discoverRepository.getNewlyAdded(type), keepOnError,
+                { it.newlyAdded }, { f, v -> f.copy(newlyAdded = v) }
+            )
+            DiscoverSection.RELEASING_NOW -> settle(
+                type, section, discoverRepository.getReleasing(type), keepOnError,
+                { it.releasing }, { f, v -> f.copy(releasing = v) }
+            )
+            DiscoverSection.AIRING_TODAY -> settle(
+                type, section, airingToday(isRefresh), keepOnError,
+                { it.airingToday }, { f, v -> f.copy(airingToday = v) }
+            )
+            DiscoverSection.REVIEWS -> settle(
+                type, section,
+                discoverRepository.getRecentReviews(mediaType = type, page = 1, refresh = isRefresh).map { it.reviews },
+                keepOnError,
+                { it.reviews }, { f, v -> f.copy(reviews = v) }
+            )
         }
     }
 
-    private suspend fun loadReviews(mediaType: MediaType) {
-        val result = discoverRepository.getRecentReviews(mediaType = mediaType, page = 1)
-        val feed = when (result) {
-            is Result.Success -> SectionFeed(items = result.data.reviews, isLoading = false)
-            is Result.Error -> SectionFeed<MediaReview>(isLoading = false, error = result.message)
-        }
-        _uiState.update {
-            if (it.mediaType != mediaType) it else it.copy(feeds = it.feeds.copy(reviews = feed))
-        }
+    /** Fold one rail's outcome into its own slot and tell the memory it is done. */
+    private fun <T> settle(
+        type: MediaType,
+        section: DiscoverSection,
+        result: Result<List<T>>,
+        keepOnError: Boolean,
+        read: (DiscoverFeeds) -> SectionFeed<T>,
+        write: (DiscoverFeeds, SectionFeed<T>) -> DiscoverFeeds
+    ) {
+        rails.end(type, section, succeeded = result is Result.Success)
+        publish(type) { feeds -> write(feeds, read(feeds).settled(result, keepOnError)) }
     }
 
     /**
      * Today's airing schedule, in the device's own day. `airingSchedules` is sorted by TIME, so the
      * list arrives in the order the timeline draws it. Manga has no counterpart, which is why this
-     * only runs on the Anime tab.
+     * only runs on the Anime tab. A window shown within the last hour comes from memory unless the
+     * viewer pulled.
      */
-    private suspend fun loadAiringToday(mediaType: MediaType) {
+    private suspend fun airingToday(isRefresh: Boolean): Result<List<AiringEpisode>> {
         val dayStart = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis / 1000
-        val result = calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS)
-        val feed = when (result) {
-            is Result.Success -> SectionFeed(items = result.data, isLoading = false)
-            is Result.Error -> SectionFeed<AiringEpisode>(isLoading = false, error = result.message)
-        }
-        _uiState.update {
-            if (it.mediaType != mediaType) it else it.copy(feeds = it.feeds.copy(airingToday = feed))
-        }
+        return calendarRepository.getWeekSchedule(dayStart, dayStart + DAY_SECONDS, refresh = isRefresh)
     }
 
     /**
@@ -209,11 +235,12 @@ class DiscoverViewModel @Inject constructor(
      *
      * No result handling beyond the request itself: the mutation writes through to Room, and the
      * card's own list indicator is fed by [com.anisync.android.presentation.util.LocalLibraryStatuses],
-     * so a success shows up as the status chip replacing the button.
+     * so a success shows up as the status chip replacing the button. The card gives the new row its
+     * title half, so the save needs no details fetch.
      */
-    private fun addToPlanning(mediaId: Int) {
-        viewModelScope.launch {
-            detailsRepository.updateMediaListEntry(mediaId, LibraryStatus.PLANNING)
+    private fun addToPlanning(media: LibraryEntry) {
+        viewModelScope.launch(requestSource("discover.planning")) {
+            detailsRepository.updateMediaListEntry(media.mediaId, LibraryStatus.PLANNING, card = media)
         }
     }
 
@@ -226,23 +253,7 @@ class DiscoverViewModel @Inject constructor(
     private fun retrySection(section: DiscoverSection) {
         val mediaType = _uiState.value.mediaType
         if (!section.supports(mediaType)) return
-        _uiState.update { it.copy(feeds = it.feeds.markLoading(section)) }
-        viewModelScope.launch {
-            when (section) {
-                DiscoverSection.TRENDING ->
-                    loadEntries(mediaType, { discoverRepository.getTrending(it) }) { f, v -> f.copy(trending = v) }
-                DiscoverSection.POPULAR ->
-                    loadEntries(mediaType, { discoverRepository.getPopular(it) }) { f, v -> f.copy(popular = v) }
-                DiscoverSection.NOT_YET_RELEASED ->
-                    loadEntries(mediaType, { discoverRepository.getNotYetReleased(it) }) { f, v -> f.copy(notYetReleased = v) }
-                DiscoverSection.NEWLY_ADDED ->
-                    loadEntries(mediaType, { discoverRepository.getNewlyAdded(it) }) { f, v -> f.copy(newlyAdded = v) }
-                DiscoverSection.RELEASING_NOW ->
-                    loadEntries(mediaType, { discoverRepository.getReleasing(it) }) { f, v -> f.copy(releasing = v) }
-                DiscoverSection.AIRING_TODAY -> loadAiringToday(mediaType)
-                DiscoverSection.REVIEWS -> loadReviews(mediaType)
-            }
-        }
+        loadRails(listOf(section), keepOnError = false)
     }
 
     /** Mirror the persisted rail order and hidden set into the state for the active tab. */

@@ -16,25 +16,28 @@ enum class FavouriteEntity { CHARACTER, STAFF, STUDIO }
  * plays for media (see DetailsRepositoryImpl.toggleFavourite).
  *
  * Entries auto-expire after TTL as a safety bound; they are also cleared as soon
- * as the server response matches the override (server has caught up).
+ * as the server response matches the override (server has caught up). Each belongs to the account
+ * that toggled, since the heart is that account's own and a switch must not carry it over.
  */
 @Singleton
 class FavouriteOverrideStore @Inject constructor() {
 
     private data class Entry(val value: Boolean, val expiresAt: Long)
 
-    private val overrides = ConcurrentHashMap<Pair<FavouriteEntity, Int>, Entry>()
+    private data class Key(val owner: Int, val entity: FavouriteEntity, val id: Int)
 
-    fun set(entity: FavouriteEntity, id: Int, value: Boolean) {
-        overrides[entity to id] = Entry(value, System.currentTimeMillis() + TTL_MS)
+    private val overrides = ConcurrentHashMap<Key, Entry>()
+
+    fun set(owner: Int, entity: FavouriteEntity, id: Int, value: Boolean) {
+        overrides[Key(owner, entity, id)] = Entry(value, System.currentTimeMillis() + TTL_MS)
     }
 
     /**
      * Returns the override if present and not expired, else null.
      * Expired entries are evicted on read.
      */
-    fun get(entity: FavouriteEntity, id: Int): Boolean? {
-        val key = entity to id
+    fun get(owner: Int, entity: FavouriteEntity, id: Int): Boolean? {
+        val key = Key(owner, entity, id)
         val entry = overrides[key] ?: return null
         if (System.currentTimeMillis() > entry.expiresAt) {
             overrides.remove(key)
@@ -44,8 +47,8 @@ class FavouriteOverrideStore @Inject constructor() {
     }
 
     /** Clear the override if the freshly-fetched server value matches it. */
-    fun clearIfMatches(entity: FavouriteEntity, id: Int, serverValue: Boolean) {
-        val key = entity to id
+    fun clearIfMatches(owner: Int, entity: FavouriteEntity, id: Int, serverValue: Boolean) {
+        val key = Key(owner, entity, id)
         val entry = overrides[key] ?: return
         if (entry.value == serverValue) overrides.remove(key)
     }

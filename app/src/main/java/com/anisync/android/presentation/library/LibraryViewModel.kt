@@ -5,12 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.SearchSurface
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.network.RequestPriority
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.LibraryTabs
 import com.anisync.android.domain.ProfileRepository
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.Tag
@@ -58,6 +63,8 @@ class LibraryViewModel @Inject constructor(
     private val appSettings: AppSettings,
     private val toastManager: ToastManager,
     private val recapEntries: RecapEntries,
+    private val freshness: FreshnessStore,
+    private val accountStore: com.anisync.android.data.account.AccountStore,
     tabReselectBus: TabReselectBus
 ) : ViewModel() {
 
@@ -93,7 +100,8 @@ class LibraryViewModel @Inject constructor(
             sortOption = runCatching { LibrarySort.valueOf(appSettings.librarySortOption.value) }
                 .getOrDefault(LibrarySort.AIRING_SOON),
             isAscending = appSettings.librarySortAscending.value,
-            titleLanguage = appSettings.titleLanguage.value
+            titleLanguage = appSettings.titleLanguage.value,
+            dataFetchedAt = freshness.fetchedAt(FreshnessKey.library(appSettings.libraryMediaType.value))
         )
     )
     val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
@@ -184,6 +192,9 @@ class LibraryViewModel @Inject constructor(
             _uiState.update { it.copy(recentSearches = recent) }
         }.launchIn(viewModelScope)
 
+        // A sync that finishes while the screen is open, such as the widget's, moves the list's age too.
+        freshness.version.onEach { readDataAge() }.launchIn(viewModelScope)
+
         // Turning adult content off drops any adult tag still selected, the same as Search does, so
         // a filter the sheet no longer shows cannot keep narrowing the list.
         appSettings.showAdultContent.onEach { show ->
@@ -208,6 +219,11 @@ class LibraryViewModel @Inject constructor(
             is LibraryAction.OnScreenVisible -> onScreenVisible()
             is LibraryAction.CloseRecapBanner -> recapEntries.closeBanner()
             is LibraryAction.Refresh -> refresh()
+            is LibraryAction.PullRefresh -> {
+                // A list that came down seconds ago has nothing newer, and a pull fetches all of it again.
+                val type = _uiState.value.mediaType
+                if (!freshness.isFresh(FreshnessKey.library(type), Lifetimes.PULL_COOLDOWN)) refresh()
+            }
             is LibraryAction.OnMediaTypeChange -> {
                 hasRestoredTab = false
                 appSettings.setLibraryMediaType(action.type)
@@ -226,7 +242,8 @@ class LibraryViewModel @Inject constructor(
                         filters = LibraryFilters.None
                     )
                 }
-                refresh()
+                readDataAge()
+                refreshIfStale()
             }
 
             is LibraryAction.OnSortOptionChange -> {
@@ -574,7 +591,7 @@ class LibraryViewModel @Inject constructor(
                     val tabOrder = buildTabOrder(listOrder, customNamesSet)
 
                     // Extract sorted custom names from the tab order for the UI
-                    val sortedCustomNames = tabOrder.filter { !it.startsWith("status:") && it in customNamesSet }
+                    val sortedCustomNames = tabOrder.filter { LibraryTabs.isCustomList(it) && it in customNamesSet }
 
                     val sortedFavorites = favorites
                         .sortedBy { it.getTitle(titleLang).lowercase() }
@@ -689,10 +706,24 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun onScreenVisible() {
+        readDataAge()
         if (!hasLoadedInitially) {
             hasLoadedInitially = true
-            refresh()
+            refreshIfStale()
         }
+    }
+
+    /** Reads when the open type's list last came down, which the line under the header turns into its words. */
+    private fun readDataAge() {
+        val fetchedAt = freshness.fetchedAt(FreshnessKey.library(_uiState.value.mediaType))
+        _uiState.update { if (it.dataFetchedAt == fetchedAt) it else it.copy(dataFetchedAt = fetchedAt) }
+    }
+
+    /** Room already holds a list that came down lately, so showing it costs nothing. */
+    private fun refreshIfStale() {
+        val type = _uiState.value.mediaType
+        if (freshness.isFresh(FreshnessKey.library(type), Lifetimes.LIBRARY)) return
+        refresh()
     }
 
     private fun setSearchQuery(query: String) {
@@ -706,7 +737,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun refresh() {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("library.refresh")) {
             _uiState.update { it.copy(isRefreshing = true) }
             val type = _uiState.value.mediaType
             when (val result = libraryRepository.refreshLibrary(type)) {
@@ -714,6 +745,7 @@ class LibraryViewModel @Inject constructor(
                 is Result.Error -> showResultError(result)
             }
             _uiState.update { it.copy(isRefreshing = false) }
+            readDataAge()
         }
     }
 
@@ -727,7 +759,7 @@ class LibraryViewModel @Inject constructor(
     private fun syncTags(type: MediaType) {
         if (tagSyncJob?.isActive == true) return
         tagSyncJob = viewModelScope.launch {
-            withRequestPriority(RequestPriority.Background) {
+            withRequestPriority(RequestPriority.Background, source = "library.tags") {
                 libraryRepository.syncLibraryTags(type)
             }
         }
@@ -741,8 +773,10 @@ class LibraryViewModel @Inject constructor(
     // The status before the first tap of a burst, so the settled save can tell whether the burst is
     // what finished the entry.
     private val statusBaseline = java.util.concurrent.ConcurrentHashMap<Int, LibraryStatus>()
+    // The account active at the latest tap, which the save is made out to and refused without.
+    private val progressOwner = java.util.concurrent.ConcurrentHashMap<Int, Int>()
     private val progressCoalescer: com.anisync.android.presentation.util.MutationCoalescer<Int, Int> =
-        com.anisync.android.presentation.util.MutationCoalescer(viewModelScope, debounceMs = 600L) { mediaId, progress ->
+        com.anisync.android.presentation.util.MutationCoalescer(viewModelScope, debounceMs = com.anisync.android.presentation.util.PROGRESS_BURST_MS) { mediaId, progress ->
             val startedFrom = progressBaseline[mediaId]
             val elsewhere = startedFrom?.let {
                 progressChangedElsewhere(detailsRepository, libraryRepository, mediaId, it)
@@ -756,7 +790,8 @@ class LibraryViewModel @Inject constructor(
                 toastManager.showToast(ToastType.INFO, R.string.library_progress_changed_elsewhere, elsewhere)
                 return@MutationCoalescer false
             }
-            when (val result = libraryRepository.updateProgress(mediaId, progress)) {
+            val owner = progressOwner[mediaId] ?: accountStore.activeOwnerId()
+            when (val result = libraryRepository.updateProgress(mediaId, progress, owner)) {
                 is Result.Success -> {
                     progressBaseline[mediaId] = progress
                     askForScoreIfFinished(mediaId, statusBaseline.remove(mediaId))
@@ -776,6 +811,7 @@ class LibraryViewModel @Inject constructor(
         progressCoalescer.seed(mediaId, entry.progress)
         progressBaseline.putIfAbsent(mediaId, entry.progress)
         statusBaseline.putIfAbsent(mediaId, entry.status)
+        progressOwner[mediaId] = accountStore.activeOwnerId()
         val newProgress = (entry.progress + delta).coerceAtLeast(0)
         patchEntryProgress(mediaId, newProgress)
         progressCoalescer.submit(mediaId, newProgress)
@@ -932,19 +968,17 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun createCustomList(listName: String, type: com.anisync.android.type.MediaType) {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("library.lists")) {
             when (val result = libraryRepository.createCustomList(listName, type)) {
-                is Result.Success -> {
-                    toastManager.showToast(ToastType.SUCCESS, R.string.list_created, listName)
-                    refresh()
-                }
+                // A new list has no entries to fetch, and its tab comes from the order saved with it.
+                is Result.Success -> toastManager.showToast(ToastType.SUCCESS, R.string.list_created, listName)
                 is Result.Error -> showResultError(result)
             }
         }
     }
 
     private fun deleteCustomList(listName: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("library.lists")) {
             when (val result =
                 libraryRepository.deleteCustomList(listName, _uiState.value.mediaType)) {
                 is Result.Success -> {

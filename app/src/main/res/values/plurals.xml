@@ -468,4 +468,16 @@
         <item quantity="one">%d new notification</item>
         <item quantity="other">%d new notifications</item>
     </plurals>
+    <plurals name="data_usage_budget_resets">
+        <item quantity="one">Resets in %d second</item>
+        <item quantity="other">Resets in %d seconds</item>
+    </plurals>
+    <plurals name="data_usage_budget_blocked">
+        <item quantity="one">Waiting, requests resume in %d second</item>
+        <item quantity="other">Waiting, requests resume in %d seconds</item>
+    </plurals>
+    <plurals name="data_usage_budget_limit">
+        <item quantity="one">of %d request this minute</item>
+        <item quantity="other">of %d requests this minute</item>
+    </plurals>
 </resources>

@@ -6,7 +6,10 @@ import com.anisync.android.GetMediaTagsQuery
 import com.anisync.android.GetUserLibraryQuery
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.data.account.AccountStore
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.local.dao.LibraryDao
+import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.MediaTagsDao
 import com.anisync.android.data.local.entity.MediaTagsEntity
 import com.anisync.android.data.local.toDomain
@@ -19,13 +22,17 @@ import com.anisync.android.data.mapper.toScoreMap
 import com.anisync.android.data.mapper.todayUtcMillis
 import com.anisync.android.data.mapper.withHeader
 import com.anisync.android.data.util.dataOrThrow
+import com.anisync.android.data.util.ApiError
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.domain.LibraryTabs
 import com.anisync.android.domain.ListSaves
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.map
 import com.anisync.android.domain.Tag
+import com.anisync.android.fragment.ViewerListEntryFields
 import com.anisync.android.type.MediaListStatus
 import com.anisync.android.type.MediaType
 import com.anisync.android.widget.core.WidgetRefresh
@@ -62,11 +69,13 @@ internal fun mapScoreFormat(name: String?): com.anisync.android.domain.ScoreForm
 class LibraryRepositoryImpl @Inject constructor(
     private val apolloClientLazy: Lazy<ApolloClient>,
     private val libraryDao: LibraryDao,
+    private val mediaDetailsDao: MediaDetailsDao,
     private val mediaTagsDao: MediaTagsDao,
     private val appSettings: AppSettings,
     private val accountStore: AccountStore,
-    private val refreshTimes: LibraryRefreshTimes,
+    private val freshness: FreshnessStore,
     private val listSaves: ListSaves,
+    private val pageReads: EntityPageReads,
     @param:ApplicationContext private val context: Context
 ) : LibraryRepository {
     private val apolloClient: ApolloClient get() = apolloClientLazy.get()
@@ -260,11 +269,8 @@ class LibraryRepositoryImpl @Inject constructor(
         }
 
         libraryDao.smartMergeByType(owner, type, entries.map { it.toEntity(type).copy(ownerId = owner) })
-        refreshTimes.markRefreshed(owner, type)
+        freshness.markFetched(FreshnessKey.library(type), owner)
     }
-
-    override fun lastRefreshedAt(type: MediaType): Long? =
-        refreshTimes.lastRefreshedAt(currentOwnerId(), type)
 
     override fun observeLibraryTags(): Flow<Map<Int, List<Tag>>> =
         mediaTagsDao.observeAll().map { rows -> rows.associate { it.mediaId to it.tags } }
@@ -332,15 +338,20 @@ class LibraryRepositoryImpl @Inject constructor(
      * Automatically changes status to COMPLETED if progress reaches total.
      * A first finish with no date gets today's, a finished rewatch keeps its date and counts.
      */
-    override suspend fun updateProgress(mediaId: Int, progress: Int): Result<Unit> {
-        val before = libraryDao.getEntry(currentOwnerId(), mediaId)
+    override suspend fun updateProgress(mediaId: Int, progress: Int, owner: Int): Result<Unit> {
+        // A run of taps can outlive its page, and the request carries whatever token is active when
+        // it is sent, so a run for another account is turned away before it touches a row.
+        if (currentOwnerId() != owner) {
+            return safeApiCall { throw ApiError.SessionChanged() }
+        }
+        val before = libraryDao.getEntry(owner, mediaId)
         // 1. Update local
-        val localResult = updateProgressLocal(mediaId, progress)
+        val localResult = updateProgressLocal(owner, mediaId, progress)
         if (localResult is Result.Error) return localResult
 
         // 2. Need to recalculate completion status for Sync parameters
         // (Refetching entry or duplicating logic - refetching is safer)
-        val entry = libraryDao.getEntry(currentOwnerId(), mediaId) ?: return Result.Error("Entry not found")
+        val entry = libraryDao.getEntry(owner, mediaId) ?: return Result.Error("Entry not found")
         val isCompleted = entry.status == LibraryStatus.COMPLETED
         // AniList counts the rewatch itself and leaves the date, so only a date the row gained is sent.
         val newDate = entry.completedAt?.takeIf { isCompleted && before?.completedAt == null }
@@ -363,7 +374,7 @@ class LibraryRepositoryImpl @Inject constructor(
         }
         // A count AniList never took stays out of the row, or the next edit would send it along.
         if (result is Result.Error && before != null &&
-            libraryDao.getEntry(currentOwnerId(), mediaId)?.progress == progress
+            libraryDao.getEntry(owner, mediaId)?.progress == progress
         ) {
             libraryDao.updateEntry(before)
             runCatching { WidgetRefresh.all(context) }
@@ -372,8 +383,10 @@ class LibraryRepositoryImpl @Inject constructor(
         return result
     }
 
-    override suspend fun updateProgressLocal(mediaId: Int, progress: Int): Result<Unit> {
-        val owner = currentOwnerId()
+    override suspend fun updateProgressLocal(mediaId: Int, progress: Int): Result<Unit> =
+        updateProgressLocal(currentOwnerId(), mediaId, progress)
+
+    private suspend fun updateProgressLocal(owner: Int, mediaId: Int, progress: Int): Result<Unit> {
         val entry = libraryDao.getEntry(owner, mediaId) ?: return Result.Error("Entry not found")
 
         // Determine the total based on media type
@@ -435,6 +448,7 @@ class LibraryRepositoryImpl @Inject constructor(
         if (edits != null && edits.isEmpty) return Result.Success(Unit)
 
         val local = if (current != null && edits != null) edits.applyTo(current, updatedEntry) else updatedEntry
+        val askedAt = System.currentTimeMillis()
         libraryDao.updateEntry(local.toEntity(local.type ?: MediaType.ANIME).copy(ownerId = owner))
 
         val result = safeApiCall {
@@ -442,15 +456,36 @@ class LibraryRepositoryImpl @Inject constructor(
                 listEntryMutation(updatedEntry, edits, advancedScoresFor(updatedEntry))
             ).execute()
 
-            if (response.data?.SaveMediaListEntry == null || response.hasErrors()) {
+            val saved = response.data?.SaveMediaListEntry
+            if (saved == null || response.hasErrors()) {
                 val errorMessage = response.errors?.firstOrNull()?.message ?: "Sync failed"
                 throw Exception(errorMessage)
             }
+            saved.asViewerEntry()
         }
         // AniList still has the old entry, and a later edit would otherwise count from this one.
         if (result is Result.Error && stored != null) libraryDao.updateEntry(stored)
-        if (result is Result.Success) listSaves.note()
-        return result
+        if (result is Result.Success) {
+            listSaves.note()
+            if (stored == null) {
+                pageReads.listMembershipChanged(owner)
+                insertSavedEntry(owner, updatedEntry, result.data, askedAt)
+            }
+        }
+        return result.map { }
+    }
+
+    /**
+     * The row for an entry AniList did not have before this save, which the update above could not
+     * write because it only changes rows that exist. Built from the details already cached for the
+     * title and the answer to the save, and held to the same rule as any other answer: a row that
+     * landed meanwhile, say from a list sync that already knew the entry, is left alone.
+     */
+    private suspend fun insertSavedEntry(owner: Int, draft: LibraryEntry, saved: ViewerListEntryFields, askedAt: Long) {
+        val current = libraryDao.getEntry(owner, draft.mediaId)
+        if (planListEntrySync(localWhenAsked = null, local = current, server = saved, askedAt = askedAt) !is ListEntrySync.Take) return
+        val media = mediaDetailsDao.getById(draft.mediaId)?.toLibraryEntry() ?: draft
+        libraryDao.replaceEntry(media.withListEntry(saved).toEntity(media.type ?: MediaType.ANIME).copy(ownerId = owner))
     }
 
     /**
@@ -469,8 +504,9 @@ class LibraryRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteEntry(entryId: Int, mediaId: Int): Result<Unit> {
+        val owner = currentOwnerId()
         // 1. Delete from local DB immediately (optimistic)
-        libraryDao.deleteByMediaId(currentOwnerId(), mediaId)
+        libraryDao.deleteByMediaId(owner, mediaId)
 
         // 2. Delete from network
         return safeApiCall {
@@ -481,7 +517,7 @@ class LibraryRepositoryImpl @Inject constructor(
             ).execute()
 
             if (response.data?.DeleteMediaListEntry?.deleted == true && !response.hasErrors()) {
-                // Success
+                pageReads.listMembershipChanged(owner)
             } else {
                 val errorMessage = response.errors?.firstOrNull()?.message ?: "Delete failed"
                 throw Exception(errorMessage)
@@ -586,6 +622,7 @@ class LibraryRepositoryImpl @Inject constructor(
             when (result) {
                 is Result.Success -> {
                     libraryDao.deleteByMediaId(owner, entry.mediaId)
+                    pageReads.listMembershipChanged(owner)
                     done++
                     onProgress(done)
                 }
@@ -620,13 +657,8 @@ class LibraryRepositoryImpl @Inject constructor(
             // Get the full stored order (may contain status: entries)
             val currentOrder = if (isAnime) appSettings.animeListOrder.value else appSettings.mangaListOrder.value
             
-            // Extract only custom list names for the API (filter out status: entries)
-            val customOnlyList = currentOrder.filter { !it.startsWith("status:") }
-            val apiList = if (customList !in customOnlyList) {
-                customOnlyList + customList
-            } else {
-                customOnlyList
-            }
+            // Only real custom lists go to AniList. The status tabs and the All tab sit in the order too.
+            val apiList = LibraryTabs.customListsWith(currentOrder, customList)
             
             // Full order for local storage — append new list at end
             val fullOrder = if (customList !in currentOrder) {

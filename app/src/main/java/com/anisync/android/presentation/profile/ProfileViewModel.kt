@@ -13,6 +13,10 @@ import com.anisync.android.data.AppSettings
 import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.account.AccountStore
 import com.anisync.android.data.filterAdultActivities
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.util.AppLocale
 import com.anisync.android.domain.ADULT_GENRES
 import com.anisync.android.domain.ActivityRepository
@@ -72,6 +76,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -106,6 +111,7 @@ class ProfileViewModel @Inject constructor(
     private val recapEntries: com.anisync.android.presentation.recap.RecapEntries,
     private val statsLauncher: com.anisync.android.domain.ProfileStatsLauncher,
     private val accountStore: AccountStore,
+    private val freshness: FreshnessStore,
     private val recentPages: RecentPages,
     private val followRequests: com.anisync.android.domain.FollowRequestRepository,
     @ApplicationContext private val context: Context,
@@ -116,37 +122,12 @@ class ProfileViewModel @Inject constructor(
     companion object {
         private const val LIST_REFRESH_INTERVAL_MS = 5 * 60 * 1000L
 
-        /** Minimum gap between non-user-initiated refreshes (init / ON_RESUME). */
-        private const val AUTO_REFRESH_COOLDOWN_MS = 15_000L
-
-        /** Minimum gap between user-initiated refreshes (pull-to-refresh). */
-        private const val GESTURE_REFRESH_COOLDOWN_MS = 5_000L
-
         /** How many rate limit windows Statistics waits out with its loader up before it gives up. */
         private const val MAX_RATE_LIMIT_WAITS = 3
     }
 
-    /**
-     * Per-resource cooldown. Independent from the 429 toast gate — that one only
-     * activates *after* AniList already returned 429. This gate prevents the
-     * runaway-pull spam path that gets us there in the first place. A block still
-     * overrides it: `rememberRateLimitedRefresh` drops the gesture while
-     * `RateLimitMonitor.status` is Blocked.
-     */
-    private class FetchCooldown {
-        private var lastAt: Long = 0L
-        fun shouldFetch(userInitiated: Boolean): Boolean {
-            val floor = if (userInitiated) GESTURE_REFRESH_COOLDOWN_MS else AUTO_REFRESH_COOLDOWN_MS
-            val now = SystemClock.elapsedRealtime()
-            return (now - lastAt >= floor).also { ok -> if (ok) lastAt = now }
-        }
-    }
-
     /** Serializes refresh() invocations so a double-pull only fans out once. */
     private val refreshMutex = Mutex()
-
-    /** Gates the orchestrator-level refresh(); per-tab fetches keep their own dedup. */
-    private val profileCooldown = FetchCooldown()
 
     /**
      * Tick that re-fires the follow-state collector on every pull-to-refresh so
@@ -201,6 +182,7 @@ class ProfileViewModel @Inject constructor(
         val messageSendError: String? = null,
         val messageSentEvent: Long? = null,
         val isRefreshing: Boolean = false,
+        val dataFetchedAt: Long? = null,
         val isFollowingUser: Boolean = false,
         val isFollowerOfViewer: Boolean = false,
         val isFollowLoading: Boolean = false,
@@ -325,6 +307,9 @@ class ProfileViewModel @Inject constructor(
 
     private val activityPaginationState = MutableStateFlow(ActivityPaginationState())
 
+    /** The Status and Messages pages, fetched when their filter first opens. */
+    private val extraActivities = MutableStateFlow(ProfileExtraActivities())
+
     // Overlay for optimistic activity subscription toggles: activityId -> isSubscribed
     private val activitySubscriptionOverrides = MutableStateFlow<Map<Int, Boolean>>(emptyMap())
 
@@ -386,6 +371,10 @@ class ProfileViewModel @Inject constructor(
      */
     private var lastLoadedTargetProfile: UserProfile? = rememberedProfile
 
+    /** Whether a load of the target profile is in flight, so nothing cancels it to start the same one over. */
+    @Volatile
+    private var targetLoading = false
+
     /**
      * Own-profile load failure, set only once the retries below are spent and Room still holds
      * nothing for the active account. The observed profile flow can only emit null in that state,
@@ -430,8 +419,15 @@ class ProfileViewModel @Inject constructor(
                     // notice included, so ProfileContent stays mounted and scroll and tab survive.
                     if (lastLoadedTargetProfile == null) emit(ProfileUiState(isLoading = true))
                     // A rate limit on the first visit keeps the loader up and asks again once it is over.
-                    val fetched = retryAfterRateLimit(shouldWait = { lastLoadedTargetProfile == null }) {
-                        profileRepository.fetchUserProfile(targetUsername, forceNetwork)
+                    targetLoading = true
+                    val fetched = try {
+                        kotlinx.coroutines.withContext(requestSource("profile.open")) {
+                            retryAfterRateLimit(shouldWait = { lastLoadedTargetProfile == null }) {
+                                profileRepository.fetchUserProfile(targetUsername, forceNetwork)
+                            }
+                        }
+                    } finally {
+                        targetLoading = false
                     }
                     when (val result = fetched) {
                         is Result.Success -> {
@@ -607,12 +603,18 @@ class ProfileViewModel @Inject constructor(
 
     private val sectionsAndLists = combine(sections, listParts, ::Pair)
 
+    /** Older pages and the filters' own pages, which join the profile's feed the same way. */
+    private val laterActivities = combine(
+        activityPaginationState.map { it.appended }.distinctUntilChanged { old, new -> old === new },
+        extraActivities.map { it.activities }.distinctUntilChanged { old, new -> old === new },
+    ) { appended, extra -> if (extra.isEmpty()) appended else appended + extra }
+
     private val feedOverlays = combine(
         activitySubscriptionOverrides,
         activityLikeOverrides,
         deletedActivityIds,
         editedActivities,
-        activityPaginationState.map { it.appended }.distinctUntilChanged { old, new -> old === new },
+        laterActivities,
         ::FeedOverlays,
     )
 
@@ -712,13 +714,15 @@ class ProfileViewModel @Inject constructor(
         ::ViewerParts
     )
 
+    private val activityStreams = combine(activityPaginationState, extraActivities, ::Pair)
+
     val uiState: StateFlow<ProfileUiState> = combine(
         shownProfile,
         localState,
         sectionsAndLists,
-        activityPaginationState,
+        activityStreams,
         viewerParts,
-    ) { shown, local, partsAndLists, pagination, viewer ->
+    ) { shown, local, partsAndLists, (pagination, extra), viewer ->
         val (parts, lists) = partsAndLists
         val social = parts.social
         val reviews = parts.reviews
@@ -728,6 +732,7 @@ class ProfileViewModel @Inject constructor(
 
         shown.copy(
             isRefreshing = local.isRefreshing,
+            dataFetchedAt = local.dataFetchedAt,
             isFollowingUser = local.isFollowingUser,
             isFollowerOfViewer = local.isFollowerOfViewer,
             isFollowLoading = local.isFollowLoading,
@@ -819,7 +824,9 @@ class ProfileViewModel @Inject constructor(
             recaps = viewer.recaps,
             viewerAvatarUrl = viewer.avatarUrl,
             activitiesHasNextPage = pagination.hasNextPage,
-            isActivitiesPaginating = pagination.isPaginating
+            isActivitiesPaginating = pagination.isPaginating,
+            isActivityKindLoading = local.selectedActivityFilter in extra.loading,
+            isActivityKindFailed = local.selectedActivityFilter in extra.failed
         )
     }.stateIn(
         scope = viewModelScope,
@@ -835,27 +842,21 @@ class ProfileViewModel @Inject constructor(
     init {
         observeTargetProfileForFollowState()
         openLinkedTab()
-        viewModelScope.launch {
-            val profile = uiState.first { it.profile != null }.profile ?: return@launch
-            if (profile.isLocked) return@launch
-            val profileId = profile.id
-            val result = profileRepository.getPeopleCounts(profileId)
-            if (result is Result.Success) {
-                val (following, followers) = result.data
-                socialState.update {
-                    it.copy(
-                        followingTotal = it.followingTotal ?: following,
-                        followersTotal = it.followersTotal ?: followers
-                    )
-                }
+        // The line under the header says how old the shown profile is. A load records its time before
+        // the profile arrives, and the version moves for one that finished without this screen asking.
+        combine(freshness.version, uiState.map { it.profile?.id }.distinctUntilChanged()) { _, id -> id }
+            .onEach { id ->
+                val fetchedAt = id?.let { freshness.fetchedAt(FreshnessKey.profile(it)) }
+                localState.update { if (it.dataFetchedAt == fetchedAt) it else it.copy(dataFetchedAt = fetchedAt) }
             }
-        }
-        // Overview shows what they are watching, their latest review and, on someone else's
-        // profile, how their list compares, so the anime list and reviews load with the profile.
+            .launchIn(viewModelScope)
+        loadPeopleCounts(refresh = false)
+        // Overview shows what they are watching and, on someone else's profile, how their list
+        // compares, so the anime list loads with the profile. The latest review is asked for when
+        // the Overview reaches its card (LoadOverviewReviews), it is the last block on a phone.
         viewModelScope.launch {
             uiState.first { it.profile != null }
             fetchUserAnimeList()
-            fetchReviews()
         }
 
         if (targetUsername.isNullOrBlank()) {
@@ -886,18 +887,16 @@ class ProfileViewModel @Inject constructor(
             viewerIdFlow.value = activityRepository.getViewerId()
         }
 
-        // Stale-while-revalidate: the cached profile (Apollo normalized cache for a
-        // visited user, Room for the own profile) paints instantly via the cache-first
-        // initial load, then this deferred pass forces the network so the activity feed
-        // and stats reflect reality — without the user having to pull-to-refresh.
-        // Previously this revalidation was also cache-first, so a revisited profile kept
-        // showing the last visit's snapshot (looked inactive) until a manual refresh.
-        // The deferred timing keeps the first frame instant; the cooldown gate prevents
-        // back-to-back VM constructions (rapid screen back-then-in) from re-firing it.
+        // The cached profile paints first, the Apollo cache for another user and Room for your own.
+        // One older than its lifetime is then loaded from the network once, which is what keeps a
+        // revisited profile from looking inactive (#88). One inside its lifetime is left alone.
         viewModelScope.launch {
             delay(500)
-            if (profileCooldown.shouldFetch(userInitiated = false)) {
-                refresh(forceNetwork = true)
+            val profileId = uiState.first { it.profile != null }.profile?.id ?: return@launch
+            // Queue behind a load already on its way. Cancelling it would still be paid for.
+            while (refreshMutex.isLocked || targetLoading) delay(250)
+            if (!freshness.isFresh(FreshnessKey.profile(profileId), Lifetimes.PROFILE)) {
+                refresh(forceNetwork = true, revalidating = true)
             }
         }
     }
@@ -914,6 +913,13 @@ class ProfileViewModel @Inject constructor(
     fun onAction(action: ProfileAction) {
         when (action) {
             is ProfileAction.Refresh -> refresh(forceNetwork = action.forceNetwork)
+            ProfileAction.PullRefresh -> {
+                // A profile that just came back whole has nothing newer, and a pull asks for all of it again.
+                val id = uiState.value.profile?.id
+                if (id == null || !freshness.isFresh(FreshnessKey.profile(id), Lifetimes.PULL_COOLDOWN)) {
+                    refresh(forceNetwork = true)
+                }
+            }
             ProfileAction.RetryStats -> fetchStats(forceRefresh = true)
             ProfileAction.RetryRecaps -> loadRecaps(refresh = false, force = true)
             is ProfileAction.ToggleFollow -> when {
@@ -971,7 +977,7 @@ class ProfileViewModel @Inject constructor(
                 }
             }
 
-            is ProfileAction.AddToPlanning -> addToPlanning(action.mediaId)
+            is ProfileAction.AddToPlanning -> addToPlanning(action.media)
             is ProfileAction.SelectPeopleOrder -> {
                 localState.update { it.copy(peopleOrder = action.order) }
                 fetchSocialData(forceRefresh = true, lists = SocialList.PEOPLE)
@@ -1137,6 +1143,10 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.ExpandCompareSection ->
                 localState.update { it.copy(compareExpanded = it.compareExpanded + action.key) }
             ProfileAction.RetryReviews -> fetchReviews(forceRefresh = true)
+            // A failed first ask is not repeated by scrolling back to the card, the Reviews filter has Retry.
+            ProfileAction.LoadOverviewReviews -> if (reviewsState.value.reviewsErrorMessage == null) fetchReviews()
+            ProfileAction.RetryActivities ->
+                fetchExtraActivities(localState.value.selectedActivityFilter, forceRefresh = true)
             is ProfileAction.SelectCompareType -> {
                 localState.update { it.copy(compareType = action.type) }
                 fetchListToCompare(action.type)
@@ -1312,8 +1322,41 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    private fun refresh(forceNetwork: Boolean = true) {
-        if (forceNetwork && localState.value.selectedTab == ProfileTab.STATS) {
+    /**
+     * @param revalidating the open found the profile older than its lifetime. Only the profile and its
+     *   feed are loaded again: the soft refresh that opened the screen has loaded the open tab already,
+     *   and the follow state and the People lists have been asked for once.
+     */
+    /**
+     * The follower and following totals for the header. Opening the page keeps a total a list page
+     * already brought and takes what is remembered, a pull asks again and shows the answer.
+     */
+    private fun loadPeopleCounts(refresh: Boolean) {
+        viewModelScope.launch(requestSource("profile.counts")) {
+            val profile = uiState.first { it.profile != null }.profile ?: return@launch
+            if (profile.isLocked) return@launch
+            val result = profileRepository.getPeopleCounts(profile.id, refresh)
+            if (result is Result.Success) {
+                val (following, followers) = result.data
+                socialState.update {
+                    if (refresh) {
+                        it.copy(
+                            followingTotal = following ?: it.followingTotal,
+                            followersTotal = followers ?: it.followersTotal
+                        )
+                    } else {
+                        it.copy(
+                            followingTotal = it.followingTotal ?: following,
+                            followersTotal = it.followersTotal ?: followers
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun refresh(forceNetwork: Boolean = true, revalidating: Boolean = false) {
+        if (forceNetwork && !revalidating && localState.value.selectedTab == ProfileTab.STATS) {
             loadRecaps(refresh = true)
             refreshPeople()
         }
@@ -1322,6 +1365,7 @@ class ProfileViewModel @Inject constructor(
         // fires AFTER a rate limit happens; this prevents the burst from
         // queuing in the first place.
         if (!refreshMutex.tryLock()) return
+        if (forceNetwork && !revalidating) loadPeopleCounts(refresh = true)
         localState.update { it.copy(isRefreshing = true) }
         // A refresh replaces the activity seed with a fresh page 1, so drop any
         // lazily-loaded older pages — they'd misalign or duplicate atop the new seed.
@@ -1330,9 +1374,10 @@ class ProfileViewModel @Inject constructor(
         // follow, and the reader it lands under may be pages deep (#164).
         if (forceNetwork) {
             seedActivityPagination(localState.value.selectedActivityFilter.takeIf { it.isFeed } ?: ProfileActivityFilter.ALL)
+            extraActivities.update { it.cleared() }
         }
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.open")) {
             Trace.beginSection("AniSync.Profile.Refresh.Total")
             val totalStart = SystemClock.elapsedRealtime()
             val selectedTab = localState.value.selectedTab
@@ -1347,7 +1392,9 @@ class ProfileViewModel @Inject constructor(
                     try {
                         if (targetUsername.isNullOrBlank()) {
                             profileTimings = loadOwnProfile(forceNetwork)
-                        } else {
+                        } else if (forceNetwork || !targetLoading) {
+                            // A soft refresh landing on a load that is still on its way would cancel it, and
+                            // the request it already sent is paid for either way.
                             targetRefreshSignal.tryEmit(forceNetwork)
                         }
                     } finally {
@@ -1361,7 +1408,7 @@ class ProfileViewModel @Inject constructor(
                     Trace.beginSection("AniSync.Profile.Refresh.ActiveTabJob.$selectedTab")
                     val s = SystemClock.elapsedRealtime()
                     try {
-                        when (selectedTab) {
+                        if (!revalidating) when (selectedTab) {
                             // Social and reviews come in pages, and reloading one cuts it back to
                             // page 1. A soft refresh only fills in a list that has not loaded (#164).
                             ProfileTab.SOCIAL -> {
@@ -1374,6 +1421,8 @@ class ProfileViewModel @Inject constructor(
                                 ProfileActivityFilter.REVIEWS -> fetchReviews(forceRefresh = forceNetwork)
                                 ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS ->
                                     fetchSocialData(forceRefresh = forceNetwork, lists = SocialList.POSTS)
+                                ProfileActivityFilter.STATUS, ProfileActivityFilter.MESSAGES ->
+                                    fetchExtraActivities(localState.value.selectedActivityFilter, forceRefresh = forceNetwork)
                                 else -> Unit
                             }
                             ProfileTab.STATS -> fetchStats(forceRefresh = true)
@@ -1401,7 +1450,7 @@ class ProfileViewModel @Inject constructor(
                 // observer combine() below picks up the tick and runs fetchFollowState.
                 // Only tick on user-initiated (forceNetwork=true) so cold-open doesn't
                 // double-fire follow-state alongside the observer's initial emission.
-                if (!targetUsername.isNullOrBlank() && forceNetwork) {
+                if (!targetUsername.isNullOrBlank() && forceNetwork && !revalidating) {
                     followStateTick.value = SystemClock.elapsedRealtime()
                 }
 
@@ -1420,7 +1469,7 @@ class ProfileViewModel @Inject constructor(
                         "favoritesRest=${profileTimings?.favoritesRestMs ?: -1}ms " +
                         "favoritesPages=${profileTimings?.favoritesPageCount ?: -1} " +
                         "activeTab=${activeTabMs}ms followState=async " +
-                        "forceNetwork=$forceNetwork"
+                        "forceNetwork=$forceNetwork revalidating=$revalidating"
                 )
             } finally {
                 localState.update { it.copy(isRefreshing = false) }
@@ -1485,7 +1534,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     private fun fetchFollowState(userId: Int, policy: CachePolicy = CachePolicy.NetworkFirst) {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.follow")) {
             localState.update { it.copy(isFollowLoading = true) }
             when (val result = profileRepository.getFollowState(userId, policy)) {
                 is Result.Success -> {
@@ -1557,7 +1606,7 @@ class ProfileViewModel @Inject constructor(
         if (reviewsState.value.isReviewsLoading) return
         if (!forceRefresh && reviewsState.value.hasFetchedReviews) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.reviews")) {
             reviewsState.update { it.copy(isReviewsLoading = true, reviewsErrorMessage = null) }
             val userId = uiState.value.profile?.id
             if (userId == null) {
@@ -1594,7 +1643,7 @@ class ProfileViewModel @Inject constructor(
         val current = reviewsState.value
         if (current.isReviewsLoading || current.isReviewsPaginating || !current.reviewsHasNextPage) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.reviews")) {
             reviewsState.update { it.copy(isReviewsPaginating = true) }
             val userId = uiState.value.profile?.id
             if (userId == null) {
@@ -1632,7 +1681,7 @@ class ProfileViewModel @Inject constructor(
         if (current.isPaginating || !current.hasNextPage) return
         val userId = uiState.value.profile?.id?.takeIf { it > 0 } ?: return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.activities")) {
             activityPaginationState.update { it.copy(isPaginating = true) }
             val nextPage = current.page + 1
             val types = activityTypesFor(current.filter)
@@ -1717,10 +1766,13 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    /** The Library row the mutation writes through to is what turns the row's You line on. */
-    private fun addToPlanning(mediaId: Int) {
+    /**
+     * The Library row the mutation writes through to is what turns the row's You line on. The list
+     * row gives it its title half, so the save needs no details fetch.
+     */
+    private fun addToPlanning(media: LibraryEntry) {
         viewModelScope.launch {
-            val result = detailsRepository.updateMediaListEntry(mediaId, LibraryStatus.PLANNING)
+            val result = detailsRepository.updateMediaListEntry(media.mediaId, LibraryStatus.PLANNING, card = media)
             if (result is Result.Error) toastManager.showResultError(result)
         }
     }
@@ -1730,7 +1782,30 @@ class ProfileViewModel @Inject constructor(
         when (filter) {
             ProfileActivityFilter.REVIEWS -> fetchReviews()
             ProfileActivityFilter.THREADS, ProfileActivityFilter.COMMENTS -> fetchSocialData(lists = SocialList.POSTS)
+            ProfileActivityFilter.STATUS, ProfileActivityFilter.MESSAGES -> fetchExtraActivities(filter)
             else -> Unit
+        }
+    }
+
+    /**
+     * Asks for the activity pages [filter] lists beyond the profile's own feed. AniList charges for
+     * each page, so the profile load leaves them out and the filter asks when it first opens. An
+     * answer is kept until a pull, unless [forceRefresh].
+     */
+    private fun fetchExtraActivities(filter: ProfileActivityFilter, forceRefresh: Boolean = false) {
+        if (profileIsLocked()) return
+        val userId = uiState.value.profile?.id?.takeIf { it > 0 } ?: return
+        val roots = filter.extraRoots(own = userId == ownerId())
+        if (roots.isEmpty() || !extraActivities.value.shouldAsk(filter, forceRefresh)) return
+
+        extraActivities.update { it.asking(filter) }
+        val epoch = extraActivities.value.epoch
+        viewModelScope.launch(requestSource("profile.activities")) {
+            val policy = if (forceRefresh) CachePolicy.NetworkOnly else CachePolicy.NetworkFirst
+            when (val result = profileRepository.getUserActivityRoots(userId, roots, policy)) {
+                is Result.Success -> extraActivities.update { it.answered(filter, result.data, epoch) }
+                is Result.Error -> extraActivities.update { it.failed(filter, epoch) }
+            }
         }
     }
 
@@ -1834,7 +1909,7 @@ class ProfileViewModel @Inject constructor(
         val state = favoritesState.value
         if (kind in state.loadingKinds) return
         if (!forceRefresh && kind in state.kinds) return
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.favourites")) {
             val profile = uiState.value.profile ?: uiState.map { it.profile }.filterNotNull().first()
             val shown = when (kind) {
                 FavoriteKind.MANGA -> profile.favoriteMangaOverview.size
@@ -1879,7 +1954,7 @@ class ProfileViewModel @Inject constructor(
         if (favoritesState.value.isAnimeLoading) return
         if (!forceRefresh && favoritesState.value.animeFetched) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.favourites")) {
             val userId = uiState.value.profile?.id?.takeIf { it > 0 } ?: return@launch
             favoritesState.update { it.copy(isAnimeLoading = true) }
             val policy = if (forceRefresh) CachePolicy.NetworkOnly else CachePolicy.NetworkFirst
@@ -1899,7 +1974,7 @@ class ProfileViewModel @Inject constructor(
         if (statsState.value.isStatsLoading) return
         if (!forceRefresh && statsState.value.hasFetchedStats) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.stats")) {
             statsState.update { it.copy(isStatsLoading = true, statsErrorMessage = null) }
             // The Overview tab's cold-open auto-refresh fires this before the profile is
             // necessarily in uiState (the stats fetch races the profile load). Bailing on a
@@ -1908,11 +1983,14 @@ class ProfileViewModel @Inject constructor(
             val userId = uiState.value.profile?.id
                 ?: uiState.map { it.profile?.id }.filterNotNull().first()
 
-            // Force the network on an explicit refresh; otherwise network-first with a
-            // cache fallback (matches the other profile tabs). A cache-first default here
-            // froze the activity-history heatmap at first fetch — the normalized cache
-            // never revalidates on its own, so new activity never showed (#88).
-            val policy = if (forceRefresh) CachePolicy.NetworkOnly else CachePolicy.NetworkFirst
+            // An explicit refresh goes to the network. Otherwise a page fetched inside its lifetime is
+            // read from the cache and an older one comes from the network with the cache as its
+            // fallback. A cache first default with no lifetime froze the activity heatmap (#88).
+            val policy = when {
+                forceRefresh -> CachePolicy.NetworkOnly
+                freshness.isFresh(FreshnessKey.stats(userId), Lifetimes.PROFILE) -> CachePolicy.CacheFirst
+                else -> CachePolicy.NetworkFirst
+            }
             // A rate limit keeps the loader up and asks again once it is over, as the media page does.
             val fetched = retryAfterRateLimit { statisticsRepository.getUserStatistics(userId, policy) }
             when (val result = fetched) {
@@ -2037,7 +2115,7 @@ class ProfileViewModel @Inject constructor(
         if (!force && localState.value.peopleFetched[list]?.containsKey(sort) == true) return
         val userId = uiState.value.profile?.id ?: return
         if (!peopleInFlight.add(list to sort)) return
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.stats")) {
             try {
                 val result = retryAfterRateLimit { statisticsRepository.getPeopleStatistics(userId, list, sort) }
                 val people = (result as? Result.Success)?.data ?: return@launch
@@ -2102,12 +2180,29 @@ class ProfileViewModel @Inject constructor(
             }
     }
 
+    /**
+     * Your own list is in Room already, kept current by the Library and by every edit, so it is read
+     * from there and costs nothing. Someone else's list, and your own before the Library has synced
+     * it, comes from AniList.
+     */
+    private suspend fun loadList(type: MediaType, username: String): Result<List<LibraryEntry>> {
+        if (targetUsername.isNullOrBlank()) {
+            val rows = libraryRepository.observeLibrary(username, type).first()
+            if (rows.isNotEmpty()) return Result.Success(rows)
+        }
+        return if (type == MediaType.MANGA) {
+            profileRepository.getUserMangaList(username)
+        } else {
+            profileRepository.getUserAnimeList(username)
+        }
+    }
+
     private fun fetchUserAnimeList(forceRefresh: Boolean = false) {
         if (profileIsLocked()) return
         if (mediaListState.value.isUserAnimeListLoading) return
         if (!forceRefresh && mediaListState.value.hasFetchedAnimeList) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.list")) {
             mediaListState.update { it.copy(isUserAnimeListLoading = true, animeListFailed = false) }
             val username = uiState.value.profile?.name
             if (username.isNullOrBlank()) {
@@ -2115,7 +2210,7 @@ class ProfileViewModel @Inject constructor(
                 return@launch
             }
 
-            when (val result = profileRepository.getUserAnimeList(username)) {
+            when (val result = loadList(MediaType.ANIME, username)) {
                 is Result.Success -> {
                     val counts = statusCounts(result.data)
                     mediaListState.update {
@@ -2140,7 +2235,7 @@ class ProfileViewModel @Inject constructor(
         if (mediaListState.value.isUserMangaListLoading) return
         if (!forceRefresh && mediaListState.value.hasFetchedMangaList) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.list")) {
             mediaListState.update { it.copy(isUserMangaListLoading = true, mangaListFailed = false) }
             val username = uiState.value.profile?.name
             if (username.isNullOrBlank()) {
@@ -2148,7 +2243,7 @@ class ProfileViewModel @Inject constructor(
                 return@launch
             }
 
-            when (val result = profileRepository.getUserMangaList(username)) {
+            when (val result = loadList(MediaType.MANGA, username)) {
                 is Result.Success -> {
                     val counts = statusCounts(result.data)
                     mediaListState.update {
@@ -2179,7 +2274,7 @@ class ProfileViewModel @Inject constructor(
         val wanted = if (forceRefresh) lists else lists - socialState.value.fetchedSocial
         if (wanted.isEmpty()) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.social")) {
             socialState.update { it.copy(isSocialLoading = true, socialErrorMessage = null) }
             val userId = uiState.value.profile?.id
             if (userId == null) {
@@ -2288,7 +2383,7 @@ class ProfileViewModel @Inject constructor(
             return
         }
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.social")) {
             socialState.update { it.copy(isSocialPaginating = true) }
             val userId = uiState.value.profile?.id
             if (userId == null) {
@@ -2355,7 +2450,7 @@ class ProfileViewModel @Inject constructor(
         val loaded = if (more) current.followRequests else emptyList()
         val page = loaded.size / com.anisync.android.domain.FollowRequestRepository.PER_PAGE + 1
         socialState.update { it.copy(isFollowRequestsLoading = true) }
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("profile.social")) {
             when (val result = followRequests.received(page)) {
                 is Result.Success -> socialState.update {
                     it.copy(

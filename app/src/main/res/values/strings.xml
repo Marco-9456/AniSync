@@ -59,6 +59,7 @@
     <string name="forum_search_prompt">Search discussions, or filter by media, category, author or sort</string>
     <string name="forum_discussions_title">Discussions</string>
     <string name="forum_discussions_empty">No discussions yet — start one</string>
+    <string name="forum_discussions_error">Couldn\'t load discussions.</string>
     <string name="forum_discussions_start">Start a discussion</string>
     <string name="cd_scroll_to_top">Scroll to top</string>
     <string name="forum_thread_title_hint">What do you want to discuss?</string>
@@ -461,6 +462,40 @@
     <string name="settings_recaps_desc">Monthly and yearly recaps, their theme song, and how they reach you</string>
     <string name="settings_storage">Storage</string>
     <string name="settings_storage_subtitle">Cache: %1$s</string>
+    <string name="settings_data_usage">Data usage</string>
+    <string name="settings_data_usage_desc">Refreshing, notification checks and widgets</string>
+    <string name="data_usage_section_refresh">Refresh data</string>
+    <string name="data_usage_refresh_automatic">Automatic</string>
+    <string name="data_usage_refresh_automatic_desc">Screens refresh when what they show has gone out of date.</string>
+    <string name="data_usage_refresh_saver">Data saver</string>
+    <string name="data_usage_refresh_saver_desc">Keeps what you see for longer, so it asks AniList less.</string>
+    <string name="data_usage_refresh_manual">Manual</string>
+    <string name="data_usage_refresh_manual_desc">Refreshes only when you pull down on a screen.</string>
+    <string name="data_usage_android_saver">Android Data Saver is on, so Automatic refreshes like Data saver.</string>
+    <string name="data_usage_section_notifications">Notifications</string>
+    <string name="data_usage_check_title">Check for notifications</string>
+    <string name="data_usage_check_off">Off</string>
+    <string name="data_usage_check_15">Every 15 minutes</string>
+    <string name="data_usage_check_30">Every 30 minutes</string>
+    <string name="data_usage_check_60">Every hour</string>
+    <string name="data_usage_check_180">Every 3 hours</string>
+    <string name="data_usage_check_note">Checking less often asks AniList less. AniSync also checks less after 3 days without opening it and stops after 30. Opening it again puts the checks back.</string>
+    <string name="data_usage_section_widgets">Widgets</string>
+    <string name="data_usage_widgets_title">Update widgets in the background</string>
+    <string name="data_usage_widgets_desc">Keeps the airing schedule and trending list behind your widgets current. Off leaves them as they are.</string>
+    <string name="data_usage_section_links">Links</string>
+    <string name="data_usage_links_users_title">User previews in links</string>
+    <string name="data_usage_links_users_desc">Shows the avatar and name of the user a link points to. Each user is a request of its own, so this uses the request limit faster. Off shows the name as written in the link.</string>
+    <string name="data_usage_section_requests">Requests</string>
+    <string name="data_usage_budget_idle">Nothing counted in the last minute</string>
+    <string name="data_usage_budget_paused">AniList is not accepting requests right now. Updates in the background are paused for a few minutes.</string>
+    <string name="data_usage_budget_today">Requests counted today</string>
+    <string name="data_usage_budget_blocks">Blocked today</string>
+    <string name="data_usage_budget_shared">Other devices or apps on your network used about %1$d of these.</string>
+    <string name="data_usage_budget_note">AniList counts requests per network address, so other devices and apps on the same network share them. Nothing here is sent anywhere.</string>
+    <string name="data_usage_report_title">Copy usage report</string>
+    <string name="data_usage_report_desc">For bug reports. Copies 14 days of request counts and these settings. Nothing is sent until you paste it.</string>
+    <string name="clip_label_usage_report">AniSync usage report</string>
     <string name="settings_app_links">Open App Links</string>
     <string name="settings_app_links_desc">Enable opening anilist.co links directly in app</string>
     <string name="settings_account">Account</string>
@@ -1282,6 +1317,7 @@
     <string name="search_header_users">Users</string>
     <string name="search_header_studios">Studios</string>
     <string name="search_result_studio">Studio</string>
+    <string name="search_other_kinds">Characters, staff and more</string>
     <string name="search_recent_title">Recent searches</string>
     <string name="search_recent_clear_all">Clear all</string>
     <string name="a11y_search_recent_clear_all">Clear all recent searches</string>
@@ -2327,6 +2363,8 @@
     <string name="time_ago_weeks">%1$dw ago</string>
     <string name="time_ago_months">%1$dmo ago</string>
     <string name="time_ago_years">%1$dy ago</string>
+    <!-- Line above a list or page showing data older than it should be: %1$s is a relative time such as "5m ago" or "just now" -->
+    <string name="data_age_updated">Updated %1$s</string>
     <!-- Last reply line on a thread or activity card: %1$s is the user, %2$s a relative time -->
     <string name="forum_last_by">Last by %1$s • %2$s</string>
     <!-- Expandable cards -->
@@ -2396,6 +2434,7 @@
     <string name="toast_title_api_disabled">AniList has paused its API</string>
     <string name="toast_title_error">Something went wrong</string>
     <string name="alert_rate_limited_body">AniList is holding new requests. This retries on its own.</string>
+    <string name="alert_rate_limited_shared_body">Other devices or apps on your network share this limit. This retries on its own.</string>
     <string name="alert_offline_body">Check your network and try again.</string>
     <string name="alert_timeout_body">The request reached AniList but did not finish.</string>
     <string name="alert_deferred_notice">Background sync is waiting for spare requests</string>
@@ -2409,6 +2448,7 @@
     <string name="debug_rate_limit_in_flight">In flight</string>
     <string name="debug_rate_limit_window">Window resets in</string>
     <string name="debug_rate_limit_blocked">Blocked for</string>
+    <string name="debug_rate_limit_api_paused">Background paused for</string>
     <string name="debug_rate_limit_admitted">Admitted</string>
     <string name="debug_rate_limit_paced">Paced</string>
     <string name="debug_rate_limit_deferred">Deferred</string>
@@ -2417,6 +2457,21 @@
     <string name="debug_rate_limit_429s">Rate limited</string>
     <string name="debug_rate_limit_pin">Pin the limit to force the gate to refuse</string>
     <string name="debug_rate_limit_pin_off">Real</string>
+    <!-- Developer tools: request ledger -->
+    <string name="dev_ledger_section">Request ledger</string>
+    <string name="dev_ledger_units_today">Units today</string>
+    <string name="dev_ledger_units_session">Units this session</string>
+    <string name="dev_ledger_unexplained">Spent by others, last minute</string>
+    <string name="dev_ledger_by_source">By source</string>
+    <string name="dev_ledger_col_requests">Req</string>
+    <string name="dev_ledger_col_units">Units</string>
+    <string name="dev_ledger_col_repeats">Repeat</string>
+    <string name="dev_ledger_source_flags">%1$d rate limited, %2$d deferred</string>
+    <string name="dev_ledger_recent">Last %1$d requests</string>
+    <string name="dev_ledger_empty">No requests yet</string>
+    <string name="dev_ledger_clear">Clear session</string>
+    <string name="dev_ledger_entry_cost">%1$d units, %2$s</string>
+    <string name="dev_ledger_entry_detail">%1$s · %2$s · %3$s · waited %4$d ms · left %5$s</string>
     <!-- AniList link card -->
     <string name="link_card_view_activity">View activity</string>
     <!-- Library redesign -->

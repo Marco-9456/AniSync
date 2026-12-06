@@ -63,6 +63,7 @@ import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AsyncRichTextRenderer
+import com.anisync.android.presentation.components.DataAgeRow
 import com.anisync.android.presentation.components.navigation.BackTrailButton
 import com.anisync.android.presentation.navigation.AdaptivePaneDragHandle
 import com.anisync.android.presentation.navigation.COLLAPSED_PANE_ANCHOR
@@ -145,6 +146,7 @@ private const val COLLAPSE_THRESHOLD = 0.04f
 fun ProfileWideLayout(
     profile: UserProfile,
     uiState: ProfileUiState,
+    dataAgeLabel: String?,
     isOwnProfile: Boolean,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
@@ -319,6 +321,7 @@ fun ProfileWideLayout(
                             ProfileIdentityColumn(
                                 profile = profile,
                                 uiState = uiState,
+                                dataAgeLabel = dataAgeLabel,
                                 isOwnProfile = isOwnProfile,
                                 onAction = onAction,
                                 onNotificationsClick = onNotificationsClick,
@@ -446,6 +449,7 @@ private fun identityMinFraction(rowWidth: Dp): Float =
 private fun ProfileIdentityColumn(
     profile: UserProfile,
     uiState: ProfileUiState,
+    dataAgeLabel: String?,
     isOwnProfile: Boolean,
     onAction: (ProfileAction) -> Unit,
     onNotificationsClick: () -> Unit,
@@ -540,6 +544,8 @@ private fun ProfileIdentityColumn(
                             accounts = accounts,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        // Level with the name, between the details and the bio.
+                        DataAgeRow(label = dataAgeLabel, contentPadding = PaddingValues(top = 12.dp))
                         val about = profile.about
                         if (!about.isNullOrBlank()) {
                             Spacer(modifier = Modifier.height(16.dp))

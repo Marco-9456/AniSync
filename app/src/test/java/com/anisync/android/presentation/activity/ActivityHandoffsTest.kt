@@ -8,6 +8,8 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.listActivityBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,5 +81,39 @@ class ActivityHandoffsTest {
         assertEquals("<p>hi</p>", page.body)
         assertTrue(page.isMessage)
         assertEquals(2L, page.createdAt)
+    }
+
+    @Test
+    fun `the editor takes the post its page offered once`() {
+        val offered = aPost(id = 70_001)
+
+        ActivityHandoffs.offerEdit(offered)
+
+        assertEquals(offered, ActivityHandoffs.takeEdit(70_001))
+        assertNull(ActivityHandoffs.takeEdit(70_001))
+    }
+
+    @Test
+    fun `an edit offer is for the post it names`() {
+        ActivityHandoffs.offerEdit(aPost(id = 70_002))
+
+        assertNull(ActivityHandoffs.takeEdit(70_003))
+        assertNotNull(ActivityHandoffs.takeEdit(70_002))
+    }
+
+    @Test
+    fun `a post without its raw text is not offered to the editor`() {
+        ActivityHandoffs.offerEdit(aPost(id = 70_004, markdown = null, isMessage = true))
+
+        assertNull(ActivityHandoffs.takeEdit(70_004))
+    }
+
+    @Test
+    fun `a message with its raw text is offered like a status`() {
+        val message = aPost(id = 70_005, markdown = "see you **tomorrow**", isMessage = true)
+
+        ActivityHandoffs.offerEdit(message)
+
+        assertEquals(message, ActivityHandoffs.takeEdit(70_005))
     }
 }

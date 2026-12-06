@@ -494,11 +494,8 @@ fun NextEpisodeStrip(
     modifier: Modifier = Modifier
 ) {
     val airing = details.nextAiringEpisode ?: return
-    val initiallyRemaining = remember(airing.airingAt, airing.timeUntilAiring) {
-        val initial = (airing.airingAt - System.currentTimeMillis() / 1000).toInt()
-        if (initial > 0) initial else airing.timeUntilAiring.coerceAtLeast(0)
-    }
-    if (initiallyRemaining <= 0) return
+    val remaining = rememberLiveCountdownSeconds(airing)
+    if (remaining <= 0) return
 
     Surface(
         shape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large)),
@@ -523,11 +520,7 @@ fun NextEpisodeStrip(
                 )
             }
             Spacer(modifier = Modifier.width(dimensionResource(R.dimen.spacing_normal)))
-            NextEpisodeCountdownText(
-                episode = airing.episode,
-                airingAt = airing.airingAt,
-                fallbackSeconds = airing.timeUntilAiring
-            )
+            NextEpisodeCountdownText(episode = airing.episode, remaining = remaining)
         }
     }
 }
@@ -535,10 +528,8 @@ fun NextEpisodeStrip(
 @Composable
 private fun NextEpisodeCountdownText(
     episode: Int,
-    airingAt: Long,
-    fallbackSeconds: Int
+    remaining: Int
 ) {
-    val remaining = rememberLiveCountdownSeconds(airingAt, fallbackSeconds)
     Text(
         text = stringResource(
             R.string.details_next_episode_in,

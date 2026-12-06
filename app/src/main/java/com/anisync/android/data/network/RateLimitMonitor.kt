@@ -51,6 +51,12 @@ data class RateLimitStats(
     val refused: Long = 0,
     val retried: Long = 0,
     val rateLimited: Long = 0,
+    /** How much longer background and prefetch work is paused after AniList answered 403. */
+    val apiPausedForMs: Long = 0,
+    /** Units counted in the current window, the server's count plus what has been issued since. */
+    val usedUnits: Int = 0,
+    /** The [com.anisync.android.data.util.Clock] time this was published, so a screen can count the times above down. */
+    val atMs: Long = 0,
 )
 
 /**

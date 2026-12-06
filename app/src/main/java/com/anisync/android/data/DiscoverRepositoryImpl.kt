@@ -25,7 +25,8 @@ import com.apollographql.cache.normalized.fetchPolicy
 import javax.inject.Inject
 
 class DiscoverRepositoryImpl @Inject constructor(
-    private val apolloClient: ApolloClient
+    private val apolloClient: ApolloClient,
+    private val reviewLists: ReviewListMemory
 ) : DiscoverRepository {
 
     override suspend fun getTrending(type: MediaType): Result<List<LibraryEntry>> {
@@ -41,6 +42,18 @@ class DiscoverRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getRecentReviews(
+        mediaType: MediaType?,
+        mediaId: Int?,
+        userId: Int?,
+        sort: com.anisync.android.domain.ReviewSortOption,
+        page: Int,
+        refresh: Boolean
+    ): Result<com.anisync.android.domain.UserReviewsPage> =
+        reviewLists.page(mediaType, mediaId, userId, sort, page, refresh) {
+            fetchRecentReviews(mediaType, mediaId, userId, sort, page)
+        }
+
+    private suspend fun fetchRecentReviews(
         mediaType: MediaType?,
         mediaId: Int?,
         userId: Int?,
@@ -179,7 +192,8 @@ class DiscoverRepositoryImpl @Inject constructor(
         sectionType: String,
         type: MediaType,
         page: Int,
-        format: MediaFormat?
+        format: MediaFormat?,
+        perPage: Int
     ): Result<PaginatedResult<LibraryEntry>> {
         return safeApiCall {
             val (sort, status) = when (sectionType) {
@@ -198,7 +212,7 @@ class DiscoverRepositoryImpl @Inject constructor(
             val response = apolloClient.query(
                 GetPaginatedMediaQuery(
                     page = Optional.present(page),
-                    perPage = Optional.present(20),
+                    perPage = Optional.present(perPage),
                     sort = Optional.present(sort),
                     type = Optional.present(type),
                     status = status?.let { Optional.present(it) } ?: Optional.absent(),

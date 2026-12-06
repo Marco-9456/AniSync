@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.account.AccountManager
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.util.AppLocale
 import com.anisync.android.domain.ActivityEventBus
 import com.anisync.android.domain.ActivityRepository
@@ -15,13 +17,17 @@ import com.anisync.android.domain.FeedFilter
 import com.anisync.android.domain.FeedPage
 import com.anisync.android.domain.FeedRepository
 import com.anisync.android.domain.FeedScope
+import com.anisync.android.domain.LinkPreviewProvider
 import com.anisync.android.domain.MainTab
+import com.anisync.android.domain.PageSchedule
 import com.anisync.android.domain.Result
 import com.anisync.android.domain.TabReselectBus
+import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.observeTab
 import com.anisync.android.domain.UserOptionsRepository
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.util.RevisitCooldown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.persistentListOf
@@ -38,8 +44,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private const val PAGE_SIZE = 25
-
 @HiltViewModel
 class FeedViewModel @Inject constructor(
     private val feedRepository: FeedRepository,
@@ -49,6 +53,7 @@ class FeedViewModel @Inject constructor(
     private val appSettings: AppSettings,
     private val userOptionsRepository: UserOptionsRepository,
     private val toastManager: ToastManager,
+    linkPreviews: LinkPreviewProvider,
     @ApplicationContext private val context: Context,
     tabReselectBus: TabReselectBus
 ) : ViewModel() {
@@ -78,6 +83,12 @@ class FeedViewModel @Inject constructor(
     private var hasLoadedInitially = false
     private var loadJob: Job? = null
 
+    /** Coming back inside the lifetime shows what is drawn, the pull and the filters still ask. */
+    private val revisit = RevisitCooldown({ Lifetimes.FEED_REVISIT })
+
+    /** The link cards of each page, asked for once as the page arrives rather than once per post. */
+    private val linkLookup = FeedLinkLookup(linkPreviews)
+
     init {
         // Which cards offer edit and delete follows the signed-in account, which switching accounts
         // changes under us.
@@ -102,7 +113,7 @@ class FeedViewModel @Inject constructor(
                 if (u.created) {
                     // A new status was posted from the full-screen composer; the feed has no
                     // item to patch, so reload page 1 to pull it in.
-                    load(page = 1, replaceExisting = true)
+                    load(step = 1, replaceExisting = true)
                     return@collect
                 }
                 _uiState.update { state ->
@@ -138,26 +149,34 @@ class FeedViewModel @Inject constructor(
             // the spinner it put up.
             val state = _uiState.value
             if (state.isLoading || state.isRefreshing || state.isPaginating) return
-            load(page = 1, replaceExisting = true, silent = true)
+            if (!revisit.due()) return
+            load(step = 1, replaceExisting = true, silent = true)
             return
         }
         hasLoadedInitially = true
-        load(page = 1)
+        load(step = 1)
     }
 
     fun onAction(action: FeedAction) {
         when (action) {
             is FeedAction.Refresh -> {
-                _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
-                load(page = 1, replaceExisting = true)
+                _uiState.update { it.copy(isRefreshing = true, errorMessage = null, paginationFailed = false) }
+                load(step = 1, replaceExisting = true)
+            }
+
+            is FeedAction.PullRefresh -> {
+                // The page came back a moment ago, so a pull has nothing newer to bring.
+                if (revisit.due(Lifetimes.PULL_COOLDOWN)) onAction(FeedAction.Refresh)
             }
 
             is FeedAction.LoadMore -> {
                 val s = _uiState.value
-                if (!s.hasNextPage || s.isLoading || s.isPaginating) return
+                if (!s.hasNextPage || s.isLoading || s.isPaginating || s.paginationFailed) return
                 _uiState.update { it.copy(isPaginating = true) }
-                load(page = s.currentPage + 1)
+                load(step = s.pagesLoaded + 1)
             }
+
+            is FeedAction.RetryLoadMore -> _uiState.update { it.copy(paginationFailed = false) }
 
             is FeedAction.OnFilterChange -> {
                 if (_uiState.value.filter == action.filter) return
@@ -167,14 +186,14 @@ class FeedViewModel @Inject constructor(
                         filter = action.filter,
                         items = persistentListOf(),
                         hasNextPage = false,
-                        currentPage = 1,
+                        pagesLoaded = 1,
                         isLoading = true,
                         isRefreshing = false,
                         isPaginating = false,
                         errorMessage = null
                     )
                 }
-                load(page = 1, replaceExisting = true)
+                load(step = 1, replaceExisting = true)
             }
 
             is FeedAction.OnScopeChange -> {
@@ -185,14 +204,14 @@ class FeedViewModel @Inject constructor(
                         scope = action.scope,
                         items = persistentListOf(),
                         hasNextPage = false,
-                        currentPage = 1,
+                        pagesLoaded = 1,
                         isLoading = true,
                         isRefreshing = false,
                         isPaginating = false,
                         errorMessage = null
                     )
                 }
-                load(page = 1, replaceExisting = true)
+                load(step = 1, replaceExisting = true)
             }
 
             is FeedAction.OnListTypeChange -> {
@@ -206,14 +225,14 @@ class FeedViewModel @Inject constructor(
                         mediaType = action.mediaType,
                         items = persistentListOf(),
                         hasNextPage = false,
-                        currentPage = 1,
+                        pagesLoaded = 1,
                         isLoading = true,
                         isRefreshing = false,
                         isPaginating = false,
                         errorMessage = null
                     )
                 }
-                load(page = 1, replaceExisting = true)
+                load(step = 1, replaceExisting = true)
             }
 
             is FeedAction.DismissNewActivity -> {
@@ -265,7 +284,7 @@ class FeedViewModel @Inject constructor(
         if (trimmed.isEmpty()) return
 
         _uiState.update { it.copy(isSavingEdit = true) }
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("feed.edit")) {
             val result = when (target.type) {
                 ActivityType.TEXT ->
                     activityRepository.saveTextActivity(trimmed, id = target.id)
@@ -333,7 +352,7 @@ class FeedViewModel @Inject constructor(
             )
         )
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("feed.like")) {
             val result = activityRepository.toggleActivityLike(activityId)
             _uiState.update { state ->
                 val pending = (state.pendingLikeIds - activityId).toPersistentSet()
@@ -397,7 +416,7 @@ class FeedViewModel @Inject constructor(
             )
         }
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("feed.delete")) {
             val result = activityRepository.deleteActivity(activityId)
             _uiState.update { state ->
                 state.copy(pendingDeleteIds = (state.pendingDeleteIds - activityId).toPersistentSet())
@@ -436,7 +455,7 @@ class FeedViewModel @Inject constructor(
         }
         activityEventBus.publish(ActivityUpdate(activityId, isSubscribed = !wasSubscribed))
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("feed.subscribe")) {
             val result = activityRepository.toggleSubscription(activityId, !wasSubscribed)
             if (result is Result.Error) {
                 _uiState.update { state ->
@@ -453,13 +472,14 @@ class FeedViewModel @Inject constructor(
     }
 
     /**
-     * [silent] loads page 1 without the spinner and lays it over what is on screen rather than
+     * [step] counts requests from 1 and [PageSchedule] turns it into AniList's page and size.
+     * [silent] loads the first one without the spinner and lays it over what is on screen rather than
      * replacing it. What it adds on top is what the "new activity" pill offers to scroll to.
      */
-    private fun load(page: Int, replaceExisting: Boolean = false, silent: Boolean = false) {
+    private fun load(step: Int, replaceExisting: Boolean = false, silent: Boolean = false) {
         loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            if (page == 1 && !silent && !_uiState.value.isRefreshing && !_uiState.value.isLoading) {
+        loadJob = viewModelScope.launch(requestSource("feed.page")) {
+            if (step == 1 && !silent && !_uiState.value.isRefreshing && !_uiState.value.isLoading) {
                 _uiState.update { it.copy(isLoading = true) }
             }
 
@@ -477,27 +497,30 @@ class FeedViewModel @Inject constructor(
                         isAuthenticated = false,
                         items = persistentListOf(),
                         hasNextPage = false,
-                        currentPage = 1,
+                        pagesLoaded = 1,
                         errorMessage = null
                     )
                 }
                 return@launch
             }
 
+            val request = PageSchedule.request(step)
             when (val result = feedRepository.getFeed(
-                page = page,
-                perPage = PAGE_SIZE,
+                page = request.page,
+                perPage = request.perPage,
                 filter = state.filter,
                 scope = state.scope,
                 mediaType = state.mediaType
             )) {
                 is Result.Success -> {
                     val data = result.data
+                    if (step == 1) revisit.fetched()
+                    lookUpLinks(data.items)
                     _uiState.update { current ->
                         if (silent && current.items.isNotEmpty()) {
                             return@update current.withFirstPage(data)
                         }
-                        val merged = if (replaceExisting || page == 1) {
+                        val merged = if (replaceExisting || step == 1) {
                             data.items
                         } else {
                             (current.items + data.items).distinctBy { it.id }
@@ -509,40 +532,29 @@ class FeedViewModel @Inject constructor(
                             isAuthenticated = true,
                             items = merged.toPersistentList(),
                             hasNextPage = data.hasNextPage,
-                            currentPage = data.currentPage,
+                            pagesLoaded = step,
                             // Paging on down leaves the pill's offer standing.
-                            newActivityCount = if (page == 1) 0 else current.newActivityCount,
-                            newActivityNeedsReload = page != 1 && current.newActivityNeedsReload,
+                            newActivityCount = if (step == 1) 0 else current.newActivityCount,
+                            newActivityNeedsReload = step != 1 && current.newActivityNeedsReload,
                             errorMessage = null,
-                            errorCode = null
+                            errorCode = null,
+                            paginationFailed = false
                         )
                     }
                 }
 
                 is Result.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            isPaginating = false,
-                            // A refresh that failed under a drawn feed keeps what is on screen;
-                            // with nothing drawn there is nothing to protect, and silence would
-                            // read as "no activity" rather than "this did not load".
-                            errorMessage = if (silent && it.items.isNotEmpty()) {
-                                it.errorMessage
-                            } else {
-                                result.message
-                            },
-                            errorCode = if (silent && it.items.isNotEmpty()) {
-                                it.errorCode
-                            } else {
-                                result.code
-                            }
-                        )
-                    }
+                    // A refresh that failed under a drawn feed keeps what is on screen. With nothing
+                    // drawn there is nothing to protect, and silence would read as "no activity"
+                    // rather than "this did not load".
+                    _uiState.update { it.afterFailedLoad(step, silent, result.message, result.code) }
                 }
             }
         }
+    }
+
+    private fun lookUpLinks(items: List<UserActivity>) {
+        viewModelScope.launch { linkLookup.lookUp(items) }
     }
 
     /**

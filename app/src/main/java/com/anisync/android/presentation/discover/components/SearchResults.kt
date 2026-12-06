@@ -79,7 +79,10 @@ fun SearchResultsRail(
     isGrid: Boolean,
     onCategoryChange: (ResultCategory) -> Unit,
     onGridChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Offers the people lists a refresh mode left out. Null when they were asked for. */
+    onLoadPeople: (() -> Unit)? = null,
+    peopleLoading: Boolean = false
 ) {
     val listState = rememberLazyListState()
     val selectedIndex = categories.indexOf(activeCategory)
@@ -101,6 +104,16 @@ fun SearchResultsRail(
                     onClick = { onCategoryChange(category) }
                 )
             }
+            if (onLoadPeople != null) {
+                item(key = "people") {
+                    RailChip(
+                        label = stringResource(R.string.search_other_kinds),
+                        icon = Icons.Filled.Group,
+                        selected = peopleLoading,
+                        onClick = { if (!peopleLoading) onLoadPeople() }
+                    )
+                }
+            }
         }
     }
 }
@@ -109,7 +122,7 @@ fun SearchResultsRail(
 @Stable
 class SearchResultActions(
     val onMedia: (Int) -> Unit,
-    val onAddToList: (Int) -> Unit,
+    val onAddToList: (LibraryEntry) -> Unit,
     val onCharacter: (Int) -> Unit,
     val onStaff: (Int) -> Unit,
     val onStudio: (Int) -> Unit,
@@ -227,7 +240,7 @@ private class SearchResultSet(
                 entry = item,
                 titleLanguage = titleLanguage,
                 onClick = { actions.onMedia(item.mediaId) },
-                onAddToList = { actions.onAddToList(item.mediaId) },
+                onAddToList = { actions.onAddToList(item) },
                 selected = selected == SearchTarget.Media(item.mediaId),
                 modifier = modifier
             )
@@ -279,7 +292,7 @@ private class SearchResultSet(
                 entry = item,
                 titleLanguage = titleLanguage,
                 onClick = { actions.onMedia(item.mediaId) },
-                onAddToList = { actions.onAddToList(item.mediaId) },
+                onAddToList = { actions.onAddToList(item) },
                 selected = selected == SearchTarget.Media(item.mediaId),
                 modifier = modifier
             )

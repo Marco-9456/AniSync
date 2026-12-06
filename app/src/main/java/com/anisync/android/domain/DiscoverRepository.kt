@@ -67,6 +67,7 @@ interface DiscoverRepository {
      * @param userId Optional author filter (only reviews written by this user)
      * @param sort Ordering applied to the results; defaults to newest first
      * @param page Page number (1-indexed)
+     * @param refresh Ask again and replace the page the app remembers, for a pull to refresh
      * @return Paginated reviews or error
      */
     suspend fun getRecentReviews(
@@ -74,7 +75,8 @@ interface DiscoverRepository {
         mediaId: Int? = null,
         userId: Int? = null,
         sort: ReviewSortOption = ReviewSortOption.Default,
-        page: Int
+        page: Int,
+        refresh: Boolean = false
     ): Result<UserReviewsPage>
     
     /**
@@ -84,12 +86,14 @@ interface DiscoverRepository {
      * @param type MediaType (ANIME or MANGA)
      * @param page Page number (1-indexed)
      * @param format Optional format filter (TV, MOVIE, OVA, etc.)
+     * @param perPage Items in the page. A grid that scrolls takes the size and page from [PageSchedule].
      * @return Paginated result with entries or error
      */
     suspend fun getPaginatedSection(
         sectionType: String,
         type: MediaType,
         page: Int,
-        format: MediaFormat? = null
+        format: MediaFormat? = null,
+        perPage: Int = 20
     ): Result<PaginatedResult<LibraryEntry>>
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.domain.DiscoverRepository
+import com.anisync.android.domain.PageSchedule
 import com.anisync.android.domain.Result
 import com.anisync.android.type.MediaFormat
 import com.anisync.android.type.MediaType
@@ -53,12 +54,14 @@ class SectionGridViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             val currentState = _uiState.value
+            val request = PageSchedule.request(1)
 
             when (val result = discoverRepository.getPaginatedSection(
                 sectionType = sectionType,
                 type = currentState.mediaType,
-                page = 1,
-                format = currentState.selectedFormat
+                page = request.page,
+                format = currentState.selectedFormat,
+                perPage = request.perPage
             )) {
                 is Result.Success -> {
                     val initialKnownIds = result.data.items.map { it.mediaId }.toSet()
@@ -68,7 +71,7 @@ class SectionGridViewModel @Inject constructor(
                             items = result.data.items,
                             knownIds = initialKnownIds,
                             hasNextPage = result.data.hasNextPage,
-                            currentPage = result.data.currentPage,
+                            pagesLoaded = 1,
                             isLoading = false
                         )
                     }
@@ -93,11 +96,15 @@ class SectionGridViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingMore = true) }
 
+            val step = currentState.pagesLoaded + 1
+            val request = PageSchedule.request(step)
+
             when (val result = discoverRepository.getPaginatedSection(
                 sectionType = sectionType,
                 type = currentState.mediaType,
-                page = currentState.currentPage + 1,
-                format = currentState.selectedFormat
+                page = request.page,
+                format = currentState.selectedFormat,
+                perPage = request.perPage
             )) {
                 is Result.Success -> {
                     val newItems = result.data.items.filter { it.mediaId !in currentState.knownIds }
@@ -108,7 +115,7 @@ class SectionGridViewModel @Inject constructor(
                             items = it.items + newItems,
                             knownIds = updatedKnownIds,
                             hasNextPage = result.data.hasNextPage,
-                            currentPage = result.data.currentPage,
+                            pagesLoaded = step,
                             isLoadingMore = false
                         )
                     }
@@ -129,7 +136,7 @@ class SectionGridViewModel @Inject constructor(
                 selectedFormat = format,
                 items = emptyList(),
                 knownIds = emptySet(),
-                currentPage = 1
+                pagesLoaded = 1
             )
         }
         loadInitialData()
@@ -144,7 +151,7 @@ class SectionGridViewModel @Inject constructor(
                 selectedFormat = null,
                 items = emptyList(),
                 knownIds = emptySet(),
-                currentPage = 1
+                pagesLoaded = 1
             )
         }
         loadInitialData()

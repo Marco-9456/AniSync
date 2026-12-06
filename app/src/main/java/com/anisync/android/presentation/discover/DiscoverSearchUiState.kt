@@ -18,9 +18,8 @@ import com.anisync.android.type.MediaType
 data class SearchTotals(val anime: Int = 0, val manga: Int = 0)
 
 /**
- * Pagination bookkeeping for the universal search. Media buckets page
- * independently, while the four entity buckets ride one shared request (and thus
- * one shared page counter), each keeping its own hasNext flag.
+ * Pagination bookkeeping for the universal search. Every category pages on its own, with its own
+ * page counter and hasNext flag, because a page of one is a request for that list alone.
  */
 @Stable
 data class SearchPaging(
@@ -28,10 +27,13 @@ data class SearchPaging(
     val animeHasNext: Boolean = false,
     val mangaPage: Int = 1,
     val mangaHasNext: Boolean = false,
-    val entitiesPage: Int = 1,
+    val charactersPage: Int = 1,
     val charactersHasNext: Boolean = false,
+    val staffPage: Int = 1,
     val staffHasNext: Boolean = false,
+    val usersPage: Int = 1,
     val usersHasNext: Boolean = false,
+    val studiosPage: Int = 1,
     val studiosHasNext: Boolean = false,
     val isLoadingMore: Boolean = false
 ) {
@@ -43,6 +45,28 @@ data class SearchPaging(
         ResultCategory.USERS -> usersHasNext
         ResultCategory.STUDIOS -> studiosHasNext
         ResultCategory.ALL -> false
+    }
+
+    /** The last page of [category] that is in, which is the first until it has been paged. */
+    fun pageFor(category: ResultCategory): Int = when (category) {
+        ResultCategory.ANIME -> animePage
+        ResultCategory.MANGA -> mangaPage
+        ResultCategory.CHARACTERS -> charactersPage
+        ResultCategory.STAFF -> staffPage
+        ResultCategory.USERS -> usersPage
+        ResultCategory.STUDIOS -> studiosPage
+        ResultCategory.ALL -> 1
+    }
+
+    /** [category] once [page] of it is in and whether another follows. The others stay as they are. */
+    fun loaded(category: ResultCategory, page: Int, hasNext: Boolean): SearchPaging = when (category) {
+        ResultCategory.ANIME -> copy(animePage = page, animeHasNext = hasNext)
+        ResultCategory.MANGA -> copy(mangaPage = page, mangaHasNext = hasNext)
+        ResultCategory.CHARACTERS -> copy(charactersPage = page, charactersHasNext = hasNext)
+        ResultCategory.STAFF -> copy(staffPage = page, staffHasNext = hasNext)
+        ResultCategory.USERS -> copy(usersPage = page, usersHasNext = hasNext)
+        ResultCategory.STUDIOS -> copy(studiosPage = page, studiosHasNext = hasNext)
+        ResultCategory.ALL -> this
     }
 }
 
@@ -72,7 +96,11 @@ data class DiscoverSearchUiState(
      * page opened on a ranking does, since a ranking of all time by popularity asks for nothing
      * but the default order.
      */
-    val listsWhenEmpty: Boolean = false
+    val listsWhenEmpty: Boolean = false,
+    /** The people lists were left out of this search and a chip offers them, see [SearchTiers.waitsForTap]. */
+    val peopleOffered: Boolean = false,
+    /** The chip was tapped and the lists are on their way. */
+    val peopleLoading: Boolean = false
 ) {
     val hasSearchResults: Boolean
         get() = searchAnime.isNotEmpty() || searchManga.isNotEmpty() || !groupedResults.isEmpty
@@ -120,6 +148,7 @@ sealed interface DiscoverSearchAction {
     data object LoadTaxonomy : DiscoverSearchAction
     data class OnViewModeChange(val mode: DiscoverViewMode) : DiscoverSearchAction
     data class OnCategoryChange(val category: ResultCategory) : DiscoverSearchAction
+    data object LoadPeople : DiscoverSearchAction
 
     data class RemoveRecentSearch(val query: String) : DiscoverSearchAction
     data object ClearRecentSearches : DiscoverSearchAction
@@ -131,5 +160,5 @@ sealed interface DiscoverSearchAction {
     data class OnBrowseChip(val chip: BrowseChip, val mediaType: MediaType) : DiscoverSearchAction
 
     /** A result's list button: put the title straight on Planning. */
-    data class AddToPlanning(val mediaId: Int) : DiscoverSearchAction
+    data class AddToPlanning(val media: LibraryEntry) : DiscoverSearchAction
 }

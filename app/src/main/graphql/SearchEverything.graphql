@@ -1,9 +1,10 @@
 """
 Single-request universal search: anime, manga and the four entity kinds as aliased Pages in one
-round trip. `$wantAnime` / `$wantManga` / `$wantEntities` gate each bucket via @include, so paging
-one category fetches only its own bucket. `$wantStudios` gates studios apart from the other three
-entities, because the Studios chip lists them before any name is typed. Each media half takes its
-own sort, because a length column means episodes on anime and chapters on manga.
+round trip. `$wantAnime`, `$wantManga`, `$wantCharacters`, `$wantStaff`, `$wantUsers` and
+`$wantStudios` gate each list via @include. Every list is a unit of the rate limit, so paging one
+category asks for its own list and nothing else. Studios have their own gate because the Studios
+chip lists them before any name is typed. Each media half takes its own sort, because a length
+column means episodes on anime and chapters on manga.
 """
 query SearchEverything(
   $search: String,
@@ -11,7 +12,9 @@ query SearchEverything(
   $perPage: Int = 20,
   $wantAnime: Boolean!,
   $wantManga: Boolean!,
-  $wantEntities: Boolean!,
+  $wantCharacters: Boolean!,
+  $wantStaff: Boolean!,
+  $wantUsers: Boolean!,
   $wantStudios: Boolean!,
   $animeSort: [MediaSort],
   $mangaSort: [MediaSort],
@@ -110,7 +113,7 @@ query SearchEverything(
       ...MediaCardFields
     }
   }
-  characters: Page(page: $page, perPage: $perPage) @include(if: $wantEntities) {
+  characters: Page(page: $page, perPage: $perPage) @include(if: $wantCharacters) {
     pageInfo {
       hasNextPage
     }
@@ -127,7 +130,7 @@ query SearchEverything(
       favourites
     }
   }
-  staff: Page(page: $page, perPage: $perPage) @include(if: $wantEntities) {
+  staff: Page(page: $page, perPage: $perPage) @include(if: $wantStaff) {
     pageInfo {
       hasNextPage
     }
@@ -145,7 +148,7 @@ query SearchEverything(
       favourites
     }
   }
-  users: Page(page: $page, perPage: $perPage) @include(if: $wantEntities) {
+  users: Page(page: $page, perPage: $perPage) @include(if: $wantUsers) {
     pageInfo {
       hasNextPage
     }

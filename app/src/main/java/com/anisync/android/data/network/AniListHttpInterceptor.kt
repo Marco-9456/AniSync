@@ -6,6 +6,7 @@ import com.apollographql.apollo.api.http.HttpRequest
 import com.apollographql.apollo.api.http.HttpResponse
 import com.apollographql.apollo.network.http.HttpInterceptor
 import com.apollographql.apollo.network.http.HttpInterceptorChain
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,11 +28,15 @@ import javax.inject.Singleton
  *
  * Every other request is signed with the token that was active when it arrived, and fails with
  * [ApiError.SessionChanged] if a different account is active by the time its answer comes back.
+ *
+ * It is also the one place every network request passes exactly once, so it is where
+ * [RequestLedger] is told what went out, for whom and how it ended.
  */
 @Singleton
 class AniListHttpInterceptor @Inject constructor(
     private val session: SessionTokens,
     private val gate: RateLimitGate,
+    private val ledger: RequestLedger,
 ) : HttpInterceptor {
 
     override suspend fun intercept(
@@ -43,32 +48,65 @@ class AniListHttpInterceptor @Inject constructor(
         val token = if (request.headers.has(AniListIdentity.HEADER_AUTHORIZATION)) null else session.getToken()
         val priority = resolveRequestPriority()
         val cost = request.headers.intValue(RequestCost.HEADER)?.coerceAtLeast(1) ?: 1
-        gate.acquire(priority, cost)
+        val (operation, fingerprint) = RequestStamp.decode(request.headers.value(RequestStamp.HEADER))
+        val ticket = ledger.begin(operation, resolveRequestSource(), priority, cost, fingerprint)
+        var outcome = RequestOutcome.Cancelled
+        var status: Int? = null
+        var remaining: Int? = null
         try {
-            val response = chain.proceed(identify(request, token))
-            gate.onResponse(
-                statusCode = response.statusCode,
-                limit = response.headers.intValue(AniListIdentity.HEADER_RATE_LIMIT),
-                remaining = response.headers.intValue(AniListIdentity.HEADER_RATE_REMAINING),
-                retryAfterSeconds = response.headers.longValue(AniListIdentity.HEADER_RETRY_AFTER),
-                cost = cost,
-            )
-            if (token != null && token != session.getToken()) {
-                // Thrown here, below the normalized cache, so an answer about the previous account
-                // never lands in the cache the next one reads.
-                response.body?.close()
-                NetLog.i(TAG) { "AniSyncNet event=session_changed status=${response.statusCode}" }
-                throw ApiError.SessionChanged()
+            try {
+                gate.acquire(priority, cost)
+            } catch (e: ApiError) {
+                outcome = if (e is ApiError.Deferred) RequestOutcome.Deferred else RequestOutcome.Refused
+                throw e
             }
-            return response
+            ledger.admitted(ticket)
+            try {
+                val response = chain.proceed(identify(request, token))
+                status = response.statusCode
+                remaining = response.headers.intValue(AniListIdentity.HEADER_RATE_REMAINING)
+                gate.onResponse(
+                    statusCode = response.statusCode,
+                    limit = response.headers.intValue(AniListIdentity.HEADER_RATE_LIMIT),
+                    remaining = remaining,
+                    retryAfterSeconds = response.headers.longValue(AniListIdentity.HEADER_RETRY_AFTER),
+                    cost = cost,
+                )
+                if (token != null && token != session.getToken()) {
+                    // Thrown here, below the normalized cache, so an answer about the previous account
+                    // never lands in the cache the next one reads.
+                    outcome = RequestOutcome.SessionChanged
+                    response.body?.close()
+                    NetLog.i(TAG) { "AniSyncNet event=session_changed status=${response.statusCode}" }
+                    throw ApiError.SessionChanged()
+                }
+                outcome = when (response.statusCode) {
+                    in 200..299 -> RequestOutcome.Ok
+                    RateLimitGate.HTTP_TOO_MANY_REQUESTS -> RequestOutcome.RateLimited
+                    else -> RequestOutcome.Failed
+                }
+                return response
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (status == null) outcome = RequestOutcome.Failed
+                throw e
+            } finally {
+                gate.release()
+            }
         } finally {
-            gate.release()
+            ledger.finish(ticket, outcome, status, remaining)
         }
     }
 
     private fun identify(request: HttpRequest, token: String?): HttpRequest {
         val builder = request.newBuilder()
-            .headers(request.headers.filterNot { it.name.equals(RequestCost.HEADER, ignoreCase = true) })
+            .headers(
+                request.headers.filterNot {
+                    it.name.equals(RequestCost.HEADER, ignoreCase = true) ||
+                        it.name.equals(RequestStamp.HEADER, ignoreCase = true)
+                },
+            )
             .addHeader(AniListIdentity.HEADER_USER_AGENT, AniListIdentity.USER_AGENT)
             .addHeader(AniListIdentity.HEADER_REFERER, AniListIdentity.REFERER)
 

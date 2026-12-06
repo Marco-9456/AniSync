@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -115,6 +116,7 @@ import com.anisync.android.type.MediaType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import com.anisync.android.presentation.components.ScrollToTopOnRequest
 import androidx.compose.foundation.layout.Row
@@ -236,6 +238,7 @@ fun DiscoverScreen(
             onOpenCalendar = onNavigateToCalendar,
             onAddToPlanning = { viewModel.onAction(DiscoverAction.AddToPlanning(it)) },
             onRetrySection = { viewModel.onAction(DiscoverAction.RetrySection(it)) },
+            onRailVisible = { viewModel.onAction(DiscoverAction.RailVisible(it)) },
             onReorderSections = { showReorderSheet = true },
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope
@@ -548,12 +551,23 @@ private fun DiscoverContent(
     onReviewClick: (Int) -> Unit,
     onRecentReviewsSeeAllClick: (MediaType) -> Unit,
     onOpenCalendar: () -> Unit,
-    onAddToPlanning: (Int) -> Unit,
+    onAddToPlanning: (LibraryEntry) -> Unit,
     onRetrySection: (DiscoverSection) -> Unit,
+    onRailVisible: (DiscoverSection) -> Unit,
     onReorderSections: () -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
+    // A rail is asked for when the list reaches it, so the list reports what is on screen.
+    val railOrder = rememberUpdatedState(state.sectionOrder)
+    val railVisible = rememberUpdatedState(onRailVisible)
+    LaunchedEffect(mainListState) {
+        snapshotFlow {
+            val visible = mainListState.layoutInfo.visibleItemsInfo
+            railsNearViewport(railOrder.value, visible.firstOrNull()?.key, visible.lastOrNull()?.key)
+        }.distinctUntilChanged().collect { rails -> rails.forEach { railVisible.value(it) } }
+    }
+
     AppPullToRefreshBox(
         isRefreshing = state.isRefreshing,
         onRefresh = onRefresh,
@@ -567,7 +581,7 @@ private fun DiscoverContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp + LocalMainNavBarInset.current)
         ) {
-            if (state.feeds.isInitialLoad) {
+            if (state.isInitialLoad) {
                 item(key = "shimmer", contentType = "shimmer") { DiscoverShimmer() }
                 return@LazyColumn
             }
@@ -628,7 +642,7 @@ private fun LazyListScope.discoverSection(
     onReviewClick: (Int) -> Unit,
     onRecentReviewsSeeAllClick: (MediaType) -> Unit,
     onOpenCalendar: () -> Unit,
-    onAddToPlanning: (Int) -> Unit,
+    onAddToPlanning: (LibraryEntry) -> Unit,
     onRetrySection: (DiscoverSection) -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?
@@ -696,7 +710,7 @@ private fun LazyListScope.discoverSection(
                     onClick = {
                         onMediaClick(items.first().mediaId, TransitionKeys.DISCOVER_SPOTLIGHT)
                     },
-                    onAddClick = { onAddToPlanning(items.first().mediaId) },
+                    onAddClick = { onAddToPlanning(items.first()) },
                     titleLanguage = titleLanguage,
                     modifier = Modifier.padding(horizontal = 24.dp),
                     sharedTransitionScope = sharedTransitionScope,
@@ -718,7 +732,7 @@ private fun LazyListScope.discoverSection(
             }
         }
 
-        DiscoverSection.AIRING_TODAY -> item(key = "airing_timeline", contentType = "timeline") {
+        DiscoverSection.AIRING_TODAY -> item(key = "airing_today_timeline", contentType = "timeline") {
             AiringTimeline(
                 episodes = feeds.airingToday.items,
                 titleLanguage = titleLanguage,
@@ -728,7 +742,7 @@ private fun LazyListScope.discoverSection(
             )
         }
 
-        DiscoverSection.RELEASING_NOW -> item(key = "releasing_rail", contentType = "media_rail") {
+        DiscoverSection.RELEASING_NOW -> item(key = "releasing_now_rail", contentType = "media_rail") {
             MediaMarkerRail(
                 items = feeds.releasing.items,
                 cardWidth = 132.dp,
@@ -975,6 +989,10 @@ private fun SearchResultsContent(
                 activeCategory = category,
                 isGrid = isGrid,
                 onCategoryChange = { onAction(DiscoverSearchAction.OnCategoryChange(it)) },
+                onLoadPeople = if (state.peopleOffered) {
+                    { onAction(DiscoverSearchAction.LoadPeople) }
+                } else null,
+                peopleLoading = state.peopleLoading,
                 onGridChange = { grid ->
                     onAction(
                         DiscoverSearchAction.OnViewModeChange(

@@ -389,6 +389,10 @@ fun DeveloperToolsScreen(
                         (stats.blockedForMs / 1000).toString() + "s",
                         R.string.debug_rate_limit_blocked,
                     )
+                    RateLimitReadout(
+                        (stats.apiPausedForMs / 1000).toString() + "s",
+                        R.string.debug_rate_limit_api_paused,
+                    )
                     RateLimitReadout(stats.admitted.toString(), R.string.debug_rate_limit_admitted)
                     RateLimitReadout(stats.paced.toString(), R.string.debug_rate_limit_paced)
                     RateLimitReadout(stats.deferred.toString(), R.string.debug_rate_limit_deferred)
@@ -436,6 +440,16 @@ fun DeveloperToolsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        val ledger by viewModel.requestLedgerState.collectAsStateWithLifecycle()
+        SettingsGroup {
+            RequestLedgerCard(
+                state = ledger,
+                onClear = { viewModel.onAction(SettingsAction.ClearRequestLedger) },
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         // Toast Debug
         SettingsGroup {
             Surface(
@@ -455,18 +469,22 @@ fun DeveloperToolsScreen(
                     // several kinds (pacing, deferred, a deferred background request) never had a
                     // status to be reached by.
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ToastType.entries.chunked(2).forEach { row ->
+                        // The rate limit has two bodies, so it gets a second button for the shared one.
+                        val samples = ToastType.entries.flatMap { type ->
+                            if (type == ToastType.RATE_LIMITED) listOf(type to false, type to true) else listOf(type to false)
+                        }
+                        samples.chunked(2).forEach { row ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                row.forEach { type ->
+                                row.forEach { (type, shared) ->
                                     FilledTonalButton(
-                                        onClick = { viewModel.onAction(SettingsAction.ShowTestToast(type)) },
+                                        onClick = { viewModel.onAction(SettingsAction.ShowTestToast(type, shared)) },
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = type.name.lowercase().replace('_', ' '),
+                                            text = if (shared) "shared limit" else type.name.lowercase().replace('_', ' '),
                                             style = MaterialTheme.typography.labelMedium,
                                             maxLines = 1
                                         )
@@ -544,7 +562,7 @@ private fun BuildInfoRow(label: String, value: String) {
 
 /** One label-and-value line in the request budget readout. */
 @Composable
-private fun RateLimitReadout(value: String, @StringRes label: Int) {
+internal fun RateLimitReadout(value: String, @StringRes label: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween

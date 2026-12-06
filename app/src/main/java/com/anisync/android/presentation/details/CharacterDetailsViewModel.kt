@@ -51,10 +51,13 @@ class CharacterDetailsViewModel @Inject constructor(
     private var favourite: Boolean? = null
 
     init {
-        loadCharacterDetails()
+        loadPage(allowCached = true)
     }
 
-    fun loadCharacterDetails() {
+    /** The retry on the error page, which asks the network. */
+    fun loadCharacterDetails() = loadPage(allowCached = false)
+
+    private fun loadPage(allowCached: Boolean) {
         viewModelScope.launch {
             // A page already drawn stays up while the network answers, and keeps it on a failure.
             when (_uiState.value) {
@@ -64,7 +67,7 @@ class CharacterDetailsViewModel @Inject constructor(
                     currentPage = 1
                 }
             }
-            when (val result = retryRateLimited { detailsRepository.getCharacterDetails(characterId, 1) }) {
+            when (val result = retryRateLimited { detailsRepository.getCharacterDetails(characterId, 1, allowCached) }) {
                 is Result.Success -> {
                     val fresh = favourite?.let { result.data.copy(isFavourite = it) } ?: result.data
                     recentPages.characters.put(ownerId(), characterId, fresh)

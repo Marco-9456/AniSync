@@ -173,7 +173,16 @@ data class NextAiringEpisode(
     val episode: Int,
     val airingAt: Long,         // unix seconds, absolute — survives cache reads
     val timeUntilAiring: Int    // seconds, snapshot at fetch time (fallback only)
-)
+) {
+    /**
+     * Seconds until it airs, counted from the absolute [airingAt] so the figure stays right across
+     * cache reads and backgrounding, and 0 once it has aired. [timeUntilAiring] was only true when
+     * the title was fetched, so it stands in just when there is no airing time at all.
+     */
+    fun secondsLeft(nowSeconds: Long): Int =
+        if (airingAt > 0) (airingAt - nowSeconds).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        else timeUntilAiring.coerceAtLeast(0)
+}
 
 /**
  * Episodes to measure a theme's coverage against.

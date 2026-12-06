@@ -131,7 +131,7 @@ fun LazyListScope.profileMediaTab(
     transitionPrefix: String,
     listColumns: Int = 1,
     gridColumns: Int = 2,
-    onAddToPlanning: ((Int) -> Unit)? = null,
+    onAddToPlanning: ((LibraryEntry) -> Unit)? = null,
     ownerAvatar: String? = null,
     yourAvatar: String? = null,
     onRemoveFilter: (ProfileListFilters) -> Unit = {},
@@ -284,7 +284,7 @@ fun LazyListScope.profileMediaTab(
                                     leadingIcon = LibraryStatus.PLANNING.toListIcon(),
                                     onClick = {
                                         menuOpen = false
-                                        onAddToPlanning(item.mediaId)
+                                        onAddToPlanning(item)
                                     }
                                 )
                             }

@@ -125,6 +125,12 @@ abstract class AniSyncWidgetProvider<S : Any> : AppWidgetProvider() {
         appWidgetIds.forEach { WidgetState.clear(context, it) }
     }
 
+    // The first widget of a kind makes its data worth syncing, the last one's removal ends it. Not
+    // the tap path, which stays synchronous and never schedules anything.
+    final override fun onEnabled(context: Context) = context.widgetDeps().widgetSync().reconcile()
+
+    final override fun onDisabled(context: Context) = context.widgetDeps().widgetSync().reconcile()
+
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             WidgetIntents.ACTION_SET_STATE -> {

@@ -118,6 +118,9 @@ query GetFullUserProfile(
     id
     isLocked
     privacy
+    isFollowing
+    isFollower
+    isFollowRequested
     options {
       profileColor
     }
@@ -333,25 +336,33 @@ fragment ActivityFields on ActivityUnion {
   }
 }
 
-# AniList answers messengerId with an empty list for anyone but the viewer, so the sent page is
-# only asked for on the viewer's own profile.
-query GetUserActivities($userId: Int, $isViewer: Boolean = false) {
-  allActivities: Page(perPage: 50) {
+# AniList charges for each of these pages on its own, so a caller asks only for the ones it shows:
+# the feed comes with the profile, the status page when the Status filter opens and the message
+# pages when the Messages filter does. AniList answers messengerId with an empty list for anyone but
+# the viewer, so the sent page is only asked for on the viewer's own profile.
+query GetUserActivities(
+  $userId: Int,
+  $withAll: Boolean = true,
+  $withText: Boolean = true,
+  $withReceived: Boolean = true,
+  $withSent: Boolean = false
+) {
+  allActivities: Page(perPage: 50) @include(if: $withAll) {
     activities(userId: $userId, sort: [PINNED, ID_DESC], type_in: [ANIME_LIST, MANGA_LIST, TEXT, MESSAGE]) {
       ...ActivityFields
     }
   }
-  textActivities: Page(perPage: 20) {
+  textActivities: Page(perPage: 20) @include(if: $withText) {
     activities(userId: $userId, sort: [PINNED, ID_DESC], type_in: [TEXT]) {
       ...ActivityFields
     }
   }
-  messageReceived: Page(perPage: 20) {
+  messageReceived: Page(perPage: 20) @include(if: $withReceived) {
     activities(userId: $userId, sort: [ID_DESC], type_in: [MESSAGE]) {
       ...ActivityFields
     }
   }
-  messageSent: Page(perPage: 20) @include(if: $isViewer) {
+  messageSent: Page(perPage: 20) @include(if: $withSent) {
     activities(messengerId: $userId, sort: [ID_DESC], type_in: [MESSAGE]) {
       ...ActivityFields
     }
@@ -706,6 +717,8 @@ fragment FavoriteStaffFields on Staff {
 }
 
 query GetUserPeopleCounts($userId: Int!) {
+  # followers asks for 2 so the two pages do not share a cache record. The cache keys a field by its
+  # name and arguments and ignores the alias, so equal arguments gave both counts the same total.
   following: Page(perPage: 1) {
     pageInfo {
       total
@@ -714,7 +727,7 @@ query GetUserPeopleCounts($userId: Int!) {
       id
     }
   }
-  followers: Page(perPage: 1) {
+  followers: Page(perPage: 2) {
     pageInfo {
       total
     }

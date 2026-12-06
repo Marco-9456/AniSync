@@ -14,6 +14,9 @@ import com.anisync.android.data.AppSettings.Companion.MIN_GRID_COLUMNS
 import com.anisync.android.domain.FeedFilter
 import com.anisync.android.domain.FeedMediaType
 import com.anisync.android.domain.FeedScope
+import com.anisync.android.domain.NotificationIntervals
+import com.anisync.android.domain.RefreshMode
+import com.anisync.android.domain.RefreshModes
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.media.MediaHost
 import com.anisync.android.domain.recap.DEFAULT_KEPT_MONTHS
@@ -304,6 +307,27 @@ class AppSettings @Inject constructor(
     // Notifications setting
     private val _notificationsEnabled = MutableStateFlow(prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, false))
     val notificationsEnabled: StateFlow<Boolean> = _notificationsEnabled.asStateFlow()
+
+    /** Minutes between two checks for new notifications, one of [NotificationIntervals.CHOICES]. */
+    private val _notificationIntervalMinutes = MutableStateFlow(
+        NotificationIntervals.coerce(prefs.getInt(KEY_NOTIFICATION_INTERVAL_MINUTES, NotificationIntervals.DEFAULT))
+    )
+    val notificationIntervalMinutes: StateFlow<Int> = _notificationIntervalMinutes.asStateFlow()
+
+    /** Off stops the airing and trending syncs that only widgets read, the widgets keep what they hold. */
+    private val _widgetsUpdateInBackground = MutableStateFlow(prefs.getBoolean(KEY_WIDGETS_BACKGROUND, true))
+    val widgetsUpdateInBackground: StateFlow<Boolean> = _widgetsUpdateInBackground.asStateFlow()
+
+    /**
+     * Whether a link to a user is looked up for the avatar and the name. Every user is a request of
+     * their own, so it starts off and a link shows the name it was written with.
+     */
+    private val _userLinkPreviews = MutableStateFlow(prefs.getBoolean(KEY_USER_LINK_PREVIEWS, false))
+    val userLinkPreviews: StateFlow<Boolean> = _userLinkPreviews.asStateFlow()
+
+    /** How eagerly screens refresh what they show, which sets every lifetime in `Lifetimes`. */
+    private val _refreshMode = MutableStateFlow(RefreshModes.fromName(prefs.getString(KEY_REFRESH_MODE, null)))
+    val refreshMode: StateFlow<RefreshMode> = _refreshMode.asStateFlow()
 
     // Score Format setting
     private val _userScoreFormat = MutableStateFlow(
@@ -1098,6 +1122,27 @@ class AppSettings @Inject constructor(
         _notificationsEnabled.value = enabled
         prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, enabled).apply()
     }
+
+    fun setWidgetsUpdateInBackground(enabled: Boolean) {
+        _widgetsUpdateInBackground.value = enabled
+        prefs.edit { putBoolean(KEY_WIDGETS_BACKGROUND, enabled) }
+    }
+
+    fun setUserLinkPreviews(enabled: Boolean) {
+        _userLinkPreviews.value = enabled
+        prefs.edit { putBoolean(KEY_USER_LINK_PREVIEWS, enabled) }
+    }
+
+    fun setRefreshMode(mode: RefreshMode) {
+        _refreshMode.value = mode
+        prefs.edit { putString(KEY_REFRESH_MODE, mode.name) }
+    }
+
+    fun setNotificationIntervalMinutes(minutes: Int) {
+        val choice = NotificationIntervals.coerce(minutes)
+        _notificationIntervalMinutes.value = choice
+        prefs.edit { putInt(KEY_NOTIFICATION_INTERVAL_MINUTES, choice) }
+    }
     
     /**
      * Set the preferred score format.
@@ -1586,6 +1631,12 @@ companion object {
             return mode.toNightMode()
         }
 
+        /** The saved refresh mode, read straight from prefs so the first screen already asks by it. */
+        fun persistedRefreshMode(context: Context): RefreshMode =
+            RefreshModes.fromName(
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_REFRESH_MODE, null)
+            )
+
         /** The saved language, read straight from prefs for the same reason as [persistedNightMode]. */
         fun persistedLocale(context: Context): AppLocale {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -1646,6 +1697,10 @@ companion object {
         private const val MAX_BACK_TRAIL_TIPS = 3
 
         private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"
+        private const val KEY_NOTIFICATION_INTERVAL_MINUTES = "notification_interval_minutes"
+        private const val KEY_REFRESH_MODE = "refresh_mode"
+        private const val KEY_WIDGETS_BACKGROUND = "widgets_update_in_background"
+        private const val KEY_USER_LINK_PREVIEWS = "user_link_previews"
         private const val KEY_TITLE_LANGUAGE = "title_language"
         private const val KEY_AVATAR_BACKGROUND_ENABLED = "avatar_background_enabled"
         private const val KEY_DISABLE_AVATAR_SHAPE_PROFILE = "disable_avatar_shape_profile"

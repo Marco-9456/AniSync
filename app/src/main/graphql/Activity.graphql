@@ -46,6 +46,7 @@ query GetActivity($id: Int!) {
       recipientId
       messengerId
       message(asHtml: true, htmlVersion: 2)
+      rawMessage: message(asHtml: false)
       createdAt
       likeCount
       isLiked

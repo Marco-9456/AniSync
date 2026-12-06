@@ -14,5 +14,7 @@ mutation SaveMediaListEntry($mediaId: Int, $status: MediaListStatus, $progress: 
     customLists
     private
     hiddenFromStatusLists
+    updatedAt
+    createdAt
   }
 }

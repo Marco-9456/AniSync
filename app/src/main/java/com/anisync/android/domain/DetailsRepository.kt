@@ -42,11 +42,16 @@ interface DetailsRepository {
      * Sets the viewer's status on [mediaId], adding the title when it is not on a list. A null
      * [progress] leaves AniList's as it is, so adding a title the library has not synced yet keeps
      * the progress logged on it elsewhere.
+     *
+     * The answer to the save is written to the library row without fetching the title again. The
+     * row's title half comes from the library, from the cached details or from [card], the title as
+     * the caller shows it. The details are fetched only when none of them knows the title.
      */
     suspend fun updateMediaListEntry(
         mediaId: Int,
         status: LibraryStatus,
-        progress: Int? = null
+        progress: Int? = null,
+        card: LibraryEntry? = null
     ): Result<Unit>
 
     /**
@@ -67,12 +72,22 @@ interface DetailsRepository {
 
     suspend fun toggleStudioFavourite(studioId: Int, newState: Boolean): Result<Unit>
 
-    suspend fun getCharacterDetails(id: Int, page: Int = 1): Result<CharacterDetails>
+    /**
+     * A character's page. With [allowCached], a first page read within the last few minutes comes
+     * from the cache, which is what opening the page again asks for. A retry, a pull and every
+     * later page leave it off and ask the network. The staff and studio pages work the same way.
+     */
+    suspend fun getCharacterDetails(
+        id: Int,
+        page: Int = 1,
+        allowCached: Boolean = false
+    ): Result<CharacterDetails>
 
     suspend fun getStaffDetails(
         id: Int,
         page: Int = 1,
-        staffMediaPage: Int = 1
+        staffMediaPage: Int = 1,
+        allowCached: Boolean = false
     ): Result<StaffDetails>
 
     /**
@@ -85,7 +100,7 @@ interface DetailsRepository {
     /** Page 2+ of the production-roles grid. Mirror of [getStaffCharactersPage]. */
     suspend fun getStaffProductionPage(id: Int, page: Int): Result<StaffProductionMediaPage>
 
-    suspend fun getStudioDetails(id: Int, page: Int = 1): Result<StudioDetails>
+    suspend fun getStudioDetails(id: Int, page: Int = 1, allowCached: Boolean = false): Result<StudioDetails>
 
     /**
      * Fetch a page of this media's full character (Cast) list. The base
@@ -128,10 +143,15 @@ interface DetailsRepository {
 
     /**
      * Rate a media review.
+     *
+     * @param mediaId the title whose page lists the review, when the caller is that page. AniList's
+     * answer is written into that title's cached reviews, so the page shows it without refetching
+     * the title. Left out, nothing is cached and the caller applies the answer itself.
      */
     suspend fun rateReview(
         reviewId: Int,
-        rating: com.anisync.android.type.ReviewRating
+        rating: com.anisync.android.type.ReviewRating,
+        mediaId: Int? = null
     ): Result<MediaReview>
 
     /**
@@ -156,7 +176,8 @@ interface DetailsRepository {
     ): Result<Pair<List<MediaFollowingEntry>, Boolean>>
 
     /**
-     * Rate a recommendation (like/dislike/clear).
+     * Rate a recommendation (like/dislike/clear). AniList's answer is written into the source
+     * title's cached recommendations, so its page shows it without refetching the title.
      * @param mediaId The source media ID
      * @param recommendationId The recommended media ID
      * @param rating The rating to apply

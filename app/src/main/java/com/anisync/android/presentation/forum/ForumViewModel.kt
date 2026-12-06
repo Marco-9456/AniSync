@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.SearchSurface
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.network.requestSource
+import com.anisync.android.presentation.util.PickerSearch
+import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.ForumSearchFilters
 import com.anisync.android.domain.ForumThread
@@ -42,7 +46,7 @@ import com.anisync.android.domain.MainTab
 import com.anisync.android.domain.TabReselectBus
 import com.anisync.android.domain.observeTab
 
-/** Debounce before a thread search / picker query fires — matches Discover. */
+/** Debounce before a thread search fires, matches Discover. */
 private const val SEARCH_DEBOUNCE_MS = 350L
 
 /** Minimum query length before a text-only search fires; filters bypass this. */
@@ -116,6 +120,12 @@ class ForumViewModel @Inject constructor(
     private var searchPaginationJob: Job? = null
     private var loadJob: Job? = null
 
+    /**
+     * When the Overview's sections last all came back. A return to it inside
+     * [Lifetimes.FORUM_OVERVIEW] shows them as they are, and a pull right after has nothing newer.
+     */
+    private val overviewFetched = RevisitCooldown({ Lifetimes.FORUM_OVERVIEW })
+
     init {
         loadSavedIds()
         observeForumSearch()
@@ -139,20 +149,17 @@ class ForumViewModel @Inject constructor(
     private fun observeThreadEvents() {
         viewModelScope.launch {
             threadEventBus.events.collect { u ->
+                // The Overview's cards are patched below, but a reply, an edit or a delete also
+                // changes what its sections list, so those end the window and the next visit loads.
+                if (u.changesTheOverviewsLists) overviewFetched.forget()
                 _uiState.update { state ->
                     state.copy(
-                        threads = if (u.deleted) {
-                            state.threads.filterNot { it.id == u.id }.toPersistentList()
-                        } else {
-                            state.threads.map { if (it.id == u.id) u.applyTo(it) else it }
-                                .toPersistentList()
-                        },
-                        searchResults = if (u.deleted) {
-                            state.searchResults.filterNot { it.id == u.id }.toPersistentList()
-                        } else {
-                            state.searchResults.map { if (it.id == u.id) u.applyTo(it) else it }
-                                .toPersistentList()
-                        },
+                        threads = u.applyTo(state.threads),
+                        searchResults = u.applyTo(state.searchResults),
+                        overviewPinned = u.applyTo(state.overviewPinned),
+                        overviewRecent = u.applyTo(state.overviewRecent),
+                        overviewRelease = u.applyTo(state.overviewRelease),
+                        overviewNew = u.applyTo(state.overviewNew),
                         savedThreadIds = when (u.isSaved) {
                             true -> (state.savedThreadIds + u.id).toPersistentSet()
                             false -> (state.savedThreadIds - u.id).toPersistentSet()
@@ -182,6 +189,14 @@ class ForumViewModel @Inject constructor(
                 load(page = 1, replaceExisting = true)
             }
 
+            is ForumAction.PullRefresh -> {
+                // The Overview is up to three requests, and a pull right after it came back has nothing newer.
+                if (_uiState.value.feed == ForumFeed.OVERVIEW &&
+                    !overviewFetched.due(Lifetimes.PULL_COOLDOWN)
+                ) return
+                onAction(ForumAction.Refresh)
+            }
+
             is ForumAction.LoadMore -> {
                 if (!_uiState.value.hasNextPage || _uiState.value.isLoading || _uiState.value.isPaginating) return
                 _uiState.update { it.copy(isPaginating = true) }
@@ -191,17 +206,24 @@ class ForumViewModel @Inject constructor(
             is ForumAction.OnFeedChange -> {
                 if (_uiState.value.feed == action.feed) return
                 appSettings.setForumFeed(action.feed.name)
+                // Its sections are still the ones the state holds, so there is nothing to load.
+                val showsAsItIs = action.feed == ForumFeed.OVERVIEW && !overviewFetched.due()
+                if (showsAsItIs) loadJob?.cancel()
                 _uiState.update {
                     it.copy(
                         feed = action.feed,
                         // Recent and New are orderings, so picking one seeds the sort. It is a
                         // starting point, not a lock: every feed still honours the sort control.
                         hubFilters = it.hubFilters.copy(sort = action.feed.defaultSort),
-                        isRefreshing = true,
+                        isLoading = it.isLoading && !showsAsItIs,
+                        isRefreshing = !showsAsItIs,
+                        isPaginating = it.isPaginating && !showsAsItIs,
+                        hasNextPage = it.hasNextPage && !showsAsItIs,
+                        errorMessage = if (showsAsItIs) null else it.errorMessage,
                         openSheet = null
                     )
                 }
-                load(page = 1, replaceExisting = true)
+                if (!showsAsItIs) load(page = 1, replaceExisting = true)
             }
 
             is ForumAction.TogglePinnedExpanded ->
@@ -648,7 +670,9 @@ class ForumViewModel @Inject constructor(
             }
         }
         // The first section already rendered, so a failure in the other two leaves the Overview
-        // short rather than empty, and is not worth a full-screen error.
+        // short rather than empty, and is not worth a full-screen error. A short one is not
+        // recorded, so the next visit or pull asks again.
+        if (release is Result.Success && newly is Result.Success) overviewFetched.fetched()
         return null
     }
 
@@ -793,8 +817,8 @@ class ForumViewModel @Inject constructor(
             }
             return
         }
-        mediaPickerJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
+        mediaPickerJob = viewModelScope.launch(requestSource("picker.media")) {
+            delay(PickerSearch.DEBOUNCE_MS)
             runMediaPickerSearch()
         }
     }
@@ -804,7 +828,7 @@ class ForumViewModel @Inject constructor(
         _uiState.update { it.copy(mediaPickerType = type, mediaPickerResults = persistentListOf()) }
         mediaPickerJob?.cancel()
         if (_uiState.value.mediaPickerQuery.trim().length >= MIN_SEARCH_QUERY_LENGTH) {
-            mediaPickerJob = viewModelScope.launch { runMediaPickerSearch() }
+            mediaPickerJob = viewModelScope.launch(requestSource("picker.media")) { runMediaPickerSearch() }
         }
     }
 
@@ -846,8 +870,8 @@ class ForumViewModel @Inject constructor(
             }
             return
         }
-        authorPickerJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
+        authorPickerJob = viewModelScope.launch(requestSource("picker.author")) {
+            delay(PickerSearch.DEBOUNCE_MS)
             runAuthorPickerSearch()
         }
     }
@@ -855,10 +879,10 @@ class ForumViewModel @Inject constructor(
     private suspend fun runAuthorPickerSearch() {
         val query = _uiState.value.authorPickerQuery
         _uiState.update { it.copy(isAuthorPickerSearching = true) }
-        when (val result = searchRepository.searchAll(query)) {
+        when (val result = searchRepository.searchUsers(query)) {
             is Result.Success -> _uiState.update {
                 it.copy(
-                    authorPickerResults = result.data.users.toPersistentList(),
+                    authorPickerResults = result.data.toPersistentList(),
                     isAuthorPickerSearching = false
                 )
             }

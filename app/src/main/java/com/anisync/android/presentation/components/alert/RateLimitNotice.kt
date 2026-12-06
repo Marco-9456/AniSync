@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anisync.android.data.network.RateLimitMonitor
@@ -31,10 +32,14 @@ val LocalRateLimitMonitor = staticCompositionLocalOf<RateLimitMonitor?> { null }
  * `delay` stretched by Doze, used to leave the toast gone while pull-to-refresh was still swallowing
  * gestures: a dead gesture with nothing on screen to explain it. The deadline is the truth, so the
  * notice is re-raised against it until it passes.
+ *
+ * [sharedLimit] is whether the ledger saw other devices or apps on the address spending the limit.
+ * Each raise reads it again, so a notice that goes up again says so as soon as that becomes true.
  */
 @Composable
-fun RateLimitNotice(monitor: RateLimitMonitor, toastManager: ToastManager) {
+fun RateLimitNotice(monitor: RateLimitMonitor, toastManager: ToastManager, sharedLimit: Boolean = false) {
     val status by monitor.status.collectAsStateWithLifecycle()
+    val shared by rememberUpdatedState(sharedLimit)
 
     when (val current = status) {
         is RateLimitStatus.Blocked -> {
@@ -50,6 +55,7 @@ fun RateLimitNotice(monitor: RateLimitMonitor, toastManager: ToastManager) {
                         retryAtElapsedMs = current.retryAtElapsedMs,
                         totalSeconds = remaining,
                         key = key,
+                        shared = shared,
                     )
                     // Wake just after the toast has counted itself out. Still blocked means raise it
                     // again, against the seconds actually left rather than the ones it started with.

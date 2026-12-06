@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.domain.DiscoverRepository
 import com.anisync.android.domain.Result
+import com.anisync.android.data.network.requestSource
+import com.anisync.android.presentation.util.PickerSearch
 import com.anisync.android.domain.SearchRepository
 import com.anisync.android.type.MediaType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,9 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-/** Debounce before a picker query fires — matches the forum search pickers. */
-private const val SEARCH_DEBOUNCE_MS = 350L
 
 /** Minimum query length before a picker search fires. */
 private const val MIN_SEARCH_QUERY_LENGTH = 2
@@ -116,7 +115,7 @@ class RecentReviewsViewModel @Inject constructor(
     }
 
     private fun loadInitial() {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("reviews.list")) {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             knownIds = emptySet()
 
@@ -146,7 +145,7 @@ class RecentReviewsViewModel @Inject constructor(
         val current = _uiState.value
         if (current.isLoadingMore || !current.hasNextPage || current.isLoading) return
 
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("reviews.list")) {
             _uiState.update { it.copy(isLoadingMore = true) }
 
             when (val result = fetch(page = current.currentPage + 1)) {
@@ -197,8 +196,8 @@ class RecentReviewsViewModel @Inject constructor(
             }
             return
         }
-        mediaPickerJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
+        mediaPickerJob = viewModelScope.launch(requestSource("picker.media")) {
+            delay(PickerSearch.DEBOUNCE_MS)
             runMediaPickerSearch()
         }
     }
@@ -208,7 +207,7 @@ class RecentReviewsViewModel @Inject constructor(
         _uiState.update { it.copy(mediaPickerType = type, mediaPickerResults = persistentListOf()) }
         mediaPickerJob?.cancel()
         if (_uiState.value.mediaPickerQuery.trim().length >= MIN_SEARCH_QUERY_LENGTH) {
-            mediaPickerJob = viewModelScope.launch { runMediaPickerSearch() }
+            mediaPickerJob = viewModelScope.launch(requestSource("picker.media")) { runMediaPickerSearch() }
         }
     }
 
@@ -249,8 +248,8 @@ class RecentReviewsViewModel @Inject constructor(
             }
             return
         }
-        authorPickerJob = viewModelScope.launch {
-            delay(SEARCH_DEBOUNCE_MS)
+        authorPickerJob = viewModelScope.launch(requestSource("picker.author")) {
+            delay(PickerSearch.DEBOUNCE_MS)
             runAuthorPickerSearch()
         }
     }
@@ -258,10 +257,10 @@ class RecentReviewsViewModel @Inject constructor(
     private suspend fun runAuthorPickerSearch() {
         val query = _uiState.value.authorPickerQuery
         _uiState.update { it.copy(isAuthorPickerSearching = true) }
-        when (val result = searchRepository.searchAll(query)) {
+        when (val result = searchRepository.searchUsers(query)) {
             is Result.Success -> _uiState.update {
                 it.copy(
-                    authorPickerResults = result.data.users.toPersistentList(),
+                    authorPickerResults = result.data.toPersistentList(),
                     isAuthorPickerSearching = false
                 )
             }

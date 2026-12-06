@@ -1,0 +1,15 @@
+query GetPlanningPremieres($mediaIds: [Int!], $airingAfter: Int!, $airingBefore: Int!) {
+  Page(perPage: 50) {
+    airingSchedules(
+      mediaId_in: $mediaIds
+      episode: 1
+      airingAt_greater: $airingAfter
+      airingAt_lesser: $airingBefore
+      sort: [TIME]
+    ) {
+      id
+      airingAt
+      mediaId
+    }
+  }
+}

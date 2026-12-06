@@ -157,6 +157,17 @@ interface ProfileRepository {
     ): Result<UserActivitiesPage>
 
     /**
+     * Fetch the activity pages in [roots] and nothing else. The profile load carries
+     * [ActivityRoot.ALL], the Status and Messages filters ask for theirs when they first open. The
+     * sent page is answered for the viewer's own profile only, so it is left out for anyone else's.
+     */
+    suspend fun getUserActivityRoots(
+        userId: Int,
+        roots: Set<ActivityRoot>,
+        policy: CachePolicy = CachePolicy.NetworkFirst
+    ): Result<List<UserActivity>>
+
+    /**
      * Fetch the activities a user posted inside one day, newest-first.
      *
      * [fromEpochSeconds] and [toEpochSeconds] bound the same UTC day the Activity History
@@ -181,8 +192,12 @@ interface ProfileRepository {
         policy: CachePolicy = CachePolicy.NetworkFirst
     ): Result<List<LibraryEntry>>
 
-    /** Following and follower totals alone, for the header. */
-    suspend fun getPeopleCounts(userId: Int): Result<Pair<Int?, Int?>>
+    /**
+     * Following and follower totals alone, for the header. An answer is kept for an hour, and a follow,
+     * an unfollow or a removed follower made through this repository ends it early. A pull passes
+     * [refresh] to ask again whatever is kept.
+     */
+    suspend fun getPeopleCounts(userId: Int, refresh: Boolean = false): Result<Pair<Int?, Int?>>
 
     /** The profile carries 25 of each favourite kind, this pages through the rest. */
     suspend fun getFavoritesOfKind(

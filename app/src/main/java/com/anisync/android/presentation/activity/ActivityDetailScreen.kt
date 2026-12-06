@@ -291,6 +291,7 @@ fun ActivityDetailScreen(
                                         leadingIcon = Icons.Default.Edit,
                                         onClick = {
                                             showOverflow = false
+                                            activity?.let(ActivityHandoffs::offerEdit)
                                             onEditActivity(activityId)
                                         }
                                     )

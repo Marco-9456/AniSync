@@ -5,10 +5,13 @@ import android.content.Context
 import com.anisync.android.GetViewerQuery
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.NotificationBadgeStore
+import com.anisync.android.data.PlanningPremiereStore
+import com.anisync.android.data.freshness.FreshnessStore
 import com.anisync.android.data.local.dao.AiringScheduleDao
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.dao.SavedForumThreadDao
+import com.anisync.android.data.network.withRequestSource
 import com.anisync.android.domain.AccountMemory
 import com.anisync.android.domain.ActivityRepository
 import com.anisync.android.domain.PreferencesRepository
@@ -60,6 +63,8 @@ class AccountManager @Inject constructor(
     private val activityRepository: Lazy<ActivityRepository>,
     private val tokenedClientFactory: Lazy<TokenedApolloClientFactory>,
     private val accountMemory: Lazy<AccountMemory>,
+    private val freshness: Lazy<FreshnessStore>,
+    private val planningPremieres: Lazy<PlanningPremiereStore>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -138,6 +143,8 @@ class AccountManager @Inject constructor(
                 // Drop the removed account's notification dedup state and cached token client.
                 preferencesRepository.get().clearForAccount(id)
                 accountMemory.get().forget(id)
+                freshness.get().forgetOwner(id)
+                planningPremieres.get().forget(id)
                 // Recaps hold the account's whole list history, so they leave with it.
                 runCatching { recapRepository.get().clearOwner(id) }
                 recapNotices.get().clear(id)
@@ -236,7 +243,9 @@ class AccountManager @Inject constructor(
     private suspend fun resolveAccount(token: String, expiresInSeconds: Long): Account? {
         val client = tokenedClientFactory.get().create(token)
         return try {
-            val viewer = client.query(GetViewerQuery()).execute().data?.Viewer ?: return null
+            val viewer = withRequestSource("account.identify") {
+                client.query(GetViewerQuery()).execute().data?.Viewer
+            } ?: return null
             Account(
                 id = viewer.id,
                 name = viewer.name ?: "",
@@ -263,9 +272,9 @@ class AccountManager @Inject constructor(
     private suspend fun clearLocalState() {
         withContext(Dispatchers.IO) {
             runCatching { apolloClient.get().apolloStore.clearAll() }
-            // Cached title pages are shared by every account, and a page falls back to the entry
-            // on its row when the library has none for the title.
-            mediaDetailsDao.get().clearListEntries()
+            // Cached title pages are shared by every account. A page falls back to the entry on its
+            // row when the library has none for the title, and its heart and votes are the viewer's.
+            mediaDetailsDao.get().clearViewerState()
             savedForumThreadDao.get().deleteAll()
             // Notification dedup is per-account now (kept across switches) and not wiped here.
             appSettings.clearAccountScoped()

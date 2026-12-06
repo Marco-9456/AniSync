@@ -10,11 +10,16 @@ import java.util.concurrent.ConcurrentHashMap
  * Coalesces rapid, idempotent mutations (likes, favourites, ratings, progress)
  * keyed by entity id, so a burst of taps collapses into at most one network call.
  *
- * Each [submit] cancels the pending flush for that key and reschedules; only the
+ * Each [submit] restarts the quiet time of the pending flush for that key. Only the
  * value that survives [debounceMs] of quiet is committed. If the settled value
  * equals the last server-committed value — e.g. like → unlike → like, or +1 then
  * −1 on progress — **nothing** is sent. Optimistic UI updates happen at the call
  * site, immediately; this class only governs when (and whether) the network fires.
+ *
+ * A commit that is already out is never cancelled. A [submit] that arrives meanwhile is
+ * kept, and once the commit ends it is weighed against what the commit left as the
+ * committed value, after its own quiet time. Cutting the request instead would leave the
+ * server ahead of the baseline, so a return to the old value would be skipped as a no-op.
  *
  * The ViewModel owns optimistic state and error rollback. This is deliberately the
  * single throttle primitive shared across like/favourite/rating/progress sites
@@ -35,7 +40,14 @@ class MutationCoalescer<K : Any, V>(
      */
     private val commit: suspend (key: K, value: V) -> Boolean
 ) {
-    private val jobs = ConcurrentHashMap<K, Job>()
+    private class Slot<V> {
+        var target: V? = null
+        var pending = false
+        var sending = false
+        var job: Job? = null
+    }
+
+    private val slots = ConcurrentHashMap<K, Slot<V>>()
     private val committed = ConcurrentHashMap<K, V>()
 
     /**
@@ -47,9 +59,13 @@ class MutationCoalescer<K : Any, V>(
         committed.putIfAbsent(key, value)
     }
 
-    /** Force [key]'s committed baseline to [value] (e.g. after an external refresh). */
+    /**
+     * Force [key]'s committed baseline to [value] (e.g. after an external refresh). A value
+     * waiting to be sent counted from the old baseline, so it is dropped.
+     */
     fun reset(key: K, value: V) {
         committed[key] = value
+        slots[key]?.let { slot -> synchronized(slot) { slot.pending = false } }
     }
 
     /**
@@ -58,20 +74,63 @@ class MutationCoalescer<K : Any, V>(
      * already matches the committed value, in which case the burst was a no-op.
      */
     fun submit(key: K, target: V) {
-        jobs.remove(key)?.cancel()
-        jobs[key] = scope.launch {
-            delay(debounceMs)
-            if (committed[key] == target) {
-                jobs.remove(key)
-                return@launch
-            }
-            if (commit(key, target)) committed[key] = target
-            jobs.remove(key)
+        val slot = slots.computeIfAbsent(key) { Slot() }
+        synchronized(slot) {
+            slot.target = target
+            slot.pending = true
+            // The commit that is out looks again when it ends.
+            if (slot.sending) return
+            slot.job?.cancel()
+            slot.job = scope.launch { flush(key, slot) }
         }
     }
 
-    /** Cancel any pending flush for [key] without committing (e.g. on entity removal). */
+    private suspend fun flush(key: K, slot: Slot<V>) {
+        delay(debounceMs)
+        while (true) {
+            val target = synchronized(slot) {
+                if (!slot.pending) {
+                    slot.job = null
+                    return
+                }
+                slot.pending = false
+                @Suppress("UNCHECKED_CAST")
+                val settled = slot.target as V
+                if (committed[key] == settled) {
+                    slot.job = null
+                    return
+                }
+                slot.sending = true
+                settled
+            }
+            val sent = try {
+                commit(key, target)
+            } finally {
+                synchronized(slot) { slot.sending = false }
+            }
+            if (sent) committed[key] = target
+            synchronized(slot) {
+                if (!slot.pending) {
+                    slot.job = null
+                    return
+                }
+            }
+            delay(debounceMs)
+        }
+    }
+
+    /**
+     * Drop any value waiting for [key] without committing (e.g. on entity removal). A commit
+     * that is already out is left to finish.
+     */
     fun cancel(key: K) {
-        jobs.remove(key)?.cancel()
+        val slot = slots[key] ?: return
+        synchronized(slot) {
+            slot.pending = false
+            if (!slot.sending) {
+                slot.job?.cancel()
+                slot.job = null
+            }
+        }
     }
 }

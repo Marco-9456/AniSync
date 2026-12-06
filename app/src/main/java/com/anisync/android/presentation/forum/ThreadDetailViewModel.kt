@@ -3,6 +3,7 @@ package com.anisync.android.presentation.forum
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.ForumComment
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.PaginatedResult
@@ -13,6 +14,7 @@ import com.anisync.android.domain.parser.RichTextParser
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastAction
 import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.util.RevisitCooldown
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -41,6 +43,12 @@ class ThreadDetailViewModel @Inject constructor(
 
     private val _actions = MutableSharedFlow<ThreadDetailAction>()
     val actions: SharedFlow<ThreadDetailAction> = _actions.asSharedFlow()
+
+    /**
+     * When a pull last brought the thread and its comments back. Opening the thread does not count,
+     * since the repository may have answered that from memory.
+     */
+    private val pulled = RevisitCooldown(Lifetimes.PULL_COOLDOWN)
 
     init {
         // An external full-screen body edit (the EditThreadBody route) publishes the new body to the
@@ -179,6 +187,11 @@ class ThreadDetailViewModel @Inject constructor(
         if (!forceRefresh && !wantsNewAnchor && state.thread?.id == threadId && state.errorMessage == null) {
             return
         }
+        // A pull seconds after the last one came back has nothing newer to bring.
+        if (forceRefresh && !pulled.due()) return
+        // Opening the thread plainly may be answered from memory. A pull, or a link to one comment,
+        // is asking for what is there now.
+        val allowCached = !forceRefresh && targetCommentId == null
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -192,7 +205,7 @@ class ThreadDetailViewModel @Inject constructor(
 
             val sort = _uiState.value.commentSort
 
-            val threadDeferred = async { forumRepository.getThread(threadId) }
+            val threadDeferred = async { forumRepository.getThread(threadId, allowCached) }
             val savedDeferred = async { forumRepository.isThreadSaved(threadId) }
             val viewerDeferred = async { forumRepository.getViewerId() }
 
@@ -232,7 +245,8 @@ class ThreadDetailViewModel @Inject constructor(
                 targetCommentId != null && targetPageResult !is Result.Success
 
             val commentsResult =
-                forumRepository.getComments(threadId, page = resolvedPage, sort = sort)
+                forumRepository.getComments(threadId, page = resolvedPage, sort = sort, allowCached = allowCached)
+            if (forceRefresh && commentsResult is Result.Success) pulled.fetched()
 
             val parsedBody = thread.body?.let { rawHtml ->
                 withContext(Dispatchers.Default) {

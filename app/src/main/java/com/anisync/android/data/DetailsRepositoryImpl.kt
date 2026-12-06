@@ -13,6 +13,8 @@ import com.anisync.android.GetStudioDetailsQuery
 import com.anisync.android.GetViewerListEntryQuery
 import com.anisync.android.SaveMediaListEntryMutation
 import com.anisync.android.ToggleFavouriteMutation
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.freshness.allowStaleInManual
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.dao.MediaDetailsDao
 import com.anisync.android.data.local.entity.LibraryEntryEntity
@@ -22,8 +24,8 @@ import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toApiStatus
 import com.anisync.android.data.mapper.toCardHeader
 import com.anisync.android.data.mapper.toDomainStatus
-import com.anisync.android.data.mapper.todayUtcMillis
 import com.anisync.android.data.util.dataOrThrow
+import com.anisync.android.domain.RefreshMode
 import com.anisync.android.data.util.safeApiCall
 import com.anisync.android.domain.CharacterDetails
 import com.anisync.android.domain.CharacterInfo
@@ -63,7 +65,6 @@ import com.anisync.android.fragment.PersonHeightFields
 import com.anisync.android.fragment.StaffProductionMediaFields
 import com.anisync.android.fragment.StaffVoicedCharacterFields
 import com.anisync.android.fragment.ViewerListEntryFields
-import com.anisync.android.type.MediaSeason
 import com.anisync.android.type.MediaType
 import com.anisync.android.util.stripHtml
 import com.apollographql.apollo.ApolloClient
@@ -71,9 +72,11 @@ import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.doNotStore
 import com.apollographql.cache.normalized.fetchPolicy
+import com.apollographql.cache.normalized.isFromCache
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val HOUR_MS = 60L * 60L * 1000L
 private const val DAY_MS = 24L * HOUR_MS
@@ -118,9 +121,10 @@ class DetailsRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
     private val mediaDetailsDao: MediaDetailsDao,
     private val libraryDao: LibraryDao,
-    private val favouriteOverrideStore: FavouriteOverrideStore,
+    private val pageReads: EntityPageReads,
     private val refreshTimes: LibraryRefreshTimes,
-    private val accountStore: com.anisync.android.data.account.AccountStore
+    private val accountStore: com.anisync.android.data.account.AccountStore,
+    private val reviewLists: ReviewListMemory
 ) : DetailsRepository {
 
     private fun currentOwnerId(): Int = accountStore.activeOwnerId()
@@ -388,7 +392,7 @@ class DetailsRepositoryImpl @Inject constructor(
         refreshTimes.markEntryChecked(owner, base.mediaId, askedAt)
         val row = libraryDao.getEntry(owner, base.mediaId)
         when (val plan = planListEntrySync(rowWhenAsked, row, server, askedAt)) {
-            ListEntrySync.Keep -> Unit
+            ListEntrySync.Keep -> fillThinRow(owner, base)
             ListEntrySync.Drop -> {
                 libraryDao.deleteByMediaId(owner, base.mediaId)
                 mediaDetailsDao.updateListEntry(base.mediaId, null, null, null, null, null, null)
@@ -408,6 +412,15 @@ class DetailsRepositoryImpl @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * A row an add to planning wrote from a card lacks the title's header, so the page gives it the
+     * one it holds. Only a [header] that is complete counts, and a row that has its own is left.
+     */
+    private suspend fun fillThinRow(owner: Int, header: LibraryEntry) {
+        if (!header.headerFetched) return
+        libraryDao.fillHeader(owner, header.toEntity(header.type ?: MediaType.ANIME).copy(ownerId = owner))
     }
 
     /** The title's half of a library row, filled the way the list sync fills it. */
@@ -449,15 +462,18 @@ class DetailsRepositoryImpl @Inject constructor(
         val now = System.currentTimeMillis()
 
         // The cached airing countdown has already elapsed (an episode aired since we
-        // cached this): the data is provably stale, so refetch regardless of TTL.
+        // cached this): the data is provably stale, so refetch regardless of TTL. Data saver and
+        // Manual leave that to the lifetime, or a show airing weekly would refetch at every open.
         // nextAiringEpisodeTime is a Unix timestamp in seconds.
-        val countdownElapsed =
+        val countdownElapsed = Lifetimes.current == RefreshMode.Automatic &&
             cached.nextAiringEpisodeTime?.let { it * 1000L < now } == true
 
         val age = now - cached.lastUpdated
         val stale = countdownElapsed || age >= staleAfterMillis(cached.status)
+        if (stale) return refreshMediaDetails(id)
 
-        return if (stale) refreshMediaDetails(id) else Result.Success(Unit)
+        accountStore.activeAccount.value?.id?.let { fillThinRow(it, cached.toLibraryEntry()) }
+        return Result.Success(Unit)
     }
 
     override suspend fun refreshListEntryIfStale(mediaId: Int): Result<Unit> =
@@ -494,88 +510,64 @@ class DetailsRepositoryImpl @Inject constructor(
      * Airing / upcoming media changes often (new episodes, countdown, schedule
      * publication) so it expires quickly; finished media rarely changes so it lingers.
      */
-    private fun staleAfterMillis(status: String): Long = when (status) {
-        "RELEASING" -> 3 * HOUR_MS          // weekly episodes + live countdown
-        "NOT_YET_RELEASED" -> 6 * HOUR_MS   // air schedule can be published any time
-        "FINISHED", "CANCELLED" -> 7 * DAY_MS
-        else -> DAY_MS                       // HIATUS / unknown
+    private fun staleAfterMillis(status: String): Long {
+        val ladder = when (status) {
+            "RELEASING" -> 3 * HOUR_MS          // weekly episodes + live countdown
+            "NOT_YET_RELEASED" -> 6 * HOUR_MS   // air schedule can be published any time
+            "FINISHED", "CANCELLED" -> 7 * DAY_MS
+            else -> DAY_MS                       // HIATUS / unknown
+        }
+        return Lifetimes.details(ladder.milliseconds).inWholeMilliseconds
     }
 
     override suspend fun updateMediaListEntry(
         mediaId: Int,
         status: LibraryStatus,
-        progress: Int?
+        progress: Int?,
+        card: LibraryEntry?
     ): Result<Unit> {
+        val owner = accountStore.activeAccount.value?.id
         return safeApiCall {
+            val rowWhenAsked = owner?.let { libraryDao.getEntry(it, mediaId) }
+            val askedAt = System.currentTimeMillis()
             val response = apolloClient.mutation(listStatusMutation(mediaId, status, progress)).execute()
+            val saved = response.data?.SaveMediaListEntry
+            if (saved == null || response.hasErrors()) {
+                throw Exception(response.errors?.firstOrNull()?.message ?: "Update failed")
+            }
+            if (owner != null && rowWhenAsked == null) pageReads.listMembershipChanged(owner)
+            // After a switch while the save was out, the rows belong to the other account.
+            if (owner == null || accountStore.activeAccount.value?.id != owner) return@safeApiCall
 
-            if (response.data?.SaveMediaListEntry != null && !response.hasErrors()) {
-                refreshMediaDetails(mediaId)
-                val owner = currentOwnerId()
-                val existingEntry = libraryDao.getEntry(owner, mediaId)
-
-                if (existingEntry != null) {
-                    libraryDao.updateStatusAndProgress(owner, mediaId, status, progress ?: existingEntry.progress)
-                } else {
-                    val savedEntry = response.data?.SaveMediaListEntry
-                    val cachedMedia = mediaDetailsDao.getById(mediaId)
-
-                    if (cachedMedia != null) {
-                        val newEntry = com.anisync.android.data.local.entity.LibraryEntryEntity(
-                            id = savedEntry?.id ?: 0,
-                            ownerId = owner,
-                            mediaId = mediaId,
-                            titleRomaji = cachedMedia.titleRomaji,
-                            titleEnglish = cachedMedia.titleEnglish,
-                            titleNative = cachedMedia.titleNative,
-                            titleUserPreferred = cachedMedia.titleUserPreferred,
-                            coverUrl = cachedMedia.coverUrl,
-                            progress = progress ?: savedEntry?.progress ?: 0,
-                            totalEpisodes = cachedMedia.episodes,
-                            totalChapters = cachedMedia.chapters,
-                            totalVolumes = cachedMedia.volumes,
-                            mediaType = cachedMedia.mediaType,
-                            status = status,
-                            nextAiringEpisode = cachedMedia.nextAiringEpisode,
-                            timeUntilAiring = null,
-                            mediaStatus = cachedMedia.status,
-                            nextAiringEpisodeTime = cachedMedia.nextAiringEpisodeTime,
-                            score = 0.0,
-                            rewatches = 0,
-                            notes = null,
-                            startedAt = if (status == LibraryStatus.CURRENT) todayUtcMillis() else null,
-                            completedAt = null,
-                            updatedAt = System.currentTimeMillis(),
-                            createdAt = System.currentTimeMillis(),
-                            mediaStartDate = null,
-                            averageScore = cachedMedia.score,
-                            coverColor = cachedMedia.coverColor,
-                            bannerUrl = cachedMedia.bannerUrl,
-                            trailerId = cachedMedia.trailer?.id,
-                            trailerSite = cachedMedia.trailer?.site,
-                            trailerThumbnail = cachedMedia.trailer?.thumbnail,
-                            season = cachedMedia.season?.let { MediaSeason.safeValueOf(it) },
-                            duration = cachedMedia.duration,
-                            headerFetched = true
-                        )
-                        libraryDao.insertOrReplace(newEntry)
-                    }
-                }
+            // The save answers with the entry, so only the title's half of the row is missing. The
+            // details fetch that used to supply it is paid for when nothing else knows the title.
+            val media = mediaHalfForSave(rowWhenAsked, mediaDetailsDao.getById(mediaId), card)
+            if (media != null) {
+                syncLibraryEntry(owner, media, rowWhenAsked, saved.asViewerEntry(), askedAt)
             } else {
-                val errorMessage = response.errors?.firstOrNull()?.message ?: "Update failed"
-                throw Exception(errorMessage)
+                refreshMediaDetails(mediaId)
+            }
+            // A change made in the same second leaves the row on the older status, so it takes this one.
+            libraryDao.getEntry(owner, mediaId)?.takeIf { it.status != status }?.let { row ->
+                libraryDao.updateStatusAndProgress(owner, mediaId, status, progress ?: row.progress)
             }
         }
     }
 
     override suspend fun deleteMediaListEntry(entryId: Int, mediaId: Int): Result<Unit> {
+        val owner = currentOwnerId()
         return safeApiCall {
             val response = apolloClient.mutation(
                 DeleteMediaListEntryMutation(id = Optional.present(entryId))
             ).execute()
 
             if (response.data?.DeleteMediaListEntry?.deleted == true && !response.hasErrors()) {
-                libraryDao.deleteByMediaId(currentOwnerId(), mediaId)
+                pageReads.listMembershipChanged(owner)
+                // After a switch while the delete was out, the rows belong to the other account.
+                if (currentOwnerId() != owner) return@safeApiCall
+                libraryDao.deleteByMediaId(owner, mediaId)
+                // The page reads this copy once the library has no row, so it has to agree.
+                mediaDetailsDao.updateListEntry(mediaId, null, null, null, null, null, null)
             } else {
                 val errorMessage = response.errors?.firstOrNull()?.message ?: "Delete failed"
                 throw Exception(errorMessage)
@@ -636,6 +628,7 @@ class DetailsRepositoryImpl @Inject constructor(
         characterId: Int,
         newState: Boolean
     ): Result<Unit> {
+        val owner = pageReads.owner()
         return safeApiCall {
             val mutation = ToggleFavouriteMutation(
                 animeId = Optional.absent(),
@@ -657,7 +650,8 @@ class DetailsRepositoryImpl @Inject constructor(
             // Override bridges AniList's eventual-consistency window: a follow-up
             // Character(id) query can still return the pre-toggle isFavourite for
             // several seconds. Cleared by getCharacterDetails once server catches up.
-            favouriteOverrideStore.set(FavouriteEntity.CHARACTER, characterId, newState)
+            // The cached page still holds the old flag, so it stops being served as well.
+            pageReads.toggled(FavouriteEntity.CHARACTER, characterId, newState, owner)
         }
     }
 
@@ -665,6 +659,7 @@ class DetailsRepositoryImpl @Inject constructor(
         staffId: Int,
         newState: Boolean
     ): Result<Unit> {
+        val owner = pageReads.owner()
         return safeApiCall {
             val mutation = ToggleFavouriteMutation(
                 animeId = Optional.absent(),
@@ -682,7 +677,7 @@ class DetailsRepositoryImpl @Inject constructor(
                 throw Exception(errorMessage)
             }
             // See toggleCharacterFavourite — paged response + EC window.
-            favouriteOverrideStore.set(FavouriteEntity.STAFF, staffId, newState)
+            pageReads.toggled(FavouriteEntity.STAFF, staffId, newState, owner)
         }
     }
 
@@ -690,6 +685,7 @@ class DetailsRepositoryImpl @Inject constructor(
         studioId: Int,
         newState: Boolean
     ): Result<Unit> {
+        val owner = pageReads.owner()
         return safeApiCall {
             val mutation = ToggleFavouriteMutation(
                 animeId = Optional.absent(),
@@ -707,18 +703,21 @@ class DetailsRepositoryImpl @Inject constructor(
                 throw Exception(errorMessage)
             }
             // See toggleCharacterFavourite — paged response + EC window.
-            favouriteOverrideStore.set(FavouriteEntity.STUDIO, studioId, newState)
+            pageReads.toggled(FavouriteEntity.STUDIO, studioId, newState, owner)
         }
     }
 
-    override suspend fun getCharacterDetails(id: Int, page: Int): Result<CharacterDetails> {
+    override suspend fun getCharacterDetails(id: Int, page: Int, allowCached: Boolean): Result<CharacterDetails> {
         return safeApiCall {
-            // NetworkOnly: the toggle favourite mutation does not patch the normalized
-            // cache, so CacheFirst would serve stale isFavourite on re-entry.
+            // The toggle favourite mutation does not patch the normalized cache, so the page comes
+            // from it only while EntityPageReads vouches for it.
+            val owner = pageReads.owner()
+            val firstPage = page == 1
             val response = apolloClient.query(
                 GetCharacterDetailsQuery(id = id, page = Optional.presentIfNotNull(page))
             )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .fetchPolicy(pageReads.policy(FavouriteEntity.CHARACTER, id, firstPage, allowCached, owner))
+                .allowStaleInManual()
                 .execute()
 
             val charData = response.data?.Character
@@ -770,12 +769,11 @@ class DetailsRepositoryImpl @Inject constructor(
                 )
             }?.distinctBy { it.id } ?: emptyList()
 
-            val serverIsFav = charData.isFavourite ?: false
-            // Bridge AniList eventual consistency: clear override if server caught up,
-            // else apply override on top of (stale) server value.
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.CHARACTER, id, serverIsFav)
-            val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.CHARACTER, id) ?: serverIsFav
+            // Bridge AniList eventual consistency: a toggle set here wins until the server says
+            // the same, and the page counts as fetched only once it does.
+            val effectiveIsFav = pageReads.settle(
+                FavouriteEntity.CHARACTER, id, charData.isFavourite ?: false, response.isFromCache, firstPage, owner
+            )
 
             CharacterDetails(
                 id = charData.id ?: 0,
@@ -904,7 +902,8 @@ class DetailsRepositoryImpl @Inject constructor(
 
     override suspend fun rateReview(
         reviewId: Int,
-        rating: com.anisync.android.type.ReviewRating
+        rating: com.anisync.android.type.ReviewRating,
+        mediaId: Int?
     ): Result<MediaReview> {
         return safeApiCall {
             val response = apolloClient.mutation(
@@ -920,6 +919,17 @@ class DetailsRepositoryImpl @Inject constructor(
 
             val rateReviewData = response.data?.RateReview
                 ?: throw Exception("Failed to rate review")
+            reviewLists.changed()
+
+            mediaId?.let {
+                mediaDetailsDao.updateReviewRating(
+                    id = it,
+                    reviewId = rateReviewData.id,
+                    rating = rateReviewData.rating ?: 0,
+                    ratingAmount = rateReviewData.ratingAmount ?: 0,
+                    userRating = rateReviewData.userRating?.name
+                )
+            }
 
             MediaReview(
                 id = rateReviewData.id,
@@ -959,6 +969,13 @@ class DetailsRepositoryImpl @Inject constructor(
             val data = response.data?.SaveRecommendation
                 ?: throw Exception("Failed to rate recommendation")
 
+            mediaDetailsDao.updateRecommendationRating(
+                id = mediaId,
+                recommendedId = recommendationId,
+                rating = data.rating ?: 0,
+                userRating = data.userRating?.name
+            )
+
             Pair(data.rating ?: 0, data.userRating?.name)
         }
     }
@@ -967,6 +984,8 @@ class DetailsRepositoryImpl @Inject constructor(
     private var cachedViewerId: Int? = null
 
     private suspend fun resolveViewerId(): Int? {
+        // The signed in account's id is the viewer's id, so nothing needs asking AniList.
+        accountStore.activeAccount.value?.id?.takeIf { it > 0 }?.let { return it }
         cachedViewerId?.let { return it }
         return try {
             val response = apolloClient.query(com.anisync.android.GetViewerQuery())
@@ -1027,6 +1046,7 @@ class DetailsRepositoryImpl @Inject constructor(
             if (response.hasErrors() || response.data?.SaveReview == null) {
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Failed to save review")
             }
+            reviewLists.changed()
 
             // Pull the new review into the cached details so the section updates.
             refreshMediaDetails(mediaId)
@@ -1044,6 +1064,7 @@ class DetailsRepositoryImpl @Inject constructor(
             if (response.hasErrors() || response.data?.DeleteReview?.deleted != true) {
                 throw Exception(response.errors?.firstOrNull()?.message ?: "Failed to delete review")
             }
+            reviewLists.changed()
 
             // Drop the deleted review from the cached details.
             refreshMediaDetails(mediaId)
@@ -1053,10 +1074,13 @@ class DetailsRepositoryImpl @Inject constructor(
     override suspend fun getStaffDetails(
         id: Int,
         page: Int,
-        staffMediaPage: Int
+        staffMediaPage: Int,
+        allowCached: Boolean
     ): Result<StaffDetails> {
         return safeApiCall {
-            // See getCharacterDetails — favourite toggle doesn't update the cache.
+            // See getCharacterDetails for how a page comes from the cache.
+            val owner = pageReads.owner()
+            val firstPage = page == 1 && staffMediaPage == 1
             val response = apolloClient.query(
                 GetStaffDetailsQuery(
                     id = id,
@@ -1064,7 +1088,8 @@ class DetailsRepositoryImpl @Inject constructor(
                     staffMediaPage = Optional.presentIfNotNull(staffMediaPage)
                 )
             )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .fetchPolicy(pageReads.policy(FavouriteEntity.STAFF, id, firstPage, allowCached, owner))
+                .allowStaleInManual()
                 .execute()
 
             val staffData = response.data?.Staff
@@ -1080,10 +1105,9 @@ class DetailsRepositoryImpl @Inject constructor(
                 ?.distinctBy { it.characterId }
                 ?: emptyList()
 
-            val serverIsFav = staffData.isFavourite ?: false
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.STAFF, id, serverIsFav)
-            val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.STAFF, id) ?: serverIsFav
+            val effectiveIsFav = pageReads.settle(
+                FavouriteEntity.STAFF, id, staffData.isFavourite ?: false, response.isFromCache, firstPage, owner
+            )
 
             val productionMedia = staffData.staffMedia?.edges
                 ?.mapNotNull { it?.staffProductionMediaFields?.toDomain() }
@@ -1170,13 +1194,16 @@ class DetailsRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getStudioDetails(id: Int, page: Int): Result<StudioDetails> {
+    override suspend fun getStudioDetails(id: Int, page: Int, allowCached: Boolean): Result<StudioDetails> {
         return safeApiCall {
-            // See getCharacterDetails — favourite toggle doesn't update the cache.
+            // See getCharacterDetails for how a page comes from the cache.
+            val owner = pageReads.owner()
+            val firstPage = page == 1
             val response = apolloClient.query(
                 GetStudioDetailsQuery(id = Optional.present(id), page = Optional.present(page))
             )
-                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .fetchPolicy(pageReads.policy(FavouriteEntity.STUDIO, id, firstPage, allowCached, owner))
+                .allowStaleInManual()
                 .execute()
 
             val studioData = response.data?.Studio
@@ -1222,10 +1249,9 @@ class DetailsRepositoryImpl @Inject constructor(
                 ?.map { (_, group) -> group.firstOrNull { it.isMainStudio } ?: group.first() }
                 ?: emptyList()
 
-            val serverIsFav = studioData.isFavourite
-            favouriteOverrideStore.clearIfMatches(FavouriteEntity.STUDIO, id, serverIsFav)
-            val effectiveIsFav =
-                favouriteOverrideStore.get(FavouriteEntity.STUDIO, id) ?: serverIsFav
+            val effectiveIsFav = pageReads.settle(
+                FavouriteEntity.STUDIO, id, studioData.isFavourite, response.isFromCache, firstPage, owner
+            )
 
             StudioDetails(
                 id = studioData.id,

@@ -64,9 +64,11 @@ import coil3.compose.rememberAsyncImagePainter
 import androidx.navigation.NavHostController
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.MediaReview
 import com.anisync.android.domain.UserProfile
+import com.anisync.android.presentation.components.DataAgeRow
 import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.LocalScrolledAway
 import com.anisync.android.presentation.components.MediaTypeToggle
@@ -82,6 +84,7 @@ import com.anisync.android.presentation.components.LocalWhatsNew
 import com.anisync.android.presentation.components.WhatsNewDot
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.components.rememberActiveWhatsNew
+import com.anisync.android.presentation.components.rememberDataAgeLabel
 import com.anisync.android.presentation.details.components.ReviewDetailsSheet
 import com.anisync.android.presentation.profile.components.DirectMessageInputSheet
 import com.anisync.android.presentation.profile.components.ProfileAboutOverlay
@@ -207,10 +210,17 @@ fun ProfileContent(
 
     BackHandler(enabled = uiState.selectedTab.isPage) { onAction(ProfileAction.ClosePage) }
 
+    val dataAgeLabel = rememberDataAgeLabel(
+        fetchedAtMs = uiState.dataFetchedAt,
+        lifetime = { Lifetimes.PROFILE },
+        hold = uiState.isRefreshing || uiState.isLoading,
+    )
+
     if (LocalAdaptiveInfo.current.profileTwoPane) {
         ProfileWideLayout(
             profile = profile,
             uiState = uiState,
+            dataAgeLabel = dataAgeLabel,
             isOwnProfile = isOwnProfile,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
@@ -380,7 +390,7 @@ fun ProfileContent(
     Box(modifier = Modifier.fillMaxSize()) {
     AppPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
-        onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.Refresh()) },
+        onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.PullRefresh) },
         modifier = Modifier.fillMaxSize(),
         topInset = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding(),
         // The page only pulls from its top, where the header's banner sits exactly over this one.
@@ -449,6 +459,11 @@ fun ProfileContent(
                     aboutMorphKey = aboutMorphKey,
                 )
                 if (uiState.isShowingSavedCopy) SavedCopyNotice(onRetry = { onAction(ProfileAction.Refresh()) })
+                // Level with the name above it, under the 16dp that header already keeps below its details.
+                DataAgeRow(
+                    label = dataAgeLabel,
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 8.dp),
+                )
             }
             }
         },
@@ -726,6 +741,9 @@ internal fun LazyListScope.profileSelectedTabContent(
                 },
                 loadFailed = uiState.isActivityFailed,
                 onRetry = { onAction(ProfileAction.Refresh()) },
+                kindLoading = uiState.isActivityKindLoading,
+                kindFailed = uiState.isActivityKindFailed,
+                onRetryKind = { onAction(ProfileAction.RetryActivities) },
                 selectedActivityId = (selectedTarget as? ProfileTarget.Activity)?.id,
             )
         }
@@ -776,7 +794,7 @@ internal fun LazyListScope.profileSelectedTabContent(
                 // List rows are wide, so 2-up is the most that stays legible.
                 listColumns = statsColumns.coerceAtMost(2),
                 gridColumns = studioColumns.coerceAtLeast(2),
-                onAddToPlanning = if (isOwnProfile) null else { mediaId -> onAction(ProfileAction.AddToPlanning(mediaId)) },
+                onAddToPlanning = if (isOwnProfile) null else { media -> onAction(ProfileAction.AddToPlanning(media)) },
                 ownerAvatar = profile.avatarUrl,
                 yourAvatar = uiState.viewerAvatarUrl,
                 onRemoveFilter = { onAction(ProfileAction.SetListFilters(it)) },
@@ -887,7 +905,8 @@ internal fun rememberOverviewBlocks(
                 onAction(ProfileAction.SelectTab(ProfileTab.ACTIVITY))
                 onAction(ProfileAction.SelectActivityFilter(ProfileActivityFilter.REVIEWS))
             },
-            onReviewClick = onReviewClick
+            onReviewClick = onReviewClick,
+            onReviewsNeeded = { onAction(ProfileAction.LoadOverviewReviews) }
         )
     }
 }
@@ -1139,7 +1158,7 @@ internal fun ProfileRefreshList(
 ) {
     AppPullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
-        onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.Refresh()) },
+        onRefresh = rememberRateLimitedRefresh { onAction(ProfileAction.PullRefresh) },
         modifier = Modifier.fillMaxSize(),
         topInset = topPadding
     ) {

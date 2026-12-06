@@ -1,0 +1,237 @@
+package com.anisync.android.worker
+
+import android.content.Context
+import com.anisync.android.AiringScheduleQuery
+import com.anisync.android.data.AppSettings
+import com.anisync.android.data.StreamingService
+import com.anisync.android.data.account.AccountStore
+import com.anisync.android.data.freshness.FreshnessKey
+import com.anisync.android.data.freshness.FreshnessStore
+import com.anisync.android.data.local.dao.AiringScheduleDao
+import com.anisync.android.data.local.dao.LibraryDao
+import com.anisync.android.data.local.entity.AiringScheduleEntity
+import com.anisync.android.data.util.ApiError
+import com.anisync.android.domain.LibraryStatus
+import com.anisync.android.type.MediaListStatus
+import com.anisync.android.widget.AiringTodayWidgetProvider
+import com.anisync.android.widget.UpNextWidgetProvider
+import com.anisync.android.widget.WeeklyCalendarWidgetProvider
+import com.anisync.android.widget.core.WidgetRefresh
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
+import com.apollographql.cache.normalized.FetchPolicy
+import com.apollographql.cache.normalized.doNotStore
+import com.apollographql.cache.normalized.fetchPolicy
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+
+/**
+ * The global airing schedule sync that the schedule widgets read. It pulls the coming week a page at a
+ * time, stores each page as it lands and carries on from the next one after a page the gate refused.
+ * What runs it, and when, is the job that owns the schedule.
+ */
+class AiringSync @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val apolloClient: ApolloClient,
+    private val airingScheduleDao: AiringScheduleDao,
+    private val libraryDao: LibraryDao,
+    private val accountStore: AccountStore,
+    private val appSettings: AppSettings,
+    private val freshness: FreshnessStore,
+    private val progress: AiringSyncProgress,
+) {
+
+    private companion object {
+        /**
+         * Pages of 50 to pull, enough to cover a full week of global airings.
+         *
+         * The loop still stops early on `hasNextPage`, so quiet weeks cost fewer requests, and the
+         * interceptor's token bucket paces whatever is left.
+         */
+        const val MAX_PAGES = 10
+
+        /** Rows dropped per statement, under the 999 variables SQLite allows on older Android. */
+        const val DELETE_CHUNK = 500
+    }
+
+    suspend fun run(): SyncOutcome {
+        return try {
+            val calendar = java.util.Calendar.getInstance()
+            calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            calendar.set(java.util.Calendar.MINUTE, 0)
+            calendar.set(java.util.Calendar.SECOND, 0)
+            calendar.set(java.util.Calendar.MILLISECOND, 0)
+            val startOfDaySeconds = calendar.timeInMillis / 1000
+            // Fetch 7 days of data for future widget support
+            val endOfWeekSeconds = startOfDaySeconds + (7 * 86400)
+
+            val preferredStreamingService = appSettings.getPreferredStreamingServiceDirect()
+            // -1 is the signed out owner sentinel the library rows already use.
+            val ownerId = accountStore.activeAccount.value?.id ?: -1
+            val freshnessOwner = freshness.owner()
+
+            val seenIds = HashSet<Int>()
+            // A sync the gate interrupted carries on from its page. The pages before it are already
+            // stored, so a resumed run cannot tell which old rows it never saw.
+            var page = progress.resumePage(ownerId, startOfDaySeconds)
+            val resumed = page > 1
+            var hasNextPage = true
+
+            // Sorted by TIME, so a low cap truncates the far end of the week rather than thinning
+            // it evenly. Three pages was about 150 airings, roughly the first two days globally,
+            // which is why a watchlist spread across the week only partly showed up.
+            while (page <= MAX_PAGES && hasNextPage) {
+                val response = apolloClient.query(
+                    AiringScheduleQuery(
+                        page = Optional.present(page),
+                        perPage = Optional.present(50),
+                        airingAtGreater = Optional.present(startOfDaySeconds.toInt()),
+                        airingAtLesser = Optional.present(endOfWeekSeconds.toInt())
+                    )
+                )
+                    // Query variables repeat within a day, so the implicit
+                    // CacheFirst default turned intraday refreshes into no-ops
+                    // and schedule changes (delays, swaps) were never picked up.
+                    .fetchPolicy(FetchPolicy.NetworkOnly)
+                    .doNotStore(true)
+                    .execute()
+
+                if (response.hasErrors()) {
+                    return SyncOutcome.Retry
+                }
+
+                val pageData = response.data?.Page
+                val schedules = pageData?.airingSchedules?.filterNotNull() ?: emptyList()
+
+                val pageEntities = schedules.mapNotNull { schedule ->
+                    val media = schedule.media ?: return@mapNotNull null
+                    val mId = media.id
+
+                    // The viewer's own list status comes back with the query, so prefer it over a
+                    // local lookup. The local library may not have synced yet, and this worker
+                    // clears and rewrites the whole table, so trusting an empty library marked
+                    // every row as not-watching and emptied the My List filter.
+                    val listStatus = media.mediaListEntry?.status
+                    val isWatching = when (listStatus) {
+                        MediaListStatus.CURRENT, MediaListStatus.REPEATING -> true
+                        null -> libraryDao.getEntry(ownerId, mId)?.status == LibraryStatus.CURRENT
+                        else -> false
+                    }
+
+                    val streamingSeriesUrl = selectStreamingSeriesUrl(
+                        externalLinks = media.externalLinks,
+                        preferredService = preferredStreamingService
+                    )
+
+                    AiringScheduleEntity(
+                        id = schedule.id,
+                        ownerId = ownerId,
+                        mediaId = mId,
+                        airingAt = schedule.airingAt.toLong(),
+                        episode = schedule.episode,
+                        titleUserPreferred = media.title?.userPreferred ?: "Unknown",
+                        titleRomaji = media.title?.romaji,
+                        titleEnglish = media.title?.english,
+                        titleNative = media.title?.native,
+                        coverUrl = media.coverImage?.extraLarge,
+                        format = media.format?.rawValue,
+                        isWatching = isWatching,
+                        streamingSeriesUrl = streamingSeriesUrl
+                    )
+                }
+
+                // Stored as it lands, so a later page the gate refuses does not cost this one again.
+                airingScheduleDao.insertAll(pageEntities)
+                progress.pageStored(ownerId, startOfDaySeconds, page)
+                pageEntities.mapTo(seenIds) { it.id }
+                hasNextPage = pageData?.pageInfo?.hasNextPage == true
+                page++
+            }
+
+            airingScheduleDao.deleteBefore(ownerId, startOfDaySeconds)
+            if (!resumed) {
+                // A full run saw every row the schedule still has, so the others were moved or
+                // cancelled. This replaces clearing the table first, which left widgets empty
+                // for as long as the pages took.
+                airingScheduleDao.getIds(ownerId)
+                    .filterNot { it in seenIds }
+                    .chunked(DELETE_CHUNK)
+                    .forEach { airingScheduleDao.deleteByIds(ownerId, it) }
+            }
+            progress.finished(ownerId)
+            freshness.markFetched(FreshnessKey.AIRING_SCHEDULE, freshnessOwner)
+
+            // The three schedule widgets read this table straight from Room.
+            WidgetRefresh.refresh(context, AiringTodayWidgetProvider::class.java)
+            WidgetRefresh.refresh(context, UpNextWidgetProvider::class.java)
+            WidgetRefresh.refresh(context, WeeklyCalendarWidgetProvider::class.java)
+
+            SyncOutcome.Done
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError.RateLimited) {
+            SyncOutcome.Retry
+        } catch (e: ApiError.Deferred) {
+            // Refused on purpose to leave the budget for the user. WorkManager owns the retry.
+            SyncOutcome.Retry
+        } catch (e: ApiError.SessionExpired) {
+            SyncOutcome.Failed
+        } catch (e: ApiError.TokenRejected) {
+            SyncOutcome.Failed
+        } catch (e: ApiError.ServerError) {
+            SyncOutcome.Retry
+        } catch (e: java.io.IOException) {
+            SyncOutcome.Retry
+        } catch (e: Exception) {
+            SyncOutcome.Failed
+        }
+    }
+
+    private data class StreamingCandidate(
+        val site: String?,
+        val url: String
+    )
+
+    private fun selectStreamingSeriesUrl(
+        externalLinks: List<AiringScheduleQuery.ExternalLink?>?,
+        preferredService: StreamingService
+    ): String? {
+        val candidates = externalLinks
+            .orEmpty()
+            .asSequence()
+            .filterNotNull()
+            .filter { link -> link.type?.rawValue == "STREAMING" }
+            .mapNotNull { link ->
+                val validUrl = link.url
+                    ?.trim()
+                    ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    ?: return@mapNotNull null
+
+                StreamingCandidate(
+                    site = link.site.trim().takeIf { it.isNotBlank() },
+                    url = validUrl
+                )
+            }
+            .toList()
+
+        if (candidates.isEmpty()) {
+            return null
+        }
+
+        if (preferredService != StreamingService.NONE) {
+            val preferredName = preferredService.displayName.trim()
+            val preferredCandidate = candidates.firstOrNull { candidate ->
+                val site = candidate.site ?: return@firstOrNull false
+                site.equals(preferredName, ignoreCase = true) ||
+                    site.contains(preferredName, ignoreCase = true) ||
+                    preferredName.contains(site, ignoreCase = true)
+            }
+            if (preferredCandidate != null) {
+                return preferredCandidate.url
+            }
+        }
+
+        return candidates.first().url
+    }
+}

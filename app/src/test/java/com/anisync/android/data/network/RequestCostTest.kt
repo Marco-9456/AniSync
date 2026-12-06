@@ -7,6 +7,8 @@ import com.anisync.android.GetUserActivitiesQuery
 import com.anisync.android.GetUserProfileQuery
 import com.anisync.android.GetUserSocialDataQuery
 import com.anisync.android.SearchEverythingQuery
+import com.anisync.android.data.activityPagesQuery
+import com.anisync.android.domain.ActivityRoot
 import com.anisync.android.ToggleUserFollowMutation
 import com.apollographql.apollo.api.CustomScalarAdapters
 import com.apollographql.apollo.api.Operation
@@ -60,8 +62,25 @@ class RequestCostTest {
         assertEquals(3, cost(GetUserActivitiesQuery(userId = Optional.present(1))))
         assertEquals(
             4,
-            cost(GetUserActivitiesQuery(userId = Optional.present(1), isViewer = Optional.present(true))),
+            cost(GetUserActivitiesQuery(userId = Optional.present(1), withSent = Optional.present(true))),
         )
+    }
+
+    @Test
+    fun `a profile load pays for the feed alone`() {
+        assertEquals(1, cost(activityPagesQuery(1, setOf(ActivityRoot.ALL))))
+    }
+
+    @Test
+    fun `the status and message filters pay for their own pages`() {
+        assertEquals(1, cost(activityPagesQuery(1, setOf(ActivityRoot.TEXT))))
+        assertEquals(1, cost(activityPagesQuery(1, setOf(ActivityRoot.RECEIVED))))
+        assertEquals(2, cost(activityPagesQuery(1, setOf(ActivityRoot.RECEIVED, ActivityRoot.SENT))))
+    }
+
+    @Test
+    fun `every activity page together still costs what the profile used to`() {
+        assertEquals(4, cost(activityPagesQuery(1, ActivityRoot.entries.toSet())))
     }
 
     @Test
@@ -81,17 +100,29 @@ class RequestCostTest {
 
     @Test
     fun `search pays for the buckets it asks for`() {
-        fun search(anime: Boolean, manga: Boolean, entities: Boolean, studios: Boolean) = cost(
+        fun search(
+            anime: Boolean = false,
+            manga: Boolean = false,
+            characters: Boolean = false,
+            staff: Boolean = false,
+            users: Boolean = false,
+            studios: Boolean = false,
+        ) = cost(
             SearchEverythingQuery(
                 wantAnime = anime,
                 wantManga = manga,
-                wantEntities = entities,
+                wantCharacters = characters,
+                wantStaff = staff,
+                wantUsers = users,
                 wantStudios = studios,
             ),
         )
-        assertEquals(6, search(anime = true, manga = true, entities = true, studios = true))
-        assertEquals(1, search(anime = true, manga = false, entities = false, studios = false))
-        assertEquals(3, search(anime = false, manga = false, entities = true, studios = false))
-        assertEquals(1, search(anime = false, manga = false, entities = false, studios = true))
+        assertEquals(6, search(anime = true, manga = true, characters = true, staff = true, users = true, studios = true))
+        assertEquals(1, search(anime = true))
+        assertEquals(3, search(characters = true, staff = true, users = true))
+        assertEquals(1, search(studios = true))
+        assertEquals("a people category on its own is one list", 1, search(characters = true))
+        assertEquals(1, search(staff = true))
+        assertEquals(1, search(users = true))
     }
 }

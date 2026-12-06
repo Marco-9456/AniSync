@@ -469,6 +469,10 @@ object SettingsRecaps
 @Serializable
 object SettingsStorage
 
+/** Data usage: refresh mode, notification checks, widget syncs and the request budget. */
+@Serializable
+object SettingsDataUsage
+
 /**
  * About app (version, licenses, acknowledgments).
  */

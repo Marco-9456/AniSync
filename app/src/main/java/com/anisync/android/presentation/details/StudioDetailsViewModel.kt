@@ -49,17 +49,20 @@ class StudioDetailsViewModel @Inject constructor(
     private var favourite: Boolean? = null
 
     init {
-        loadStudioDetails()
+        loadPage(allowCached = true)
     }
 
-    fun loadStudioDetails() {
+    /** The retry on the error page, which asks the network. */
+    fun loadStudioDetails() = loadPage(allowCached = false)
+
+    private fun loadPage(allowCached: Boolean) {
         viewModelScope.launch {
             // A page already drawn stays up while the network answers, and keeps it on a failure.
             if (_uiState.value !is StudioDetailsUiState.Success) {
                 _uiState.value = StudioDetailsUiState.Loading
                 currentPage = 1
             }
-            when (val result = retryRateLimited { detailsRepository.getStudioDetails(studioId, 1) }) {
+            when (val result = retryRateLimited { detailsRepository.getStudioDetails(studioId, 1, allowCached) }) {
                 is Result.Success -> {
                     val fresh = favourite?.let { result.data.copy(isFavourite = it) } ?: result.data
                     recentPages.studios.put(ownerId(), studioId, fresh)

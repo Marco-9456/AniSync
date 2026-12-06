@@ -335,7 +335,12 @@ fun MainScreen(
     // scroll), so a too-short window must fall back to the bar rather than clip items off-screen.
     val adaptive = LocalAdaptiveInfo.current
 
-    RateLimitNotice(monitor = viewModel.rateLimitMonitor, toastManager = viewModel.toastManager)
+    val sharedLimit by viewModel.sharedLimit.collectAsStateWithLifecycle()
+    RateLimitNotice(
+        monitor = viewModel.rateLimitMonitor,
+        toastManager = viewModel.toastManager,
+        sharedLimit = sharedLimit,
+    )
 
     // The tip card. Hosted here rather than on a screen so it floats over whichever page the list
     // edit that raised it was made on, just above the navigation bar.

@@ -8,4 +8,9 @@
 <full-backup-content>
     <include domain="sharedpref" path="." />
     <include domain="database" path="anisync.db" />
+    <!-- Fetch times describe this device's database, so a restore must not carry them over. -->
+    <exclude domain="sharedpref" path="freshness.xml" />
+    <!-- The request counts are this device's traffic and the premieres are a cached answer. -->
+    <exclude domain="sharedpref" path="request_ledger.xml" />
+    <exclude domain="sharedpref" path="planning_premieres.xml" />
 </full-backup-content>

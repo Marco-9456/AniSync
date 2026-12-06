@@ -34,6 +34,17 @@ data class EditActivityUiState(
     val isSubmitting: Boolean = false
 )
 
+/** The editor opened on [post]: its raw text where the page has it, and the length its kind allows. */
+internal fun EditActivityUiState.openedOn(post: ActivityDetail): EditActivityUiState {
+    val bounds = if (post.isMessage) ContentLimits.MessageActivity else ContentLimits.TextActivity
+    return copy(
+        isLoading = false,
+        initialBody = post.bodyMarkdown ?: post.body,
+        minLength = bounds.min,
+        maxLength = bounds.max
+    )
+}
+
 /** One-shot navigation events from [EditActivityViewModel]. */
 sealed interface EditActivityEvent {
     /** The edit was saved (and published to the activity bus); the screen should pop. */
@@ -45,9 +56,9 @@ sealed interface EditActivityEvent {
 /**
  * Backs the full-screen [EditActivityScreen]. Loads the activity (for its current body, plus the
  * message/recipient context the save mutation needs), submits the new body via
- * [ActivityRepository.saveTextActivity] / [ActivityRepository.saveMessageActivity], then re-fetches
- * to obtain the rendered HTML and publishes a body [ActivityUpdate] so the still-alive activity
- * detail patches itself in place — no refetch there — before emitting [EditActivityEvent.Saved].
+ * [ActivityRepository.saveTextActivity] / [ActivityRepository.saveMessageActivity], then publishes
+ * a body [ActivityUpdate] from the save's answer so the still-alive activity detail patches itself
+ * in place, with no refetch, before emitting [EditActivityEvent.Saved].
  */
 @HiltViewModel
 class EditActivityViewModel @Inject constructor(
@@ -71,30 +82,21 @@ class EditActivityViewModel @Inject constructor(
     private var activity: ActivityDetail? = null
 
     init {
-        loadActivity()
+        // The page the editor was opened from offers its copy of the post, so nothing is asked for.
+        val offered = ActivityHandoffs.takeEdit(activityId)
+        if (offered != null) show(offered) else loadActivity()
+    }
+
+    private fun show(loaded: ActivityDetail) {
+        activity = loaded
+        _uiState.update { it.openedOn(loaded) }
     }
 
     private fun loadActivity() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             when (val result = repository.getActivity(activityId)) {
-                is Result.Success -> {
-                    val loaded = result.data
-                    activity = loaded
-                    val bounds = if (loaded.isMessage) {
-                        ContentLimits.MessageActivity
-                    } else {
-                        ContentLimits.TextActivity
-                    }
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            initialBody = loaded.bodyMarkdown ?: loaded.body,
-                            minLength = bounds.min,
-                            maxLength = bounds.max
-                        )
-                    }
-                }
+                is Result.Success -> show(result.data)
 
                 is Result.Error -> {
                     toastManager.showResultError(result)
@@ -131,14 +133,13 @@ class EditActivityViewModel @Inject constructor(
             }
             when (result) {
                 is Result.Success -> {
-                    // The save mutation returns no body, so re-fetch the rendered HTML before
-                    // publishing; the open detail then patches its body in place.
-                    val freshHtml = (repository.getActivity(activityId) as? Result.Success)?.data?.body
+                    // The answer carries the rendered body and the raw text.
+                    val saved = result.data
                     activityEventBus.publish(
                         ActivityUpdate(
                             id = activityId,
-                            bodyHtml = freshHtml,
-                            bodyMarkdown = trimmed
+                            bodyHtml = saved.text,
+                            bodyMarkdown = saved.bodyMarkdown ?: trimmed
                         )
                     )
                     _uiState.update { it.copy(isSubmitting = false) }

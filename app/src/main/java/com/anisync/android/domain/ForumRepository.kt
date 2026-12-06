@@ -46,13 +46,25 @@ interface ForumRepository {
 
     /**
      * Fetches the full detail of a single thread (including body).
+     *
+     * With [allowCached] a thread read a moment ago comes back without a request. Opening a thread
+     * passes it. A pull to refresh, a link to one comment and anything about to edit the thread
+     * leave it off. A change made to a thread through this repository ends what is remembered of it.
      */
-    suspend fun getThread(threadId: Int): Result<ForumThread>
+    suspend fun getThread(threadId: Int, allowCached: Boolean = false): Result<ForumThread>
 
     /**
      * Fetches a page of top-level comments for a thread.
+     *
+     * [allowCached] works as it does for [getThread] and applies to the first page only. Later
+     * pages always ask.
      */
-    suspend fun getComments(threadId: Int, page: Int, sort: String? = null): Result<PaginatedResult<ForumComment>>
+    suspend fun getComments(
+        threadId: Int,
+        page: Int,
+        sort: String? = null,
+        allowCached: Boolean = false
+    ): Result<PaginatedResult<ForumComment>>
 
     /**
      * Locates which page contains [commentId] in the comments list of [threadId]

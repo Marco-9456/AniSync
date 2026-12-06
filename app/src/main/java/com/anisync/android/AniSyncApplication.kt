@@ -10,6 +10,9 @@ import androidx.core.os.LocaleListCompat
 import androidx.hilt.work.HiltWorkerFactory
 import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.RefreshPolicy
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.domain.RefreshModes
 import com.anisync.android.presentation.components.ExoPlayerCache
 import androidx.work.Configuration
 import androidx.work.Constraints
@@ -58,6 +61,12 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
     @Inject
     lateinit var appSettings: Lazy<AppSettings>
+
+    @Inject
+    lateinit var refreshPolicy: Lazy<RefreshPolicy>
+
+    @Inject
+    lateinit var widgetSync: Lazy<com.anisync.android.worker.WidgetSync>
 
     /**
      * Injected only so it exists before the first API call. It publishes itself as the resolver
@@ -122,6 +131,12 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
         installCrashHandler()
 
+        // The first screen and a sync that started this process already ask "is this fresh" by the
+        // saved refresh mode, with Android's Data Saver folded in. The policy follows later changes.
+        Lifetimes.use(
+            RefreshModes.effective(AppSettings.persistedRefreshMode(this), RefreshPolicy.androidDataSaverOn(this))
+        )
+
         // App lock: observe app-level background/foreground so the lock re-arms when AniSync is sent
         // to the background. Registered here (main thread, once) rather than per-activity.
         appLockManager.bindTo(androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle)
@@ -147,6 +162,8 @@ class AniSyncApplication : Application(), Configuration.Provider,
     fun runDeferredInit() {
         if (!deferredInitStarted.compareAndSet(false, true)) return
         applicationScope.launch {
+            refreshPolicy.get().start(applicationScope)
+
             val backgroundInitTime = measureTimeMillis {
                 scheduleWorkersBackground()
             }
@@ -203,38 +220,10 @@ class AniSyncApplication : Application(), Configuration.Provider,
 
         val workManager = WorkManager.getInstance(this@AniSyncApplication)
 
-        // Schedule Airing Updates
-        // Six hourly, not hourly. The query window is bucketed to the start of the day, so an
-        // hourly run refetched three pages of near-identical data twenty four times over, and the
-        // countdown users actually see is computed locally from each episode's airingAt. Episode
-        // notifications do not read this table, they fetch their own.
-        val airingRequest =
-            PeriodicWorkRequestBuilder<com.anisync.android.worker.AiringScheduleWorker>(
-                6, TimeUnit.HOURS
-            )
-                .setConstraints(networkConstraints)
-                .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            "AiringScheduleWorker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            airingRequest
-        )
-
-        com.anisync.android.worker.AiringScheduleWorker.enqueueImmediate(this@AniSyncApplication)
-
-        // Schedule Trending Worker
-        val trendingRequest = PeriodicWorkRequestBuilder<com.anisync.android.worker.TrendingWorker>(
-            12, TimeUnit.HOURS
-        )
-            .setConstraints(networkConstraints)
-            .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            "TrendingWorker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            trendingRequest
-        )
+        // The airing schedule and trending syncs feed widgets and nothing else, so they are
+        // scheduled only while a widget that shows them is placed and the setting is on. A sync that
+        // came down inside its lifetime is not asked for again just because the process started.
+        widgetSync.get().reconcile()
 
         // Schedule Widget Refresh
         com.anisync.android.worker.WidgetRefreshWorker.schedule(this@AniSyncApplication)

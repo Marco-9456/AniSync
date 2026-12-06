@@ -1,11 +1,11 @@
-query AiringSchedule($page: Int, $perPage: Int, $airingAtGreater: Int, $airingAtLesser: Int) {
+query AiringSchedule($page: Int, $perPage: Int, $airingAtGreater: Int, $airingAtLesser: Int, $mediaIds: [Int]) {
     Page(page: $page, perPage: $perPage) {
         pageInfo {
             total
             currentPage
             hasNextPage
         }
-        airingSchedules(airingAt_greater: $airingAtGreater, airingAt_lesser: $airingAtLesser, sort: TIME) {
+        airingSchedules(mediaId_in: $mediaIds, airingAt_greater: $airingAtGreater, airingAt_lesser: $airingAtLesser, sort: TIME) {
             id
             episode
             airingAt

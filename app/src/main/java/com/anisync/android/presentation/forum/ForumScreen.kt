@@ -401,7 +401,7 @@ fun ForumScreen(
     ) { innerPadding ->
         AppPullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
-            onRefresh = rememberRateLimitedRefresh { viewModel.onAction(ForumAction.Refresh) },
+            onRefresh = rememberRateLimitedRefresh { viewModel.onAction(ForumAction.PullRefresh) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)

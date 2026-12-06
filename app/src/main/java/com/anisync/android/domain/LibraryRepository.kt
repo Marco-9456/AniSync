@@ -27,12 +27,6 @@ interface LibraryRepository {
      */
     suspend fun refreshLibrary(type: MediaType): Result<Unit>
 
-    /**
-     * When [refreshLibrary] last brought the active account's [type] list down since the app
-     * started, or null when it has not yet.
-     */
-    fun lastRefreshedAt(type: MediaType): Long?
-
     /** Every cached title's tags, keyed by media id. [syncLibraryTags] is what fills it. */
     fun observeLibraryTags(): Flow<Map<Int, List<Tag>>>
 
@@ -43,9 +37,11 @@ interface LibraryRepository {
     suspend fun syncLibraryTags(type: MediaType): Result<Unit>
 
     /**
-     * Update progress locally (optimistic) and sync to network.
+     * Update progress locally (optimistic) and sync to network, for [owner], the account the taps
+     * were made under. Refused when another account is active by now, since the save would go out
+     * under that account's token and land on its entry.
      */
-    suspend fun updateProgress(mediaId: Int, progress: Int): Result<Unit>
+    suspend fun updateProgress(mediaId: Int, progress: Int, owner: Int): Result<Unit>
 
     /**
      * Update progress ONLY in local storage.

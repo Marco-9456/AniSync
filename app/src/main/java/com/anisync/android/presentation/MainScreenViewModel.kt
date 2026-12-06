@@ -9,13 +9,18 @@ import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.NotificationReadStore
 import com.anisync.android.data.SupportPromptStore
 import com.anisync.android.data.network.RateLimitMonitor
+import com.anisync.android.data.network.RequestLedger
 import com.anisync.android.domain.ListSaves
 import com.anisync.android.domain.MainTab
 import com.anisync.android.domain.TabReselectBus
 import com.anisync.android.presentation.components.alert.ToastManager
+import com.anisync.android.presentation.settings.RequestBudget
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -35,8 +40,14 @@ class MainScreenViewModel @Inject constructor(
     val toastManager: ToastManager,
     /** Drives the rate limit notice and the pull-to-refresh gates. */
     val rateLimitMonitor: RateLimitMonitor,
+    requestLedger: RequestLedger,
     private val tabReselectBus: TabReselectBus
 ) : ViewModel() {
+
+    /** True while the ledger sees other devices or apps on this address spending the limit too. */
+    val sharedLimit: StateFlow<Boolean> = requestLedger.state
+        .map { it.unexplainedUnits >= RequestBudget.SHARED_SHOWN_FROM }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val unreadNotificationCount: StateFlow<Int> = notificationBadgeStore.unreadCount
 

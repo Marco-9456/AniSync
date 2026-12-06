@@ -1,11 +1,15 @@
 package com.anisync.android.di
 
 import com.anisync.android.data.AuthRepository
+import com.anisync.android.data.network.NeighbourSpend
 import com.anisync.android.data.network.RateLimitGate
 import com.anisync.android.data.network.RateLimitMonitor
+import com.anisync.android.data.network.LedgerPersistence
 import com.anisync.android.data.network.RateLimitPersistence
+import com.anisync.android.data.network.RequestLedger
 import com.anisync.android.data.network.RetryPolicy
 import com.anisync.android.data.network.SessionTokens
+import com.anisync.android.data.network.SharedPreferencesLedgerPersistence
 import com.anisync.android.data.network.SharedPreferencesRateLimitPersistence
 import com.anisync.android.data.util.Clock
 import dagger.Binds
@@ -29,6 +33,12 @@ abstract class NetworkModule {
         impl: SharedPreferencesRateLimitPersistence,
     ): RateLimitPersistence
 
+    @Binds
+    @Singleton
+    abstract fun bindLedgerPersistence(
+        impl: SharedPreferencesLedgerPersistence,
+    ): LedgerPersistence
+
     companion object {
         /** Monotonic, so the gate is unaffected by the user changing the device clock. */
         @Provides
@@ -45,6 +55,19 @@ abstract class NetworkModule {
             clock: Clock,
             monitor: RateLimitMonitor,
             persistence: RateLimitPersistence,
-        ): RateLimitGate = RateLimitGate(clock, monitor, persistence)
+            ledger: RequestLedger,
+        ): RateLimitGate = RateLimitGate(
+            clock,
+            monitor,
+            persistence,
+            neighbours = NeighbourSpend(ledger::unexplainedUnits),
+        )
+
+        @Provides
+        @Singleton
+        fun provideRequestLedger(
+            clock: Clock,
+            persistence: LedgerPersistence,
+        ): RequestLedger = RequestLedger(clock, persistence = persistence)
     }
 }

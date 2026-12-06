@@ -5,6 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.SearchSurface
+import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.network.RequestPriority
+import com.anisync.android.data.network.requestSource
+import com.anisync.android.data.network.withRequestPriority
+import com.anisync.android.data.network.withRequestSource
 import com.anisync.android.domain.ADULT_GENRES
 import com.anisync.android.domain.AdultMode
 import com.anisync.android.domain.DetailsRepository
@@ -27,17 +32,21 @@ import com.anisync.android.type.MediaFormat
 import com.anisync.android.type.MediaType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
+import kotlin.time.Duration
 
 @HiltViewModel
 class DiscoverSearchViewModel @Inject constructor(
@@ -75,6 +84,9 @@ class DiscoverSearchViewModel @Inject constructor(
 
     /** The search the results on screen came from. */
     private var lastRunTrigger = SearchTriggerState()
+
+    /** The people lists a tap asked for, dropped when a newer search replaces the results. */
+    private var peopleJob: Job? = null
 
     init {
         observeSearchQuery()
@@ -160,11 +172,12 @@ class DiscoverSearchViewModel @Inject constructor(
             is DiscoverSearchAction.LoadTaxonomy -> loadTaxonomyIfNeeded()
             is DiscoverSearchAction.OnViewModeChange -> appSettings.setDiscoverSearchViewMode(action.mode)
             is DiscoverSearchAction.OnCategoryChange -> onCategoryChange(action.category)
+            is DiscoverSearchAction.LoadPeople -> loadPeopleOnTap()
             is DiscoverSearchAction.RemoveRecentSearch ->
                 appSettings.removeRecentSearch(SearchSurface.DISCOVER, action.query)
             is DiscoverSearchAction.ClearRecentSearches -> appSettings.clearRecentSearches(SearchSurface.DISCOVER)
             is DiscoverSearchAction.OnBrowseChip -> onBrowseChip(action.chip, action.mediaType)
-            is DiscoverSearchAction.AddToPlanning -> addToPlanning(action.mediaId)
+            is DiscoverSearchAction.AddToPlanning -> addToPlanning(action.media)
         }
     }
 
@@ -195,10 +208,9 @@ class DiscoverSearchViewModel @Inject constructor(
     }
 
     /**
-     * Appends the next page of the active category's results. Media buckets page
-     * independently, while the four entity buckets share one request/page counter, so
-     * paging one entity category also grows the other three. Studios listed before
-     * a name is typed page alone. A fresh search (new
+     * Appends the next page of the active category's results. Every category pages on its own,
+     * and a page asks for that category's list alone (see [SearchTiers.more]), because each list
+     * costs a unit and the other chips have not been scrolled to. A fresh search (new
      * trigger) resets the paging state wholesale, which implicitly invalidates any
      * in-flight append: the guard re-reads the state after the response and drops
      * the page if the query/filters changed underneath it.
@@ -209,30 +221,14 @@ class DiscoverSearchViewModel @Inject constructor(
         val category = currentState.activeCategory
         if (paging.isLoadingMore || !paging.hasNextFor(category)) return
 
-        val wantAnime = category == ResultCategory.ANIME
-        val wantManga = category == ResultCategory.MANGA
-        val browsingStudios = currentState.isBrowsingStudios()
-        val wantEntities = !wantAnime && !wantManga && !browsingStudios
-        val wantStudios = wantEntities || browsingStudios
-        val nextPage = when {
-            wantAnime -> paging.animePage + 1
-            wantManga -> paging.mangaPage + 1
-            else -> paging.entitiesPage + 1
-        }
+        val buckets = SearchTiers.more(category) ?: return
+        val nextPage = paging.pageFor(category) + 1
         val query = currentState.searchQuery
         val filters = currentState.searchFilters
 
         _uiState.update { currentState.copy(searchPaging = paging.copy(isLoadingMore = true)) }
-        viewModelScope.launch {
-            val result = searchRepository.searchEverything(
-                query = query,
-                filters = filters,
-                page = nextPage,
-                wantAnime = wantAnime,
-                wantManga = wantManga,
-                wantEntities = wantEntities,
-                wantStudios = wantStudios
-            )
+        viewModelScope.launch(requestSource("search.page")) {
+            val result = searchLists(query, filters, buckets, nextPage)
 
             // Outside the update block, which re-runs under contention. The results already on
             // screen are kept either way, so the toast is the only thing saying the next page
@@ -268,24 +264,32 @@ class DiscoverSearchViewModel @Inject constructor(
                                 users = (grouped.users + appended.users).distinctBy { it.id },
                                 studios = (grouped.studios + appended.studios).distinctBy { it.id }
                             ),
-                            searchPaging = st.searchPaging.copy(
-                                isLoadingMore = false,
-                                animePage = if (wantAnime) nextPage else st.searchPaging.animePage,
-                                animeHasNext = if (wantAnime) data.animeHasNextPage else st.searchPaging.animeHasNext,
-                                mangaPage = if (wantManga) nextPage else st.searchPaging.mangaPage,
-                                mangaHasNext = if (wantManga) data.mangaHasNextPage else st.searchPaging.mangaHasNext,
-                                entitiesPage = if (wantStudios) nextPage else st.searchPaging.entitiesPage,
-                                charactersHasNext = if (wantEntities) data.charactersHasNextPage else st.searchPaging.charactersHasNext,
-                                staffHasNext = if (wantEntities) data.staffHasNextPage else st.searchPaging.staffHasNext,
-                                usersHasNext = if (wantEntities) data.usersHasNextPage else st.searchPaging.usersHasNext,
-                                studiosHasNext = if (wantStudios) data.studiosHasNextPage else st.searchPaging.studiosHasNext
-                            )
+                            searchPaging = st.searchPaging
+                                .loaded(category, nextPage, data.hasNextPageFor(category))
+                                .copy(isLoadingMore = false)
                         )
                     }
                 }
             }
         }
     }
+
+    private suspend fun searchLists(
+        query: String,
+        filters: SearchFilters,
+        buckets: SearchBuckets,
+        page: Int = 1
+    ) = searchRepository.searchEverything(
+        query = query,
+        filters = filters,
+        page = page,
+        wantAnime = buckets.anime,
+        wantManga = buckets.manga,
+        wantCharacters = buckets.characters,
+        wantStaff = buckets.staff,
+        wantUsers = buckets.users,
+        wantStudios = buckets.studios
+    )
 
     /** A filter narrows what is typed, so changing one runs the search for it as well. */
     private fun updateFilters(filters: SearchFilters) {
@@ -301,7 +305,7 @@ class DiscoverSearchViewModel @Inject constructor(
 
     private fun loadTaxonomyIfNeeded() {
         if (_taxonomy.value.loaded) return
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("search.taxonomy")) {
             val genresDeferred = async { searchRepository.getGenres() }
             val tagsDeferred = async { searchRepository.getTags() }
             val genres = (genresDeferred.await() as? Result.Success)?.data.orEmpty()
@@ -312,12 +316,13 @@ class DiscoverSearchViewModel @Inject constructor(
 
     @OptIn(FlowPreview::class)
     private fun observeSearchQuery() {
-        viewModelScope.launch {
+        viewModelScope.launch(requestSource("search.submit")) {
             searchTrigger
                 .debounce { if (it.submitted) 0L else 350L }
                 .distinctUntilChanged { old, new -> old.isSameSearch(new) }
                 .collectLatest { trigger ->
                     lastRunTrigger = trigger
+                    peopleJob?.cancel()
                     val currentState = _uiState.value
                     val query = currentState.searchQuery
                     val filters = currentState.searchFilters
@@ -329,33 +334,35 @@ class DiscoverSearchViewModel @Inject constructor(
                                 searchManga = emptyList(),
                                 groupedResults = GroupedSearchResults(),
                                 isSearching = false,
-                                searchError = null
+                                searchError = null,
+                                peopleOffered = false,
+                                peopleLoading = false
                             )
                         }
                         return@collectLatest
                     }
 
-                    _uiState.update { currentState.copy(isSearching = true) }
+                    _uiState.update { currentState.copy(isSearching = true, peopleOffered = false, peopleLoading = false) }
 
-                    // Every category rides the one SearchEverything request, so the rail can
-                    // show what each holds. Characters, staff, users and studios are found by
-                    // name alone, so they wait for a query. The Studios chip is the exception
+                    // Titles come first. Characters, staff, users and studios are found by name
+                    // alone, so they need a query, and they follow once the results have been
+                    // looked at for a moment (see SearchTiers). The Studios chip is the exception
                     // and lists the most favourited studios until a name narrows them.
-                    val browsingStudios = currentState.isBrowsingStudios()
-                    val result = searchRepository.searchEverything(
-                        query = query,
-                        filters = filters,
-                        wantAnime = !browsingStudios,
-                        wantManga = !browsingStudios,
-                        wantEntities = query.isNotBlank(),
-                        wantStudios = query.isNotBlank() || browsingStudios
-                    )
+                    val first = SearchTiers.first(query, currentState.isBrowsingStudios(), currentState.activeCategory)
+                    val result = searchLists(query, filters, first)
 
                     val data = (result as? Result.Success)?.data
                     val animeEntries = data?.anime.orEmpty()
                     val mangaEntries = data?.manga.orEmpty()
                     val grouped = data?.grouped ?: GroupedSearchResults()
                     val error = (result as? Result.Error)?.message
+                    val rest = data?.let { SearchTiers.rest(first, query, it.animeTotal + it.mangaTotal) }
+                    // Data saver and Manual do not guess that the people lists will be wanted.
+                    val peopleOnTap = SearchTiers.waitsForTap(rest, Lifetimes.prefetch)
+                    // Nothing found yet and the people lists due at once: keep the spinner, or No
+                    // results would show for the moment it takes them to arrive.
+                    val peopleDueNow = rest != null && rest.second == Duration.ZERO &&
+                        animeEntries.isEmpty() && mangaEntries.isEmpty()
 
                     _uiState.update { st ->
                         st.copy(
@@ -366,7 +373,8 @@ class DiscoverSearchViewModel @Inject constructor(
                                 anime = data?.animeTotal ?: 0,
                                 manga = data?.mangaTotal ?: 0
                             ),
-                            isSearching = false,
+                            isSearching = peopleDueNow,
+                            peopleOffered = peopleOnTap,
                             searchError = error,
                             activeCategory = st.activeCategory.clampedTo(
                                 populatedCategories(animeEntries, mangaEntries, grouped)
@@ -382,7 +390,67 @@ class DiscoverSearchViewModel @Inject constructor(
                             )
                         )
                     }
+
+                    if (rest != null && !peopleOnTap) loadPeople(rest.second, query, filters)
                 }
+        }
+    }
+
+    /**
+     * The characters, staff, users and studios of a search whose titles are already showing. A newer
+     * search cancels this with the collector it runs in. After a moment it asks only while someone is
+     * looking at the screen, since a reader who tapped a title is on another page by now, and then
+     * at prefetch priority, because nothing waits on it. Thin titles mean a name was searched, so
+     * those people are asked for at once as the answer.
+     */
+    private suspend fun loadPeople(wait: Duration, query: String, filters: SearchFilters): Result<*> {
+        val speculative = wait > Duration.ZERO
+        if (speculative) {
+            delay(wait)
+            _uiState.subscriptionCount.first { it > 0 }
+        }
+        val people = withRequestSource("search.people") {
+            suspend fun ask() = searchLists(query, filters, SearchBuckets.PEOPLE)
+            if (speculative) withRequestPriority(RequestPriority.Prefetch) { ask() } else ask()
+        }
+        val data = (people as? Result.Success)?.data
+        _uiState.update { st ->
+            val grouped = data?.grouped ?: st.groupedResults
+            st.copy(
+                groupedResults = grouped,
+                isSearching = false,
+                // A failed tap leaves the chip, which is its retry.
+                peopleOffered = st.peopleOffered && data == null,
+                peopleLoading = false,
+                // The titles stay either way. Only a search with nothing at all reports the failure.
+                searchError = if (data == null && !st.hasSearchResults) (people as? Result.Error)?.message else st.searchError,
+                activeCategory = st.activeCategory.clampedTo(
+                    populatedCategories(st.searchAnime, st.searchManga, grouped)
+                ),
+                searchPaging = st.searchPaging.copy(
+                    charactersHasNext = data?.charactersHasNextPage ?: false,
+                    staffHasNext = data?.staffHasNextPage ?: false,
+                    usersHasNext = data?.usersHasNextPage ?: false,
+                    studiosHasNext = data?.studiosHasNextPage ?: false
+                )
+            )
+        }
+        return people
+    }
+
+    /** The chip that offers the people lists, which this refresh mode did not ask for on its own. */
+    private fun loadPeopleOnTap() {
+        val state = _uiState.value
+        if (!state.peopleOffered || state.peopleLoading) return
+        val query = state.searchQuery
+        val filters = state.searchFilters
+        _uiState.update { it.copy(peopleLoading = true) }
+        peopleJob = viewModelScope.launch {
+            val people = loadPeople(Duration.ZERO, query, filters)
+            val latest = _uiState.value
+            if (people is Result.Error && latest.searchQuery == query && latest.searchFilters == filters) {
+                toastManager.showResultError(people, toastManager.retryAction { loadPeopleOnTap() })
+            }
         }
     }
 
@@ -436,11 +504,12 @@ class DiscoverSearchViewModel @Inject constructor(
     /**
      * No result handling beyond the request itself: the mutation writes through to Room, and the
      * row's own list indicator is fed by [com.anisync.android.presentation.util.LocalLibraryStatuses],
-     * so a success shows up as the status chip replacing the button.
+     * so a success shows up as the status chip replacing the button. The result gives the new row its
+     * title half, so the save needs no details fetch.
      */
-    private fun addToPlanning(mediaId: Int) {
-        viewModelScope.launch {
-            detailsRepository.updateMediaListEntry(mediaId, LibraryStatus.PLANNING)
+    private fun addToPlanning(media: LibraryEntry) {
+        viewModelScope.launch(requestSource("search.planning")) {
+            detailsRepository.updateMediaListEntry(media.mediaId, LibraryStatus.PLANNING, card = media)
         }
     }
 

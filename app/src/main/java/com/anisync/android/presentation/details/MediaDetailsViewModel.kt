@@ -6,13 +6,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.freshness.Lifetimes
 import com.anisync.android.data.local.dao.LibraryDao
 import com.anisync.android.data.local.entity.LibraryEntryEntity
 import com.anisync.android.data.network.RequestPriority
+import com.anisync.android.data.network.requestSource
 import com.anisync.android.data.network.withRequestPriority
 import com.anisync.android.domain.DetailsRepository
 import com.anisync.android.domain.ForumRepository
 import com.anisync.android.domain.ForumThread
+import com.anisync.android.domain.LibraryTabs
 import com.anisync.android.domain.GetMediaDetailsUseCase
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
@@ -25,14 +28,19 @@ import com.anisync.android.domain.shouldAskForScore
 import com.anisync.android.domain.withCompletionScore
 import com.anisync.android.presentation.components.alert.ToastType
 import com.anisync.android.presentation.library.progressChangedElsewhere
+import com.anisync.android.presentation.util.ProgressBurst
 import com.anisync.android.presentation.util.RecentPages
+import com.anisync.android.presentation.util.RevisitCooldown
 import com.anisync.android.presentation.util.retryRateLimited
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.MediaArtworkSchemes
 import com.anisync.android.util.ShareUtils
 import com.anisync.android.util.getTitle
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +53,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
@@ -68,10 +78,25 @@ class MediaDetailsViewModel @Inject constructor(
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
+    // A run of tracker taps becomes one check and one save of the count it settles on, as the
+    // library card does it, and the row only moves when that save goes out. The scope is not the
+    // page's, so a reader who leaves before the run settles still sends it, and so it is the run
+    // that remembers which account it was made under.
+    private val progressBurst = ProgressBurst(
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + requestSource("title.progress")),
+        activeOwner = accountStore::activeOwnerId,
+        commit = ::commitProgress
+    )
+    // Taps queue here so the first one's row read finishes before the next counts from it.
+    private val tapLock = Mutex()
+
     // True only while an explicit pull-to-refresh network fetch is in flight (drives the PTR spinner).
     // The silent initial fetch for an uncached entry doesn't set it — DetailsUiState.Loading covers it.
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    /** A pull right after the last one came back has nothing newer to bring. */
+    private val pulled = RevisitCooldown(Lifetimes.PULL_COOLDOWN)
 
     private val _showEditSheet = MutableStateFlow(false)
     val showEditSheet: StateFlow<Boolean> = _showEditSheet.asStateFlow()
@@ -95,6 +120,11 @@ class MediaDetailsViewModel @Inject constructor(
 
     private val _hasMoreDiscussions = MutableStateFlow(false)
     val hasMoreDiscussions: StateFlow<Boolean> = _hasMoreDiscussions.asStateFlow()
+
+    private val _discussionsLoad = MutableStateFlow(PreviewLoad.Loading)
+    val discussionsLoad: StateFlow<PreviewLoad> = _discussionsLoad.asStateFlow()
+
+    private val socialPreviews = SocialPreviews()
 
     // ---- Full Cast / Staff paging for the See-all grids (#83) ----
     // GetMediaDetails only carries page 1 (perPage 25) of characters/staff for the
@@ -127,10 +157,10 @@ class MediaDetailsViewModel @Inject constructor(
     val userScoreFormat: StateFlow<ScoreFormat> = appSettings.userScoreFormat
     
     val animeCustomLists: StateFlow<List<String>> = appSettings.animeListOrder
-        .map { order -> order.filterNot { it.startsWith("status:") } }
+        .map { order -> order.filter(LibraryTabs::isCustomList) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val mangaCustomLists: StateFlow<List<String>> = appSettings.mangaListOrder
-        .map { order -> order.filterNot { it.startsWith("status:") } }
+        .map { order -> order.filter(LibraryTabs::isCustomList) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val animeAdvancedScoring: StateFlow<List<String>> = combine(
@@ -193,14 +223,15 @@ class MediaDetailsViewModel @Inject constructor(
         accountStore.activeAccount.flatMapLatest { account ->
             libraryDao.observeEntry(account?.id ?: -1, mediaId)
         },
-        handoffPaletteReady
-    ) { details, libraryEntry, _ ->
+        handoffPaletteReady,
+        progressBurst.shown
+    ) { details, libraryEntry, _, tapped ->
         when {
             // Not cached yet. The card's part stays up, and the library has now said whether the
             // viewer tracks the title.
             details == null -> handoff?.asState(libraryEntry, entryChecked = true) ?: DetailsUiState.Loading
             // Only fall back to the media_details copy when the entry isn't cached for this account.
-            libraryEntry != null -> DetailsUiState.Success(details.withListEntry(libraryEntry))
+            libraryEntry != null -> DetailsUiState.Success(details.withListEntry(libraryEntry).withProgress(tapped))
             else -> DetailsUiState.Success(details)
         }
     }
@@ -228,8 +259,6 @@ class MediaDetailsViewModel @Inject constructor(
         // This is why a revisited page picks up a newly-published airing schedule, score, or cover
         // on its own — no manual pull-to-refresh required. PTR still forces [refresh].
         refreshIfStale()
-        loadFollowingPreview()
-        loadDiscussionsPreview()
         if (!handoffPaletteReady.value) {
             viewModelScope.launch {
                 artworkSchemes.prepare(handoff?.details?.coverColor)
@@ -268,16 +297,29 @@ class MediaDetailsViewModel @Inject constructor(
         retryRateLimited { detailsRepository.refreshMediaDetailsIfStale(mediaId) }
     }
 
+    /** The Social tab is showing, which is the first time its two previews are wanted. */
+    fun ensureSocialLoaded() {
+        if (!socialPreviews.shown()) return
+        loadFollowingPreview(RequestPriority.Interactive)
+        loadDiscussionsPreview(RequestPriority.Interactive)
+    }
+
+    fun retryDiscussions() {
+        loadDiscussionsPreview(RequestPriority.Interactive, allowCached = false)
+        if (socialPreviews.followingMissed()) {
+            loadFollowingPreview(RequestPriority.Interactive, allowCached = false)
+        }
+    }
+
     /**
      * Loads a small preview of forum threads tagged with this media. Mirrors
-     * [loadFollowingPreview]: a separate StateFlow, silent on failure so the
-     * section just stays hidden. Reuses the rate-limit-safe [ForumRepository.searchThreads].
+     * [loadFollowingPreview]: a separate StateFlow. Reuses the rate-limit-safe
+     * [ForumRepository.searchThreads].
      */
-    private fun loadDiscussionsPreview(allowCached: Boolean = true) {
-        // Speculative: the section hides itself on failure, so it must not spend budget the
-        // details screen itself is about to need.
+    private fun loadDiscussionsPreview(priority: RequestPriority, allowCached: Boolean = true) {
+        if (_discussionsLoad.value == PreviewLoad.Failed) _discussionsLoad.value = PreviewLoad.Loading
         viewModelScope.launch {
-            val result = withRequestPriority(RequestPriority.Prefetch) {
+            val result = withRequestPriority(priority) {
                 forumRepository.searchThreads(
                     mediaCategoryId = mediaId,
                     sort = com.anisync.android.domain.ThreadSortOption.RECENTLY_REPLIED,
@@ -290,20 +332,20 @@ class MediaDetailsViewModel @Inject constructor(
                     _discussions.value = result.data.items.take(DISCUSSIONS_PREVIEW_LIMIT)
                     _hasMoreDiscussions.value =
                         result.data.hasNextPage || result.data.items.size > DISCUSSIONS_PREVIEW_LIMIT
+                    _discussionsLoad.value = PreviewLoad.Loaded
                 }
 
-                is Result.Error -> {
-                    // Deliberately silent. Nobody asked for this preview, it hides itself when
-                    // empty, and an error banner for a section the user did not open would be
-                    // louder than the thing it is reporting.
+                // A reload that fails leaves the threads on the page, a first load offers a retry.
+                is Result.Error -> if (_discussionsLoad.value != PreviewLoad.Loaded) {
+                    _discussionsLoad.value = PreviewLoad.Failed
                 }
             }
         }
     }
 
-    private fun loadFollowingPreview(allowCached: Boolean = true) {
+    private fun loadFollowingPreview(priority: RequestPriority, allowCached: Boolean = true) {
         viewModelScope.launch {
-            val result = withRequestPriority(RequestPriority.Prefetch) {
+            val result = withRequestPriority(priority) {
                 detailsRepository.getMediaFollowing(
                     mediaId = mediaId,
                     page = 1,
@@ -316,12 +358,11 @@ class MediaDetailsViewModel @Inject constructor(
                     val (entries, hasNext) = result.data
                     _following.value = entries
                     _hasMoreFollowing.value = hasNext
+                    socialPreviews.followingLoaded()
                 }
 
                 is Result.Error -> {
-                    // Deliberately silent. Nobody asked for this preview, it hides itself when
-                    // empty, and an error banner for a section the user did not open would be
-                    // louder than the thing it is reporting.
+                    // Silent. The section hides itself when empty and a failure looks the same.
                 }
             }
         }
@@ -335,15 +376,18 @@ class MediaDetailsViewModel @Inject constructor(
      * stale-while-revalidate — current data stays on screen until replaced.
      */
     fun refresh() {
+        if (!pulled.due()) return
         if (_stats.value.initialized && !statsLoading) loadStats()
         // Pull-to-refresh is the user asking for current data, so the previews skip the cache
-        // here even though entering the screen accepts a cached answer.
-        loadFollowingPreview(allowCached = false)
-        loadDiscussionsPreview(allowCached = false)
+        // here even though the tab accepts a cached answer. Only if the tab was ever shown.
+        if (socialPreviews.pulled()) {
+            loadFollowingPreview(RequestPriority.Prefetch, allowCached = false)
+            loadDiscussionsPreview(RequestPriority.Prefetch, allowCached = false)
+        }
         viewModelScope.launch {
             _isRefreshing.value = true
             try {
-                detailsRepository.refreshMediaDetails(mediaId)
+                if (detailsRepository.refreshMediaDetails(mediaId) is Result.Success) pulled.fetched()
                 // Result errors could be handled with a snackbar if needed
             } finally {
                 _isRefreshing.value = false
@@ -369,39 +413,53 @@ class MediaDetailsViewModel @Inject constructor(
     /**
      * The tracker's +/-. Goes through the same [LibraryRepository.updateProgress] as the library
      * card's, so reaching the last episode completes the entry and dates it the same way from both.
+     * No details refetch follows, the page draws the entry from the library row that save wrote.
      */
     fun updateProgress(progress: Int) {
         viewModelScope.launch {
-            val statusBefore = currentListStatus()
-            val row = libraryRepository.getEntry(mediaId)
-            if (row != null) {
-                val elsewhere = progressChangedElsewhere(detailsRepository, libraryRepository, mediaId, row.progress)
-                if (elsewhere != null) {
-                    // The tracker counted from an older row. The page follows the row, so it shows AniList's count.
-                    toastManager.showToast(ToastType.INFO, R.string.library_progress_changed_elsewhere, elsewhere)
-                    return@launch
+            tapLock.withLock {
+                val row = libraryRepository.getEntry(mediaId)
+                if (row == null) {
+                    // Not in the local library yet (that list was never fetched), so there is no row
+                    // for the library path to update. Same rule as that path: the last one completes it.
+                    val details = shownDetails()
+                    val total = if (details?.type == MediaType.MANGA) details.chapters else details?.episodes
+                    val finished = total != null && total > 0 && progress >= total
+                    saveMediaListEntry(
+                        if (finished) LibraryStatus.COMPLETED else currentListStatus() ?: LibraryStatus.CURRENT,
+                        progress
+                    )
+                } else {
+                    progressBurst.tap(rowProgress = row.progress, target = progress)
                 }
             }
-            if (row == null) {
-                // Not in the local library yet (that list was never fetched), so there is no row
-                // for the library path to update. Same rule as that path: the last one completes it.
-                val details = shownDetails()
-                val total = if (details?.type == MediaType.MANGA) details.chapters else details?.episodes
-                val finished = total != null && total > 0 && progress >= total
-                saveMediaListEntry(
-                    if (finished) LibraryStatus.COMPLETED else statusBefore ?: LibraryStatus.CURRENT,
-                    progress
-                )
-                return@launch
+        }
+    }
+
+    /** The settled count of a run of taps. Returns what the row holds afterwards, see [ProgressBurst]. */
+    private suspend fun commitProgress(startedFrom: Int, settled: Int, owner: Int): Int? {
+        val statusBefore = currentListStatus()
+        _isSaving.value = true
+        try {
+            val elsewhere = progressChangedElsewhere(detailsRepository, libraryRepository, mediaId, startedFrom)
+            // A switch during the check leaves the row and the answer to the other account.
+            if (accountStore.activeOwnerId() != owner) return null
+            if (elsewhere != null) {
+                // The taps counted from an older row. The page follows the row, so it shows AniList's count.
+                toastManager.showToast(ToastType.INFO, R.string.library_progress_changed_elsewhere, elsewhere)
+                return elsewhere
             }
-            _isSaving.value = true
-            when (val result = libraryRepository.updateProgress(mediaId, progress)) {
+            return when (val result = libraryRepository.updateProgress(mediaId, settled, owner)) {
                 is Result.Success -> {
-                    detailsRepository.refreshMediaDetails(mediaId)
                     askForScoreIfFinished(statusBefore)
+                    settled
                 }
-                is Result.Error -> toastManager.showResultError(result)
+                is Result.Error -> {
+                    toastManager.showResultError(result)
+                    libraryRepository.getEntry(mediaId)?.progress
+                }
             }
+        } finally {
             _isSaving.value = false
         }
     }
@@ -420,10 +478,9 @@ class MediaDetailsViewModel @Inject constructor(
         _scorePromptEntry.value = null
         viewModelScope.launch {
             val current = libraryRepository.getEntry(mediaId) ?: prompted
-            when (val result = libraryRepository.updateEntry(current.withCompletionScore(score, advancedScores, notes))) {
-                is Result.Success -> refresh()
-                is Result.Error -> toastManager.showResultError(result)
-            }
+            // The library row the page draws is already written, there is nothing to refetch.
+            val result = libraryRepository.updateEntry(current.withCompletionScore(score, advancedScores, notes))
+            if (result is Result.Error) toastManager.showResultError(result)
         }
     }
 
@@ -488,11 +545,9 @@ class MediaDetailsViewModel @Inject constructor(
         val baseline = _draftEntry.value?.takeIf { it.mediaId == entry.mediaId }
         viewModelScope.launch {
             _isSaving.value = true
+            // The save writes the row the page draws, a new entry's too, so the page needs no refetch.
             when (val result = libraryRepository.updateEntry(entry, baseline)) {
-                is Result.Success -> {
-                    refresh()
-                    closeEditSheet()
-                }
+                is Result.Success -> closeEditSheet()
                 // The sheet is left open on a failure, with the edits still in it to try again.
                 is Result.Error -> toastManager.showResultError(result)
             }
@@ -507,32 +562,29 @@ class MediaDetailsViewModel @Inject constructor(
 
             _isSaving.value = true
 
-            when (val result = detailsRepository.deleteMediaListEntry(listEntryId, mediaId)) {
-                is Result.Success -> {
-                    // Refresh to update the UI
-                    refresh()
-                }
-                is Result.Error -> toastManager.showResultError(result)
-            }
+            // Deleting clears the library row and the copy on the title, which is all the page reads.
+            val result = detailsRepository.deleteMediaListEntry(listEntryId, mediaId)
+            if (result is Result.Error) toastManager.showResultError(result)
 
             _isSaving.value = false
         }
     }
 
-    // Coalesces rating taps so dragging through values sends one rate + one refresh
-    // instead of one pair per intermediate value. Ratings are absolute sets, so no
-    // baseline seeding is needed (a re-submit of the same value is a no-op).
+    // Coalesces rating taps so dragging through values sends one rate instead of one per
+    // intermediate value. Ratings are absolute sets, so no baseline seeding is needed (a
+    // re-submit of the same value is a no-op). The answer is written into the cached title, which
+    // is what the page draws, so nothing is refetched.
     private val reviewRatingCoalescer =
         com.anisync.android.presentation.util.MutationCoalescer<Int, com.anisync.android.type.ReviewRating>(viewModelScope) { reviewId, rating ->
-            when (val result = detailsRepository.rateReview(reviewId, rating)) {
-                is Result.Success -> { refresh(); true }
+            when (val result = detailsRepository.rateReview(reviewId, rating, mediaId)) {
+                is Result.Success -> true
                 is Result.Error -> { toastManager.showResultError(result); false }
             }
         }
     private val recommendationRatingCoalescer =
         com.anisync.android.presentation.util.MutationCoalescer<Int, com.anisync.android.type.RecommendationRating>(viewModelScope) { recId, rating ->
             when (val result = detailsRepository.rateRecommendation(mediaId, recId, rating)) {
-                is Result.Success -> { refresh(); true }
+                is Result.Success -> true
                 is Result.Error -> { toastManager.showResultError(result); false }
             }
         }
@@ -602,8 +654,9 @@ class MediaDetailsViewModel @Inject constructor(
 
     /**
      * Recommend a media as similar to the current one. Upvotes (creates) the
-     * recommendation pairing this media -> [mediaRecommendationId], then refreshes
-     * details so the new entry appears in the Recommendations section.
+     * recommendation pairing this media -> [mediaRecommendationId], then refetches the title alone
+     * so the new entry appears in the Recommendations section. The answer to the save carries only
+     * the rating, not the recommended title, so this is the one write here that cannot skip it.
      */
     fun recommendMedia(mediaRecommendationId: Int) {
         viewModelScope.launch {
@@ -613,7 +666,7 @@ class MediaDetailsViewModel @Inject constructor(
                 rating = com.anisync.android.type.RecommendationRating.RATE_UP
             )) {
                 is Result.Success -> {
-                    refresh()
+                    launch { detailsRepository.refreshMediaDetails(mediaId) }
                     toastManager.showToast(
                         type = com.anisync.android.presentation.components.alert.ToastType.SUCCESS,
                         message = R.string.recommend_added
@@ -763,6 +816,9 @@ class MediaDetailsViewModel @Inject constructor(
     }
 }
 
+/** The count a run of taps has reached, or the details as they are while none is running. */
+private fun MediaDetails.withProgress(tapped: Int?) = if (tapped == null) this else copy(listProgress = tapped)
+
 private fun MediaDetails.withListEntry(entry: LibraryEntryEntity) = copy(
     listEntryId = entry.id,
     listStatus = entry.status,
@@ -784,6 +840,9 @@ data class PagedPeople<T>(
     val isLoading: Boolean = false,
     val initialized: Boolean = false
 )
+
+/** How the Discussions preview stands, so its section says nothing until it knows. */
+enum class PreviewLoad { Loading, Loaded, Failed }
 
 /**
  * Lazy-loaded community statistics for the Stats tab. [initialized] flips true
