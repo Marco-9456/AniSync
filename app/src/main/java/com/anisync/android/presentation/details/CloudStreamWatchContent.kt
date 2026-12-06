@@ -772,7 +772,7 @@ internal fun CloudStreamWatchContent(
     // Keep fullscreen window in this parent composition, not inside ThemeSheet's dialog.
     FullscreenVideoHost()
 
-    if ((sheet || fullscreenSessionActive) && episode != null) {
+    if (sheet && episode != null) {
         val current = episode!!
         val number = (current["episode"] as? Number)?.toInt()
         val currentEpisodeKey = number?.toString()
