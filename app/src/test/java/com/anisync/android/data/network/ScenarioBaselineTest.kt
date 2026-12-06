@@ -733,9 +733,19 @@ class ScenarioBaselineTest {
     }
 
     @Test fun s23cFeedScrolledToAHundredAndFiftyPostsWithLinks() = runTest {
-        // A third of the posts link a title and one in twenty a person. The pages cost 4, the four
-        // page lookups 4 and the eight people 8. Each post used to ask for its own links.
-        scenario("S23c", "scroll the Feed to 150 posts, a third linking a title", 16) { s23cFeedScrollWithLinks(150) }
+        // A third of the posts link a title and one in twenty a person. The pages cost 4 and the four
+        // page lookups 4. The eight people cost nothing while user previews are off, which they are
+        // until the reader turns them on. Each post used to ask for its own links.
+        scenario("S23c", "scroll the Feed to 150 posts, a third linking a title", 8) {
+            s23cFeedScrollWithLinks(150, users = false)
+        }
+    }
+
+    @Test fun s23dFeedScrolledToAHundredAndFiftyPostsWithUserPreviewsOn() = runTest {
+        // The same scroll with user previews on: the eight people add a request of one unit each.
+        scenario("S23d", "scroll the Feed to 150 posts, user previews on", 16) {
+            s23cFeedScrollWithLinks(150, users = true)
+        }
     }
 
     @Test fun s24InboxScrolledToAHundredAndFiftyNotifications() = runTest {

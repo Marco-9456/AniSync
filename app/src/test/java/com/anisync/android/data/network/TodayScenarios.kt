@@ -1637,13 +1637,14 @@ internal suspend fun ScenarioNetwork.s23FeedScroll(items: Int) =
 
 /**
  * Link previews as LinkPreviewProviderImpl asks for them when Room knows none of the titles: every
- * key goes through one [BatchWindow] over the network half.
+ * key goes through one [BatchWindow] over the network half. [users] is the user previews setting,
+ * which is off until the reader turns it on.
  */
-private class BatchedPreviews(net: ScenarioNetwork) : LinkPreviewProvider {
+private class BatchedPreviews(net: ScenarioNetwork, users: Boolean) : LinkPreviewProvider {
     private val batch = BatchWindow(
         window = 100.milliseconds,
         scope = net.appScope,
-        fetch = LinkPreviewNetwork(dagger.Lazy { net.client })::fetch,
+        fetch = LinkPreviewNetwork(dagger.Lazy { net.client }, lookUpUsers = { users })::fetch,
     )
 
     override suspend fun getPreviews(links: List<RichTextBlock.AnilistLink>): Map<LinkPreviewKey, LinkPreview> =
@@ -1670,10 +1671,11 @@ private fun feedPost(index: Int): UserActivity {
 /**
  * UX3. The Feed scrolled down to [items] posts, as [s23FeedScroll] does, with the link cards of
  * its text posts. Each page is looked up once as it arrives, through the view model's own
- * [FeedLinkLookup], so the posts that scroll in later find their cards in memory.
+ * [FeedLinkLookup], so the posts that scroll in later find their cards in memory. The people the
+ * posts link are looked up only when [users] is on.
  */
-internal suspend fun ScenarioNetwork.s23cFeedScrollWithLinks(items: Int) {
-    val lookup = FeedLinkLookup(BatchedPreviews(this), LinkPreviewMemory(), parse = { RichTextParser.parse(it) })
+internal suspend fun ScenarioNetwork.s23cFeedScrollWithLinks(items: Int, users: Boolean) {
+    val lookup = FeedLinkLookup(BatchedPreviews(this, users), LinkPreviewMemory(), parse = { RichTextParser.parse(it) })
     var next = 0
     scrollTo(items, "feed.page") { request ->
         get(GetActivityFeedQuery(page = request.page, perPage = request.perPage), store = false)
