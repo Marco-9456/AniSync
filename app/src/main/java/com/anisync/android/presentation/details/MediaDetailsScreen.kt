@@ -1722,7 +1722,8 @@ fun DetailsPageContent(
                             onEpisodeCountChange = { watchEpisodeCount.intValue = it },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = dimensionResource(R.dimen.spacing_large))
+                                .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
+                            panelViewportModifier = Modifier.fillParentMaxHeight()
                         )
                     }
                     // Only short or empty lists need extra scroll room for the tabs to dock
