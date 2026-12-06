@@ -916,49 +916,56 @@ private object PlayerSurfaceRegistry {
     }
 }
 
-@Composable
-private fun CinematicBackgroundSurface(
-    player: ExoPlayer,
-    zoom: Float,
-    blur: Float
-) {
-    var textureView by remember(player) { mutableStateOf<TextureView?>(null) }
+private class CinematicBackdropView(context: Context) : android.view.View(context) {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+    private var frame: android.graphics.Bitmap? = null
+    private var frameWidth = 0
+    private var frameHeight = 0
+    private var zoom = 1.22f
 
-    DisposableEffect(player, textureView) {
-        val view = textureView
-        if (view == null) {
-            onDispose { }
-        } else {
-            val attach = {
-                if (view.isAttachedToWindow) {
-                    player.setVideoTextureView(view)
-                }
+    fun capture(source: TextureView, blurDp: Float, zoomFactor: Float) {
+        if (!source.isAvailable || source.width <= 0 || source.height <= 0) return
+        val width = 320
+        val height = (width.toFloat() * source.height / source.width).toInt().coerceAtLeast(1)
+        if (frame == null || frameWidth != width || frameHeight != height) {
+            frame?.recycle()
+            frame = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+            frameWidth = width
+            frameHeight = height
+        }
+        try {
+            source.getBitmap(frame)
+            zoom = zoomFactor.coerceIn(1f, 1.8f)
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                val radius = blurDp * resources.displayMetrics.density
+                setRenderEffect(if (radius > 0f) android.graphics.RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.CLAMP) else null)
             }
-            val listener = object : android.view.View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: android.view.View) { v.post { attach() } }
-                override fun onViewDetachedFromWindow(v: android.view.View) {
-                    player.clearVideoTextureView(view)
-                }
-            }
-            view.addOnAttachStateChangeListener(listener)
-            view.post { attach() }
-            onDispose {
-                view.removeOnAttachStateChangeListener(listener)
-                player.clearVideoTextureView(view)
-            }
+            invalidate()
+        } catch (_: Throwable) {
+            // Surface recreation during rotation is transient; the next capture refreshes it.
         }
     }
 
-    AndroidView(
-        factory = { context -> TextureView(context).also { textureView = it } },
-        update = { view ->
-            if (textureView !== view) textureView = view
-        },
-        modifier = Modifier.fillMaxSize()
-            .graphicsLayer(scaleX = zoom, scaleY = zoom)
-            .blur(blur.dp)
-    )
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val bitmap = frame ?: return
+        val scale = maxOf(width.toFloat() / bitmap.width, height.toFloat() / bitmap.height) * zoom
+        val drawWidth = bitmap.width * scale
+        val drawHeight = bitmap.height * scale
+        val left = (width - drawWidth) / 2f
+        val top = (height - drawHeight) / 2f
+        canvas.drawBitmap(bitmap, null, android.graphics.RectF(left, top, left + drawWidth, top + drawHeight), paint)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        frame?.recycle()
+        frame = null
+        frameWidth = 0
+        frameHeight = 0
+    }
 }
+
 
 /**
  * The native video surface. [active] hands the shared [exoPlayer] to exactly one surface at a time
@@ -1022,6 +1029,7 @@ internal fun PlayerSurface(
     val brightness = FullscreenVideoBridge.cinematicBrightness.floatValue
     val vignette = FullscreenVideoBridge.cinematicVignette.floatValue
     val zoom = FullscreenVideoBridge.cinematicZoom.floatValue
+    var cinematicBackdrop by remember(exoPlayer) { mutableStateOf<CinematicBackdropView?>(null) }
     LaunchedEffect(exoPlayer, active, textureView) {
         val view = textureView ?: return@LaunchedEffect
         if (active) {
@@ -1059,160 +1067,24 @@ internal fun PlayerSurface(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val cinematicActive = active && cinematicEnabled && cinematicIntensity > 0f
-    // Cinematic mode owns a second, muted decoder. The main ExoPlayer cannot render to two
-    // TextureViews simultaneously; a separate player is required for a real ambient layer.
-    val cinematicPlayer = remember(
-        exoPlayer, sourceUrl, requestHeaders, requestHttpClient, requestMimeType,
-        audioRenderer, cinematicActive
-    ) {
-        if (cinematicActive && !sourceUrl.isNullOrBlank()) {
-            buildVideoExoPlayer(
-                context = context,
-                url = sourceUrl,
-                muted = true,
-                loop = false,
-                autoPlay = false,
-                headers = requestHeaders,
-                httpClient = requestHttpClient,
-                mimeType = requestMimeType,
-                audioRenderer = audioRenderer
-            )
-        } else null
-    }
-    DisposableEffect(cinematicPlayer) {
-        onDispose { cinematicPlayer?.release() }
-    }
-    DisposableEffect(exoPlayer, cinematicPlayer, active, cinematicActive) {
-        val background = cinematicPlayer
-        if (background == null || !active || !cinematicActive) {
-            background?.pause()
-            onDispose { }
-        } else {
-            background.volume = 0f
-            var initialSyncStarted = false
-            var initialSeekCompleted = false
-            var initialPositionSet = false
-            var resumeAfterInitialSync = false
-
-            // The main video may have advanced while the secondary decoder was preparing.
-            // Briefly hold the main clock, seek the background to its exact current position,
-            // and only release both players after Media3 confirms that seek has completed.
-            // This avoids starting the ambient layer from a stale timestamp.
-            fun alignInitialPositionIfReady() {
-                if (!initialSyncStarted &&
-                    exoPlayer.playbackState == Player.STATE_READY &&
-                    background.playbackState == Player.STATE_READY
-                ) {
-                    initialSyncStarted = true
-                    resumeAfterInitialSync = exoPlayer.playWhenReady
-                    exoPlayer.playWhenReady = false
-                    background.playWhenReady = false
-                    background.setPlaybackParameters(exoPlayer.playbackParameters)
-                    background.seekTo(exoPlayer.currentMediaItemIndex, exoPlayer.currentPosition)
-                }
-            }
-
-            fun syncPlaybackState() {
-                // Keep both decoders on the exact same speed. The background keeps its audio
-                // renderer active but muted, so it uses the same Media3 playback clock as the
-                // foreground player instead of free-running on a separate video-only clock.
-                val mainParameters = exoPlayer.playbackParameters
-                if (background.playbackParameters != mainParameters) {
-                    background.setPlaybackParameters(mainParameters)
-                }
-                background.playWhenReady =
-                    initialPositionSet &&
-                    exoPlayer.playbackState == Player.STATE_READY &&
-                    background.playbackState == Player.STATE_READY &&
-                    exoPlayer.isPlaying
-            }
-
-            fun finishInitialSyncIfReady() {
-                if (initialSyncStarted && initialSeekCompleted && !initialPositionSet &&
-                    background.playbackState == Player.STATE_READY
-                ) {
-                    initialPositionSet = true
-                    exoPlayer.playWhenReady = resumeAfterInitialSync
-                    background.playWhenReady = resumeAfterInitialSync
-                    syncPlaybackState()
-                }
-            }
-
-            val mainListener = object : Player.Listener {
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    alignInitialPositionIfReady()
-                    syncPlaybackState()
-                }
-
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    syncPlaybackState()
-                }
-
-                override fun onPositionDiscontinuity(
-                    oldPosition: Player.PositionInfo,
-                    newPosition: Player.PositionInfo,
-                    reason: Int
-                ) {
-                    // Follow explicit user seeks only. Other discontinuities (for example
-                    // automatic transitions) must not trigger repeated decoder seeks.
-                    if (initialPositionSet &&
-                        reason == Player.DISCONTINUITY_REASON_SEEK &&
-                        background.playbackState == Player.STATE_READY
-                    ) {
-                        background.seekTo(exoPlayer.currentPosition)
-                        syncPlaybackState()
-                    }
-                }
-
-                override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-                    background.setPlaybackParameters(playbackParameters)
-                }
-            }
-
-            val backgroundListener = object : Player.Listener {
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_READY) {
-                        alignInitialPositionIfReady()
-                        finishInitialSyncIfReady()
-                        syncPlaybackState()
-                    } else {
-                        background.pause()
-                    }
-                }
-
-                override fun onPositionDiscontinuity(
-                    oldPosition: Player.PositionInfo,
-                    newPosition: Player.PositionInfo,
-                    reason: Int
-                ) {
-                    if (initialSyncStarted && !initialPositionSet &&
-                        reason == Player.DISCONTINUITY_REASON_SEEK
-                    ) {
-                        initialSeekCompleted = true
-                        finishInitialSyncIfReady()
-                    }
-                }
-            }
-
-            exoPlayer.addListener(mainListener)
-            background.addListener(backgroundListener)
-            alignInitialPositionIfReady()
-            syncPlaybackState()
-
-            onDispose {
-                exoPlayer.removeListener(mainListener)
-                background.removeListener(backgroundListener)
-                background.pause()
-            }
+    // One ExoPlayer/decoder feeds the sharp TextureView. The ambient layer mirrors frames from
+    // that same output at reduced resolution; it never creates or synchronizes a second player.
+    LaunchedEffect(exoPlayer, textureView, cinematicBackdrop, cinematicActive, blur, zoom) {
+        val source = textureView
+        val backdrop = cinematicBackdrop
+        if (!cinematicActive || source == null || backdrop == null) return@LaunchedEffect
+        while (true) {
+            if (source.isAttachedToWindow && source.isAvailable) backdrop.capture(source, blur, zoom)
+            delay(83L)
         }
     }
 
     Box(modifier) {
-        if (cinematicActive && cinematicPlayer != null) {
-            CinematicBackgroundSurface(
-                player = cinematicPlayer,
-                zoom = zoom,
-                blur = blur
+        if (cinematicActive) {
+            AndroidView(
+                factory = { ctx -> CinematicBackdropView(ctx).also { cinematicBackdrop = it } },
+                update = { view -> if (cinematicBackdrop !== view) cinematicBackdrop = view },
+                modifier = Modifier.fillMaxSize()
             )
         }
         AndroidView(
