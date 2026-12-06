@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
+import androidx.core.os.LocaleListCompat
 import com.anisync.android.BuildConfig
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings.Companion.MAX_GRID_COLUMNS
@@ -1232,13 +1233,17 @@ class AppSettings @Inject constructor(
         prefs.edit().putInt(KEY_PALETTE_STYLE, AppPaletteStyles.indexOf(style)).apply()
     }
 
-    /**
-     * Set the app locale for in-app language switching.
-     * The caller is responsible for applying the locale via AppCompatDelegate.
-     */
+    /** Saves [locale] and applies it, which recreates every activity in that language. */
     fun setAppLocale(locale: AppLocale) {
         _appLocale.value = locale
         prefs.edit().putInt(KEY_APP_LOCALE, locale.ordinal).apply()
+        AppCompatDelegate.setApplicationLocales(
+            if (locale == AppLocale.SYSTEM) {
+                LocaleListCompat.getEmptyLocaleList()
+            } else {
+                LocaleListCompat.forLanguageTags(locale.tag)
+            }
+        )
     }
     
     fun setAutoUpdateEnabled(enabled: Boolean) {

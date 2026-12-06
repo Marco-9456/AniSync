@@ -2,13 +2,10 @@ package com.anisync.android.presentation.settings
 
 import android.content.Context
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.R
 import com.anisync.android.data.AppIconManager
-import com.anisync.android.data.AppLocale
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.CacheInventory
 import com.anisync.android.data.CoverQuality
@@ -342,7 +339,7 @@ class SettingsViewModel @Inject constructor(
                 action.service
             )
 
-            is SettingsAction.SetAppLocale -> setAppLocale(action.locale)
+            is SettingsAction.SetAppLocale -> appSettings.setAppLocale(action.locale)
             is SettingsAction.SetSelectedPalette -> appSettings.setSelectedPalette(action.paletteId)
             is SettingsAction.SetCustomSeedColor -> appSettings.setCustomSeedColor(action.color)
             is SettingsAction.SetPaletteStyle -> appSettings.setPaletteStyle(action.style)
@@ -563,16 +560,6 @@ class SettingsViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    private fun setAppLocale(locale: AppLocale) {
-        appSettings.setAppLocale(locale)
-        val localeList = if (locale == AppLocale.SYSTEM) {
-            LocaleListCompat.getEmptyLocaleList()
-        } else {
-            LocaleListCompat.forLanguageTags(locale.tag)
-        }
-        AppCompatDelegate.setApplicationLocales(localeList)
     }
 
     /**
