@@ -1063,14 +1063,7 @@ internal fun PlayerSurface(
                 httpClient = requestHttpClient,
                 mimeType = requestMimeType,
                 audioRenderer = audioRenderer
-            ).also { backgroundPlayer ->
-                // Keep the original video quality and frame rate. Only disable audio on
-                // the ambient decoder; synchronization must not be achieved by lowering quality.
-                backgroundPlayer.trackSelectionParameters = backgroundPlayer.trackSelectionParameters
-                    .buildUpon()
-                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
-                    .build()
-            }
+            )
         } else null
     }
     DisposableEffect(cinematicPlayer) {
@@ -1107,6 +1100,13 @@ internal fun PlayerSurface(
             }
 
             fun syncPlaybackState() {
+                // Keep both decoders on the exact same speed. The background keeps its audio
+                // renderer active but muted, so it uses the same Media3 playback clock as the
+                // foreground player instead of free-running on a separate video-only clock.
+                val mainParameters = exoPlayer.playbackParameters
+                if (background.playbackParameters != mainParameters) {
+                    background.setPlaybackParameters(mainParameters)
+                }
                 background.playWhenReady =
                     initialPositionSet &&
                     exoPlayer.playbackState == Player.STATE_READY &&
