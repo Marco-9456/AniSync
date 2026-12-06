@@ -684,4 +684,22 @@
         <item quantity="many">%1$s %2$s-tek</item>
         <item quantity="other">%1$s %2$ss</item>
     </plurals>
+    <plurals name="data_usage_budget_resets">
+        <item quantity="one">Resetuje się za sekundę</item>
+        <item quantity="few">Resetuje się za %d sekundy</item>
+        <item quantity="many">Resetuje się za %d sekund</item>
+        <item quantity="other">Resets in %d seconds</item>
+    </plurals>
+    <plurals name="data_usage_budget_blocked">
+        <item quantity="one">Oczekiwanie, zapytania wznowione za sekundę</item>
+        <item quantity="few">Oczekiwanie, zapytania wznowione za %d sekundy</item>
+        <item quantity="many">Oczekiwanie, zapytania wznowione za %d sekund</item>
+        <item quantity="other">Waiting, requests resume in %d seconds</item>
+    </plurals>
+    <plurals name="data_usage_budget_limit">
+        <item quantity="one">z %d zapytania w tej minucie</item>
+        <item quantity="few">z %d zapytań w tej minucie</item>
+        <item quantity="many">z %d zapytań w tej minucie</item>
+        <item quantity="other">of %d requests this minute</item>
+    </plurals>
 </resources>
