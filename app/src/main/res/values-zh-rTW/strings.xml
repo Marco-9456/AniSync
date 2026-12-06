@@ -2126,4 +2126,23 @@
     <string name="cd_sort_library">排序倉庫方式</string>
     <string name="profile_list_show_grid">改以網格式展示</string>
     <string name="profile_list_show_rows">改以清單式展示</string>
+    <string name="settings_data_usage">數據用量</string>
+    <string name="settings_data_usage_desc">刷新、通知檢查與小工具</string>
+    <string name="data_usage_section_refresh">刷新數據</string>
+    <string name="data_usage_refresh_automatic">自動</string>
+    <string name="data_usage_refresh_automatic_desc">只要頁面過時就刷新數據</string>
+    <string name="data_usage_refresh_saver">數據節約</string>
+    <string name="data_usage_refresh_saver_desc">你所見者會較不及時，但這能減少呼叫 AniList 次數</string>
+    <string name="data_usage_refresh_manual">手動</string>
+    <string name="data_usage_refresh_manual_desc">只在下滑屏幕時刷新</string>
+    <string name="data_usage_section_notifications">通知</string>
+    <string name="data_usage_check_title">通知檢查</string>
+    <string name="data_usage_check_off">關閉</string>
+    <string name="data_usage_check_15">每 15 分鐘</string>
+    <string name="data_usage_check_30">每 30 分鐘</string>
+    <string name="data_usage_check_60">每小時</string>
+    <string name="data_usage_check_180">每 3 小時</string>
+    <string name="data_usage_section_widgets">小工具</string>
+    <string name="data_usage_android_saver">Android 數據節約已開啟，所以自動刷新會跟數據節約模式類似</string>
+    <string name="data_usage_report_title">複製用量報告</string>
 </resources>
