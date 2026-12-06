@@ -37,12 +37,7 @@ fun LanguageScreen(
     val uiLocale = LocalConfiguration.current.locales[0]
     val deviceLocale = remember { Resources.getSystem().configuration.locales[0] }
 
-    val languages = remember(uiLocale) {
-        AppLocale.entries
-            .filter { it != AppLocale.SYSTEM }
-            .map { it to Locale.forLanguageTag(it.tag).getDisplayName(uiLocale) }
-            .sortedBy { (_, name) -> name.lowercase(uiLocale) }
-    }
+    val languages = remember(uiLocale) { appLanguages(uiLocale) }
 
     SettingsScreenScaffold(
         title = stringResource(R.string.settings_app_language),
@@ -96,3 +91,12 @@ fun LanguageScreen(
         }
     }
 }
+
+/**
+ * Every app language but System default, each with its name in [uiLocale] and ordered by it, so a
+ * list reads alphabetically in whatever language it is shown in.
+ */
+fun appLanguages(uiLocale: Locale): List<Pair<AppLocale, String>> = AppLocale.entries
+    .filter { it != AppLocale.SYSTEM }
+    .map { it to Locale.forLanguageTag(it.tag).getDisplayName(uiLocale) }
+    .sortedBy { (_, name) -> name.lowercase(uiLocale) }
