@@ -5,6 +5,7 @@ import com.anisync.android.data.StartScreen
 import com.anisync.android.data.ThemeMode
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
+import com.anisync.android.domain.ScoreFormat
 
 /**
  * The first-run flow, in order. [WELCOME] is the only step reachable while signed out, everything
@@ -15,6 +16,7 @@ enum class OnboardingStep {
     WELCOME,
     SYNCING,
     PERSONALISE,
+    TRACKING,
     PERMISSIONS,
     DONE;
 
@@ -26,7 +28,8 @@ enum class OnboardingStep {
         get() = when (this) {
             WELCOME, SYNCING -> null
             PERSONALISE -> SYNCING
-            PERMISSIONS -> PERSONALISE
+            TRACKING -> PERSONALISE
+            PERMISSIONS -> TRACKING
             DONE -> PERMISSIONS
         }
 
@@ -34,7 +37,8 @@ enum class OnboardingStep {
     val numberedIndex: Int
         get() = when (this) {
             PERSONALISE -> 1
-            PERMISSIONS -> 2
+            TRACKING -> 2
+            PERMISSIONS -> 3
             else -> 0
         }
 
@@ -85,8 +89,17 @@ data class PermissionStates(
 @Immutable
 data class PersonaliseState(
     val paletteId: String = "dynamic",
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM
+)
+
+/**
+ * The tracking choices. [scoreFormat] is kept only on the AniList account, so it stays null, and
+ * its row hidden, until the account's options have been pulled.
+ */
+@Immutable
+data class TrackingState(
     val titleLanguage: TitleLanguage = TitleLanguage.ROMAJI,
+    val scoreFormat: ScoreFormat? = null,
     val startScreen: StartScreen = StartScreen.LAST_VISITED
 )
 
@@ -103,7 +116,8 @@ data class OnboardingUiState(
     val sync: SyncProgress = SyncProgress(),
     val permissions: PermissionStates = PermissionStates(),
     val personalise: PersonaliseState = PersonaliseState(),
-    /** The card shown under the personalise choices — the viewer's own next episode when there is one. */
+    val tracking: TrackingState = TrackingState(),
+    /** The library row under the choices: the viewer's own next episode when there is one. */
     val previewEntry: LibraryEntry? = null,
     val widgetPinSupported: Boolean = true
 )
@@ -121,4 +135,5 @@ sealed interface OnboardingAction {
     data class SetThemeMode(val mode: ThemeMode) : OnboardingAction
     data class SetTitleLanguage(val language: TitleLanguage) : OnboardingAction
     data class SetStartScreen(val screen: StartScreen) : OnboardingAction
+    data class SetScoreFormat(val format: ScoreFormat) : OnboardingAction
 }

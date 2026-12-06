@@ -62,6 +62,7 @@ import com.anisync.android.presentation.onboarding.components.PermissionsStep
 import com.anisync.android.presentation.onboarding.components.PersonaliseStep
 import com.anisync.android.presentation.onboarding.components.SignInSheet
 import com.anisync.android.presentation.onboarding.components.SyncingStep
+import com.anisync.android.presentation.onboarding.components.TrackingStep
 import com.anisync.android.presentation.onboarding.components.WelcomeStep
 import com.anisync.android.presentation.onboarding.components.isWideOnboarding
 import com.anisync.android.presentation.onboarding.components.onboardingColumn
@@ -228,11 +229,20 @@ fun OnboardingScreen(
                             isDarkMode = uiState.personalise.themeMode.resolveDarkTheme(),
                             paletteStyle = paletteStyle,
                             previewEntry = uiState.previewEntry,
+                            titleLanguage = uiState.tracking.titleLanguage,
                             onPaletteSelected = { viewModel.onAction(OnboardingAction.SetPalette(it)) },
                             onThemeModeSelected = { viewModel.onAction(OnboardingAction.SetThemeMode(it)) },
+                            onContinue = { viewModel.onAction(OnboardingAction.Next) },
+                            modifier = Modifier.underTopBar()
+                        )
+
+                        OnboardingStep.TRACKING -> TrackingStep(
+                            tracking = uiState.tracking,
+                            previewEntry = uiState.previewEntry,
                             onTitleLanguageSelected = {
                                 viewModel.onAction(OnboardingAction.SetTitleLanguage(it))
                             },
+                            onScoreFormatSelected = { viewModel.onAction(OnboardingAction.SetScoreFormat(it)) },
                             onStartScreenSelected = {
                                 viewModel.onAction(OnboardingAction.SetStartScreen(it))
                             },

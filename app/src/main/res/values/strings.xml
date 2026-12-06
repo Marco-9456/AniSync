@@ -2134,6 +2134,15 @@
     <string name="setting_start_screen">Open on</string>
     <string name="start_screen_last_visited">Last visited</string>
     <string name="onboarding_personalise_note">The accent carries through cards, buttons and widgets.</string>
+    <string name="onboarding_tracking_headline">How you track</string>
+    <string name="onboarding_tracking_body">Titles and scoring follow your AniList account, so a change here shows up on the website too.</string>
+    <string name="onboarding_tracking_scoring">SCORING</string>
+    <string name="onboarding_tracking_note">Open on applies to this device only.</string>
+    <string name="onboarding_score_point_100">100 point</string>
+    <string name="onboarding_score_point_10_decimal">10 point decimal</string>
+    <string name="onboarding_score_point_10">10 point</string>
+    <string name="onboarding_score_point_5">5 star</string>
+    <string name="onboarding_score_point_3">3 point smiley</string>
     <string name="onboarding_done_headline">You\'re all set</string>
     <string name="onboarding_done_body">Your lists are here and the alerts are armed.</string>
     <string name="onboarding_done_pill_alerts_on">Alerts on</string>

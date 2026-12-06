@@ -126,6 +126,28 @@ fun OnboardingStepScaffold(
 }
 
 /**
+ * One labelled choice: the small uppercase label over its control, cascading in together at
+ * [index]. The control sets its own horizontal padding, since only some controls carry an inset.
+ */
+@Composable
+fun OnboardingChoice(
+    label: String,
+    index: Int,
+    edge: Dp,
+    modifier: Modifier = Modifier,
+    control: @Composable () -> Unit
+) {
+    Column(modifier = modifier.onboardingCascade(index)) {
+        OnboardingSectionLabel(text = label, modifier = Modifier.padding(horizontal = edge))
+        Spacer(modifier = Modifier.height(10.dp))
+        control()
+    }
+}
+
+/** The space between two labelled choices. */
+val OnboardingChoiceGap = 22.dp
+
+/**
  * Where the right pane's sections line up on a wide window: in by the inset the scrolling controls
  * carry, so labels, tiles and cards share one edge with them.
  */

@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.anisync.android.data.AppSettings
 import com.anisync.android.data.CoverQuality
-import com.anisync.android.data.StartScreen
-import com.anisync.android.data.ThemeMode
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.data.account.AccountManager
 import com.anisync.android.data.toAniListTitleLanguage
@@ -16,6 +14,7 @@ import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryRepository
 import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ProfileRepository
+import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.UserOptionsPatch
 import com.anisync.android.domain.UserOptionsRepository
 import com.anisync.android.domain.getOrNull
@@ -57,12 +56,17 @@ class OnboardingViewModel @Inject constructor(
             username = accountManager.activeAccount.value?.name.orEmpty(),
             avatarUrl = accountManager.activeAccount.value?.avatarUrl,
             personalise = readPersonalise(),
+            tracking = readTracking(),
             widgetPinSupported = WidgetPin.isSupported(context)
         )
     )
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
     private var syncJob: Job? = null
+
+    /** A scoring pick not yet sent to AniList, and the wait before it goes. */
+    private var pendingScoreFormat: ScoreFormat? = null
+    private var scoreFormatJob: Job? = null
 
     /**
      * Whether an account already existed when the flow opened. A developer replay starts signed in,
@@ -89,7 +93,11 @@ class OnboardingViewModel @Inject constructor(
             OnboardingAction.Back -> back()
             // Skip leaves the rest of the set-up to Settings, where every choice already has its
             // default, so it goes straight to the summary rather than one step along.
-            OnboardingAction.Skip -> _uiState.update { copy(step = OnboardingStep.DONE, showSignInSheet = false) }
+            OnboardingAction.Skip -> {
+                sendScoreFormat()
+                _uiState.update { copy(step = OnboardingStep.DONE, showSignInSheet = false) }
+            }
+
             OnboardingAction.Finish -> appSettings.completeOnboarding()
             OnboardingAction.RefreshPermissions -> refreshPermissions()
 
@@ -104,7 +112,37 @@ class OnboardingViewModel @Inject constructor(
             is OnboardingAction.SetThemeMode -> appSettings.setThemeMode(action.mode)
             is OnboardingAction.SetTitleLanguage -> setTitleLanguage(action.language)
             is OnboardingAction.SetStartScreen -> appSettings.setStartScreen(action.screen)
+            is OnboardingAction.SetScoreFormat -> pickScoreFormat(action.format)
         }
+    }
+
+    /**
+     * A new scoring system goes to AniList the moment it is saved, because every score in the
+     * library waits on AniList to convert it. Trying a few on the way would send each one, so a pick
+     * is held until the choices settle or the step is left, and then sent once.
+     */
+    private fun pickScoreFormat(format: ScoreFormat) {
+        pendingScoreFormat = format
+        _uiState.update { copy(tracking = tracking.copy(scoreFormat = format)) }
+        scoreFormatJob?.cancel()
+        scoreFormatJob = viewModelScope.launch {
+            delay(SCORE_FORMAT_SETTLE_MS)
+            sendScoreFormat()
+        }
+    }
+
+    private fun sendScoreFormat() {
+        scoreFormatJob?.cancel()
+        scoreFormatJob = null
+        val format = pendingScoreFormat ?: return
+        pendingScoreFormat = null
+        if (userOptionsRepository.cachedOptions.value?.scoreFormat != format) {
+            userOptionsRepository.applyEdit(UserOptionsPatch(scoreFormat = format))
+        }
+    }
+
+    override fun onCleared() {
+        sendScoreFormat()
     }
 
     /**
@@ -123,10 +161,12 @@ class OnboardingViewModel @Inject constructor(
     // --- Steps ---
 
     private fun advance() {
+        sendScoreFormat()
         val next = when (_uiState.value.step) {
             OnboardingStep.WELCOME -> OnboardingStep.SYNCING
             OnboardingStep.SYNCING -> OnboardingStep.PERSONALISE
-            OnboardingStep.PERSONALISE -> OnboardingStep.PERMISSIONS
+            OnboardingStep.PERSONALISE -> OnboardingStep.TRACKING
+            OnboardingStep.TRACKING -> OnboardingStep.PERMISSIONS
             OnboardingStep.PERMISSIONS -> OnboardingStep.DONE
             OnboardingStep.DONE -> OnboardingStep.DONE
         }
@@ -158,6 +198,7 @@ class OnboardingViewModel @Inject constructor(
     }
 
     private fun back() {
+        sendScoreFormat()
         val previous = _uiState.value.step.previous ?: return
         _uiState.update { copy(step = previous, showSignInSheet = false) }
     }
@@ -268,12 +309,21 @@ class OnboardingViewModel @Inject constructor(
         }
         viewModelScope.launch {
             appSettings.titleLanguage.collect { language ->
-                _uiState.update { copy(personalise = personalise.copy(titleLanguage = language)) }
+                _uiState.update { copy(tracking = tracking.copy(titleLanguage = language)) }
             }
         }
         viewModelScope.launch {
             appSettings.startScreen.collect { screen ->
-                _uiState.update { copy(personalise = personalise.copy(startScreen = screen)) }
+                _uiState.update { copy(tracking = tracking.copy(startScreen = screen)) }
+            }
+        }
+        viewModelScope.launch {
+            userOptionsRepository.cachedOptions.collect { options ->
+                _uiState.update {
+                    copy(
+                        tracking = tracking.copy(scoreFormat = pendingScoreFormat ?: options?.scoreFormat)
+                    )
+                }
             }
         }
         // AniSync's own notification switch is half of what the alerts row reports, so the row has
@@ -285,8 +335,12 @@ class OnboardingViewModel @Inject constructor(
 
     private fun readPersonalise() = PersonaliseState(
         paletteId = appSettings.selectedPaletteId.value,
-        themeMode = appSettings.themeMode.value,
+        themeMode = appSettings.themeMode.value
+    )
+
+    private fun readTracking() = TrackingState(
         titleLanguage = appSettings.titleLanguage.value,
+        scoreFormat = userOptionsRepository.cachedOptions.value?.scoreFormat,
         startScreen = appSettings.startScreen.value
     )
 
@@ -336,6 +390,7 @@ class OnboardingViewModel @Inject constructor(
 
     private companion object {
         const val STEP_PACING_MS = 420L
+        const val SCORE_FORMAT_SETTLE_MS = 2_000L
         const val WEEK_SECONDS = 7 * 24 * 60 * 60
     }
 }
