@@ -15,21 +15,25 @@ import kotlinx.coroutines.CancellationException
 /**
  * The network half of a link preview lookup. Titles, characters and staff share one query and go
  * out as few times as its pages allow, and each user is asked for on their own, since a user can only
- * be looked up by name.
+ * be looked up by name. Users are left out while [lookUpUsers] says no, which costs nothing and leaves
+ * their cards with the name the link was written with.
  *
  * Everything goes out at [RequestPriority.Prefetch]. A card sits beside what the user came for, so a
  * window that is nearly spent leaves it to the page. A request that fails or is held back leaves its
  * keys without an answer. The callers fall back to a title built from the link's slug, and nothing is
  * remembered, so the next composition asks again.
  */
-class LinkPreviewNetwork(private val apolloClientLazy: Lazy<ApolloClient>) {
+class LinkPreviewNetwork(
+    private val apolloClientLazy: Lazy<ApolloClient>,
+    private val lookUpUsers: () -> Boolean = { true }
+) {
     private val apolloClient: ApolloClient get() = apolloClientLazy.get()
 
     suspend fun fetch(keys: Set<LinkPreviewKey>): Map<LinkPreviewKey, LinkPreview> =
         withRequestPriority(RequestPriority.Prefetch, source = "links.preview") {
             val result = mutableMapOf<LinkPreviewKey, LinkPreview>()
             fetchPages(keys, result)
-            fetchUsers(keys, result)
+            if (lookUpUsers()) fetchUsers(keys, result)
             result
         }
 

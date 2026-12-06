@@ -23,11 +23,12 @@ import kotlin.time.Duration.Companion.milliseconds
 @Singleton
 class LinkPreviewProviderImpl @Inject constructor(
     private val mediaDetailsDaoLazy: Lazy<MediaDetailsDao>,
-    apolloClientLazy: Lazy<ApolloClient>
+    apolloClientLazy: Lazy<ApolloClient>,
+    appSettings: AppSettings
 ) : LinkPreviewProvider {
     private val mediaDetailsDao: MediaDetailsDao get() = mediaDetailsDaoLazy.get()
 
-    private val network = LinkPreviewNetwork(apolloClientLazy)
+    private val network = LinkPreviewNetwork(apolloClientLazy) { appSettings.userLinkPreviews.value }
 
     private val batch = BatchWindow(
         window = BATCH_WINDOW,

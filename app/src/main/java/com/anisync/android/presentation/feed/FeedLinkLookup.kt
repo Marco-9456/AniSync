@@ -19,9 +19,10 @@ import kotlinx.coroutines.CancellationException
  * A post used to ask for its own links once it had composed and parsed. In a fling those asks come
  * a few hundred milliseconds apart, too far for the lookup's batch window to merge, so every post
  * that linked a title cost a request of its own while the page it sat on cost one for 25 or 50 posts.
- * Here the page goes together, one request for each 25 titles, characters and staff and one for each
- * user. The answers go to [memory], where a post finds them and asks for nothing. A post that
- * composes while the lookup is still out shares it through the provider's batch.
+ * Here the page goes together, one request for each 25 titles, characters and staff and, while user
+ * previews are on, one for each user. The answers go to [memory], where a post finds them and asks
+ * for nothing. A post that composes while the lookup is still out shares it through the provider's
+ * batch.
  *
  * Bodies are parsed through [RichTextParseCache], so the post's own render does not parse them again.
  */
