@@ -113,6 +113,10 @@ internal fun CloudStreamWatchContent(
     var lastSheetOrientation by remember { mutableIntStateOf(configuration.orientation) }
     var orientationChangeInProgress by remember { mutableStateOf(false) }
     var rotationGuardUntilMs by remember { mutableStateOf(0L) }
+    // Only a real, accepted Hidden transition counts as the user's manual close action.
+    // Android can dismiss the ModalBottomSheet window during a configuration resize without
+    // going through confirmValueChange; that must not clear the selected episode.
+    var manualSheetDismissRequested by remember { mutableStateOf(false) }
     var episodeFullscreenActive by rememberSaveable(mediaId) { mutableStateOf(false) }
     // Latched for the whole fullscreen handoff. A modal sheet's platform window may report a
     // dismissal while Android is rotating; that must never be mistaken for a user's close action.
@@ -120,15 +124,16 @@ internal fun CloudStreamWatchContent(
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
-            target != SheetValue.Hidden ||
-                (
+            if (target != SheetValue.Hidden) {
+                true
+            } else {
+                val acceptedAsManualClose =
                     !orientationChangeInProgress &&
                     android.os.SystemClock.elapsedRealtime() >= rotationGuardUntilMs &&
-                    currentOrientation == lastSheetOrientation &&
-                    !episodeFullscreenActive &&
-                    !fullscreenSessionActive &&
-                    !FullscreenVideoBridge.isFullscreen
-                )
+                    currentOrientation == lastSheetOrientation
+                if (acceptedAsManualClose) manualSheetDismissRequested = true
+                acceptedAsManualClose
+            }
         },
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
@@ -142,14 +147,6 @@ internal fun CloudStreamWatchContent(
             if (sheet) episodeSheetState.expand()
             delay(2_500L)
             orientationChangeInProgress = false
-        }
-    }
-    // A transient Hidden report can still arrive from the modal window during fullscreen resize.
-    LaunchedEffect(episodeFullscreenActive, fullscreenSessionActive) {
-        if ((episodeFullscreenActive || fullscreenSessionActive) &&
-            episodeSheetState.currentValue == SheetValue.Hidden
-        ) {
-            episodeSheetState.expand()
         }
     }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
@@ -795,25 +792,18 @@ internal fun CloudStreamWatchContent(
             }
         }
         ThemeSheet(sheetState = episodeSheetState, onDismiss = {
-            // Modal dismissal can race ahead of the configuration update during rotation.
-            val orientationAtDismiss = currentOrientation
-            scope.launch {
-                delay(650L)
-                if (orientationChangeInProgress ||
-                    android.os.SystemClock.elapsedRealtime() < rotationGuardUntilMs ||
-                    currentOrientation != orientationAtDismiss ||
-                    episodeFullscreenActive ||
-                    fullscreenSessionActive ||
-                    FullscreenVideoBridge.isFullscreen
-                ) {
-                    // The fullscreen session owns the episode even if the sheet window was
-                    // temporarily dismissed by Android during rotation.
-                    sheet = true
+            if (manualSheetDismissRequested) {
+                // Manual close is explicit and remains available even while fullscreen is active.
+                manualSheetDismissRequested = false
+                sheet = false
+                episode = null
+                FullscreenVideoBridge.episodeLabel.value = null
+            } else {
+                // A platform-window dismissal without an accepted Hidden transition is a resize /
+                // rotation teardown, not user intent. Keep the episode and restore the panel.
+                sheet = true
+                scope.launch {
                     episodeSheetState.expand()
-                } else {
-                    sheet = false
-                    episode = null
-                    FullscreenVideoBridge.episodeLabel.value = null
                 }
             }
         }) {
