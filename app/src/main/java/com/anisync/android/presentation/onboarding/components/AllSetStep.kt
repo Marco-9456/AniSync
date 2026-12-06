@@ -123,7 +123,7 @@ fun AllSetStep(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = stringResource(R.string.onboarding_done_body),
+                text = doneBody(alertsOn),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -204,7 +204,7 @@ private fun WideAllSet(
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = stringResource(R.string.onboarding_done_body),
+                text = doneBody(alertsOn),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -303,6 +303,11 @@ private fun CompletionEmblem() {
 private const val EmblemStartScale = 0.4f
 private const val EmblemTurnDegrees = -90f
 private const val CheckDelayMillis = 220L
+
+/** The closing line, which only promises alerts when they are actually on. */
+@Composable
+private fun doneBody(alertsOn: Boolean): String =
+    stringResource(if (alertsOn) R.string.onboarding_done_body else R.string.onboarding_done_body_alerts_off)
 
 /** What the flow actually achieved, in three readings. */
 @Composable

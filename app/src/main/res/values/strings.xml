@@ -2146,6 +2146,7 @@
     <string name="onboarding_score_point_3">3 point smiley</string>
     <string name="onboarding_done_headline">You\'re all set</string>
     <string name="onboarding_done_body">Your lists are here and the alerts are armed.</string>
+    <string name="onboarding_done_body_alerts_off">Your lists are here. Turn on alerts any time in Settings.</string>
     <string name="onboarding_done_pill_alerts_on">Alerts on</string>
     <string name="onboarding_done_pill_alerts_off">Alerts off</string>
     <string name="onboarding_done_pill_links_on">Links on</string>
