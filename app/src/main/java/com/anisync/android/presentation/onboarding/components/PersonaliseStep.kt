@@ -36,10 +36,9 @@ import com.materialkolor.PaletteStyle
 private val PersonaliseMaxWidth = 980.dp
 
 /**
- * Step 2 of 2: the four choices worth making before the first screen loads. Each writes straight
- * through to the same preference Look and Feel edits, and the row underneath is a live library
- * row — the real component the Library renders, not a mock-up — so the accent is shown doing its
- * actual job.
+ * The first numbered step: the four choices worth making before the first screen loads. Each writes
+ * straight through to the same preference Look and Feel edits, and the row underneath is the real
+ * component the Library renders, not a mock-up, so the accent is shown doing its actual job.
  *
  * On a wide window the preview moves alongside the choices instead of below them, so changing an
  * accent shows its effect without scrolling.

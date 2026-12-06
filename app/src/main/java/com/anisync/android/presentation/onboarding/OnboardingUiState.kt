@@ -7,14 +7,15 @@ import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 
 /**
- * The first-run flow, in order. [WELCOME] is the only step reachable while signed out; everything
- * after it needs the token the AniList handoff returns.
+ * The first-run flow, in order. [WELCOME] is the only step reachable while signed out, everything
+ * after it needs the token the AniList handoff returns. The system asks come last, right before the
+ * summary that reports them.
  */
 enum class OnboardingStep {
     WELCOME,
     SYNCING,
-    PERMISSIONS,
     PERSONALISE,
+    PERMISSIONS,
     DONE;
 
     /**
@@ -24,16 +25,16 @@ enum class OnboardingStep {
     val previous: OnboardingStep?
         get() = when (this) {
             WELCOME, SYNCING -> null
-            PERMISSIONS -> SYNCING
-            PERSONALISE -> PERMISSIONS
-            DONE -> PERSONALISE
+            PERSONALISE -> SYNCING
+            PERMISSIONS -> PERSONALISE
+            DONE -> PERMISSIONS
         }
 
-    /** Position within the two numbered "STEP n OF 2" screens, or 0 for the unnumbered ones. */
+    /** Position among the numbered "STEP n OF m" screens, or 0 for the unnumbered ones. */
     val numberedIndex: Int
         get() = when (this) {
-            PERMISSIONS -> 1
-            PERSONALISE -> 2
+            PERSONALISE -> 1
+            PERMISSIONS -> 2
             else -> 0
         }
 

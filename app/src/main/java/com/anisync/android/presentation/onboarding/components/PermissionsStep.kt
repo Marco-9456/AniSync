@@ -48,9 +48,9 @@ import com.anisync.android.presentation.onboarding.PermissionStates
 enum class PermissionRow { Notifications, Battery, Links, Hibernation }
 
 /**
- * Step 1 of 2: the background-work asks. Every row states what breaks without it, because none of
- * these are grantable in-app — each one hands the user off to a system screen and reads the answer
- * back on resume.
+ * The last numbered step: the background-work asks. Every row states what breaks without it,
+ * because none of these can be granted in-app. Each one hands the user off to a system screen and
+ * reads the answer back on resume.
  */
 @Composable
 fun PermissionsStep(

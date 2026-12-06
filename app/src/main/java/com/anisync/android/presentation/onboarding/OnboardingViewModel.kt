@@ -123,9 +123,9 @@ class OnboardingViewModel @Inject constructor(
     private fun advance() {
         val next = when (_uiState.value.step) {
             OnboardingStep.WELCOME -> OnboardingStep.SYNCING
-            OnboardingStep.SYNCING -> OnboardingStep.PERMISSIONS
-            OnboardingStep.PERMISSIONS -> OnboardingStep.PERSONALISE
-            OnboardingStep.PERSONALISE -> OnboardingStep.DONE
+            OnboardingStep.SYNCING -> OnboardingStep.PERSONALISE
+            OnboardingStep.PERSONALISE -> OnboardingStep.PERMISSIONS
+            OnboardingStep.PERMISSIONS -> OnboardingStep.DONE
             OnboardingStep.DONE -> OnboardingStep.DONE
         }
         _uiState.update { copy(step = next, showSignInSheet = false) }
