@@ -1,6 +1,19 @@
 package com.anisync.android.presentation.onboarding.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,7 +66,10 @@ import com.anisync.android.presentation.onboarding.SyncProgress
 import com.anisync.android.presentation.onboarding.TaskState
 import com.anisync.android.presentation.profile.components.ProfileAvatarHalfSize
 import com.anisync.android.presentation.profile.components.ProfileAvatarSize
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.rememberAnimationsEnabled
+import kotlin.math.roundToInt
 
 /**
  * Banner geometry lifted from the profile header (`ProfileTopSection`) so the first thing the user
@@ -332,51 +349,52 @@ private fun ImportChecklist(progress: SyncProgress, modifier: Modifier = Modifie
             ChecklistRow(
                 state = progress.library,
                 label = stringResource(R.string.onboarding_sync_row_library),
-                value = if (progress.library == TaskState.Done) {
-                    pluralStringResourceOrDefault(
-                        R.plurals.onboarding_sync_entry_count,
-                        progress.libraryEntries,
-                        progress.libraryEntries
-                    )
-                } else {
-                    stringResource(R.string.onboarding_sync_checking)
+                value = { state ->
+                    if (state == TaskState.Done) {
+                        val entries = countUp(progress.libraryEntries)
+                        pluralStringResourceOrDefault(R.plurals.onboarding_sync_entry_count, entries, entries)
+                    } else {
+                        stringResource(R.string.onboarding_sync_checking)
+                    }
                 }
             )
             ChecklistRow(
                 state = progress.airing,
                 label = stringResource(R.string.onboarding_sync_row_airing),
-                value = when (progress.airing) {
-                    TaskState.Done -> stringResource(R.string.onboarding_sync_this_week, progress.airingThisWeek)
-                    TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
-                    TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
+                value = { state ->
+                    when (state) {
+                        TaskState.Done -> stringResource(R.string.onboarding_sync_this_week, countUp(progress.airingThisWeek))
+                        TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
+                        TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
+                    }
                 }
             )
             ChecklistRow(
                 state = progress.notifications,
                 label = stringResource(R.string.onboarding_sync_row_notifications),
-                value = when (progress.notifications) {
-                    TaskState.Done -> if (progress.notificationsOn) {
-                        stringResource(R.string.onboarding_state_on)
-                    } else {
-                        stringResource(R.string.onboarding_state_off)
+                value = { state ->
+                    when (state) {
+                        TaskState.Done -> stringResource(
+                            if (progress.notificationsOn) R.string.onboarding_state_on else R.string.onboarding_state_off
+                        )
+                        TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
+                        TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
                     }
-
-                    TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
-                    TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
                 }
             )
             ChecklistRow(
                 state = progress.widgets,
                 label = stringResource(R.string.onboarding_sync_row_widgets),
-                value = when (progress.widgets) {
-                    TaskState.Done -> if (progress.widgetsPlaced > 0) {
-                        stringResource(R.string.onboarding_sync_widgets_placed, progress.widgetsPlaced)
-                    } else {
-                        stringResource(R.string.onboarding_sync_widgets_none)
+                value = { state ->
+                    when (state) {
+                        TaskState.Done -> if (progress.widgetsPlaced > 0) {
+                            stringResource(R.string.onboarding_sync_widgets_placed, progress.widgetsPlaced)
+                        } else {
+                            stringResource(R.string.onboarding_sync_widgets_none)
+                        }
+                        TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
+                        TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
                     }
-
-                    TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
-                    TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
                 }
             )
 
@@ -391,33 +409,81 @@ private fun ImportChecklist(progress: SyncProgress, modifier: Modifier = Modifie
     }
 }
 
+/**
+ * One import row. When its state moves, the icon swaps with a small pop, the value rolls up into
+ * place and the label brightens, so each finished task reads as its own moment.
+ */
 @Composable
-private fun ChecklistRow(state: TaskState, label: String, value: String) {
+private fun ChecklistRow(state: TaskState, label: String, value: @Composable (TaskState) -> String) {
+    val spatial = AppMotion.rememberFloatSpatialSpec()
+    val offset = AppMotion.rememberOffsetSpatialSpec()
+    val size = AppMotion.rememberSizeSpatialSpec()
+    val effects = AppMotion.rememberEffectsSpec()
+    val fastEffects = AppMotion.rememberFastEffectsSpec()
+    val labelColor by animateColorAsState(
+        targetValue = if (state == TaskState.Pending) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = AppMotion.rememberColorEffectsSpec(),
+        label = "ChecklistLabel"
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TaskStateIcon(state)
+        AnimatedContent(
+            targetState = state,
+            transitionSpec = {
+                (fadeIn(effects) + scaleIn(spatial, initialScale = 0.4f))
+                    .togetherWith(fadeOut(fastEffects) + scaleOut(spatial, targetScale = 0.4f))
+                    .using(SizeTransform(clip = false))
+            },
+            contentAlignment = Alignment.Center,
+            label = "ChecklistIcon"
+        ) { TaskStateIcon(it) }
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (state == TaskState.Pending) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
+            color = labelColor,
             modifier = Modifier.weight(1f)
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        AnimatedContent(
+            targetState = state,
+            transitionSpec = {
+                (slideInVertically(offset) { it / 2 } + fadeIn(effects))
+                    .togetherWith(slideOutVertically(offset) { -it / 2 } + fadeOut(fastEffects))
+                    .using(SizeTransform(clip = false) { _, _ -> size })
+            },
+            contentAlignment = Alignment.CenterEnd,
+            label = "ChecklistValue"
+        ) {
+            Text(
+                text = value(it),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
+
+/** Counts up to [target] once it is known, so a finished count lands rather than appears. */
+@Composable
+private fun countUp(target: Int): Int {
+    val animate = rememberAnimationsEnabled()
+    val count = remember { Animatable(if (animate) 0f else target.toFloat()) }
+    LaunchedEffect(target) {
+        count.animateTo(target.toFloat(), tween(CountUpMillis, easing = EaseOutCubic))
+    }
+    return count.value.roundToInt()
+}
+
+private const val CountUpMillis = 700
 
 /**
  * The three row states share a 24.dp slot. The running one is the app's wavy spinner with its wave
