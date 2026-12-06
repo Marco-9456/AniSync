@@ -2097,7 +2097,6 @@
     <string name="onboarding_sync_row_airing">Airing schedule</string>
     <string name="onboarding_sync_row_notifications">Notifications</string>
     <string name="onboarding_sync_row_widgets">Widgets</string>
-    <string name="onboarding_sync_entries">%1$d entries</string>
     <string name="onboarding_sync_this_week">%1$d this week</string>
     <string name="onboarding_sync_checking">Checking</string>
     <string name="onboarding_sync_waiting">Waiting</string>

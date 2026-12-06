@@ -480,4 +480,8 @@
         <item quantity="one">of %d request this minute</item>
         <item quantity="other">of %d requests this minute</item>
     </plurals>
+    <plurals name="onboarding_sync_entry_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
 </resources>

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
+import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 
 /** The closing screen is a single centred statement; it gains nothing from a tablet's width. */
 private val DoneMaxWidth = 560.dp
@@ -260,7 +261,7 @@ private fun StatPills(
     ) {
         StatPill(
             dot = OnboardingAccents.Blue,
-            text = stringResource(R.string.onboarding_sync_entries, libraryEntries)
+            text = pluralStringResourceOrDefault(R.plurals.onboarding_sync_entry_count, libraryEntries, libraryEntries)
         )
         StatPill(
             dot = if (alertsOn) OnboardingAccents.Green else MaterialTheme.colorScheme.outline,

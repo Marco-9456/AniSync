@@ -52,6 +52,7 @@ import com.anisync.android.presentation.onboarding.SyncProgress
 import com.anisync.android.presentation.onboarding.TaskState
 import com.anisync.android.presentation.profile.components.ProfileAvatarHalfSize
 import com.anisync.android.presentation.profile.components.ProfileAvatarSize
+import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 
 /**
  * Banner geometry lifted from the profile header (`ProfileTopSection`) so the first thing the user
@@ -332,7 +333,11 @@ private fun ImportChecklist(progress: SyncProgress, modifier: Modifier = Modifie
                 state = progress.library,
                 label = stringResource(R.string.onboarding_sync_row_library),
                 value = if (progress.library == TaskState.Done) {
-                    stringResource(R.string.onboarding_sync_entries, progress.libraryEntries)
+                    pluralStringResourceOrDefault(
+                        R.plurals.onboarding_sync_entry_count,
+                        progress.libraryEntries,
+                        progress.libraryEntries
+                    )
                 } else {
                     stringResource(R.string.onboarding_sync_checking)
                 }
