@@ -1,17 +1,10 @@
 package com.anisync.android.presentation.onboarding.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
@@ -32,15 +25,12 @@ import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.PresetPalettes
 import com.materialkolor.PaletteStyle
 
-/** Widest the step runs: enough for the choices and the live preview side by side. */
-private val PersonaliseMaxWidth = 980.dp
-
 /**
  * The first numbered step: the four choices worth making before the first screen loads. Each writes
  * straight through to the same preference Look and Feel edits, and the row underneath is the real
  * component the Library renders, not a mock-up, so the accent is shown doing its actual job.
  *
- * On a wide window the preview moves alongside the choices instead of below them, so changing an
+ * On a wide window the choices and the preview share the pane beside the headline, so changing an
  * accent shows its effect without scrolling.
  */
 @Composable
@@ -56,168 +46,53 @@ fun PersonaliseStep(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val wide = isWideOnboarding()
-    val margin = onboardingMargin()
-
-    Column(modifier = modifier.fillMaxSize()) {
-        if (wide) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = OnboardingWidePadding)
-                    .padding(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(OnboardingPaneGap)
-            ) {
-                OnboardingCentredScroll(
-                    modifier = Modifier
-                        .weight(OnboardingContextPaneWeight)
-                        .fillMaxHeight()
-                ) {
-                    OnboardingHeadline(stringResource(R.string.onboarding_personalise_headline))
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OnboardingBody(
-                        text = stringResource(R.string.onboarding_personalise_body),
-                        modifier = Modifier.onboardingCascade(1)
-                    )
-                    Spacer(modifier = Modifier.height(28.dp))
-                    OnboardingNote(
-                        text = stringResource(R.string.onboarding_personalise_note),
-                        modifier = Modifier.onboardingCascade(2)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    OnboardingPrimaryButton(
-                        text = stringResource(R.string.onboarding_continue),
-                        onClick = onContinue
-                    )
-                }
-
-                OnboardingCentredScroll(
-                    modifier = Modifier
-                        .weight(OnboardingContentPaneWeight)
-                        .fillMaxHeight()
-                ) {
-                    // The controls carry a 16.dp inset of their own, so the pane adds nothing more
-                    // and the labels line up with the pills beneath them.
-                    Choices(
-                        personalise = personalise,
-                        isDarkMode = isDarkMode,
-                        paletteStyle = paletteStyle,
-                        labelPadding = 16.dp,
-                        controlPadding = 0.dp,
-                        firstIndex = 2,
-                        onPaletteSelected = onPaletteSelected,
-                        onThemeModeSelected = onThemeModeSelected,
-                        onTitleLanguageSelected = onTitleLanguageSelected,
-                        onStartScreenSelected = onStartScreenSelected
-                    )
-
-                    if (previewEntry != null) {
-                        Spacer(modifier = Modifier.height(26.dp))
-                        LibraryQueueRow(
-                            entry = previewEntry,
-                            mediaType = MediaType.ANIME,
-                            titleLanguage = personalise.titleLanguage,
-                            onClick = {},
-                            onIncrement = {},
-                            modifier = Modifier
-                                .onboardingCascade(6)
-                                .fillMaxWidth()
-                        )
-                    }
-                }
-            }
-            return@Column
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .onboardingColumn(PersonaliseMaxWidth)
-        ) {
-            Spacer(modifier = Modifier.height(20.dp))
-
-            OnboardingHeadline(
-                text = stringResource(R.string.onboarding_personalise_headline),
-                modifier = Modifier.padding(horizontal = margin)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OnboardingBody(
-                text = stringResource(R.string.onboarding_personalise_body),
-                modifier = Modifier
-                    .onboardingCascade(1)
-                    .padding(horizontal = margin)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Choices(
-                personalise = personalise,
-                isDarkMode = isDarkMode,
-                paletteStyle = paletteStyle,
-                labelPadding = OnboardingMargin,
-                controlPadding = 4.dp,
-                firstIndex = 2,
-                onPaletteSelected = onPaletteSelected,
-                onThemeModeSelected = onThemeModeSelected,
-                onTitleLanguageSelected = onTitleLanguageSelected,
-                onStartScreenSelected = onStartScreenSelected
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (previewEntry != null) {
-                LibraryQueueRow(
-                    entry = previewEntry,
-                    mediaType = MediaType.ANIME,
-                    titleLanguage = personalise.titleLanguage,
-                    onClick = {},
-                    onIncrement = {},
-                    modifier = Modifier
-                        .onboardingCascade(6)
-                        .fillMaxWidth()
-                        .padding(horizontal = OnboardingMargin)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-        }
-
-        OnboardingNote(
-            text = stringResource(R.string.onboarding_personalise_note),
-            modifier = Modifier
-                .onboardingCascade(1)
-                .onboardingColumn(PersonaliseMaxWidth)
-                .padding(horizontal = margin)
+    OnboardingStepScaffold(
+        headline = stringResource(R.string.onboarding_personalise_headline),
+        body = stringResource(R.string.onboarding_personalise_body),
+        note = stringResource(R.string.onboarding_personalise_note),
+        onContinue = onContinue,
+        modifier = modifier
+    ) { edge, firstIndex ->
+        Choices(
+            personalise = personalise,
+            isDarkMode = isDarkMode,
+            paletteStyle = paletteStyle,
+            edge = edge,
+            firstIndex = firstIndex,
+            onPaletteSelected = onPaletteSelected,
+            onThemeModeSelected = onThemeModeSelected,
+            onTitleLanguageSelected = onTitleLanguageSelected,
+            onStartScreenSelected = onStartScreenSelected
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OnboardingPrimaryButton(
-            text = stringResource(R.string.onboarding_continue),
-            onClick = onContinue,
-            modifier = Modifier
-                .onboardingColumn()
-                .padding(horizontal = margin)
-                .padding(bottom = 24.dp)
-        )
+        if (previewEntry != null) {
+            Spacer(modifier = Modifier.height(24.dp))
+            LibraryQueueRow(
+                entry = previewEntry,
+                mediaType = MediaType.ANIME,
+                titleLanguage = personalise.titleLanguage,
+                onClick = {},
+                onIncrement = {},
+                modifier = Modifier
+                    .onboardingCascade(firstIndex + 4)
+                    .fillMaxWidth()
+                    .padding(horizontal = edge)
+            )
+        }
     }
 }
 
 /**
- * The four labelled choices, cascading in from [firstIndex]. [labelPadding] positions the section
- * labels and [controlPadding] tops up the 16.dp inset the selector and the segmented groups already
- * apply themselves, so both land on the same left edge whichever layout is hosting them.
+ * The four labelled choices, cascading in from [firstIndex]. Labels and full-width controls sit on
+ * [edge], and the controls that scroll start inside it by their own inset, so all of them land on
+ * the same line whichever layout hosts them.
  */
 @Composable
 private fun ColumnScope.Choices(
     personalise: PersonaliseState,
     isDarkMode: Boolean,
     paletteStyle: PaletteStyle,
-    labelPadding: Dp,
-    controlPadding: Dp,
+    edge: Dp,
     firstIndex: Int,
     onPaletteSelected: (String) -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
@@ -228,7 +103,7 @@ private fun ColumnScope.Choices(
         text = stringResource(R.string.onboarding_personalise_accent),
         modifier = Modifier
             .onboardingCascade(firstIndex)
-            .padding(horizontal = labelPadding)
+            .padding(horizontal = edge)
     )
     Spacer(modifier = Modifier.height(10.dp))
     ColorSchemeSelector(
@@ -239,7 +114,7 @@ private fun ColumnScope.Choices(
         onPaletteSelected = { onPaletteSelected(it.id) },
         modifier = Modifier
             .onboardingCascade(firstIndex)
-            .padding(horizontal = controlPadding)
+            .padding(horizontal = edge - OnboardingControlInset)
     )
 
     Spacer(modifier = Modifier.height(22.dp))
@@ -248,7 +123,7 @@ private fun ColumnScope.Choices(
         text = stringResource(R.string.onboarding_personalise_theme),
         modifier = Modifier
             .onboardingCascade(firstIndex + 1)
-            .padding(horizontal = labelPadding)
+            .padding(horizontal = edge)
     )
     Spacer(modifier = Modifier.height(10.dp))
     SegmentedTabGroup(
@@ -267,7 +142,7 @@ private fun ColumnScope.Choices(
         fillEqually = true,
         modifier = Modifier
             .onboardingCascade(firstIndex + 1)
-            .padding(horizontal = labelPadding)
+            .padding(horizontal = edge)
     )
 
     Spacer(modifier = Modifier.height(22.dp))
@@ -276,7 +151,7 @@ private fun ColumnScope.Choices(
         text = stringResource(R.string.onboarding_personalise_titles),
         modifier = Modifier
             .onboardingCascade(firstIndex + 2)
-            .padding(horizontal = labelPadding)
+            .padding(horizontal = edge)
     )
     Spacer(modifier = Modifier.height(10.dp))
     SegmentedTabGroup(
@@ -295,7 +170,7 @@ private fun ColumnScope.Choices(
         icon = { if (it == personalise.titleLanguage) Icons.Filled.Check else null },
         modifier = Modifier
             .onboardingCascade(firstIndex + 2)
-            .padding(horizontal = controlPadding)
+            .padding(horizontal = edge - OnboardingControlInset)
     )
 
     Spacer(modifier = Modifier.height(22.dp))
@@ -304,7 +179,7 @@ private fun ColumnScope.Choices(
         text = stringResource(R.string.onboarding_personalise_open_on),
         modifier = Modifier
             .onboardingCascade(firstIndex + 3)
-            .padding(horizontal = labelPadding)
+            .padding(horizontal = edge)
     )
     Spacer(modifier = Modifier.height(10.dp))
     // "Last visited" leads because it is the app's own default; picking any of the others pins cold
@@ -328,6 +203,6 @@ private fun ColumnScope.Choices(
         icon = { if (it == personalise.startScreen) Icons.Filled.Check else null },
         modifier = Modifier
             .onboardingCascade(firstIndex + 3)
-            .padding(horizontal = controlPadding)
+            .padding(horizontal = edge - OnboardingControlInset)
     )
 }

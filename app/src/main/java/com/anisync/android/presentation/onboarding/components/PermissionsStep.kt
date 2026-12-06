@@ -7,17 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Autorenew
@@ -59,184 +55,79 @@ fun PermissionsStep(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val wide = isWideOnboarding()
-    val margin = onboardingMargin()
-
-    Column(modifier = modifier.fillMaxSize()) {
-        if (wide) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = OnboardingWidePadding)
-                    .padding(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(OnboardingPaneGap)
-            ) {
-                OnboardingCentredScroll(
-                    modifier = Modifier
-                        .weight(OnboardingContextPaneWeight)
-                        .fillMaxHeight()
-                ) {
-                    OnboardingHeadline(stringResource(R.string.onboarding_permissions_headline))
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OnboardingBody(
-                        text = stringResource(R.string.onboarding_permissions_body),
-                        modifier = Modifier.onboardingCascade(1)
-                    )
-                    Spacer(modifier = Modifier.height(22.dp))
-                    GrantedCounter(
-                        granted = permissions.grantedCount,
-                        total = permissions.total,
-                        modifier = Modifier.onboardingCascade(2)
-                    )
-                    Spacer(modifier = Modifier.height(28.dp))
-                    OnboardingNote(
-                        text = stringResource(R.string.onboarding_permissions_note),
-                        modifier = Modifier.onboardingCascade(3)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    OnboardingPrimaryButton(
-                        text = stringResource(R.string.onboarding_continue),
-                        onClick = onContinue
-                    )
-                }
-
-                OnboardingCentredScroll(
-                    modifier = Modifier
-                        .weight(OnboardingContentPaneWeight)
-                        .fillMaxHeight()
-                ) {
-                    PermissionCards(permissions = permissions, onRequest = onRequest, firstIndex = 3)
-                }
-            }
-            return@Column
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .onboardingColumn(OnboardingStepMaxWidth)
-                .padding(horizontal = margin)
-        ) {
-            Spacer(modifier = Modifier.height(20.dp))
-
-            OnboardingHeadline(stringResource(R.string.onboarding_permissions_headline))
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OnboardingBody(
-                text = stringResource(R.string.onboarding_permissions_body),
-                modifier = Modifier.onboardingCascade(1)
-            )
-
-            Spacer(modifier = Modifier.height(22.dp))
-
+    OnboardingStepScaffold(
+        headline = stringResource(R.string.onboarding_permissions_headline),
+        body = stringResource(R.string.onboarding_permissions_body),
+        note = stringResource(R.string.onboarding_permissions_note),
+        onContinue = onContinue,
+        modifier = modifier,
+        summary = { summaryModifier ->
             GrantedCounter(
                 granted = permissions.grantedCount,
                 total = permissions.total,
-                modifier = Modifier.onboardingCascade(2)
+                modifier = summaryModifier
             )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            PermissionCards(permissions = permissions, onRequest = onRequest, firstIndex = 3)
-
-            Spacer(modifier = Modifier.height(20.dp))
         }
-
-        OnboardingNote(
-            text = stringResource(R.string.onboarding_permissions_note),
-            modifier = Modifier
-                .onboardingCascade(1)
-                .onboardingColumn(OnboardingStepMaxWidth)
-                .padding(horizontal = margin)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OnboardingPrimaryButton(
-            text = stringResource(R.string.onboarding_continue),
-            onClick = onContinue,
-            modifier = Modifier
-                .onboardingColumn()
-                .padding(horizontal = margin)
-                .padding(bottom = 24.dp)
+    ) { edge, firstIndex ->
+        PermissionCards(
+            permissions = permissions,
+            onRequest = onRequest,
+            firstIndex = firstIndex,
+            modifier = Modifier.padding(horizontal = edge)
         )
     }
 }
 
-
-/**
- * The four rows, stacked. Both layouts give them a column narrow enough to read as cards. They
- * cascade in from [firstIndex].
- */
+/** The four rows, stacked, cascading in from [firstIndex]. */
 @Composable
 private fun PermissionCards(
     permissions: PermissionStates,
     onRequest: (PermissionRow) -> Unit,
-    firstIndex: Int
+    firstIndex: Int,
+    modifier: Modifier = Modifier
 ) {
-    PermissionCardStack(
-        firstIndex = firstIndex,
-        cards = listOf(
-            { cardModifier ->
-                PermissionCard(
-                    icon = Icons.Outlined.NotificationsActive,
-                    tint = OnboardingAccents.Red,
-                    title = stringResource(R.string.onboarding_perm_alerts_title),
-                    body = stringResource(R.string.onboarding_perm_alerts_body),
-                    granted = permissions.notifications,
-                    actionLabel = stringResource(R.string.onboarding_perm_action_allow),
-                    onClick = { onRequest(PermissionRow.Notifications) },
-                    modifier = cardModifier
-                )
-            },
-            { cardModifier ->
-                PermissionCard(
-                    icon = Icons.Outlined.Autorenew,
-                    tint = OnboardingAccents.Amber,
-                    title = stringResource(R.string.onboarding_perm_battery_title),
-                    body = stringResource(R.string.onboarding_perm_battery_body),
-                    granted = permissions.batteryExempt,
-                    actionLabel = stringResource(R.string.onboarding_perm_action_allow),
-                    onClick = { onRequest(PermissionRow.Battery) },
-                    modifier = cardModifier
-                )
-            },
-            { cardModifier ->
-                PermissionCard(
-                    icon = Icons.Outlined.Link,
-                    tint = OnboardingAccents.Green,
-                    title = stringResource(R.string.onboarding_perm_links_title),
-                    body = stringResource(R.string.onboarding_perm_links_body),
-                    granted = permissions.linksVerified,
-                    actionLabel = stringResource(R.string.onboarding_perm_action_open),
-                    onClick = { onRequest(PermissionRow.Links) },
-                    modifier = cardModifier
-                )
-            },
-            { cardModifier ->
-                PermissionCard(
-                    icon = Icons.Outlined.Bedtime,
-                    tint = OnboardingAccents.Blue,
-                    title = stringResource(R.string.onboarding_perm_hibernation_title),
-                    body = stringResource(R.string.onboarding_perm_hibernation_body),
-                    badge = stringResource(R.string.onboarding_perm_badge_android12),
-                    granted = permissions.hibernationExempt,
-                    actionLabel = stringResource(R.string.onboarding_perm_action_turn_off),
-                    onClick = { onRequest(PermissionRow.Hibernation) },
-                    modifier = cardModifier
-                )
-            }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PermissionCard(
+            icon = Icons.Outlined.NotificationsActive,
+            tint = OnboardingAccents.Red,
+            title = stringResource(R.string.onboarding_perm_alerts_title),
+            body = stringResource(R.string.onboarding_perm_alerts_body),
+            granted = permissions.notifications,
+            actionLabel = stringResource(R.string.onboarding_perm_action_allow),
+            onClick = { onRequest(PermissionRow.Notifications) },
+            modifier = Modifier.onboardingCascade(firstIndex)
         )
-    )
-}
-
-/** Stacks the cards with the flow's row spacing. */
-@Composable
-private fun PermissionCardStack(firstIndex: Int, cards: List<@Composable (Modifier) -> Unit>) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        cards.forEachIndexed { index, card -> card(Modifier.onboardingCascade(firstIndex + index)) }
+        PermissionCard(
+            icon = Icons.Outlined.Autorenew,
+            tint = OnboardingAccents.Amber,
+            title = stringResource(R.string.onboarding_perm_battery_title),
+            body = stringResource(R.string.onboarding_perm_battery_body),
+            granted = permissions.batteryExempt,
+            actionLabel = stringResource(R.string.onboarding_perm_action_allow),
+            onClick = { onRequest(PermissionRow.Battery) },
+            modifier = Modifier.onboardingCascade(firstIndex + 1)
+        )
+        PermissionCard(
+            icon = Icons.Outlined.Link,
+            tint = OnboardingAccents.Green,
+            title = stringResource(R.string.onboarding_perm_links_title),
+            body = stringResource(R.string.onboarding_perm_links_body),
+            granted = permissions.linksVerified,
+            actionLabel = stringResource(R.string.onboarding_perm_action_open),
+            onClick = { onRequest(PermissionRow.Links) },
+            modifier = Modifier.onboardingCascade(firstIndex + 2)
+        )
+        PermissionCard(
+            icon = Icons.Outlined.Bedtime,
+            tint = OnboardingAccents.Blue,
+            title = stringResource(R.string.onboarding_perm_hibernation_title),
+            body = stringResource(R.string.onboarding_perm_hibernation_body),
+            badge = stringResource(R.string.onboarding_perm_badge_android12),
+            granted = permissions.hibernationExempt,
+            actionLabel = stringResource(R.string.onboarding_perm_action_turn_off),
+            onClick = { onRequest(PermissionRow.Hibernation) },
+            modifier = Modifier.onboardingCascade(firstIndex + 3)
+        )
     }
 }
 
