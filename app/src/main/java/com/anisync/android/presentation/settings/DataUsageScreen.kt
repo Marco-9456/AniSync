@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DataSaverOn
@@ -49,7 +50,8 @@ import com.anisync.android.presentation.util.rememberCopyToClipboard
 
 /**
  * Data usage: how eagerly the app refreshes, how often it checks for notifications, whether the
- * widgets keep their data current, and what that has cost AniList's limit this minute.
+ * widgets keep their data current, whether a link to a user is looked up, and what that has cost
+ * AniList's limit this minute.
  */
 @Composable
 fun DataUsageScreen(
@@ -147,6 +149,18 @@ fun DataUsageScreen(
                 subtitle = stringResource(R.string.data_usage_widgets_desc),
                 checked = uiState.widgetsUpdateInBackground,
                 onCheckedChange = { onAction(DataUsageAction.SetWidgetsUpdate(it)) },
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+        SettingsSectionLabel(stringResource(R.string.data_usage_section_links))
+        SettingsGroup {
+            SwitchSettingsItem(
+                icon = Icons.Outlined.AccountCircle,
+                title = stringResource(R.string.data_usage_links_users_title),
+                subtitle = stringResource(R.string.data_usage_links_users_desc),
+                checked = uiState.userLinkPreviews,
+                onCheckedChange = { onAction(DataUsageAction.SetUserLinkPreviews(it)) },
             )
         }
 

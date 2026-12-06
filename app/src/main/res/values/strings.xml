@@ -483,6 +483,9 @@
     <string name="data_usage_section_widgets">Widgets</string>
     <string name="data_usage_widgets_title">Update widgets in the background</string>
     <string name="data_usage_widgets_desc">Keeps the airing schedule and trending list behind your widgets current. Off leaves them as they are.</string>
+    <string name="data_usage_section_links">Links</string>
+    <string name="data_usage_links_users_title">User previews in links</string>
+    <string name="data_usage_links_users_desc">Shows the avatar and name of the user a link points to. Each user is a request of its own, so this uses the request limit faster. Off shows the name as written in the link.</string>
     <string name="data_usage_section_requests">Requests</string>
     <string name="data_usage_budget_idle">Nothing counted in the last minute</string>
     <string name="data_usage_budget_paused">AniList is not accepting requests right now. Updates in the background are paused for a few minutes.</string>

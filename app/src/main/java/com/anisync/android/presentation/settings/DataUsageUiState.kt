@@ -13,6 +13,7 @@ data class DataUsageUiState(
     val notificationsEnabled: Boolean = false,
     val notificationMinutes: Int = NotificationIntervals.DEFAULT,
     val widgetsUpdateInBackground: Boolean = true,
+    val userLinkPreviews: Boolean = false,
 )
 
 sealed interface DataUsageAction {
@@ -20,6 +21,7 @@ sealed interface DataUsageAction {
     data class SetNotificationMinutes(val minutes: Int) : DataUsageAction
     data class SetNotificationsEnabled(val enabled: Boolean) : DataUsageAction
     data class SetWidgetsUpdate(val enabled: Boolean) : DataUsageAction
+    data class SetUserLinkPreviews(val enabled: Boolean) : DataUsageAction
 }
 
 /**

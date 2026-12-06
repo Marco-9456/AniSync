@@ -46,6 +46,8 @@ class DataUsageViewModel @Inject constructor(
         appSettings.widgetsUpdateInBackground,
     ) { mode, androidSaver, notifications, minutes, widgets ->
         DataUsageUiState(mode, androidSaver, notifications, minutes, widgets)
+    }.combine(appSettings.userLinkPreviews) { state, users ->
+        state.copy(userLinkPreviews = users)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -55,6 +57,7 @@ class DataUsageViewModel @Inject constructor(
             notificationsEnabled = appSettings.notificationsEnabled.value,
             notificationMinutes = appSettings.notificationIntervalMinutes.value,
             widgetsUpdateInBackground = appSettings.widgetsUpdateInBackground.value,
+            userLinkPreviews = appSettings.userLinkPreviews.value,
         ),
     )
 
@@ -80,6 +83,7 @@ class DataUsageViewModel @Inject constructor(
                 appSettings.setWidgetsUpdateInBackground(action.enabled)
                 widgetSync.reconcile()
             }
+            is DataUsageAction.SetUserLinkPreviews -> appSettings.setUserLinkPreviews(action.enabled)
         }
     }
 
@@ -93,11 +97,11 @@ class DataUsageViewModel @Inject constructor(
             notificationMinutes = appSettings.notificationIntervalMinutes.value.takeIf { appSettings.notificationsEnabled.value },
             widgetsUpdateInBackground = appSettings.widgetsUpdateInBackground.value,
             widgets = UsageReport.Widgets(airing = WidgetUse.airing(context), trending = WidgetUse.trending(context)),
+            userLinkPreviews = appSettings.userLinkPreviews.value,
             accounts = accountManager.accounts.value.size,
             days = requestLedger.state.value.days,
         ),
     )
-            userLinkPreviews = appSettings.userLinkPreviews.value,
 
     private fun setNotificationMinutes(minutes: Int) {
         appSettings.setNotificationIntervalMinutes(minutes)
