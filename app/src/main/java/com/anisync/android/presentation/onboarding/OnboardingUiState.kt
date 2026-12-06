@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.onboarding
 
 import androidx.compose.runtime.Immutable
+import com.anisync.android.data.AppLocale
 import com.anisync.android.data.DisplaySize
 import com.anisync.android.data.NavBarStyle
 import com.anisync.android.data.StartScreen
@@ -123,7 +124,8 @@ data class OnboardingUiState(
     val tracking: TrackingState = TrackingState(),
     /** The library row under the choices: the viewer's own next episode when there is one. */
     val previewEntry: LibraryEntry? = null,
-    val widgetPinSupported: Boolean = true
+    val widgetPinSupported: Boolean = true,
+    val appLocale: AppLocale = AppLocale.SYSTEM
 )
 
 sealed interface OnboardingAction {
@@ -135,6 +137,7 @@ sealed interface OnboardingAction {
     data object Finish : OnboardingAction
     data object RefreshPermissions : OnboardingAction
     data object EnableNotifications : OnboardingAction
+    data class SetAppLocale(val locale: AppLocale) : OnboardingAction
     data class SetPalette(val paletteId: String) : OnboardingAction
     data class SetThemeMode(val mode: ThemeMode) : OnboardingAction
     data class SetDisplaySize(val size: DisplaySize) : OnboardingAction

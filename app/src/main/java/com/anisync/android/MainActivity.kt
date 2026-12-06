@@ -386,7 +386,7 @@ class MainActivity : AppCompatActivity() {
                                         // Signing out later returns to the plain LoginScreen, onboarding is
                                         // a one-time introduction, not a login gate.
                                         if (onboardingActive) {
-                                            OnboardingScreen()
+                                            MenuHost { OnboardingScreen() }
                                         } else if (isLoggedIn) {
                                             key(builtAtEpoch) {
                                                 MenuHost { MainScreen(builtAtEpoch = builtAtEpoch) }

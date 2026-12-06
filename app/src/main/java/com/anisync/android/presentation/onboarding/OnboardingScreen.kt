@@ -202,10 +202,12 @@ fun OnboardingScreen(
                         // every edge and only the copy beside it has to clear the bars.
                         OnboardingStep.WELCOME -> WelcomeStep(
                             covers = uiState.heroCovers,
+                            appLocale = uiState.appLocale,
                             onContinue = { viewModel.onAction(OnboardingAction.ContinueWithAniList) },
                             onCreateAccount = {
                                 AppLinksUtil.openInBrowser(context, ANILIST_REGISTER_URL)
-                            }
+                            },
+                            onAppLocaleSelected = { viewModel.onAction(OnboardingAction.SetAppLocale(it)) }
                         )
 
                         OnboardingStep.SYNCING -> SyncingStep(

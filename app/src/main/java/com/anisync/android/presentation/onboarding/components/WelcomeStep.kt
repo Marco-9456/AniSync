@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.onboarding.components
 
+import android.content.res.Resources
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -27,11 +28,18 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,10 +62,14 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Size
 import com.anisync.android.R
+import com.anisync.android.data.AppLocale
+import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.settings.appLanguages
 
 /**
  * The first screen: a drifting wall of cover art behind the lockup, with the AniList handoff as the
- * only action. Nothing here needs a token, so it renders identically before and after sign-in.
+ * main action and the app language under it. Nothing here needs a token, so it renders identically
+ * before and after sign-in.
  *
  * On a phone the art sits above the copy. Given a tablet's width the same stack would leave a lone
  * strip of text over a dead field, so the art moves to its own pane beside the copy instead.
@@ -64,22 +77,32 @@ import com.anisync.android.R
 @Composable
 fun WelcomeStep(
     covers: List<String>,
+    appLocale: AppLocale,
     onContinue: () -> Unit,
     onCreateAccount: () -> Unit,
+    onAppLocaleSelected: (AppLocale) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val welcomeCopy: @Composable ColumnScope.(TextAlign) -> Unit = { textAlign ->
+        WelcomeCopy(
+            textAlign = textAlign,
+            appLocale = appLocale,
+            onContinue = onContinue,
+            onCreateAccount = onCreateAccount,
+            onAppLocaleSelected = onAppLocaleSelected
+        )
+    }
     if (isWideOnboarding()) {
-        WideWelcome(covers, onContinue, onCreateAccount, modifier)
+        WideWelcome(covers, welcomeCopy, modifier)
     } else {
-        CompactWelcome(covers, onContinue, onCreateAccount, modifier)
+        CompactWelcome(covers, welcomeCopy, modifier)
     }
 }
 
 @Composable
 private fun CompactWelcome(
     covers: List<String>,
-    onContinue: () -> Unit,
-    onCreateAccount: () -> Unit,
+    copy: @Composable ColumnScope.(TextAlign) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -125,11 +148,7 @@ private fun CompactWelcome(
                 .padding(bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            WelcomeCopy(
-                textAlign = TextAlign.Center,
-                onContinue = onContinue,
-                onCreateAccount = onCreateAccount
-            )
+            copy(TextAlign.Center)
         }
     }
 }
@@ -137,8 +156,7 @@ private fun CompactWelcome(
 @Composable
 private fun WideWelcome(
     covers: List<String>,
-    onContinue: () -> Unit,
-    onCreateAccount: () -> Unit,
+    copy: @Composable ColumnScope.(TextAlign) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val background = MaterialTheme.colorScheme.background
@@ -193,22 +211,20 @@ private fun WideWelcome(
                     .navigationBarsPadding()
                     .onboardingColumn(440.dp)
             ) {
-                WelcomeCopy(
-                    textAlign = TextAlign.Start,
-                    onContinue = onContinue,
-                    onCreateAccount = onCreateAccount
-                )
+                copy(TextAlign.Start)
             }
         }
     }
 }
 
-/** Headline, body, the AniList handoff and the sign-up footnote, shared by both layouts. */
+/** Headline, body, the AniList handoff, the sign-up footnote and the language, shared by both layouts. */
 @Composable
 private fun ColumnScope.WelcomeCopy(
     textAlign: TextAlign,
+    appLocale: AppLocale,
     onContinue: () -> Unit,
-    onCreateAccount: () -> Unit
+    onCreateAccount: () -> Unit,
+    onAppLocaleSelected: (AppLocale) -> Unit
 ) {
     val centred = textAlign == TextAlign.Center
     val alignment = if (centred) Alignment.CenterHorizontally else Alignment.Start
@@ -271,7 +287,76 @@ private fun ColumnScope.WelcomeCopy(
             modifier = Modifier.clickable(onClick = onCreateAccount)
         )
     }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    LanguageButton(
+        appLocale = appLocale,
+        onSelect = { if (it != appLocale) onAppLocaleSelected(it) },
+        modifier = Modifier.align(alignment)
+    )
 }
+
+/**
+ * The app language, offered before anything else has to be read, with the menu laid out the way
+ * the Language page lists it. A pick recreates the activity in that language, and the flow resumes
+ * on this step.
+ */
+@Composable
+private fun LanguageButton(
+    appLocale: AppLocale,
+    onSelect: (AppLocale) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var open by remember { mutableStateOf(false) }
+    val uiLocale = LocalConfiguration.current.locales[0]
+    val deviceLocale = remember { Resources.getSystem().configuration.locales[0] }
+    val languages = remember(uiLocale) { appLanguages(uiLocale) }
+    val systemDefault = stringResource(R.string.language_system_default)
+
+    Box(modifier = modifier) {
+        TextButton(onClick = { open = true }) {
+            Icon(
+                imageVector = Icons.Outlined.Language,
+                contentDescription = stringResource(R.string.settings_app_language),
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = if (appLocale == AppLocale.SYSTEM) systemDefault else appLocale.displayName)
+            Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+
+        Menu(expanded = open, onDismissRequest = { open = false }) {
+            item(
+                text = systemDefault,
+                supportingText = stringResource(
+                    R.string.language_system_default_desc,
+                    deviceLocale.getDisplayLanguage(uiLocale)
+                ),
+                selected = appLocale == AppLocale.SYSTEM,
+                onClick = {
+                    open = false
+                    onSelect(AppLocale.SYSTEM)
+                }
+            )
+            gap()
+            scrollable(maxVisibleItems = LanguageMenuRows)
+            languages.forEach { (locale, localizedName) ->
+                item(
+                    text = locale.displayName,
+                    supportingText = localizedName.takeUnless { it.equals(locale.displayName, ignoreCase = true) },
+                    selected = appLocale == locale,
+                    onClick = {
+                        open = false
+                        onSelect(locale)
+                    }
+                )
+            }
+        }
+    }
+}
+
+private const val LanguageMenuRows = 6
 
 @Composable
 private fun BrandLockup(modifier: Modifier = Modifier) {

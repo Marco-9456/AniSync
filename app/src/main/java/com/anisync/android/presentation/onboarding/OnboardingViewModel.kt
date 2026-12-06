@@ -108,6 +108,7 @@ class OnboardingViewModel @Inject constructor(
                 refreshPermissions()
             }
 
+            is OnboardingAction.SetAppLocale -> appSettings.setAppLocale(action.locale)
             is OnboardingAction.SetPalette -> appSettings.setSelectedPalette(action.paletteId)
             is OnboardingAction.SetThemeMode -> appSettings.setThemeMode(action.mode)
             is OnboardingAction.SetDisplaySize -> appSettings.setDisplaySize(action.size)
@@ -299,6 +300,9 @@ class OnboardingViewModel @Inject constructor(
     }
 
     private fun observeSettings() {
+        viewModelScope.launch {
+            appSettings.appLocale.collect { locale -> _uiState.update { copy(appLocale = locale) } }
+        }
         viewModelScope.launch {
             appSettings.selectedPaletteId.collect { id ->
                 _uiState.update { copy(personalise = personalise.copy(paletteId = id)) }
