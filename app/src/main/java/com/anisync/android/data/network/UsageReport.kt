@@ -17,8 +17,10 @@ object UsageReport {
         val android: String,
         val refreshMode: RefreshMode,
         val androidDataSaver: Boolean,
-        /** Minutes between notification checks, null while they are off. */
+        /** Minutes between notification checks, null while they are off or blocked. */
         val notificationMinutes: Int?,
+        /** The switch is on but the system blocks notifications, so no check runs. */
+        val notificationsBlocked: Boolean = false,
         val widgetsUpdateInBackground: Boolean,
         val widgets: Widgets,
         val userLinkPreviews: Boolean,
@@ -34,7 +36,7 @@ object UsageReport {
             "Android: ${input.android}",
             "Refresh data: ${input.refreshMode.label()}",
             "Android Data Saver: ${input.androidDataSaver.onOff()}",
-            "Check for notifications: ${input.notificationMinutes?.let { "every $it minutes" } ?: "off"}",
+            "Check for notifications: ${input.checkLine()}",
             "Update widgets in the background: ${input.widgetsUpdateInBackground.onOff()}",
             "Widgets placed: ${input.widgets.label()}",
             "User previews in links: ${input.userLinkPreviews.onOff()}",
@@ -65,6 +67,12 @@ object UsageReport {
     }
 
     private fun Boolean.onOff() = if (this) "on" else "off"
+
+    private fun Input.checkLine() = when {
+        notificationsBlocked -> "off, blocked in system settings"
+        notificationMinutes == null -> "off"
+        else -> "every $notificationMinutes minutes"
+    }
 
     private fun Widgets.label() = listOfNotNull(
         "airing schedule".takeIf { airing },

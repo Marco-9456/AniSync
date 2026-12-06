@@ -12,6 +12,7 @@ class UsageReportTest {
         refreshMode: RefreshMode = RefreshMode.Automatic,
         androidDataSaver: Boolean = false,
         notificationMinutes: Int? = 15,
+        notificationsBlocked: Boolean = false,
         widgetsUpdate: Boolean = true,
         widgets: UsageReport.Widgets = UsageReport.Widgets(airing = true, trending = true),
         userLinkPreviews: Boolean = false,
@@ -23,6 +24,7 @@ class UsageReportTest {
         refreshMode = refreshMode,
         androidDataSaver = androidDataSaver,
         notificationMinutes = notificationMinutes,
+        notificationsBlocked = notificationsBlocked,
         widgetsUpdateInBackground = widgetsUpdate,
         widgets = widgets,
         userLinkPreviews = userLinkPreviews,
@@ -104,6 +106,13 @@ class UsageReportTest {
     @Test
     fun `notification checks that are off read as off`() {
         assertTrue("Check for notifications: off" in UsageReport.format(input(notificationMinutes = null)).lines())
+    }
+
+    @Test
+    fun `a check the system blocks reads as off with the reason`() {
+        val lines = UsageReport.format(input(notificationMinutes = null, notificationsBlocked = true)).lines()
+
+        assertTrue("Check for notifications: off, blocked in system settings" in lines)
     }
 
     @Test
