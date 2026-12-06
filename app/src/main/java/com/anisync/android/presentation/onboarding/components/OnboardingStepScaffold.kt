@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
+import com.anisync.android.presentation.components.verticalScrollFades
 
 /**
  * The layout every numbered step shares. On a phone the headline, the body and the step's own
@@ -84,6 +85,7 @@ fun OnboardingStepScaffold(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .verticalScrollFades(contentScrollState, OnboardingScrollFade)
                 .verticalScroll(contentScrollState)
                 .onboardingColumn(OnboardingStepMaxWidth)
         ) {

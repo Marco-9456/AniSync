@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.anisync.android.R
+import com.anisync.android.presentation.components.verticalScrollFades
 import com.anisync.android.presentation.onboarding.OnboardingStep
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
@@ -126,6 +127,7 @@ fun OnboardingCentredScroll(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScrollFades(scrollState, OnboardingScrollFade)
                 .verticalScroll(scrollState)
                 .heightIn(min = minHeight),
             verticalArrangement = Arrangement.Center,
@@ -134,6 +136,9 @@ fun OnboardingCentredScroll(
         )
     }
 }
+
+/** How far a step fades out toward an edge it can still scroll past. */
+val OnboardingScrollFade = 24.dp
 
 /** Horizontal page inset for the current width. */
 @Composable
