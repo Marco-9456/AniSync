@@ -75,6 +75,7 @@ internal fun CloudStreamWatchContent(
     trackedProgress: Int? = null,
     onEpisodeCountChange: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
+    panelViewportModifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -755,7 +756,7 @@ internal fun CloudStreamWatchContent(
                 episodePopupVisible = false
             }
         }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(panelViewportModifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
             Surface(
                 modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f),
                 shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
