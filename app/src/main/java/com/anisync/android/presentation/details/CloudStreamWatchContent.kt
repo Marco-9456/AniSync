@@ -771,6 +771,13 @@ internal fun CloudStreamWatchContent(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = {
+                        sheet = false
+                        episode = null
+                        FullscreenVideoBridge.episodeLabel.value = null
+                    }) { Text("Tutup") }
+                }
                 if (selectedStream != null) {
                     val stream = selectedStream!!
                     val url = stream["url"]?.toString()
