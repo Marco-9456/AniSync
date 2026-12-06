@@ -181,6 +181,7 @@ fun OnboardingScreen(
     val fadeOutSpec = AppMotion.rememberFastEffectsSpec()
     val slideDistance = with(LocalDensity.current) { StepSlideDistance.roundToPx() }
     val wide = isWideOnboarding()
+    val forward = transition.targetState.ordinal >= transition.currentState.ordinal
 
     SharedTransitionLayout(
         modifier = modifier
@@ -193,7 +194,7 @@ fun OnboardingScreen(
                 modifier = Modifier.fillMaxSize()
             ) { step ->
                 CompositionLocalProvider(
-                    LocalOnboardingMotion provides OnboardingMotion(this@SharedTransitionLayout, this)
+                    LocalOnboardingMotion provides OnboardingMotion(this@SharedTransitionLayout, this, forward)
                 ) {
                     when (step) {
                         // The welcome step takes no inset padding from here: its artwork bleeds to

@@ -101,7 +101,8 @@ fun AllSetStep(
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.onboardingCascade(1)
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -111,19 +112,28 @@ fun AllSetStep(
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = onboardingMargin())
+                modifier = Modifier
+                    .onboardingCascade(2)
+                    .padding(horizontal = onboardingMargin())
             )
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            StatPills(libraryEntries = libraryEntries, alertsOn = alertsOn, linksOn = linksOn)
+            StatPills(
+                libraryEntries = libraryEntries,
+                alertsOn = alertsOn,
+                linksOn = linksOn,
+                modifier = Modifier.onboardingCascade(3)
+            )
 
             Spacer(modifier = Modifier.height(26.dp))
 
             if (widgetPinSupported) {
                 WidgetNudge(
                     onClick = onAddWidget,
-                    modifier = Modifier.padding(horizontal = onboardingMargin())
+                    modifier = Modifier
+                        .onboardingCascade(4)
+                        .padding(horizontal = onboardingMargin())
                 )
             }
 
@@ -174,17 +184,24 @@ private fun WideAllSet(
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.onboardingCascade(1)
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = stringResource(R.string.onboarding_done_body),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.onboardingCascade(2)
             )
             Spacer(modifier = Modifier.height(22.dp))
-            StatPills(libraryEntries = libraryEntries, alertsOn = alertsOn, linksOn = linksOn)
+            StatPills(
+                libraryEntries = libraryEntries,
+                alertsOn = alertsOn,
+                linksOn = linksOn,
+                modifier = Modifier.onboardingCascade(3)
+            )
             Spacer(modifier = Modifier.height(32.dp))
             OnboardingPrimaryButton(
                 text = stringResource(R.string.onboarding_done_cta),
@@ -199,7 +216,7 @@ private fun WideAllSet(
                 .fillMaxHeight()
         ) {
             if (widgetPinSupported) {
-                WidgetNudge(onClick = onAddWidget)
+                WidgetNudge(onClick = onAddWidget, modifier = Modifier.onboardingCascade(4))
             }
         }
     }
@@ -230,11 +247,16 @@ private fun CompletionEmblem() {
 
 /** What the flow actually achieved, in three readings. */
 @Composable
-private fun StatPills(libraryEntries: Int, alertsOn: Boolean, linksOn: Boolean) {
+private fun StatPills(
+    libraryEntries: Int,
+    alertsOn: Boolean,
+    linksOn: Boolean,
+    modifier: Modifier = Modifier
+) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.padding(horizontal = onboardingMargin())
+        modifier = modifier.padding(horizontal = onboardingMargin())
     ) {
         StatPill(
             dot = OnboardingAccents.Blue,

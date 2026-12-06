@@ -103,7 +103,7 @@ fun SyncingStep(
                 modifier = Modifier.onboardingColumn(HeaderMaxWidth)
             ) {
                 Spacer(modifier = Modifier.height(24.dp))
-                ImportChecklist(progress = progress)
+                ImportChecklist(progress = progress, modifier = Modifier.onboardingCascade(1))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -112,6 +112,7 @@ fun SyncingStep(
         OnboardingNote(
             text = stringResource(R.string.onboarding_sync_note),
             modifier = Modifier
+                .onboardingCascade(2)
                 .onboardingColumn(HeaderMaxWidth)
                 .padding(horizontal = onboardingMargin())
         )
@@ -166,7 +167,10 @@ private fun WideSyncing(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            OnboardingNote(text = stringResource(R.string.onboarding_sync_note))
+            OnboardingNote(
+                text = stringResource(R.string.onboarding_sync_note),
+                modifier = Modifier.onboardingCascade(1)
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -181,7 +185,7 @@ private fun WideSyncing(
                 .weight(OnboardingContentPaneWeight)
                 .fillMaxHeight()
         ) {
-            ImportChecklist(progress = progress)
+            ImportChecklist(progress = progress, modifier = Modifier.onboardingCascade(2))
         }
     }
 }

@@ -76,9 +76,15 @@ fun PersonaliseStep(
                 ) {
                     OnboardingHeadline(stringResource(R.string.onboarding_personalise_headline))
                     Spacer(modifier = Modifier.height(12.dp))
-                    OnboardingBody(stringResource(R.string.onboarding_personalise_body))
+                    OnboardingBody(
+                        text = stringResource(R.string.onboarding_personalise_body),
+                        modifier = Modifier.onboardingCascade(1)
+                    )
                     Spacer(modifier = Modifier.height(28.dp))
-                    OnboardingNote(text = stringResource(R.string.onboarding_personalise_note))
+                    OnboardingNote(
+                        text = stringResource(R.string.onboarding_personalise_note),
+                        modifier = Modifier.onboardingCascade(2)
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     OnboardingPrimaryButton(
                         text = stringResource(R.string.onboarding_continue),
@@ -99,6 +105,7 @@ fun PersonaliseStep(
                         paletteStyle = paletteStyle,
                         labelPadding = 16.dp,
                         controlPadding = 0.dp,
+                        firstIndex = 2,
                         onPaletteSelected = onPaletteSelected,
                         onThemeModeSelected = onThemeModeSelected,
                         onTitleLanguageSelected = onTitleLanguageSelected,
@@ -113,7 +120,9 @@ fun PersonaliseStep(
                             titleLanguage = personalise.titleLanguage,
                             onClick = {},
                             onIncrement = {},
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .onboardingCascade(6)
+                                .fillMaxWidth()
                         )
                     }
                 }
@@ -138,7 +147,9 @@ fun PersonaliseStep(
 
             OnboardingBody(
                 text = stringResource(R.string.onboarding_personalise_body),
-                modifier = Modifier.padding(horizontal = margin)
+                modifier = Modifier
+                    .onboardingCascade(1)
+                    .padding(horizontal = margin)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -149,6 +160,7 @@ fun PersonaliseStep(
                 paletteStyle = paletteStyle,
                 labelPadding = OnboardingMargin,
                 controlPadding = 4.dp,
+                firstIndex = 2,
                 onPaletteSelected = onPaletteSelected,
                 onThemeModeSelected = onThemeModeSelected,
                 onTitleLanguageSelected = onTitleLanguageSelected,
@@ -165,6 +177,7 @@ fun PersonaliseStep(
                     onClick = {},
                     onIncrement = {},
                     modifier = Modifier
+                        .onboardingCascade(6)
                         .fillMaxWidth()
                         .padding(horizontal = OnboardingMargin)
                 )
@@ -176,6 +189,7 @@ fun PersonaliseStep(
         OnboardingNote(
             text = stringResource(R.string.onboarding_personalise_note),
             modifier = Modifier
+                .onboardingCascade(1)
                 .onboardingColumn(PersonaliseMaxWidth)
                 .padding(horizontal = margin)
         )
@@ -194,9 +208,9 @@ fun PersonaliseStep(
 }
 
 /**
- * The four labelled choices. [labelPadding] positions the section labels; [controlPadding] tops up
- * the 16.dp inset the selector and the segmented groups already apply themselves, so both land on
- * the same left edge whichever layout is hosting them.
+ * The four labelled choices, cascading in from [firstIndex]. [labelPadding] positions the section
+ * labels and [controlPadding] tops up the 16.dp inset the selector and the segmented groups already
+ * apply themselves, so both land on the same left edge whichever layout is hosting them.
  */
 @Composable
 private fun ColumnScope.Choices(
@@ -205,6 +219,7 @@ private fun ColumnScope.Choices(
     paletteStyle: PaletteStyle,
     labelPadding: Dp,
     controlPadding: Dp,
+    firstIndex: Int,
     onPaletteSelected: (String) -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
     onTitleLanguageSelected: (TitleLanguage) -> Unit,
@@ -212,7 +227,9 @@ private fun ColumnScope.Choices(
 ) {
     OnboardingSectionLabel(
         text = stringResource(R.string.onboarding_personalise_accent),
-        modifier = Modifier.padding(horizontal = labelPadding)
+        modifier = Modifier
+            .onboardingCascade(firstIndex)
+            .padding(horizontal = labelPadding)
     )
     Spacer(modifier = Modifier.height(10.dp))
     ColorSchemeSelector(
@@ -221,14 +238,18 @@ private fun ColumnScope.Choices(
         isDarkMode = isDarkMode,
         paletteStyle = paletteStyle,
         onPaletteSelected = { onPaletteSelected(it.id) },
-        modifier = Modifier.padding(horizontal = controlPadding)
+        modifier = Modifier
+            .onboardingCascade(firstIndex)
+            .padding(horizontal = controlPadding)
     )
 
     Spacer(modifier = Modifier.height(22.dp))
 
     OnboardingSectionLabel(
         text = stringResource(R.string.onboarding_personalise_theme),
-        modifier = Modifier.padding(horizontal = labelPadding)
+        modifier = Modifier
+            .onboardingCascade(firstIndex + 1)
+            .padding(horizontal = labelPadding)
     )
     Spacer(modifier = Modifier.height(10.dp))
     SegmentedTabGroup(
@@ -245,14 +266,18 @@ private fun ColumnScope.Choices(
             )
         },
         fillEqually = true,
-        modifier = Modifier.padding(horizontal = labelPadding)
+        modifier = Modifier
+            .onboardingCascade(firstIndex + 1)
+            .padding(horizontal = labelPadding)
     )
 
     Spacer(modifier = Modifier.height(22.dp))
 
     OnboardingSectionLabel(
         text = stringResource(R.string.onboarding_personalise_titles),
-        modifier = Modifier.padding(horizontal = labelPadding)
+        modifier = Modifier
+            .onboardingCascade(firstIndex + 2)
+            .padding(horizontal = labelPadding)
     )
     Spacer(modifier = Modifier.height(10.dp))
     SegmentedTabGroup(
@@ -269,14 +294,18 @@ private fun ColumnScope.Choices(
             )
         },
         icon = { if (it == personalise.titleLanguage) Icons.Filled.Check else null },
-        modifier = Modifier.padding(horizontal = controlPadding)
+        modifier = Modifier
+            .onboardingCascade(firstIndex + 2)
+            .padding(horizontal = controlPadding)
     )
 
     Spacer(modifier = Modifier.height(22.dp))
 
     OnboardingSectionLabel(
         text = stringResource(R.string.onboarding_personalise_open_on),
-        modifier = Modifier.padding(horizontal = labelPadding)
+        modifier = Modifier
+            .onboardingCascade(firstIndex + 3)
+            .padding(horizontal = labelPadding)
     )
     Spacer(modifier = Modifier.height(10.dp))
     // "Last visited" leads because it is the app's own default; picking any of the others pins cold
@@ -298,6 +327,8 @@ private fun ColumnScope.Choices(
             )
         },
         icon = { if (it == personalise.startScreen) Icons.Filled.Check else null },
-        modifier = Modifier.padding(horizontal = controlPadding)
+        modifier = Modifier
+            .onboardingCascade(firstIndex + 3)
+            .padding(horizontal = controlPadding)
     )
 }

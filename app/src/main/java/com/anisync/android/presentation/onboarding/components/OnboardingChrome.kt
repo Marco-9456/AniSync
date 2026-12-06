@@ -2,6 +2,7 @@ package com.anisync.android.presentation.onboarding.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.EaseOutQuart
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -55,6 +57,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.anisync.android.R
 import com.anisync.android.presentation.onboarding.OnboardingStep
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 
 /**
@@ -165,13 +169,40 @@ object OnboardingAccents {
 }
 
 /**
- * What a step needs to hand its primary action to the next step: the flow's shared transition and
- * the step's own place in it.
+ * What a step needs to move with the flow: the shared transition its action travels through, its
+ * own place in the step change, and whether it arrives the way forward steps do, from the end.
  */
 @Stable
-class OnboardingMotion(val shared: SharedTransitionScope, val step: AnimatedVisibilityScope)
+class OnboardingMotion(
+    val shared: SharedTransitionScope,
+    val step: AnimatedVisibilityScope,
+    val forward: Boolean
+)
 
 val LocalOnboardingMotion = staticCompositionLocalOf<OnboardingMotion?> { null }
+
+/**
+ * Lets a step's sections trail one another in along the step's own slide. Each later section starts
+ * a little further out on the same spring, so the block lands as a sweep rather than a slab, and
+ * there is no delay for a predictive back to scrub through. Leaving, the sections go with the step.
+ */
+@Composable
+fun Modifier.onboardingCascade(index: Int): Modifier {
+    val motion = LocalOnboardingMotion.current ?: return this
+    val spec = AppMotion.rememberOffsetSpatialSpec()
+    val distance = with(LocalDensity.current) { (CascadeStep * index).coerceAtMost(CascadeMax).roundToPx() }
+    // Forward steps arrive from the end of the reading direction, which is the left in RTL.
+    val sign = if (motion.forward == (LocalLayoutDirection.current == LayoutDirection.Ltr)) 1 else -1
+    return with(motion.step) {
+        this@onboardingCascade.animateEnterExit(
+            enter = slideInHorizontally(spec) { sign * distance },
+            exit = ExitTransition.None
+        )
+    }
+}
+
+private val CascadeStep = 12.dp
+private val CascadeMax = 60.dp
 
 /**
  * The header of the numbered steps. It is drawn above the steps rather than inside them, so a step

@@ -78,11 +78,21 @@ fun PermissionsStep(
                 ) {
                     OnboardingHeadline(stringResource(R.string.onboarding_permissions_headline))
                     Spacer(modifier = Modifier.height(12.dp))
-                    OnboardingBody(stringResource(R.string.onboarding_permissions_body))
+                    OnboardingBody(
+                        text = stringResource(R.string.onboarding_permissions_body),
+                        modifier = Modifier.onboardingCascade(1)
+                    )
                     Spacer(modifier = Modifier.height(22.dp))
-                    GrantedCounter(granted = permissions.grantedCount, total = permissions.total)
+                    GrantedCounter(
+                        granted = permissions.grantedCount,
+                        total = permissions.total,
+                        modifier = Modifier.onboardingCascade(2)
+                    )
                     Spacer(modifier = Modifier.height(28.dp))
-                    OnboardingNote(text = stringResource(R.string.onboarding_permissions_note))
+                    OnboardingNote(
+                        text = stringResource(R.string.onboarding_permissions_note),
+                        modifier = Modifier.onboardingCascade(3)
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     OnboardingPrimaryButton(
                         text = stringResource(R.string.onboarding_continue),
@@ -95,7 +105,7 @@ fun PermissionsStep(
                         .weight(OnboardingContentPaneWeight)
                         .fillMaxHeight()
                 ) {
-                    PermissionCards(permissions = permissions, onRequest = onRequest)
+                    PermissionCards(permissions = permissions, onRequest = onRequest, firstIndex = 3)
                 }
             }
             return@Column
@@ -114,15 +124,22 @@ fun PermissionsStep(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            OnboardingBody(stringResource(R.string.onboarding_permissions_body))
+            OnboardingBody(
+                text = stringResource(R.string.onboarding_permissions_body),
+                modifier = Modifier.onboardingCascade(1)
+            )
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            GrantedCounter(granted = permissions.grantedCount, total = permissions.total)
+            GrantedCounter(
+                granted = permissions.grantedCount,
+                total = permissions.total,
+                modifier = Modifier.onboardingCascade(2)
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            PermissionCards(permissions = permissions, onRequest = onRequest)
+            PermissionCards(permissions = permissions, onRequest = onRequest, firstIndex = 3)
 
             Spacer(modifier = Modifier.height(20.dp))
         }
@@ -130,6 +147,7 @@ fun PermissionsStep(
         OnboardingNote(
             text = stringResource(R.string.onboarding_permissions_note),
             modifier = Modifier
+                .onboardingCascade(1)
                 .onboardingColumn(OnboardingStepMaxWidth)
                 .padding(horizontal = margin)
         )
@@ -148,13 +166,18 @@ fun PermissionsStep(
 }
 
 
-/** The four rows, stacked. Both layouts give them a column narrow enough to read as cards. */
+/**
+ * The four rows, stacked. Both layouts give them a column narrow enough to read as cards. They
+ * cascade in from [firstIndex].
+ */
 @Composable
 private fun PermissionCards(
     permissions: PermissionStates,
-    onRequest: (PermissionRow) -> Unit
+    onRequest: (PermissionRow) -> Unit,
+    firstIndex: Int
 ) {
     PermissionCardStack(
+        firstIndex = firstIndex,
         cards = listOf(
             { cardModifier ->
                 PermissionCard(
@@ -211,9 +234,9 @@ private fun PermissionCards(
 
 /** Stacks the cards with the flow's row spacing. */
 @Composable
-private fun PermissionCardStack(cards: List<@Composable (Modifier) -> Unit>) {
+private fun PermissionCardStack(firstIndex: Int, cards: List<@Composable (Modifier) -> Unit>) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        cards.forEach { card -> card(Modifier) }
+        cards.forEachIndexed { index, card -> card(Modifier.onboardingCascade(firstIndex + index)) }
     }
 }
 
