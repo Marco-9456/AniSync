@@ -773,25 +773,7 @@ internal fun CloudStreamWatchContent(
             )
             var panelDragDistance by remember { mutableFloatStateOf(0f) }
             Surface(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f)
-                    .pointerInput(sheet) {
-                        detectVerticalDragGestures(
-                            onDragStart = { panelDragDistance = 0f },
-                            onVerticalDrag = { change, dragAmount ->
-                                if (dragAmount > 0f) panelDragDistance += dragAmount
-                                change.consume()
-                            },
-                            onDragEnd = {
-                                if (panelDragDistance > 96.dp.toPx()) {
-                                    sheet = false
-                                    episode = null
-                                    FullscreenVideoBridge.episodeLabel.value = null
-                                }
-                                panelDragDistance = 0f
-                            },
-                            onDragCancel = { panelDragDistance = 0f }
-                        )
-                    },
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f),
                 shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp
@@ -802,6 +784,33 @@ internal fun CloudStreamWatchContent(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                            .pointerInput(sheet) {
+                                detectVerticalDragGestures(
+                                    onDragStart = { panelDragDistance = 0f },
+                                    onVerticalDrag = { change, dragAmount ->
+                                        if (dragAmount > 0f) panelDragDistance += dragAmount
+                                        change.consume()
+                                    },
+                                    onDragEnd = {
+                                        if (panelDragDistance > 96.dp.toPx()) {
+                                            sheet = false
+                                            episode = null
+                                            FullscreenVideoBridge.episodeLabel.value = null
+                                        }
+                                        panelDragDistance = 0f
+                                    },
+                                    onDragCancel = { panelDragDistance = 0f }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier.size(width = 40.dp, height = 4.dp)
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(50))
+                        )
+                    }
                 if (selectedStream != null) {
                     val stream = selectedStream!!
                     val url = stream["url"]?.toString()
