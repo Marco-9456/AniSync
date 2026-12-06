@@ -112,6 +112,7 @@ internal fun CloudStreamWatchContent(
     // rotation. Keep that transition from being interpreted as a user dismissal.
     var lastSheetOrientation by remember { mutableIntStateOf(configuration.orientation) }
     var orientationChangeInProgress by remember { mutableStateOf(false) }
+    var rotationGuardUntilMs by remember { mutableStateOf(0L) }
     var episodeFullscreenActive by rememberSaveable(mediaId) { mutableStateOf(false) }
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -119,6 +120,7 @@ internal fun CloudStreamWatchContent(
             target != SheetValue.Hidden ||
                 (
                     !orientationChangeInProgress &&
+                    android.os.SystemClock.elapsedRealtime() >= rotationGuardUntilMs &&
                     currentOrientation == lastSheetOrientation &&
                     !episodeFullscreenActive &&
                     !FullscreenVideoBridge.isFullscreen
@@ -130,8 +132,11 @@ internal fun CloudStreamWatchContent(
         if (lastSheetOrientation != configuration.orientation) {
             lastSheetOrientation = configuration.orientation
             orientationChangeInProgress = true
+            // Keep a longer guard than the sheet's dismissal animation. Some devices dispatch
+            // the Hidden callback late in the resize, after the old 900 ms guard has expired.
+            rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 2_500L
             if (sheet) episodeSheetState.expand()
-            delay(900L)
+            delay(2_500L)
             orientationChangeInProgress = false
         }
     }
@@ -789,6 +794,7 @@ internal fun CloudStreamWatchContent(
             scope.launch {
                 delay(650L)
                 if (orientationChangeInProgress ||
+                    android.os.SystemClock.elapsedRealtime() < rotationGuardUntilMs ||
                     currentOrientation != orientationAtDismiss ||
                     episodeFullscreenActive ||
                     FullscreenVideoBridge.isFullscreen
