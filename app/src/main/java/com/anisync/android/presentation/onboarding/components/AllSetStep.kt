@@ -1,5 +1,7 @@
 package com.anisync.android.presentation.onboarding.components
 
+import android.graphics.RectF
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,19 +25,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,8 +50,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.toPath
 import com.anisync.android.R
+import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.rememberAnimationsEnabled
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The closing screen is a single centred statement; it gains nothing from a tablet's width. */
 private val DoneMaxWidth = 560.dp
@@ -225,26 +239,70 @@ private fun WideAllSet(
 
 /**
  * Same plate construction as the set-up rows, at emblem scale, so the green reads as the flow's own
- * "granted" colour rather than a one-off.
+ * "granted" colour rather than a one-off. It arrives as a dot that blooms into the cookie while it
+ * turns into place, and the check lands once the plate has nearly settled.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CompletionEmblem() {
+    val animate = rememberAnimationsEnabled()
+    val bloom = remember { Animatable(if (animate) 0f else 1f) }
+    val check = remember { Animatable(if (animate) 0f else 1f) }
+    val bloomSpec = AppMotion.rememberSlowFloatSpatialSpec()
+    val checkSpec = AppMotion.rememberFastFloatSpatialSpec()
+    LaunchedEffect(Unit) {
+        if (!animate) return@LaunchedEffect
+        launch { bloom.animateTo(1f, bloomSpec) }
+        delay(CheckDelayMillis)
+        check.animateTo(1f, checkSpec)
+    }
+
+    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie12Sided) }
+    val bounds = remember(morph) { morph.calculateMaxBounds() }
+    val path = remember { android.graphics.Path() }
+    val matrix = remember { android.graphics.Matrix() }
+    val plate = OnboardingAccents.Green.copy(alpha = 0.22f)
+
     Box(
         modifier = Modifier
             .size(150.dp)
-            .clip(MaterialShapes.Cookie12Sided.toShape())
-            .background(OnboardingAccents.Green.copy(alpha = 0.22f)),
+            .graphicsLayer {
+                val scale = lerp(EmblemStartScale, 1f, bloom.value)
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                morph.toPath(bloom.value.coerceIn(0f, 1f), path)
+                matrix.setRectToRect(
+                    RectF(bounds[0], bounds[1], bounds[2], bounds[3]),
+                    RectF(0f, 0f, size.width, size.height),
+                    android.graphics.Matrix.ScaleToFit.CENTER
+                )
+                path.transform(matrix)
+                rotate((1f - bloom.value) * EmblemTurnDegrees) {
+                    drawPath(path.asComposePath(), plate)
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
             tint = OnboardingAccents.Green,
-            modifier = Modifier.size(64.dp)
+            modifier = Modifier
+                .size(64.dp)
+                .graphicsLayer {
+                    scaleX = check.value
+                    scaleY = check.value
+                    alpha = check.value.coerceIn(0f, 1f)
+                }
         )
     }
 }
+
+private const val EmblemStartScale = 0.4f
+private const val EmblemTurnDegrees = -90f
+private const val CheckDelayMillis = 220L
 
 /** What the flow actually achieved, in three readings. */
 @Composable
