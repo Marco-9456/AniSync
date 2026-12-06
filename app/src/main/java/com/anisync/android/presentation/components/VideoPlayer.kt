@@ -595,7 +595,7 @@ fun VideoPlayer(
         onFullscreenExited()
     }
     val onEnterFullscreen: () -> Unit = {
-        if (!fullscreenOverlayVisible) {
+        if (!fullscreenOverlayVisible && !FullscreenVideoBridge.isFullscreen) {
             FullscreenVideoBridge.player = exoPlayer
             FullscreenVideoBridge.aspectRatio.floatValue = videoAspectRatio
             FullscreenVideoBridge.ownerDisposed = false
@@ -636,8 +636,21 @@ fun VideoPlayer(
         }
     }
 
-    LaunchedEffect(playerState, autoEnterFullscreen, handedOff) {
-        if (autoEnterFullscreen && playerState == PlayerState.Ready && !handedOff) onEnterFullscreen()
+    LaunchedEffect(
+        playerState,
+        autoEnterFullscreen,
+        handedOff,
+        FullscreenVideoBridge.isFullscreen
+    ) {
+        // The fullscreen host survives the sheet's window being recreated on rotation. A fresh
+        // inline composition must not interpret its Ready state as a new auto-fullscreen request.
+        if (autoEnterFullscreen &&
+            playerState == PlayerState.Ready &&
+            !handedOff &&
+            !FullscreenVideoBridge.isFullscreen
+        ) {
+            onEnterFullscreen()
+        }
     }
 
     // Keep the source's real aspect ratio: the frame always takes the full available width,
