@@ -93,7 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Followed On A Title** - Retry on a title's discussions did not ask again for the people you follow who rated it when that had failed too. It now asks for both.
 - **Next Episode Countdown** - A title kept in the app after its next episode aired could show a countdown stuck at 00:00. The countdown is now left out once the episode has aired.
 - **Feed Paging** - When the next page of the Feed could not load, the Feed went on asking for it again and again. It now waits until you scroll.
-- **Notification Checks** - With the system's permission for notifications taken away, AniSync went on checking AniList for them in the background. It now stops, and so does a check that started just as you switched notifications off. Opening the app with notifications allowed starts them again.
+- **Notification Checks** - With the system's permission for notifications taken away, AniSync went on checking AniList for them in the background. It now stops, and so does a check that started just as you switched notifications off. Opening the app with notifications allowed starts them again. Data usage no longer names the chosen cadence meanwhile, Check for notifications reads Off under the same warning the Notifications page shows.
 
 ## [3.4.0] - 2026-11-11
 
