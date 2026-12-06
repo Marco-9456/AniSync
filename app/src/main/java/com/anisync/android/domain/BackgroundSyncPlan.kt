@@ -20,6 +20,9 @@ data class WidgetSyncState(val job: WidgetSyncJob, val ageMs: Long?, val lifetim
  * It ticks at the shortest period among the jobs that are placed, so the airing schedule gets its six
  * hours and the trending list waits for every second tick. A tick runs the jobs that are due, in
  * order, and a job that is not due costs nothing.
+ *
+ * With both widgets placed, a tick that lands just short of the slack leaves the trending list for
+ * the tick after, so in Automatic it can reach about 17.5 hours old instead of 12.
  */
 object BackgroundSyncPlan {
     /** How early a tick may come and still count as a job's turn, since periodic work drifts. */
