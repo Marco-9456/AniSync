@@ -88,7 +88,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,10 +127,6 @@ import com.anisync.android.R
 import com.anisync.android.presentation.util.shimmerEffect
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 /** Visual state shared by the inline player and its fullscreen overlay. */
 internal enum class PlayerState { Loading, Ready, Buffering, Error }
@@ -239,19 +234,10 @@ fun VideoPlayer(
     var displayMode by remember(url) { mutableStateOf(PlayerPreferences.displayMode(context)) }
     var playerState by remember { mutableStateOf(PlayerState.Loading) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    // If the episode sheet's platform window is recreated by rotation, adopt the player already
-    // owned by the Activity-level fullscreen host instead of constructing a second autoplay player.
-    val existingFullscreenPlayer = FullscreenVideoBridge.player?.takeIf { activePlayer ->
-        FullscreenVideoBridge.isFullscreen &&
-            activePlayer.currentMediaItem?.localConfiguration?.uri?.toString() == url
-    }
-    // The inline surface detaches while this same player is rendered by the fullscreen host.
-    var handedOff by remember(existingFullscreenPlayer) {
-        mutableStateOf(existingFullscreenPlayer != null)
-    }
-    var fullscreenOverlayVisible by remember(existingFullscreenPlayer) {
-        mutableStateOf(existingFullscreenPlayer != null)
-    }
+    // The inline surface detaches while the same player is rendered in a fullscreen Popup
+    // inside this Activity. No Activity launch or player handoff occurs.
+    var handedOff by remember { mutableStateOf(false) }
+    var fullscreenOverlayVisible by remember { mutableStateOf(false) }
     val originalRequestedOrientation = remember(hostActivity) {
         hostActivity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
@@ -297,35 +283,26 @@ fun VideoPlayer(
     }
 
     // Recreate only episode players when the selected audio path changes; retain the playhead.
-    val cachedPlayer = if (playerCache != null && !useWsolaAudio && httpClient == null) {
+    val exoPlayer = if (playerCache != null && !useWsolaAudio && httpClient == null) {
         remember(url, headers) { playerCache.getOrCreate(url, headers) }
-    } else null
-    // Keep a stable owner slot for self-managed players. After a rotation, the fullscreen bridge
-    // supplies the already-playing instance and this slot adopts it, so closing fullscreen returns
-    // to the same inline player instead of starting a duplicate decoder.
-    val selfManagedPlayerHolder = remember(
-        headers, httpClient, mimeType, useWsolaAudio, selectedAudioRenderer, startMuted, loop, autoPlay
-    ) { mutableStateOf<ExoPlayer?>(null) }
-    val selfManagedPlayer = if (cachedPlayer == null) {
-        existingFullscreenPlayer ?: selfManagedPlayerHolder.value ?: buildVideoExoPlayer(
-            context.applicationContext,
-            url,
-            startMuted,
-            loop,
-            autoPlay,
-            headers = headers,
-            httpClient = httpClient,
-            mimeType = mimeType,
-            useWsolaAudio = useWsolaAudio,
-            audioRenderer = selectedAudioRenderer
-        ).also { selfManagedPlayerHolder.value = it }
-    } else null
-    val exoPlayer = existingFullscreenPlayer ?: cachedPlayer ?: selfManagedPlayer!!
-    SideEffect {
-        if (existingFullscreenPlayer != null) {
-            selfManagedPlayerHolder.value = existingFullscreenPlayer
-            // The new composition has adopted ownership from the old sheet composition.
-            FullscreenVideoBridge.ownerDisposed = false
+    } else {
+        // Keep the same ExoPlayer instance while the episode URL changes. The media-item
+        // effect below performs the transition in-place, which is essential while the fullscreen
+        // Dialog owns the decoder surface; recreating the player here can strand fullscreen on
+        // the old surface until a rotation forces it to reconnect.
+        remember(headers, httpClient, mimeType, useWsolaAudio, selectedAudioRenderer, startMuted, loop, autoPlay) {
+            buildVideoExoPlayer(
+                context.applicationContext,
+                url,
+                startMuted,
+                loop,
+                autoPlay,
+                headers = headers,
+                httpClient = httpClient,
+                mimeType = mimeType,
+                useWsolaAudio = useWsolaAudio,
+                audioRenderer = selectedAudioRenderer
+            )
         }
     }
 
@@ -618,7 +595,7 @@ fun VideoPlayer(
         onFullscreenExited()
     }
     val onEnterFullscreen: () -> Unit = {
-        if (!fullscreenOverlayVisible && !FullscreenVideoBridge.isFullscreen) {
+        if (!fullscreenOverlayVisible) {
             FullscreenVideoBridge.player = exoPlayer
             FullscreenVideoBridge.aspectRatio.floatValue = videoAspectRatio
             FullscreenVideoBridge.ownerDisposed = false
@@ -659,12 +636,8 @@ fun VideoPlayer(
         }
     }
 
-    LaunchedEffect(playerState, autoEnterFullscreen, handedOff, fullscreenOverlayVisible) {
-        // The bridge is authoritative across a sheet-window recreation. A newly composed inline
-        // player must never issue a second fullscreen handoff while the existing host is active.
-        if (autoEnterFullscreen && playerState == PlayerState.Ready &&
-            !handedOff && !fullscreenOverlayVisible && !FullscreenVideoBridge.isFullscreen
-        ) onEnterFullscreen()
+    LaunchedEffect(playerState, autoEnterFullscreen, handedOff) {
+        if (autoEnterFullscreen && playerState == PlayerState.Ready && !handedOff) onEnterFullscreen()
     }
 
     // Keep the source's real aspect ratio: the frame always takes the full available width,
@@ -1146,8 +1119,6 @@ internal fun PlayerSurface(
                     background.playbackState == Player.STATE_READY
                 ) {
                     initialPositionSet = true
-                    // Start the foreground reference clock first. Starting the independent
-                    // ambient decoder first made its rendered frames trail farther on some devices.
                     exoPlayer.playWhenReady = resumeAfterInitialSync
                     background.playWhenReady = resumeAfterInitialSync
                     syncPlaybackState()
@@ -1215,27 +1186,7 @@ internal fun PlayerSurface(
             alignInitialPositionIfReady()
             syncPlaybackState()
 
-            // The decoders have independent render clocks. Correct accumulated drift against
-            // the foreground timeline, but only after it exceeds roughly three frames so normal
-            // frame scheduling is not disturbed by constant seeks.
-            val driftCorrectionJob = CoroutineScope(Dispatchers.Main.immediate).launch {
-                while (isActive) {
-                    if (initialPositionSet &&
-                        exoPlayer.playbackState == Player.STATE_READY &&
-                        background.playbackState == Player.STATE_READY &&
-                        exoPlayer.isPlaying && background.isPlaying
-                    ) {
-                        val driftMs = background.currentPosition - exoPlayer.currentPosition
-                        if (kotlin.math.abs(driftMs) > 50L) {
-                            background.seekTo(exoPlayer.currentMediaItemIndex, exoPlayer.currentPosition)
-                        }
-                    }
-                    delay(400L)
-                }
-            }
-
             onDispose {
-                driftCorrectionJob.cancel()
                 exoPlayer.removeListener(mainListener)
                 background.removeListener(backgroundListener)
                 background.pause()
