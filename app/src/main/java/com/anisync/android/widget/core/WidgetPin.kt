@@ -3,7 +3,6 @@ package com.anisync.android.widget.core
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import com.anisync.android.widget.UpNextWidgetProvider
 
 /**
  * Pin-to-home-screen requests. Launchers may decline the capability entirely (the stock behaviour
@@ -16,15 +15,11 @@ object WidgetPin {
         runCatching { AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported }
             .getOrDefault(false)
 
-    /** Asks the launcher to place an Up Next widget. Returns false when it declined outright. */
-    fun requestUpNext(context: Context): Boolean = runCatching {
+    /** Asks the launcher to place [provider]'s widget. Returns false when it declined outright. */
+    fun request(context: Context, provider: ComponentName): Boolean = runCatching {
         val manager = AppWidgetManager.getInstance(context)
         if (!manager.isRequestPinAppWidgetSupported) return false
-        manager.requestPinAppWidget(
-            ComponentName(context, UpNextWidgetProvider::class.java),
-            null,
-            null
-        )
+        manager.requestPinAppWidget(provider, null, null)
     }.getOrDefault(false)
 
     /** How many AniSync widgets of any kind are currently placed. */

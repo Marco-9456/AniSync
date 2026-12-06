@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.onboarding
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -46,6 +47,7 @@ import com.anisync.android.ui.theme.resolveDarkTheme
 import com.anisync.android.util.AppLinksUtil
 import com.anisync.android.util.BackgroundWorkUtil
 import com.anisync.android.util.NotificationPermissionHelper
+import com.anisync.android.widget.UpNextWidgetProvider
 import com.anisync.android.widget.core.WidgetPin
 
 private const val ANILIST_REGISTER_URL = "https://anilist.co/signup"
@@ -200,7 +202,9 @@ fun OnboardingScreen(
                     alertsOn = uiState.permissions.notifications,
                     linksOn = uiState.permissions.linksVerified,
                     widgetPinSupported = uiState.widgetPinSupported,
-                    onAddWidget = { WidgetPin.requestUpNext(context) },
+                    onAddWidget = {
+                        WidgetPin.request(context, ComponentName(context, UpNextWidgetProvider::class.java))
+                    },
                     onFinish = { viewModel.onAction(OnboardingAction.Finish) },
                     modifier = Modifier.systemBarsOnly()
                 )
