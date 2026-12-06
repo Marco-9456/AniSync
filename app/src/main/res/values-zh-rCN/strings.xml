@@ -132,4 +132,7 @@
     <string name="forum_empty_start_thread">开个新帖</string>
     <string name="forum_empty_subscribed_title">暂无订阅</string>
     <string name="forum_empty_subscribed_desc">订阅个帖子，然后你就能在此收到该帖的任何回覆~</string>
+    <string name="keyboard_shortcut_search">搜索</string>
+    <string name="forum_category_events">事件</string>
+    <string name="forum_empty_browse_desc">开的新帖会显示在顶端。</string>
 </resources>
