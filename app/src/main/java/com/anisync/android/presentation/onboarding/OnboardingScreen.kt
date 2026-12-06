@@ -232,6 +232,8 @@ fun OnboardingScreen(
                             titleLanguage = uiState.tracking.titleLanguage,
                             onPaletteSelected = { viewModel.onAction(OnboardingAction.SetPalette(it)) },
                             onThemeModeSelected = { viewModel.onAction(OnboardingAction.SetThemeMode(it)) },
+                            onDisplaySizeSelected = { viewModel.onAction(OnboardingAction.SetDisplaySize(it)) },
+                            onNavBarStyleSelected = { viewModel.onAction(OnboardingAction.SetNavBarStyle(it)) },
                             onContinue = { viewModel.onAction(OnboardingAction.Next) },
                             modifier = Modifier.underTopBar()
                         )

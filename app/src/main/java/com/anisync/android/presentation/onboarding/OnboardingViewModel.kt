@@ -110,6 +110,8 @@ class OnboardingViewModel @Inject constructor(
 
             is OnboardingAction.SetPalette -> appSettings.setSelectedPalette(action.paletteId)
             is OnboardingAction.SetThemeMode -> appSettings.setThemeMode(action.mode)
+            is OnboardingAction.SetDisplaySize -> appSettings.setDisplaySize(action.size)
+            is OnboardingAction.SetNavBarStyle -> appSettings.setNavBarStyle(action.style)
             is OnboardingAction.SetTitleLanguage -> setTitleLanguage(action.language)
             is OnboardingAction.SetStartScreen -> appSettings.setStartScreen(action.screen)
             is OnboardingAction.SetScoreFormat -> pickScoreFormat(action.format)
@@ -308,6 +310,16 @@ class OnboardingViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            appSettings.displaySize.collect { size ->
+                _uiState.update { copy(personalise = personalise.copy(displaySize = size)) }
+            }
+        }
+        viewModelScope.launch {
+            appSettings.navBarStyle.collect { style ->
+                _uiState.update { copy(personalise = personalise.copy(navBarStyle = style)) }
+            }
+        }
+        viewModelScope.launch {
             appSettings.titleLanguage.collect { language ->
                 _uiState.update { copy(tracking = tracking.copy(titleLanguage = language)) }
             }
@@ -335,7 +347,9 @@ class OnboardingViewModel @Inject constructor(
 
     private fun readPersonalise() = PersonaliseState(
         paletteId = appSettings.selectedPaletteId.value,
-        themeMode = appSettings.themeMode.value
+        themeMode = appSettings.themeMode.value,
+        displaySize = appSettings.displaySize.value,
+        navBarStyle = appSettings.navBarStyle.value
     )
 
     private fun readTracking() = TrackingState(

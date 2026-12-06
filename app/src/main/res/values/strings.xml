@@ -2129,6 +2129,8 @@
     <string name="onboarding_personalise_body">Four small choices. You can change every one of them in Settings later.</string>
     <string name="onboarding_personalise_accent">ACCENT</string>
     <string name="onboarding_personalise_theme">THEME</string>
+    <string name="onboarding_personalise_display_size">DISPLAY SIZE</string>
+    <string name="onboarding_personalise_bottom_bar">BOTTOM BAR</string>
     <string name="onboarding_personalise_titles">TITLES</string>
     <string name="onboarding_personalise_open_on">OPEN ON</string>
     <string name="setting_start_screen">Open on</string>

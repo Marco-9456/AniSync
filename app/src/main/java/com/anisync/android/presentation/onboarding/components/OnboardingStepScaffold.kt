@@ -1,5 +1,6 @@
 package com.anisync.android.presentation.onboarding.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,7 +26,7 @@ import com.anisync.android.R
  * stays put from step to step, and the content gets the pane on the right.
  *
  * [summary] is an optional line under the body. [content] is handed the edge its sections line up
- * on and the cascade index they start from.
+ * on and the cascade index they start from, and scrolls with [contentScrollState].
  */
 @Composable
 fun OnboardingStepScaffold(
@@ -35,6 +36,7 @@ fun OnboardingStepScaffold(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
     summary: (@Composable (Modifier) -> Unit)? = null,
+    contentScrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.(edge: Dp, firstIndex: Int) -> Unit
 ) {
     val firstIndex = if (summary == null) 2 else 3
@@ -68,7 +70,8 @@ fun OnboardingStepScaffold(
             OnboardingCentredScroll(
                 modifier = Modifier
                     .weight(OnboardingContentPaneWeight)
-                    .fillMaxHeight()
+                    .fillMaxHeight(),
+                scrollState = contentScrollState
             ) {
                 content(WidePaneEdge, firstIndex)
             }
@@ -81,7 +84,7 @@ fun OnboardingStepScaffold(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(contentScrollState)
                 .onboardingColumn(OnboardingStepMaxWidth)
         ) {
             Spacer(modifier = Modifier.height(20.dp))

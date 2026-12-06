@@ -1,6 +1,8 @@
 package com.anisync.android.presentation.onboarding
 
 import androidx.compose.runtime.Immutable
+import com.anisync.android.data.DisplaySize
+import com.anisync.android.data.NavBarStyle
 import com.anisync.android.data.StartScreen
 import com.anisync.android.data.ThemeMode
 import com.anisync.android.data.TitleLanguage
@@ -89,7 +91,9 @@ data class PermissionStates(
 @Immutable
 data class PersonaliseState(
     val paletteId: String = "dynamic",
-    val themeMode: ThemeMode = ThemeMode.SYSTEM
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val displaySize: DisplaySize = DisplaySize.DEFAULT,
+    val navBarStyle: NavBarStyle = NavBarStyle.ANCHORED
 )
 
 /**
@@ -133,6 +137,8 @@ sealed interface OnboardingAction {
     data object EnableNotifications : OnboardingAction
     data class SetPalette(val paletteId: String) : OnboardingAction
     data class SetThemeMode(val mode: ThemeMode) : OnboardingAction
+    data class SetDisplaySize(val size: DisplaySize) : OnboardingAction
+    data class SetNavBarStyle(val style: NavBarStyle) : OnboardingAction
     data class SetTitleLanguage(val language: TitleLanguage) : OnboardingAction
     data class SetStartScreen(val screen: StartScreen) : OnboardingAction
     data class SetScoreFormat(val format: ScoreFormat) : OnboardingAction
