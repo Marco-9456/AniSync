@@ -1146,7 +1146,7 @@ fun DetailsPageContent(
         ) { page ->
             val pageTab = availableTabs[page]
             // Keep the provider episode count alongside the pager page that consumes it.
-            val watchEpisodeCount = remember(mediaId, pageTab) { mutableIntStateOf(0) }
+            val watchEpisodeCount = remember(pageTab) { mutableIntStateOf(0) }
             val listState = pageListStates.getValue(pageTab)
             LazyColumn(
                 state = listState,
