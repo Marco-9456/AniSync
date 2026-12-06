@@ -1,5 +1,9 @@
 package com.anisync.android.presentation.details
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.activity.compose.BackHandler
@@ -757,8 +761,37 @@ internal fun CloudStreamWatchContent(
             }
         }
         Box(panelViewportModifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+            // The dimmed area is outside the panel: tapping it dismisses the panel manually.
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .clickable {
+                        sheet = false
+                        episode = null
+                        FullscreenVideoBridge.episodeLabel.value = null
+                    }
+            )
+            var panelDragDistance by remember { mutableFloatStateOf(0f) }
             Surface(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f),
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f)
+                    .pointerInput(sheet) {
+                        detectVerticalDragGestures(
+                            onDragStart = { panelDragDistance = 0f },
+                            onVerticalDrag = { change, dragAmount ->
+                                if (dragAmount > 0f) panelDragDistance += dragAmount
+                                change.consume()
+                            },
+                            onDragEnd = {
+                                if (panelDragDistance > 96.dp.toPx()) {
+                                    sheet = false
+                                    episode = null
+                                    FullscreenVideoBridge.episodeLabel.value = null
+                                }
+                                panelDragDistance = 0f
+                            },
+                            onDragCancel = { panelDragDistance = 0f }
+                        )
+                    },
                 shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp
@@ -769,13 +802,6 @@ internal fun CloudStreamWatchContent(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = {
-                        sheet = false
-                        episode = null
-                        FullscreenVideoBridge.episodeLabel.value = null
-                    }) { Text("Tutup") }
-                }
                 if (selectedStream != null) {
                     val stream = selectedStream!!
                     val url = stream["url"]?.toString()
