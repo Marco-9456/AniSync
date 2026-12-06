@@ -62,6 +62,7 @@ fun DataUsageScreen(
     val onAction = viewModel::onAction
     val whatsNewStore = LocalWhatsNew.current
     val copyToClipboard = rememberCopyToClipboard()
+    val reportClipLabel = stringResource(R.string.clip_label_usage_report)
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.SETTINGS_DATA_USAGE) }
 
     var showCheckSheet by rememberSaveable { mutableStateOf(false) }
@@ -157,13 +158,11 @@ fun DataUsageScreen(
                 title = stringResource(R.string.data_usage_report_title),
                 subtitle = stringResource(R.string.data_usage_report_desc),
                 icon = Icons.Outlined.ContentCopy,
-                onClick = { copyToClipboard(REPORT_CLIP_LABEL, viewModel.usageReport()) },
+                onClick = { copyToClipboard(reportClipLabel, viewModel.usageReport()) },
             )
         }
     }
 }
-
-private const val REPORT_CLIP_LABEL = "AniSync usage report"
 
 @Composable
 private fun RequestBudgetCard(budget: RequestBudget, modifier: Modifier = Modifier) {
