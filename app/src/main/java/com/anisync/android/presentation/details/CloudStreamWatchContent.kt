@@ -806,6 +806,9 @@ internal fun CloudStreamWatchContent(
                     fullscreenSessionActive ||
                     FullscreenVideoBridge.isFullscreen
                 ) {
+                    // The fullscreen session owns the episode even if the sheet window was
+                    // temporarily dismissed by Android during rotation.
+                    sheet = true
                     episodeSheetState.expand()
                 } else {
                     sheet = false
