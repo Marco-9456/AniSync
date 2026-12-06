@@ -792,18 +792,27 @@ internal fun CloudStreamWatchContent(
             }
         }
         ThemeSheet(sheetState = episodeSheetState, onDismiss = {
-            if (manualSheetDismissRequested) {
-                // Manual close is explicit and remains available even while fullscreen is active.
+            // The sheet's Dialog can report Hidden just before Android delivers the new
+            // Configuration. Delay the decision so a rotation cannot be mistaken for a manual
+            // swipe/back dismissal merely because the old orientation is still visible here.
+            val orientationAtDismiss = currentOrientation
+            scope.launch {
+                delay(700L)
+                val rotationDismissal =
+                    orientationChangeInProgress ||
+                    android.os.SystemClock.elapsedRealtime() < rotationGuardUntilMs ||
+                    currentOrientation != orientationAtDismiss
+                val wasManualClose = manualSheetDismissRequested
                 manualSheetDismissRequested = false
-                sheet = false
-                episode = null
-                FullscreenVideoBridge.episodeLabel.value = null
-            } else {
-                // A platform-window dismissal without an accepted Hidden transition is a resize /
-                // rotation teardown, not user intent. Keep the episode and restore the panel.
-                sheet = true
-                scope.launch {
+                if (rotationDismissal || !wasManualClose) {
+                    // Keep the selected episode and let the modal return after its window resize.
+                    sheet = true
                     episodeSheetState.expand()
+                } else {
+                    // A confirmed user dismissal closes normally, including during fullscreen.
+                    sheet = false
+                    episode = null
+                    FullscreenVideoBridge.episodeLabel.value = null
                 }
             }
         }) {
