@@ -23,10 +23,14 @@ import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -40,6 +44,7 @@ import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.presentation.util.rememberHapticFeedback
+import kotlin.math.roundToInt
 
 /**
  * The app's single connected-[ToggleButton] segmented selector.
@@ -55,7 +60,8 @@ import com.anisync.android.presentation.util.rememberHapticFeedback
  *
  * Two layouts:
  * - [fillEqually] `= false` (default): a horizontally scrollable row, for an open-ended number of
- *   options (forum feeds, profile tabs). Adds a 16.dp horizontal content inset.
+ *   options (forum feeds, profile tabs). Adds a 16.dp horizontal content inset, and scrolls the
+ *   selected option into view when it is first laid out and whenever the selection moves.
  * - [fillEqually] `= true`: equal-weight buttons spanning the full width, for a small fixed set
  *   (the binary Anime/Manga toggle). The labels share one size. When they do not all fit, the
  *   whole group lets them shrink to 12sp, then narrows its padding, then drops its icons. Below
@@ -106,10 +112,22 @@ fun <T> SegmentedTabGroup(
     }
 
     if (!fillEqually) {
+        val reveal = remember { SelectionReveal() }
+        val placed = remember(options.size) { arrayOfNulls<LayoutCoordinates>(options.size) }
+        val selectedIndex = options.indexOf(selected)
+        val direction = LocalLayoutDirection.current
+        val inset = with(LocalDensity.current) { ScrollInset.roundToPx() }
+        LaunchedEffect(selectedIndex) {
+            // One frame on, so the buttons have been placed with the selection this effect is for.
+            withFrameNanos { }
+            reveal.show(placed.getOrNull(selectedIndex), scrollState, inset, direction)
+        }
+
         Row(
             modifier = modifier
+                .onPlaced { reveal.viewport = it }
                 .horizontalScroll(scrollState)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = ScrollInset),
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
         ) {
             options.forEachIndexed { index, option ->
@@ -124,7 +142,9 @@ fun <T> SegmentedTabGroup(
                     style = style,
                     fitted = false,
                     badge = badge(option),
-                    modifier = Modifier.tabTag(option)
+                    modifier = Modifier
+                        .tabTag(option)
+                        .onPlaced { placed[index] = it }
                 )
             }
         }
@@ -256,6 +276,36 @@ private class LabelWidths(
             .size.width.toFloat()
     }
 }
+
+/**
+ * Scrolls the row just far enough to show the selected button clear of the content inset. The first
+ * call jumps, so a group opens on its selection, and later ones animate. It scrolls to an absolute
+ * offset because two copies of one strip share a [ScrollState], and both run this.
+ */
+private class SelectionReveal {
+    var viewport: LayoutCoordinates? = null
+    private var shown = false
+
+    suspend fun show(button: LayoutCoordinates?, scrollState: ScrollState, inset: Int, direction: LayoutDirection) {
+        val viewport = viewport?.takeIf { it.isAttached } ?: return
+        val bounds = button?.takeIf { it.isAttached }?.let { viewport.localBoundingBoxOf(it, clipBounds = false) } ?: return
+        val width = viewport.size.width
+        val overflow = when {
+            bounds.left < inset -> bounds.left - inset
+            bounds.right > width - inset -> bounds.right - (width - inset)
+            else -> 0f
+        }
+        val first = !shown
+        shown = true
+        if (overflow == 0f) return
+        // A right-to-left row scrolls the other way, so the same physical overflow needs the opposite sign.
+        val delta = if (direction == LayoutDirection.Rtl) -overflow else overflow
+        val target = (scrollState.value + delta.roundToInt()).coerceIn(0, scrollState.maxValue)
+        if (first) scrollState.scrollTo(target) else scrollState.animateScrollTo(target)
+    }
+}
+
+private val ScrollInset = 16.dp
 
 private fun <T> Modifier.tabTag(option: T): Modifier =
     (option as? Enum<*>)?.let { testTag("tab_${it.name}") } ?: this
