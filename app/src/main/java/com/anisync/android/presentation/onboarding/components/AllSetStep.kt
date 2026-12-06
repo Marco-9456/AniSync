@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
@@ -76,53 +79,63 @@ fun AllSetStep(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .onboardingColumn(DoneMaxWidth),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .onboardingColumn(DoneMaxWidth)
     ) {
-        Spacer(modifier = Modifier.height(64.dp))
+        // Scrolls on its own above the button, so a short screen or a large font scale can push the
+        // widget card out of view but never the one way out of the flow.
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(64.dp))
 
-        CompletionEmblem()
+            CompletionEmblem()
 
-        Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-        Text(
-            text = stringResource(R.string.onboarding_done_headline),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+            Text(
+                text = stringResource(R.string.onboarding_done_headline),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
-        Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-        Text(
-            text = stringResource(R.string.onboarding_done_body),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = onboardingMargin())
-        )
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        StatPills(libraryEntries = libraryEntries, alertsOn = alertsOn, linksOn = linksOn)
-
-        Spacer(modifier = Modifier.height(26.dp))
-
-        if (widgetPinSupported) {
-            WidgetNudge(
-                onClick = onAddWidget,
+            Text(
+                text = stringResource(R.string.onboarding_done_body),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = onboardingMargin())
             )
-        }
 
-        Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(22.dp))
+
+            StatPills(libraryEntries = libraryEntries, alertsOn = alertsOn, linksOn = linksOn)
+
+            Spacer(modifier = Modifier.height(26.dp))
+
+            if (widgetPinSupported) {
+                WidgetNudge(
+                    onClick = onAddWidget,
+                    modifier = Modifier.padding(horizontal = onboardingMargin())
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
 
         OnboardingPrimaryButton(
             text = stringResource(R.string.onboarding_done_cta),
             onClick = onFinish,
             modifier = Modifier
                 .padding(horizontal = onboardingMargin())
-                .padding(bottom = 24.dp)
+                .padding(top = 12.dp, bottom = 24.dp)
         )
     }
 }
@@ -160,6 +173,7 @@ private fun WideAllSet(
                 text = stringResource(R.string.onboarding_done_headline),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -217,7 +231,11 @@ private fun CompletionEmblem() {
 /** What the flow actually achieved, in three readings. */
 @Composable
 private fun StatPills(libraryEntries: Int, alertsOn: Boolean, linksOn: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.padding(horizontal = onboardingMargin())
+    ) {
         StatPill(
             dot = OnboardingAccents.Blue,
             text = stringResource(R.string.onboarding_sync_entries, libraryEntries)
