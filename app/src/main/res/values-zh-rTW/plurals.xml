@@ -274,4 +274,16 @@
         <item quantity="one">%1$d previous name</item>
         <item quantity="other">有 %1$d 個曾用名</item>
     </plurals>
+    <plurals name="data_usage_budget_resets">
+        <item quantity="one">Resets in %d second</item>
+        <item quantity="other">將在 %d 秒後重置額度</item>
+    </plurals>
+    <plurals name="data_usage_budget_limit">
+        <item quantity="one">of %d request this minute</item>
+        <item quantity="other">次已從每分鐘的 %d 次額度扣除</item>
+    </plurals>
+    <plurals name="data_usage_budget_blocked">
+        <item quantity="one">Waiting, requests resume in %d second</item>
+        <item quantity="other">等待中，請求將於 %d 秒後恢復</item>
+    </plurals>
 </resources>
