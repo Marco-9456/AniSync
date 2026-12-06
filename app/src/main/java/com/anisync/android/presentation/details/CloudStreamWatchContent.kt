@@ -114,6 +114,9 @@ internal fun CloudStreamWatchContent(
     var orientationChangeInProgress by remember { mutableStateOf(false) }
     var rotationGuardUntilMs by remember { mutableStateOf(0L) }
     var episodeFullscreenActive by rememberSaveable(mediaId) { mutableStateOf(false) }
+    // Latched for the whole fullscreen handoff. A modal sheet's platform window may report a
+    // dismissal while Android is rotating; that must never be mistaken for a user's close action.
+    var fullscreenSessionActive by rememberSaveable(mediaId) { mutableStateOf(false) }
     val episodeSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         confirmValueChange = { target ->
@@ -123,6 +126,7 @@ internal fun CloudStreamWatchContent(
                     android.os.SystemClock.elapsedRealtime() >= rotationGuardUntilMs &&
                     currentOrientation == lastSheetOrientation &&
                     !episodeFullscreenActive &&
+                    !fullscreenSessionActive &&
                     !FullscreenVideoBridge.isFullscreen
                 )
         },
@@ -141,8 +145,10 @@ internal fun CloudStreamWatchContent(
         }
     }
     // A transient Hidden report can still arrive from the modal window during fullscreen resize.
-    LaunchedEffect(episodeFullscreenActive) {
-        if (episodeFullscreenActive && episodeSheetState.currentValue == SheetValue.Hidden) {
+    LaunchedEffect(episodeFullscreenActive, fullscreenSessionActive) {
+        if ((episodeFullscreenActive || fullscreenSessionActive) &&
+            episodeSheetState.currentValue == SheetValue.Hidden
+        ) {
             episodeSheetState.expand()
         }
     }
@@ -769,7 +775,7 @@ internal fun CloudStreamWatchContent(
     // Keep fullscreen window in this parent composition, not inside ThemeSheet's dialog.
     FullscreenVideoHost()
 
-    if (sheet && episode != null) {
+    if ((sheet || fullscreenSessionActive) && episode != null) {
         val current = episode!!
         val number = (current["episode"] as? Number)?.toInt()
         val currentEpisodeKey = number?.toString()
@@ -797,6 +803,7 @@ internal fun CloudStreamWatchContent(
                     android.os.SystemClock.elapsedRealtime() < rotationGuardUntilMs ||
                     currentOrientation != orientationAtDismiss ||
                     episodeFullscreenActive ||
+                    fullscreenSessionActive ||
                     FullscreenVideoBridge.isFullscreen
                 ) {
                     episodeSheetState.expand()
@@ -829,8 +836,16 @@ internal fun CloudStreamWatchContent(
                             useWsolaAudio = true,
                             onAutoNextChange = { autoNextEnabled = it },
                             autoEnterFullscreen = autoNextFullscreen,
-                            onFullscreenEntered = { episodeFullscreenActive = true; autoNextFullscreen = false },
-                            onFullscreenExited = { episodeFullscreenActive = false; autoNextFullscreen = false },
+                            onFullscreenEntered = {
+                                fullscreenSessionActive = true
+                                episodeFullscreenActive = true
+                                autoNextFullscreen = false
+                            },
+                            onFullscreenExited = {
+                                fullscreenSessionActive = false
+                                episodeFullscreenActive = false
+                                autoNextFullscreen = false
+                            },
                             preloadUrl = preloadStream?.get("url")?.toString(),
                             preloadHeaders = (preloadStream?.get("headers") as? Map<*, *>)?.entries?.associate {
                                 it.key.toString() to it.value.toString()
