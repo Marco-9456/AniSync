@@ -291,7 +291,6 @@ fun MediaDetailsScreen(
     // round-trip and anything that rebuilds the Success subtree, which would reset state kept inside
     // it to OVERVIEW.
     var selectedTab by rememberSaveable { mutableStateOf(DetailsTab.OVERVIEW) }
-    var watchEpisodeCount by rememberSaveable(mediaId) { mutableIntStateOf(0) }
 
     var shouldKeepChromeOverlayForReturn by rememberSaveable { mutableStateOf(false) }
     var hasObservedDetailsReEnter by rememberSaveable { mutableStateOf(false) }
@@ -1146,6 +1145,8 @@ fun DetailsPageContent(
             beyondViewportPageCount = (availableTabs.size - 1).coerceAtLeast(0)
         ) { page ->
             val pageTab = availableTabs[page]
+            // Keep the provider episode count alongside the pager page that consumes it.
+            val watchEpisodeCount = remember(mediaId, pageTab) { mutableIntStateOf(0) }
             val listState = pageListStates.getValue(pageTab)
             LazyColumn(
                 state = listState,
@@ -1718,7 +1719,7 @@ fun DetailsPageContent(
                             synonyms = details.synonyms,
                             malId = details.idMal,
                             trackedProgress = details.listProgress.takeIf { details.listEntryId != null },
-                            onEpisodeCountChange = { watchEpisodeCount = it },
+                            onEpisodeCountChange = { watchEpisodeCount.intValue = it },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = dimensionResource(R.dimen.spacing_large))
@@ -1726,7 +1727,7 @@ fun DetailsPageContent(
                     }
                     // Only short or empty lists need extra scroll room for the tabs to dock
                     // at the top. A normal season (12+ episodes) already provides enough height.
-                    if (watchEpisodeCount <= 2) {
+                    if (watchEpisodeCount.intValue <= 2) {
                         item(key = "watch_tab_scroll_space") {
                             Spacer(Modifier.fillParentMaxHeight())
                         }
