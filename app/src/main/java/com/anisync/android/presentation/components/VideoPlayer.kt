@@ -1119,8 +1119,11 @@ internal fun PlayerSurface(
                     background.playbackState == Player.STATE_READY
                 ) {
                     initialPositionSet = true
-                    exoPlayer.playWhenReady = resumeAfterInitialSync
+                    // Start the ambient decoder first. The foreground player's video output is
+                    // the reference the viewer follows; starting it second compensates for the
+                    // few milliseconds of scheduling latency that made the glow trail behind.
                     background.playWhenReady = resumeAfterInitialSync
+                    exoPlayer.playWhenReady = resumeAfterInitialSync
                     syncPlaybackState()
                 }
             }
