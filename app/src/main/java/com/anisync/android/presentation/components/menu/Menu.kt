@@ -40,10 +40,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -65,6 +62,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import com.anisync.android.presentation.components.rememberSyncedTextFieldState
+import com.anisync.android.presentation.components.verticalScrollFades
 import com.anisync.android.ui.theme.ProvideDisplaySize
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -382,32 +380,11 @@ private fun IntrinsicMeasureScope.firstRowsHeight(
     return shown + minOf(NextRowPeek.roundToPx(), height(next))
 }
 
-/** Offscreen so the fade masks the rows alone, not the group surface behind them. */
+/** The scroll fades, plus a bar that shows how far along the rows the menu is. */
 private fun Modifier.scrollHints(state: ScrollState, barColor: Color): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
         if (state.maxValue == 0) return@drawWithContent
-        val fade = ScrollFadeLength.toPx()
-        if (state.canScrollBackward) {
-            drawRect(
-                brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black), endY = fade),
-                size = Size(size.width, fade),
-                blendMode = BlendMode.DstIn
-            )
-        }
-        if (state.canScrollForward) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    listOf(Color.Black, Color.Transparent),
-                    startY = size.height - fade,
-                    endY = size.height
-                ),
-                topLeft = Offset(0f, size.height - fade),
-                size = Size(size.width, fade),
-                blendMode = BlendMode.DstIn
-            )
-        }
         val inset = ScrollBarInset.toPx()
         val barWidth = ScrollBarWidth.toPx()
         val track = size.height - inset * 2
@@ -421,6 +398,7 @@ private fun Modifier.scrollHints(state: ScrollState, barColor: Color): Modifier 
             cornerRadius = CornerRadius(barWidth / 2)
         )
     }
+    .verticalScrollFades(state, ScrollFadeLength)
 
 private val ScrollFadeLength = 16.dp
 
