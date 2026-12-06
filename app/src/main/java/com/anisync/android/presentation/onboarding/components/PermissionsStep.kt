@@ -1,10 +1,18 @@
 package com.anisync.android.presentation.onboarding.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
 import com.anisync.android.presentation.onboarding.PermissionStates
+import com.anisync.android.presentation.util.AppMotion
 
 /** The four system toggles the set-up step offers, in the order they are listed. */
 enum class PermissionRow { Notifications, Battery, Links, Hibernation }
@@ -177,6 +186,10 @@ private fun PermissionCard(
     modifier: Modifier = Modifier,
     badge: String? = null
 ) {
+    val spatial = AppMotion.rememberFloatSpatialSpec()
+    val size = AppMotion.rememberSizeSpatialSpec()
+    val effects = AppMotion.rememberEffectsSpec()
+    val fastEffects = AppMotion.rememberFastEffectsSpec()
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = RoundedCornerShape(16.dp),
@@ -223,49 +236,60 @@ private fun PermissionCard(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            if (granted) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(OnboardingAccents.Green),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.size(12.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.onboarding_state_on),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                Button(
-                    onClick = onClick,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    ),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 8.dp
-                    )
-                ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            // Every grant happens on a system screen, so the swap plays as the user comes back to it.
+            AnimatedContent(
+                targetState = granted,
+                transitionSpec = {
+                    (fadeIn(effects) + scaleIn(spatial, initialScale = 0.6f))
+                        .togetherWith(fadeOut(fastEffects) + scaleOut(spatial, targetScale = 0.6f))
+                        .using(SizeTransform(clip = false) { _, _ -> size })
+                },
+                contentAlignment = Alignment.CenterEnd,
+                label = "PermissionAction"
+            ) { isGranted ->
+                if (isGranted) GrantedMark() else PermissionAction(label = actionLabel, onClick = onClick)
             }
         }
+    }
+}
+
+@Composable
+private fun GrantedMark() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(OnboardingAccents.Green),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.size(12.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.onboarding_state_on),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun PermissionAction(label: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
