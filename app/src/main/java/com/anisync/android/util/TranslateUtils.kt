@@ -4,6 +4,9 @@ import android.content.Context
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -27,6 +30,51 @@ object TranslateUtils {
         .writeTimeout(8, TimeUnit.SECONDS)
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
+
+    /**
+     * Translate visible text nodes while preserving the original HTML/Markdown structure.
+     * Formatting tags, links, image URLs and other attributes are never sent to the translator.
+     * Call from Dispatchers.IO.
+     */
+    @Throws(IOException::class)
+    fun translateMarkupToIndonesian(context: Context, rawMarkup: String): String? {
+        val markup = rawMarkup.trim()
+        if (markup.isEmpty()) return null
+
+        val cache = context.applicationContext.getSharedPreferences(CACHE_NAME, Context.MODE_PRIVATE)
+        val cacheKey = "id_markup_v1_" + sha256(markup)
+        cache.getString(cacheKey, null)?.takeIf(String::isNotBlank)?.let { return it }
+
+        val document = Jsoup.parseBodyFragment(markup)
+        document.outputSettings().prettyPrint(false)
+        val textNodes = mutableListOf<TextNode>()
+
+        fun collect(node: Node, insideCode: Boolean = false) {
+            val tag = (node as? org.jsoup.nodes.Element)?.normalName()
+            val skip = insideCode || tag == "code" || tag == "pre" || tag == "script" || tag == "style"
+            if (node is TextNode) {
+                if (!skip && node.wholeText.trim().isNotEmpty()) textNodes += node
+            } else {
+                node.childNodes().forEach { collect(it, skip) }
+            }
+        }
+
+        collect(document.body())
+        for (node in textNodes) {
+            val original = node.wholeText
+            val leading = original.takeWhile(Char::isWhitespace)
+            val trailing = original.takeLastWhile(Char::isWhitespace)
+            val coreEnd = original.length - trailing.length
+            val core = original.substring(leading.length, coreEnd)
+            if (core.isBlank()) continue
+            val translated = translateToIndonesian(context, core) ?: continue
+            node.text(leading + translated + trailing)
+        }
+
+        val result = document.body().html().takeIf(String::isNotBlank) ?: return null
+        cache.edit().putString(cacheKey, result).apply()
+        return result
+    }
 
     /**
      * Translate plain text to Indonesian. Call from Dispatchers.IO.
