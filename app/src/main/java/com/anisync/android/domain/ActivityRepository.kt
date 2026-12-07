@@ -16,6 +16,12 @@ interface ActivityRepository {
     suspend fun saveTextActivity(text: String, id: Int? = null): Result<UserActivity>
 
     /**
+     * Whether the viewer's account is private, so a status they post is seen by nobody else. False
+     * when AniList cannot be asked, since the question is a courtesy and never stands in the way.
+     */
+    suspend fun viewerIsPrivate(): Boolean
+
+    /**
      * Update an existing MessageActivity. AniList requires [recipientId] even on edit
      * (the messenger cannot change). Pass the id of the activity to update.
      */

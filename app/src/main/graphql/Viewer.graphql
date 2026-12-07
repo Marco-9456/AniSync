@@ -6,6 +6,7 @@ query GetViewer {
       large
     }
     unreadNotificationCount
+    privacy
     options {
       titleLanguage
       displayAdultContent
@@ -27,5 +28,14 @@ query GetViewer {
       scoreFormat
       rowOrder
     }
+  }
+}
+
+# Whether a status the viewer posts is seen by anyone else. GetViewer carries it too, so the
+# options pull keeps it in the cache and this read seldom asks AniList.
+query GetViewerPrivacy {
+  Viewer {
+    id
+    privacy
   }
 }
