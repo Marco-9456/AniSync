@@ -1,11 +1,19 @@
 package com.anisync.android.presentation.notifications
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,9 +27,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.SubdirectoryArrowRight
 import androidx.compose.material.icons.outlined.Settings
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,16 +42,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -130,7 +147,7 @@ fun NotificationsScreen(
             null
         },
         belowBar = {
-            FilterChipsRow(
+            NotificationFilterBar(
                 selected = uiState.filter,
                 onSelect = { viewModel.onAction(NotificationsAction.SetFilter(it)) }
             )
@@ -314,34 +331,104 @@ private fun MarkAllReadButton(onClick: () -> Unit) {
     }
 }
 
+/**
+ * The inbox's filters in AniList's order. Activity and Forum hold subsections, which open in a row
+ * of their own while the section is chosen, the way the website's sections expand. A chosen
+ * subsection tapped again goes back to its whole section.
+ */
 @Composable
-private fun FilterChipsRow(
+private fun NotificationFilterBar(
     selected: NotificationFilter,
     onSelect: (NotificationFilter) -> Unit
 ) {
-    val scrollState = rememberScrollState()
+    val section = selected.section
+    // The row keeps the last section's subsections while it folds away.
+    var expanded by remember { mutableStateOf(section) }
+    if (section.children.isNotEmpty()) expanded = section
+    val motion = MaterialTheme.motionScheme
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        FilterChipRow(modifier = Modifier.padding(vertical = 8.dp)) {
+            NotificationFilter.sections.forEach { filter ->
+                val opens = filter.children.isNotEmpty()
+                FilterChip(
+                    selected = filter == section,
+                    onClick = { onSelect(filter) },
+                    label = { Text(stringResource(filter.labelRes())) },
+                    trailingIcon = if (opens) {
+                        {
+                            val turn by animateFloatAsState(
+                                targetValue = if (filter == section) 180f else 0f,
+                                animationSpec = motion.fastSpatialSpec(),
+                                label = "NotificationSectionChevron"
+                            )
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(FilterChipDefaults.IconSize)
+                                    .rotate(turn)
+                            )
+                        }
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+        AnimatedVisibility(
+            visible = section.children.isNotEmpty(),
+            enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+            exit = shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.defaultEffectsSpec())
+        ) {
+            // The icon set has no mirrored version of this arrow, so it is turned by hand.
+            val mirror = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+            FilterChipRow(modifier = Modifier.padding(bottom = 8.dp)) {
+                Icon(
+                    imageVector = Icons.Default.SubdirectoryArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .size(18.dp)
+                        .scale(scaleX = mirror, scaleY = 1f)
+                )
+                expanded.children.forEach { child ->
+                    FilterChip(
+                        selected = child == selected,
+                        onClick = { onSelect(if (child == selected) expanded else child) },
+                        label = { Text(stringResource(child.labelRes())) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChipRow(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(scrollState)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        NotificationFilter.values().forEach { filter ->
-            FilterChip(
-                selected = filter == selected,
-                onClick = { onSelect(filter) },
-                label = { Text(stringResource(filter.labelRes())) }
-            )
-        }
-    }
+            .horizontalScroll(rememberScrollState())
+            .then(modifier)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
 }
 
 private fun NotificationFilter.labelRes(): Int = when (this) {
     NotificationFilter.ALL -> R.string.notifications_filter_all
     NotificationFilter.AIRING -> R.string.notifications_filter_airing
-    NotificationFilter.STATUS -> R.string.notifications_filter_status
-    NotificationFilter.MESSAGES -> R.string.notifications_filter_messages
+    NotificationFilter.ACTIVITY -> R.string.notifications_filter_activity
+    NotificationFilter.ACTIVITY_MESSAGES -> R.string.notifications_filter_messages
+    NotificationFilter.ACTIVITY_MENTIONS, NotificationFilter.FORUM_MENTIONS -> R.string.notifications_filter_mentions
+    NotificationFilter.ACTIVITY_REPLIES, NotificationFilter.FORUM_REPLIES -> R.string.notifications_filter_replies
+    NotificationFilter.ACTIVITY_LIKES, NotificationFilter.FORUM_LIKES -> R.string.notifications_filter_likes
     NotificationFilter.FORUM -> R.string.notifications_filter_forum
     NotificationFilter.FOLLOWS -> R.string.notifications_filter_follows
     NotificationFilter.MEDIA -> R.string.notifications_filter_media

@@ -692,8 +692,11 @@
     <string name="notifications_title">Notifications</string>
     <string name="notifications_filter_all">All</string>
     <string name="notifications_filter_airing">Airing</string>
-    <string name="notifications_filter_status">Status</string>
+    <string name="notifications_filter_activity">Activity</string>
     <string name="notifications_filter_messages">Messages</string>
+    <string name="notifications_filter_mentions">Mentions</string>
+    <string name="notifications_filter_replies">Replies</string>
+    <string name="notifications_filter_likes">Likes</string>
     <string name="notifications_filter_forum">Forum</string>
     <string name="notifications_filter_follows">Follows</string>
     <string name="notifications_filter_media">Media</string>
