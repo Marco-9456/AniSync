@@ -5,7 +5,6 @@ import com.anisync.android.presentation.components.communityScoreTint
 import com.anisync.android.presentation.components.ScoreStar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -47,8 +46,6 @@ import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LocalCoverQuality
 import com.anisync.android.domain.url
-import com.anisync.android.presentation.components.ListIndicator
-import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.library.components.PosterAspect
 import com.anisync.android.presentation.library.components.PosterFacts
 import com.anisync.android.presentation.library.components.PosterStateChip
@@ -74,7 +71,6 @@ fun DiscoverResultPoster(
     entry: LibraryEntry,
     titleLanguage: TitleLanguage,
     onClick: () -> Unit,
-    onAddToList: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false
 ) {
@@ -150,18 +146,6 @@ fun DiscoverResultPoster(
                 modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
                 backgroundAlpha = 0.6f
             )
-            if (listStatus != null) {
-                ListIndicator(
-                    status = listStatus,
-                    type = entry.type,
-                    style = ListIndicatorStyle.Corner,
-                    modifier = Modifier.align(Alignment.BottomEnd)
-                )
-            } else {
-                Box(modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)) {
-                    AddToListButton(onClick = onAddToList, size = 48.dp, corner = 16.dp)
-                }
-            }
         }
         PosterText(title = title) {
             PosterFacts(facts = entry.formatAndYear(), value = null)
