@@ -15,6 +15,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import com.anisync.android.presentation.library.components.EditLibraryEntrySheet
+import com.anisync.android.presentation.library.LibraryViewModel
+import com.anisync.android.presentation.library.LibraryAction
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -308,7 +313,10 @@ fun AniSyncNavHost(
         }
 
         val backTrailHost = rememberBackTrailHost(navController)
-        var pendingEntryToEdit by remember { mutableStateOf<LibraryEntry?>(null) }
+        // Keep the shared entry editor at the navigation-host level so long-pressing a result
+        // opens the sheet over the current screen instead of switching to the Library tab.
+        val entryEditorViewModel: LibraryViewModel = hiltViewModel()
+        val entryEditorState by entryEditorViewModel.uiState.collectAsStateWithLifecycle()
         val currentViewConfiguration = LocalViewConfiguration.current
         val cardViewConfiguration = remember(currentViewConfiguration) {
             object : ViewConfiguration by currentViewConfiguration {
@@ -319,14 +327,7 @@ fun AniSyncNavHost(
         CompositionLocalProvider(
             LocalViewConfiguration provides cardViewConfiguration,
             LocalLibraryEntryEditor provides { entry ->
-                pendingEntryToEdit = entry
-                if (navController.currentDestination?.hasRoute<Library>() != true) {
-                    navController.navigate(Library) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                entryEditorViewModel.onAction(LibraryAction.EditEntry(entry))
             },
             LocalAniLinkCallbacks provides aniLinkCallbacks,
             LocalBackTrailHost provides backTrailHost,
@@ -412,8 +413,6 @@ fun AniSyncNavHost(
                         }
                     },
                     onOpenRecap = { navController.navigate(RecapStory(it)) },
-                    pendingEditEntry = pendingEntryToEdit,
-                    onPendingEditConsumed = { pendingEntryToEdit = null },
                     sharedTransitionScope = this@SharedTransitionLayout,
                     animatedVisibilityScope = this
                 )
@@ -1714,6 +1713,25 @@ fun AniSyncNavHost(
                 )
             }
         }
+
+            entryEditorState.editingEntry?.let { entry ->
+                EditLibraryEntrySheet(
+                    entry = entry,
+                    titleLanguage = entryEditorState.titleLanguage,
+                    scoreFormat = entryEditorState.userScoreFormat,
+                    availableCustomLists = entryEditorState.customListNames,
+                    advancedScoringCategories = entryEditorState.advancedScoringCategories,
+                    onDismiss = { entryEditorViewModel.onAction(LibraryAction.DismissEditor) },
+                    onSave = { updatedEntry ->
+                        entryEditorViewModel.onAction(LibraryAction.UpdateEntry(updatedEntry))
+                        entryEditorViewModel.onAction(LibraryAction.DismissEditor)
+                    },
+                    onDelete = {
+                        entryEditorViewModel.onAction(LibraryAction.DeleteEntry(entry.id, entry.mediaId))
+                        entryEditorViewModel.onAction(LibraryAction.DismissEditor)
+                    }
+                )
+            }
         }
     }
 }
