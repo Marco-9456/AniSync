@@ -160,12 +160,13 @@ private fun WideSyncing(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val compactHeight = LocalAdaptiveInfo.current.isCompactHeight
     Row(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
             .padding(horizontal = OnboardingWidePadding)
-            .padding(vertical = 24.dp),
+            .padding(vertical = if (compactHeight) 12.dp else 24.dp),
         horizontalArrangement = Arrangement.spacedBy(OnboardingPaneGap)
     ) {
         OnboardingCentredScroll(
@@ -174,7 +175,7 @@ private fun WideSyncing(
                 .fillMaxHeight()
         ) {
             WideAccountHeader(username = username, avatarUrl = avatarUrl, bannerUrl = bannerUrl)
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(if (compactHeight) 20.dp else 28.dp))
             OnboardingNote(
                 text = stringResource(R.string.onboarding_sync_keep_going),
                 modifier = Modifier.onboardingCascade(1)
@@ -254,7 +255,11 @@ private fun AccountHeader(
     }
 }
 
-/** The profile's wide identity column in small: the banner card with the avatar on its lower edge. */
+/**
+ * The profile's wide identity column in small: the banner card with the avatar on its lower edge. A
+ * phone on its side has no height for the card, so there the avatar sits beside the greeting and the
+ * action stays on screen.
+ */
 @Composable
 private fun WideAccountHeader(
     username: String,
@@ -262,10 +267,22 @@ private fun WideAccountHeader(
     bannerUrl: String?,
     modifier: Modifier = Modifier
 ) {
-    val compactHeight = LocalAdaptiveInfo.current.isCompactHeight
+    if (LocalAdaptiveInfo.current.isCompactHeight) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ProfileHeaderAvatar(url = avatarUrl)
+                Spacer(modifier = Modifier.width(16.dp))
+                SignedInGreeting(username = username, modifier = Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(IntroGap))
+            OnboardingBody(text = stringResource(R.string.onboarding_sync_lede))
+        }
+        return
+    }
+
     val reveal = rememberBannerReveal(bannerUrl)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val fullHeight = wideBannerHeight(maxWidth, compactHeight)
+        val fullHeight = wideBannerHeight(maxWidth, compactHeight = false)
         val bannerHeight = lerp(0.dp, fullHeight, reveal)
         val avatarTop = lerp(0.dp, fullHeight - ProfileAvatarHalfSize, reveal)
 
@@ -310,6 +327,15 @@ private fun rememberBannerReveal(bannerUrl: String?): Float {
 @Composable
 private fun SignedInIntro(username: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
+        SignedInGreeting(username = username)
+        Spacer(modifier = Modifier.height(8.dp))
+        OnboardingBody(text = stringResource(R.string.onboarding_sync_lede))
+    }
+}
+
+@Composable
+private fun SignedInGreeting(username: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
         Text(
             text = stringResource(R.string.onboarding_sync_signed_in_with),
             style = MaterialTheme.typography.labelLarge,
@@ -324,8 +350,6 @@ private fun SignedInIntro(username: String, modifier: Modifier = Modifier) {
                 stringResource(R.string.onboarding_sync_welcome, username)
             }
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        OnboardingBody(text = stringResource(R.string.onboarding_sync_lede))
     }
 }
 
