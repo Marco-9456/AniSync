@@ -225,11 +225,11 @@ fun CardProgressBar(progress: Float, modifier: Modifier = Modifier) {
 
 /** A cover or portrait, cropped into [shape], with a quiet fill while it loads. */
 @Composable
-fun CardPicture(url: String?, shape: Shape, modifier: Modifier = Modifier) {
+fun CardPicture(url: String?, shape: Shape, modifier: Modifier = Modifier, placeholderColor: Color? = null) {
     Box(
         modifier = modifier
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .background(placeholderColor ?: MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
         if (url != null) {
             AsyncImage(
