@@ -96,6 +96,7 @@ internal fun CloudStreamWatchContent(
         return "media_${mediaId}_episode_${episodeId.hashCode()}"
     }
     fun savedPlaybackPosition(item: Map<String, Any?>): Long = playbackStatePrefs.getLong("${playbackKey(item)}_position", 0L).coerceAtLeast(0L)
+    fun savedPlaybackProgress(item: Map<String, Any?>): Float = playbackStatePrefs.getFloat("${playbackKey(item)}_progress", 0f).coerceIn(0f, 1f)
     fun savedPlaybackServer(item: Map<String, Any?>): String? = playbackStatePrefs.getString("${playbackKey(item)}_server", null)
     fun savedPlaybackQuality(item: Map<String, Any?>): Int? = playbackStatePrefs.getInt("${playbackKey(item)}_quality", 0).takeIf { it > 0 }
     val providerPriorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
@@ -672,6 +673,8 @@ internal fun CloudStreamWatchContent(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         )
                     ) {
+                        val watchProgress = savedPlaybackProgress(item)
+                        Column(Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.fillMaxWidth().padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -717,6 +720,20 @@ internal fun CloudStreamWatchContent(
                                     )
                                 }
                             }
+                        }
+                        if (watchProgress > 0f && watchProgress < 1f) {
+                            Box(
+                                Modifier.fillMaxWidth()
+                                    .height(2.dp)
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth(watchProgress)
+                                        .height(2.dp)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                )
+                            }
+                        }
                         }
                     }
                 }
@@ -876,10 +893,14 @@ internal fun CloudStreamWatchContent(
                                     playbackStatePrefs.edit().putInt("${playbackKey(current)}_quality", height).apply()
                                 }
                             },
-                            onPlaybackPositionChange = { position ->
+                            onPlaybackPositionChange = { position, duration ->
                                 activePlaybackPosition = position
                                 if (PlayerPreferences.rememberPlaybackState(context)) {
-                                    playbackStatePrefs.edit().putLong("${playbackKey(current)}_position", position).apply()
+                                    val edit = playbackStatePrefs.edit().putLong("${playbackKey(current)}_position", position)
+                                    if (duration > 0L) {
+                                        edit.putFloat("${playbackKey(current)}_progress", (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f))
+                                    }
+                                    edit.apply()
                                 }
                             },
                             onFullscreenEntered = {
