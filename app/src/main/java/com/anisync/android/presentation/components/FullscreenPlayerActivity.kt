@@ -172,6 +172,7 @@ internal object FullscreenVideoBridge {
     val cinematicBrightness = mutableFloatStateOf(0f)
     val cinematicVignette = mutableFloatStateOf(0f)
     val cinematicZoom = mutableFloatStateOf(1.22f)
+    val cinematicResolutionPercent = mutableFloatStateOf(50f)
     // Fractional volume position and the software gain used between Android stream steps.
     val volumePercent = mutableFloatStateOf(-1f)
     val volumeGain = mutableFloatStateOf(1f)
@@ -233,6 +234,7 @@ internal fun FullscreenVideoContent(
         FullscreenVideoBridge.cinematicBrightness.floatValue = PlayerPreferences.cinematicBrightness(context)
         FullscreenVideoBridge.cinematicVignette.floatValue = PlayerPreferences.cinematicVignette(context)
         FullscreenVideoBridge.cinematicZoom.floatValue = PlayerPreferences.cinematicZoom(context)
+        FullscreenVideoBridge.cinematicResolutionPercent.floatValue = PlayerPreferences.cinematicResolutionPercent(context)
     }
     var displayMode by remember { mutableStateOf(PlayerPreferences.displayMode(context)) }
     // Seeded from the launch extra, then corrected off the player itself, so the fitted box tracks
