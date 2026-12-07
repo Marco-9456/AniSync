@@ -702,4 +702,10 @@
         <item quantity="many">z %d zapytań w tej minucie</item>
         <item quantity="other">of %d requests this minute</item>
     </plurals>
+    <plurals name="onboarding_sync_entry_count">
+        <item quantity="one">%1$d wpis</item>
+        <item quantity="few">%1$d wpisy</item>
+        <item quantity="many">%1$d wpisów</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
 </resources>
