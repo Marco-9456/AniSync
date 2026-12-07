@@ -134,6 +134,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.presentation.components.toAniListCoverColor
+import com.anisync.android.presentation.components.rememberAutoTranslatedText
 import com.anisync.android.presentation.forum.components.ForumThreadCard
 import com.anisync.android.presentation.components.ScoreStar
 import com.anisync.android.presentation.components.communityScoreTint
@@ -1278,7 +1279,8 @@ fun DetailsPageContent(
                     item(key = "synopsis") {
                         Column(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
-                            ExpandableSynopsis(details.description)
+                            val translatedSynopsis = rememberAutoTranslatedText(details.description)
+                            ExpandableSynopsis(translatedSynopsis ?: details.description)
                         }
                     }
 
