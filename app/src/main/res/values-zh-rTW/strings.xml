@@ -691,7 +691,7 @@
     <string name="profile_placeholder_stats">詳細狀態將在此展示</string>
     <string name="edit_profile_title">編輯主頁</string>
     <string name="subsection_streaming">在以下平台觀看</string>
-    <string name="subsection_reading">正在讀</string>
+    <string name="subsection_reading">可在以下平台閱讀</string>
     <string name="themes_empty">AnimeTheme 暫無收錄</string>
     <string name="themes_video">影片</string>
     <string name="themes_action_animethemes">AnimeThemes</string>
@@ -2160,4 +2160,5 @@
     <string name="data_usage_links_users_desc">展示指向某用戶的連結其頭像與用戶名，每查詢一用戶都會多用一次請求，所以開啟後會更容易導致限速，關閉後將只展示為超連結</string>
     <string name="data_usage_budget_paused">AniList 現在不再允許新請求，背景刷新將暫停一小陣子</string>
     <string name="data_age_updated">%1$s更新過</string>
+    <string name="times_reread">重讀次數</string>
 </resources>
