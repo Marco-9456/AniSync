@@ -35,7 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.anisync.android.presentation.components.ColorImage
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
@@ -103,14 +103,15 @@ fun ProfileListRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.padding(12.dp)
         ) {
-            AsyncImage(
+            ColorImage(
                 model = entry.cover.url() ?: entry.coverUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                color = entry.coverColor.toAniListCoverColor(),
+                fallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier
                     .size(width = 56.dp, height = 80.dp)
                     .clip(ExpressiveShapes.mediaCover)
-                    .background(entry.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
             )
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
