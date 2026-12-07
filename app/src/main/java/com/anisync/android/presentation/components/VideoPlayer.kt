@@ -211,7 +211,9 @@ fun VideoPlayer(
     preferredVideoHeight: Int? = null,
     onPreferredVideoHeightChange: (Int) -> Unit = {},
     containerCornerRadius: Dp = 24.dp,
-    playbackSpeedOverride: Float? = null
+    playbackSpeedOverride: Float? = null,
+    initialPositionMs: Long = 0L,
+    onPlaybackPositionChange: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val hostActivity = remember(context) {
@@ -246,6 +248,7 @@ fun VideoPlayer(
     val currentOnPlaybackEnded by rememberUpdatedState(onPlaybackEnded)
     val currentOnAutoNextChange by rememberUpdatedState(onAutoNextChange)
     val currentOnBufferComplete by rememberUpdatedState(onBufferComplete)
+    val currentOnPlaybackPositionChange by rememberUpdatedState(onPlaybackPositionChange)
     var bufferCompletionNotified by remember(url) { mutableStateOf(false) }
     var previousVideoUrl by remember { mutableStateOf(url) }
     var inlineMediaTransitionKey by remember { mutableIntStateOf(0) }
@@ -344,6 +347,7 @@ fun VideoPlayer(
                     .build()
             )
             exoPlayer.prepare()
+            if (initialPositionMs > 0L) exoPlayer.seekTo(initialPositionMs)
             exoPlayer.playWhenReady = true
         }
     }
@@ -497,6 +501,7 @@ fun VideoPlayer(
     LaunchedEffect(exoPlayer, isScrubbing) {
         while (!isScrubbing) {
             positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
+            currentOnPlaybackPositionChange(positionMs)
             bufferedPositionMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
             val d = exoPlayer.duration
             if (d > 0) durationMs = d
@@ -743,6 +748,8 @@ fun VideoPlayer(
                 openInYouTubeVideoId = youtubeVideoId,
                 youtubeQuality = preferredVideoHeight.takeIf { !youtubeVideoId.isNullOrBlank() },
                 onYouTubeQualityChange = onPreferredVideoHeightChange,
+                streamQuality = preferredVideoHeight.takeIf { youtubeVideoId.isNullOrBlank() },
+                onStreamQualityChange = onPreferredVideoHeightChange,
                 controlsTransitionKey = inlineMediaTransitionKey
             )
         }
@@ -1368,6 +1375,8 @@ internal fun VideoControlsOverlay(
     openInYouTubeVideoId: String? = null,
     youtubeQuality: Int? = null,
     onYouTubeQualityChange: (Int) -> Unit = {},
+    streamQuality: Int? = null,
+    onStreamQualityChange: (Int) -> Unit = {},
     controlsTransitionKey: Int? = null,
     playbackSpeedOverride: Float? = null,
     modifier: Modifier = Modifier
@@ -1410,6 +1419,7 @@ internal fun VideoControlsOverlay(
     var selectedSpeed by remember { mutableFloatStateOf(playbackSpeedOverride ?: PlayerPreferences.playbackSpeed(context)) }
     var temporarySpeedActive by remember { mutableStateOf(false) }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
+    var rememberPlaybackStateEnabled by remember { mutableStateOf(PlayerPreferences.rememberPlaybackState(context)) }
     var autoSkipOpeningEnabled by remember { mutableStateOf(PlayerPreferences.autoSkipOpening(context)) }
     var autoSkipEndingEnabled by remember { mutableStateOf(PlayerPreferences.autoSkipEnding(context)) }
     var skipNotice by remember { mutableStateOf<String?>(null) }
@@ -1816,6 +1826,17 @@ internal fun VideoControlsOverlay(
                                     modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
+                                    if (openInYouTubeVideoId.isNullOrBlank()) {
+                                        Text("Resolusi maksimum")
+                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            listOf(0, 1080, 720, 480, 360).forEach { height ->
+                                                TextButton(onClick = { onStreamQualityChange(height); poke() }) {
+                                                    val label = if (height == 0) "Auto" else "${height}p"
+                                                    Text(if ((streamQuality ?: 0) == height) "✓ $label" else label)
+                                                }
+                                            }
+                                        }
+                                    }
                                     Text("Mode tampilan")
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         listOf("Fit", "Isi layar", "Stretch").forEach { mode ->
@@ -1836,7 +1857,16 @@ internal fun VideoControlsOverlay(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text("Putar episode berikutnya otomatis")
+                                        Text("Ingat server, waktu, dan resolusi")
+                                    androidx.compose.material3.Switch(
+                                        checked = rememberPlaybackStateEnabled,
+                                        onCheckedChange = { enabled ->
+                                            rememberPlaybackStateEnabled = enabled
+                                            PlayerPreferences.setRememberPlaybackState(context, enabled)
+                                            poke()
+                                        }
+                                    )
+                                    Text("Putar episode berikutnya otomatis")
                                         androidx.compose.material3.Switch(
                                             checked = autoNextEnabled,
                                             onCheckedChange = { autoNextEnabled = it; PlayerPreferences.setAutoNext(context, it); onAutoNextChange(it); poke() }
