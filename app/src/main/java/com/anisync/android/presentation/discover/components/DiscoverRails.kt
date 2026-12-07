@@ -62,7 +62,9 @@ import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.communityScoreLabel
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
+import com.anisync.android.presentation.util.LocalLibraryEntryEditor
+import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
 
@@ -242,6 +244,7 @@ private fun MarkerCard(
 ) {
     val shape = ExpressiveShapes.mediaCover
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
+    val onEditEntry = LocalLibraryEntryEditor.current
     val coverData = item.cover.url() ?: item.coverUrl
     val cacheKey = TransitionKeys.imageCacheKey(transitionPrefix, item.mediaId) +
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(coverData)
@@ -265,10 +268,13 @@ private fun MarkerCard(
     Column(
         modifier = modifier
             .width(cardWidth)
-            .bouncyClickable(
+            .bouncyCombinedClickable(
                 onClick = onClick,
+                onLongClick = if (item.type == MediaType.ANIME) ({ onEditEntry(item) }) else null,
                 role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title)
+                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
+                clipShape = shape
             ),
         verticalArrangement = Arrangement.spacedBy(CoverToTitleGap)
     ) {
