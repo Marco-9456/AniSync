@@ -40,9 +40,14 @@ import coil3.compose.AsyncImage
 import com.anisync.android.R
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.activity.ActivityHandoffs
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.navigation.MorphCardHost
+import com.anisync.android.presentation.navigation.Morphs
+import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.util.getMediaTitle
@@ -65,65 +70,69 @@ fun GroupedListActivityCard(
 ) {
     val author = activities.first()
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                UserAvatar(
-                    url = author.userAvatarUrl,
-                    contentDescription = author.userName,
-                    size = 32.dp,
-                    modifier = Modifier.clickable { author.userName?.let(onUserClick) }
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = author.userName.orEmpty(),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+    MorphCardHost(modifier = modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    UserAvatar(
+                        url = author.userAvatarUrl,
+                        contentDescription = author.userName,
+                        size = 32.dp,
                         modifier = Modifier.clickable { author.userName?.let(onUserClick) }
                     )
-                    Text(
-                        text = stringResource(
-                            R.string.feed_group_summary,
-                            pluralStringResourceOrDefault(
-                                R.plurals.feed_group_updates,
-                                activities.size,
-                                activities.size
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = author.userName.orEmpty(),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable { author.userName?.let(onUserClick) }
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.feed_group_summary,
+                                pluralStringResourceOrDefault(
+                                    R.plurals.feed_group_updates,
+                                    activities.size,
+                                    activities.size
+                                ),
+                                formatRelativeTimeSeconds(
+                                    LocalResources.current,
+                                    author.timestamp / 1000L
+                                )
                             ),
-                            formatRelativeTimeSeconds(
-                                LocalResources.current,
-                                author.timestamp / 1000L
-                            )
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                activities.forEach { activity ->
+                    GroupedUpdateRow(
+                        activity = activity,
+                        onClick = { onActivityClick(activity.id) },
+                        onMediaClick = onMediaClick
                     )
                 }
-            }
-
-            activities.forEach { activity ->
-                GroupedUpdateRow(
-                    activity = activity,
-                    onClick = { onActivityClick(activity.id) },
-                    onMediaClick = onMediaClick
-                )
             }
         }
     }
 }
+
+private val GroupedRowShape = RoundedCornerShape(12.dp)
 
 @Composable
 private fun GroupedUpdateRow(
@@ -131,11 +140,18 @@ private fun GroupedUpdateRow(
     onClick: () -> Unit,
     onMediaClick: (Int) -> Unit
 ) {
+    val morph = rememberMorphSource(Morphs.ACTIVITY, activity.id, "feed")
+    val titleLanguage = LocalTitleLanguage.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .morphCard(morph?.key, GroupedRowShape, MaterialTheme.colorScheme.surfaceContainerLow)
+            .clip(GroupedRowShape)
+            .clickable {
+                ActivityHandoffs.offer(activity, titleLanguage)
+                morph?.offer()
+                onClick()
+            }
             .padding(top = 10.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
