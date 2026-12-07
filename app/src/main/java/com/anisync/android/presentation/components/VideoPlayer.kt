@@ -213,7 +213,7 @@ fun VideoPlayer(
     containerCornerRadius: Dp = 24.dp,
     playbackSpeedOverride: Float? = null,
     initialPositionMs: Long = 0L,
-    onPlaybackPositionChange: (Long) -> Unit = {}
+    onPlaybackPositionChange: (Long, Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val hostActivity = remember(context) {
@@ -509,7 +509,7 @@ fun VideoPlayer(
     LaunchedEffect(exoPlayer, isScrubbing) {
         while (!isScrubbing) {
             positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
-            currentOnPlaybackPositionChange(positionMs)
+            currentOnPlaybackPositionChange(positionMs, exoPlayer.duration.takeIf { it > 0L } ?: durationMs)
             bufferedPositionMs = exoPlayer.bufferedPosition.coerceAtLeast(0L)
             val d = exoPlayer.duration
             if (d > 0) durationMs = d
