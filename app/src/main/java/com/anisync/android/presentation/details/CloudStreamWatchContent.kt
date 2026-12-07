@@ -682,10 +682,10 @@ internal fun CloudStreamWatchContent(
                 displayedEpisodes.forEach { item ->
                     val n = (item["episode"] as? Number)?.toInt()
                     val meta = n?.let { metadata[it] }
-                    val rawEpisodeTitle = meta?.title?.takeIf(String::isNotBlank)
-                        ?: item["name"]?.toString()?.takeIf(String::isNotBlank)
+                    val rawEpisodeTitle = (meta?.title?.takeIf(String::isNotBlank)
+                        ?: item["name"]?.toString()?.takeIf(String::isNotBlank))
+                        ?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
                     val title = rawEpisodeTitle?.let { rememberAutoTranslatedText(it) ?: it }
-                        ?: "Episode ${n ?: "?"}"
                     val rawEpisodeSummary = meta?.summary?.takeIf(String::isNotBlank)
                     val episodeSummary = rawEpisodeSummary?.let { rememberAutoTranslatedText(it) ?: it }
                     val isWatched = n != null && trackedProgress != null && n <= trackedProgress
@@ -718,12 +718,14 @@ internal fun CloudStreamWatchContent(
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                Text(
-                                    title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                if (!title.isNullOrBlank()) {
+                                    Text(
+                                        title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                                 if (!episodeSummary.isNullOrBlank()) {
                                     Text(
                                         episodeSummary,
