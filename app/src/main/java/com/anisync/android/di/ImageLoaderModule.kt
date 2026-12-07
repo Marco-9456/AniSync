@@ -1,7 +1,6 @@
 package com.anisync.android.di
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.os.Build
 import coil3.ImageLoader
 import coil3.disk.DiskCache
@@ -11,7 +10,6 @@ import coil3.gif.GifDecoder
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowHardware
-import coil3.request.bitmapConfig
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import com.anisync.android.data.media.MediaHttp
@@ -25,10 +23,9 @@ import javax.inject.Singleton
 /**
  * Provides an optimized ImageLoader with:
  * - Disk cache sized to the device, capped at 128MB
- * - 12.5% memory cache of available app heap
+ * - 25% memory cache of available app heap
  * - 200ms crossfade animation for smooth loading
- * - Hardware bitmaps enabled for GPU-accelerated rendering
- * - RGB_565 configuration for reduced memory footprint
+ * - Hardware bitmaps, uploaded to the GPU as they decode instead of on the first frame that draws them
  * - GIF decoding (hardware-accelerated on API 28+)
  */
 @Module
@@ -38,7 +35,8 @@ object ImageLoaderModule {
     private const val DISK_CACHE_PERCENT = 0.02            // 2% of device storage, Coil's own default shape
     private const val DISK_CACHE_MIN_BYTES = 32L * 1024 * 1024
     private const val DISK_CACHE_MAX_BYTES = 128L * 1024 * 1024
-    private const val MEMORY_CACHE_PERCENT = 0.125         // 12.5% of app heap
+    // A hardware bitmap takes 4 bytes a pixel, so this holds as many images as 12.5% did at RGB_565.
+    private const val MEMORY_CACHE_PERCENT = 0.25
     private const val CROSSFADE_DURATION_MS = 200
 
     @Provides
@@ -59,10 +57,9 @@ object ImageLoaderModule {
                 }
                 add(SvgDecoder.Factory())
             }
-            .bitmapConfig(Bitmap.Config.RGB_565)
             // Smooth crossfade transition when images load
             .crossfade(CROSSFADE_DURATION_MS)
-            // Enable hardware bitmaps for faster GPU rendering
+            // Anything that reads pixels or draws into a software canvas asks for allowHardware(false).
             .allowHardware(true)
             // Disk cache for offline image storage. 2% of total device storage, so anything past
             // roughly 6 GB lands on the 128 MB ceiling and the percentage only bites on genuinely
