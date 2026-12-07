@@ -1,14 +1,6 @@
 package com.anisync.android.presentation.details
 
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -19,12 +11,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,6 +24,7 @@ import com.anisync.android.presentation.components.FullscreenVideoHost
 import com.anisync.android.presentation.components.FullscreenVideoBridge
 import com.anisync.android.presentation.components.PlayerPreferences
 import com.anisync.android.presentation.details.components.SheetLabel
+import com.anisync.android.presentation.details.components.ThemeSheet
 import com.anisync.android.presentation.details.components.ThemeSheetIdentity
 import com.anisync.android.presentation.details.components.SourceChip
 import com.anisync.android.presentation.library.components.SortIcon
@@ -86,6 +76,8 @@ internal fun CloudStreamWatchContent(
     panelViewportTopInWindow: Float = 0f,
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val currentOrientation by rememberUpdatedState(configuration.orientation)
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { context.getSharedPreferences("anisync_auto_resolve", 0) }
     val playbackStatePrefs = remember(context) { context.getSharedPreferences("anisync_playback_state", 0) }
@@ -129,13 +121,41 @@ internal fun CloudStreamWatchContent(
     var error by remember { mutableStateOf<String?>(null) }
     var correction by remember { mutableStateOf(false) }
     var sheet by rememberSaveable(mediaId) { mutableStateOf(false) }
+    // Keep the normal animated modal sheet, while ignoring transient dismissals caused by rotation.
+    var lastSheetOrientation by remember { mutableIntStateOf(configuration.orientation) }
+    var orientationChangeInProgress by remember { mutableStateOf(false) }
+    var rotationGuardUntilMs by remember { mutableLongStateOf(0L) }
+    var manualSheetDismissRequested by remember { mutableStateOf(false) }
+    val episodeSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { target ->
+            if (target != SheetValue.Hidden) true else {
+                val acceptedAsManualClose =
+                    !orientationChangeInProgress &&
+                    android.os.SystemClock.elapsedRealtime() >= rotationGuardUntilMs &&
+                    currentOrientation == lastSheetOrientation
+                if (acceptedAsManualClose) manualSheetDismissRequested = true
+                acceptedAsManualClose
+            }
+        },
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
+    LaunchedEffect(configuration.orientation) {
+        if (lastSheetOrientation != configuration.orientation) {
+            lastSheetOrientation = configuration.orientation
+            orientationChangeInProgress = true
+            rotationGuardUntilMs = android.os.SystemClock.elapsedRealtime() + 2_500L
+            if (sheet) episodeSheetState.expand()
+            delay(2_500L)
+            orientationChangeInProgress = false
+        }
+    }
     var autoNextEnabled by remember { mutableStateOf(PlayerPreferences.autoNext(context)) }
     var autoNextHandledEpisode by remember { mutableStateOf<String?>(null) }
     var autoNextFullscreen by remember { mutableStateOf(false) }
     var fullscreenSessionActive by remember { mutableStateOf(false) }
     var episodeFullscreenActive by remember { mutableStateOf(false) }
     var episodePopupVisible by remember { mutableStateOf(false) }
-    var panelBaseTopInWindow by remember { mutableFloatStateOf(0f) }
     var manualQuery by remember(mediaTitle) { mutableStateOf(mediaTitle) }
     LaunchedEffect(episode, selectedStream) {
         val item = episode
@@ -780,12 +800,6 @@ internal fun CloudStreamWatchContent(
     // Keep fullscreen window in this parent composition, not inside ThemeSheet's dialog.
     FullscreenVideoHost()
 
-    BackHandler(enabled = sheet && episode != null) {
-        sheet = false
-        episode = null
-        FullscreenVideoBridge.episodeLabel.value = null
-    }
-
     if (sheet && episode != null) {
         val current = episode!!
         val number = (current["episode"] as? Number)?.toInt()
@@ -805,66 +819,33 @@ internal fun CloudStreamWatchContent(
                 episodePopupVisible = false
             }
         }
-        Box(
-            panelViewportModifier.fillMaxWidth()
-                .onGloballyPositioned { panelBaseTopInWindow = it.boundsInWindow().top }
-                .graphicsLayer {
-                    // This Box is composed at the end of the LazyColumn item, but its
-                    // visual position is pinned to the LazyColumn viewport instead.
-                    translationY = panelViewportTopInWindow - panelBaseTopInWindow
-                },
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            // The dimmed area is outside the panel: tapping it dismisses the panel manually.
-            Box(
-                Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.42f))
-                    .clickable {
+        ThemeSheet(
+            sheetState = episodeSheetState,
+            onDismiss = {
+                val orientationAtDismiss = currentOrientation
+                scope.launch {
+                    delay(700L)
+                    val rotationDismissal =
+                        orientationChangeInProgress ||
+                        android.os.SystemClock.elapsedRealtime() < rotationGuardUntilMs ||
+                        currentOrientation != orientationAtDismiss
+                    val wasManualClose = manualSheetDismissRequested
+                    manualSheetDismissRequested = false
+                    if (rotationDismissal || !wasManualClose) {
+                        sheet = true
+                        episodeSheetState.expand()
+                    } else {
                         sheet = false
                         episode = null
                         FullscreenVideoBridge.episodeLabel.value = null
                     }
-            )
-            var panelDragDistance by remember { mutableFloatStateOf(0f) }
-            Surface(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f),
-                shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
+                }
+            }
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().fillMaxHeight()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                            .pointerInput(sheet) {
-                                detectVerticalDragGestures(
-                                    onDragStart = { panelDragDistance = 0f },
-                                    onVerticalDrag = { change, dragAmount ->
-                                        if (dragAmount > 0f) panelDragDistance += dragAmount
-                                        change.consume()
-                                    },
-                                    onDragEnd = {
-                                        if (panelDragDistance > 96.dp.toPx()) {
-                                            sheet = false
-                                            episode = null
-                                            FullscreenVideoBridge.episodeLabel.value = null
-                                        }
-                                        panelDragDistance = 0f
-                                    },
-                                    onDragCancel = { panelDragDistance = 0f }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            Modifier.size(width = 40.dp, height = 4.dp)
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(50))
-                        )
-                    }
                 if (selectedStream != null) {
                     val stream = selectedStream!!
                     val url = stream["url"]?.toString()
@@ -1035,7 +1016,6 @@ internal fun CloudStreamWatchContent(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
-                }
             }
         }
     }
