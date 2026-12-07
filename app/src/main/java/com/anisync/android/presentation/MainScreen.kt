@@ -221,6 +221,14 @@ private fun rememberRailNavItems(): List<BottomNavItem<*>> {
     }
 }
 
+private fun mainTabRoute(tabKey: String?): Any = when (tabKey) {
+    "discover" -> Discover
+    "feed" -> Feed
+    "forum" -> Forum
+    "profile" -> Profile
+    else -> Library
+}
+
 /** Shared tab navigation: single-top, save/restore the tab back stack, then persist the tab. */
 private fun NavHostController.navigateToMainTab(route: Any, persistKey: String?, onTabSelected: (String) -> Unit) {
     navigate(route) {
@@ -311,13 +319,21 @@ fun MainScreen(
     // Cold-launch restore: open on the tab pinned under Open on, or else the tab the user
     // last visited (Library/Discover/Feed/Forum). Compose Navigation restores its own back
     // stack across process death, so this only governs a genuinely fresh start.
+    // A tab link that launched the app opens on that tab, so the start tab stays reachable under it.
     val startDestination: Any = remember(viewModel.startTabKey) {
-        when (viewModel.startTabKey) {
-            "discover" -> Discover
-            "feed" -> Feed
-            "forum" -> Forum
-            "profile" -> Profile
-            else -> Library
+        mainTabRoute((context as? com.anisync.android.MainActivity)?.tabLinks?.value ?: viewModel.startTabKey)
+    }
+    LaunchedEffect(navController) {
+        val activity = context as? com.anisync.android.MainActivity ?: return@LaunchedEffect
+        activity.tabLinks.filterNotNull().collect { tab ->
+            navController.currentBackStackEntryFlow.first()
+            val route = mainTabRoute(tab)
+            if (navController.currentDestination?.hasRoute(route::class) == true) {
+                viewModel.onMainTabSelected(tab)
+            } else {
+                navController.navigateToMainTab(route, tab, viewModel::onMainTabSelected)
+            }
+            activity.consumeTabLink()
         }
     }
     // The Library tells when its rows and covers are in. Any other first tab is complete once drawn.

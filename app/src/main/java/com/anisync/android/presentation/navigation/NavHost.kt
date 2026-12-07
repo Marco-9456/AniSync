@@ -264,12 +264,8 @@ fun AniSyncNavHost(
                 )
             }
 
-            tab<Discover>(
-                transitions = transitions,
-                deepLinks = listOf(
-                    navDeepLink { uriPattern = "anisync://discover" }
-                )
-            ) {
+            // anisync://discover never reaches the graph. MainActivity takes it as a tab link.
+            tab<Discover>(transitions) {
                 DiscoverListDetail(
                     navController = navController,
                     // The section prefix rides through as MediaDetails.sourceScreen so the

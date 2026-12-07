@@ -95,9 +95,11 @@ import com.anisync.android.worker.LibrarySyncWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -156,6 +158,15 @@ class MainActivity : AppCompatActivity() {
     val pendingDeepLink: StateFlow<PendingDeepLink?> get() = accountDeepLinks.pending
 
     fun consumePendingDeepLink() = accountDeepLinks.consume()
+
+    private val _tabLinks = MutableStateFlow<String?>(null)
+
+    /** A tab a link asked for, by its key. [MainScreen] opens it the way a tap on the bar does. */
+    val tabLinks: StateFlow<String?> = _tabLinks.asStateFlow()
+
+    fun consumeTabLink() {
+        _tabLinks.value = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Install the androidx splash screen before super.onCreate so the branded launch window
@@ -219,6 +230,7 @@ class MainActivity : AppCompatActivity() {
             keepActivityForLink(intent)
             handleAuthRedirect(intent)
             routeAccountDeepLink(intent)
+            takeTabLink(intent)
 
             // Upgraders already have an account, so the first-run flow has nothing to tell them.
             // Backfilling here (not from a default) keeps the flag meaning "has been through it"
@@ -522,9 +534,22 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         keepActivityForLink(intent)
         handleAuthRedirect(intent)
-        if (!routeAccountDeepLink(intent)) {
+        if (!routeAccountDeepLink(intent) && !takeTabLink(intent)) {
             _newIntents.tryEmit(intent)
         }
+    }
+
+    /**
+     * Takes a link to a whole tab out of [intent], such as the Trending widget's way into Discover.
+     * Navigation opened one on top of the start tab as if it were a page of it, and the bar then
+     * restored it whenever the start tab was tapped, so the start tab could not be reached again.
+     */
+    private fun takeTabLink(intent: Intent?): Boolean {
+        val data = intent?.data ?: return false
+        if (data.scheme != "anisync" || data.host != "discover" || !data.path.isNullOrEmpty()) return false
+        intent.data = null
+        _tabLinks.value = "discover"
+        return true
     }
 
     /**
