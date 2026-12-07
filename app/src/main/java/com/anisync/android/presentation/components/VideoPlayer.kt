@@ -347,8 +347,16 @@ fun VideoPlayer(
                     .build()
             )
             exoPlayer.prepare()
-            if (initialPositionMs > 0L) exoPlayer.seekTo(initialPositionMs)
             exoPlayer.playWhenReady = true
+        }
+        // Restore after Media3 is ready; the player may already have been created with this URL.
+        if (initialPositionMs > 0L) {
+            var attempts = 0
+            while (exoPlayer.playbackState != Player.STATE_READY && attempts < 120) {
+                delay(100L)
+                attempts++
+            }
+            if (exoPlayer.playbackState == Player.STATE_READY) exoPlayer.seekTo(initialPositionMs)
         }
     }
 
