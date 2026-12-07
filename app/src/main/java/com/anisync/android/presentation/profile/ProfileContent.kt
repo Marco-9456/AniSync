@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -231,9 +234,46 @@ fun ProfileContent(
     val dockTarget = with(density) { (statusBarInset + ProfileDockBarHeight).roundToPx() }
     val header = rememberProfileHeaderState()
     val listStates = rememberProfileListStates()
-    val contentKey = uiState.contentKey
-    val listState = listStates.of(contentKey)
+    // The four tabs shown in the profile strip are real horizontal pages. Anime/Manga
+    // share one page; the selected media type remains controlled by the existing list toggle.
+    val swipeTabs = listOf(
+        ProfileTab.OVERVIEW,
+        if (uiState.selectedTab.isList) uiState.selectedTab else uiState.lastListTab,
+        ProfileTab.STATS,
+        ProfileTab.ACTIVITY
+    )
+    val initialSwipePage = when {
+        uiState.selectedTab == ProfileTab.OVERVIEW -> 0
+        uiState.selectedTab.isList -> 1
+        uiState.selectedTab == ProfileTab.STATS -> 2
+        else -> 3
+    }
+    val pagerState = rememberPagerState(initialPage = initialSwipePage, pageCount = { swipeTabs.size })
+    val activeSwipeTab = swipeTabs.getOrElse(pagerState.currentPage) { uiState.selectedTab }
+    val activePageUiState = remember(uiState, activeSwipeTab) { uiState.copy(selectedTab = activeSwipeTab) }
+    val listState = listStates.of(activePageUiState.contentKey)
     val rails = remember { ProfileRails() }
+
+    // Tapping a strip tab and swiping the pager always select the same profile tab.
+    LaunchedEffect(uiState.selectedTab, swipeTabs) {
+        val targetPage = when {
+            uiState.selectedTab == ProfileTab.OVERVIEW -> 0
+            uiState.selectedTab.isList -> 1
+            uiState.selectedTab == ProfileTab.STATS -> 2
+            uiState.selectedTab == ProfileTab.ACTIVITY -> 3
+            else -> -1
+        }
+        if (targetPage >= 0 && pagerState.currentPage != targetPage && !pagerState.isScrollInProgress) {
+            pagerState.animateScrollToPage(targetPage)
+        }
+    }
+    LaunchedEffect(pagerState, swipeTabs) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            swipeTabs.getOrNull(page)?.let { tab ->
+                if (uiState.selectedTab != tab) onAction(ProfileAction.SelectTab(tab))
+            }
+        }
+    }
 
     TabRequestEffect(scrollToTopRequest) {
         coroutineScope {
@@ -246,8 +286,8 @@ fun ProfileContent(
         }
     }
     TabRequestEffect(dockRequest) { header.dock() }
-    // Picking a tab or a chip never moves the page, so only a docked strip keeps each one's place.
-    ProfileListPlacement(uiState, listState, keepsPlace = { header.docked })
+    // Keep the existing per-tab/per-filter scroll restoration while the pager changes pages.
+    ProfileListPlacement(activePageUiState, listState, keepsPlace = { header.docked })
 
     val onTabSelected: (ProfileTab) -> Unit = { onAction(ProfileAction.SelectTab(it)) }
     val onStatsViewSelected: (StatsView) -> Unit = { view ->
@@ -257,10 +297,10 @@ fun ProfileContent(
     val overviewBlocks = rememberOverviewBlocks(
         profile, uiState, onAction, onMediaClick, onCharacterClick, onStaffClick, onUserClick, onActivityClick, onLastReplyClick
     )
-    val tabContent: LazyListScope.() -> Unit = {
+    fun tabContentFor(pageUiState: ProfileUiState): LazyListScope.() -> Unit = {
         profileSelectedTabContent(
             profile = profile,
-            uiState = uiState,
+            uiState = pageUiState,
             isOwnProfile = isOwnProfile,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
@@ -370,13 +410,24 @@ fun ProfileContent(
             }
         },
         content = {
-            key(contentKey) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = bottomPadding),
-                    content = tabContent
-                )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                pageSpacing = 0.dp,
+                beyondViewportPageCount = 1,
+                key = { page -> swipeTabs[page].name }
+            ) { page ->
+                val pageTab = swipeTabs[page]
+                val pageUiState = remember(uiState, pageTab) { uiState.copy(selectedTab = pageTab) }
+                val pageListState = listStates.of(pageUiState.contentKey)
+                key(pageUiState.contentKey) {
+                    LazyColumn(
+                        state = pageListState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = bottomPadding),
+                        content = tabContentFor(pageUiState)
+                    )
+                }
             }
         }
     )
