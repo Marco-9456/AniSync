@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -440,21 +441,34 @@ private class TrackingClip(
  * Whether a shared element composing now may join the move in progress. One that only turns up
  * once its page is already moving, like a cover that arrives with the network, would fly in late and
  * on its own, so it sits out that move and joins from the next one, the way back included.
+ *
+ * One composed on the move's first frame joins on its second. That is the frame Compose restarts the
+ * bounds animation of every shared element composed before the move turned active, as the page and
+ * the card it grows from always are. Joining a frame earlier put the cover a whole frame ahead of the
+ * page, most of the way to the header after a slow first frame.
  */
 @Composable
 fun AnimatedVisibilityScope.rememberJoinsMove(): Boolean {
     val transition = transition
-    var joins by remember {
-        mutableStateOf(Snapshot.withoutReadObservation { !(transition.isRunning && transition.playTimeNanos > 0) })
+    val (atRest, late) = remember {
+        Snapshot.withoutReadObservation {
+            (transition.currentState == transition.targetState) to (transition.isRunning && transition.playTimeNanos > 0)
+        }
     }
-    if (!joins) {
+    var joined by remember { mutableStateOf(atRest) }
+    if (joined) return true
+    if (late) {
         LaunchedEffect(transition) {
             val target = transition.targetState
             snapshotFlow { !transition.isRunning || transition.targetState != target }.first { it }
-            joins = true
+            joined = true
         }
+        return false
     }
-    return joins
+    // Read in composition, so the header joins within the frame the move first advances.
+    val advanced = transition.playTimeNanos > 0 || transition.currentState == transition.targetState
+    if (advanced) SideEffect { joined = true }
+    return advanced
 }
 
 /**
