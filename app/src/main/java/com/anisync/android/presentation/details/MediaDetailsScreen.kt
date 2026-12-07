@@ -1147,10 +1147,13 @@ fun DetailsPageContent(
             val pageTab = availableTabs[page]
             // Keep the provider episode count alongside the pager page that consumes it.
             val watchEpisodeCount = remember(pageTab) { mutableIntStateOf(0) }
+            val watchViewportTopInWindow = remember(pageTab) { mutableFloatStateOf(0f) }
             val listState = pageListStates.getValue(pageTab)
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().onGloballyPositioned {
+                    watchViewportTopInWindow.floatValue = it.boundsInWindow().top
+                },
                 overscrollEffect = pageOverscrollWithoutVisual,
                 // No floating action button to clear any more: the tracker took its job.
                 contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.spacing_extra_large))
@@ -1723,7 +1726,8 @@ fun DetailsPageContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
-                            panelViewportModifier = Modifier.fillParentMaxHeight()
+                            panelViewportModifier = Modifier.fillParentMaxHeight(),
+                            panelViewportTopInWindow = watchViewportTopInWindow.floatValue
                         )
                     }
                     // Only short or empty lists need extra scroll room for the tabs to dock
