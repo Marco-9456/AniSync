@@ -1041,14 +1041,16 @@ fun DetailsPageContent(
             availableTabs.getOrNull(page)?.let(onTabSelected)
         }
     }
-    // All pager pages share the same header, tracker and tab-strip prefix. Keep their
-    // vertical scroll positions aligned even after the shared prefix has moved off-screen;
-    // otherwise a shorter tab (for example Watch with no episodes) stays near the top while
-    // the previous tab is scrolled down, exposing two copies of the page at different heights
-    // during the next horizontal transition.
+    // Keep the shared header/tracker/tab-strip prefix aligned across pages, but do not
+    // synchronize the actual tab content. Once the active page has scrolled past the tabs
+    // (item 2), park the other pages at the tabs' top edge. Further scrolling then belongs
+    // exclusively to the active page, so switching tabs never inherits another tab's deep
+    // content offset.
     LaunchedEffect(activeListState, pageListStates) {
         snapshotFlow {
-            activeListState.firstVisibleItemIndex to activeListState.firstVisibleItemScrollOffset
+            val index = activeListState.firstVisibleItemIndex
+            val offset = activeListState.firstVisibleItemScrollOffset
+            if (index > 2) 2 to 0 else index to offset
         }.collect { (index, offset) ->
             pageListStates.values
                 .filter { it !== activeListState }
