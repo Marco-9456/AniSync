@@ -634,21 +634,30 @@ internal fun CloudStreamWatchContent(
                 }
                 ordered.map { it.first }
             }
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            var displayMenuExpanded by remember { mutableStateOf(false) }
+            var episodeDisplayMode by remember {
+                mutableIntStateOf(context.getSharedPreferences("anisync_watch_display", 0).getInt("episode_mode", 0).coerceIn(0, 3))
+            }
+            fun setEpisodeDisplayMode(mode: Int) {
+                episodeDisplayMode = mode
+                context.getSharedPreferences("anisync_watch_display", 0).edit().putInt("episode_mode", mode).apply()
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${episodes.size} episode", style = MaterialTheme.typography.titleMedium)
-                Surface(
-                    onClick = { newestFirst = !newestFirst },
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    SortIcon(
-                        isAscending = !newestFirst,
-                        modifier = Modifier.padding(9.dp).size(24.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box {
+                        Surface(onClick = { displayMenuExpanded = true }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Text(when (episodeDisplayMode) { 1 -> "▦"; 2 -> "☷"; 3 -> "▤"; else -> "▤" }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), style = MaterialTheme.typography.titleMedium)
+                        }
+                        DropdownMenu(expanded = displayMenuExpanded, onDismissRequest = { displayMenuExpanded = false }) {
+                            listOf("Tampilan biasa" to 0, "Grid nomor episode" to 1, "Row judul" to 2, "Dua thumbnail" to 3).forEach { (label, mode) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = { setEpisodeDisplayMode(mode); displayMenuExpanded = false }, trailingIcon = { if (episodeDisplayMode == mode) Text("✓", color = MaterialTheme.colorScheme.primary) })
+                            }
+                        }
+                    }
+                    Surface(onClick = { newestFirst = !newestFirst }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        SortIcon(isAscending = !newestFirst, modifier = Modifier.padding(9.dp).size(24.dp))
+                    }
                 }
             }
             if (episodeRanges.isNotEmpty()) {
@@ -672,89 +681,68 @@ internal fun CloudStreamWatchContent(
                     }
                 }
             }
-            // Render episodes as one continuous list inside the detail page. The previous nested
-            // fixed-height LazyColumn and optional two-column bundles trapped scroll gestures in
-            // a second viewport, making it hard to move through the whole anime page.
-            Column(
-                Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                displayedEpisodes.forEach { item ->
+            // All four layouts share the detail page scroll container.
+            when (episodeDisplayMode) {
+                1 -> displayedEpisodes.chunked(4).forEach { rowItems ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowItems.forEach { item ->
+                            val number = (item["episode"] as? Number)?.toInt() ?: (episodes.indexOf(item) + 1)
+                            Surface(onClick = { playEpisode(item) }, modifier = Modifier.weight(1f).aspectRatio(1.35f), shape = RoundedCornerShape(10.dp), color = if (trackedProgress != null && number <= trackedProgress) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
+                                Box(contentAlignment = Alignment.Center) { Text(number.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                            }
+                        }
+                        repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                2 -> displayedEpisodes.forEach { item ->
+                    val number = (item["episode"] as? Number)?.toInt() ?: (episodes.indexOf(item) + 1)
+                    val rawTitle = (number.let { metadata[it]?.title?.takeIf(String::isNotBlank) } ?: item["name"]?.toString()?.takeIf(String::isNotBlank))?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+                    val title = rawTitle?.let { rememberAutoTranslatedText(it) ?: it }
+                    Surface(onClick = { playEpisode(item) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(title?.takeIf(String::isNotBlank) ?: "Episode $number", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Surface(shape = RoundedCornerShape(7.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) { Text(number.toString(), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge) }
+                        }
+                    }
+                }
+                3 -> displayedEpisodes.chunked(2).forEach { rowItems ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rowItems.forEach { item ->
+                            val number = (item["episode"] as? Number)?.toInt() ?: (episodes.indexOf(item) + 1)
+                            val meta = metadata[number]
+                            val rawTitle = (meta?.title?.takeIf(String::isNotBlank) ?: item["name"]?.toString()?.takeIf(String::isNotBlank))?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+                            val title = rawTitle?.let { rememberAutoTranslatedText(it) ?: it }
+                            Card(onClick = { playEpisode(item) }, modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    AsyncImage(model = meta?.image ?: item["posterUrl"]?.toString(), contentDescription = null, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+                                    Text(title?.takeIf(String::isNotBlank) ?: "Episode $number", modifier = Modifier.padding(horizontal = 9.dp, vertical = 10.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                else -> displayedEpisodes.forEach { item ->
                     val n = (item["episode"] as? Number)?.toInt()
                     val meta = n?.let { metadata[it] }
-                    val rawEpisodeTitle = (meta?.title?.takeIf(String::isNotBlank)
-                        ?: item["name"]?.toString()?.takeIf(String::isNotBlank))
-                        ?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+                    val rawEpisodeTitle = (meta?.title?.takeIf(String::isNotBlank) ?: item["name"]?.toString()?.takeIf(String::isNotBlank))?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
                     val title = rawEpisodeTitle?.let { rememberAutoTranslatedText(it) ?: it }
                     val rawEpisodeSummary = meta?.summary?.takeIf(String::isNotBlank)
                     val episodeSummary = rawEpisodeSummary?.let { rememberAutoTranslatedText(it) ?: it }
                     val isWatched = n != null && trackedProgress != null && n <= trackedProgress
-                    Card(
-                        onClick = { playEpisode(item) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                    ) {
+                    Card(onClick = { playEpisode(item) }, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         val watchProgress = if (isWatched) 1f else savedPlaybackProgress(item)
                         Column(Modifier.fillMaxWidth()) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            AsyncImage(
-                                model = meta?.image ?: item["posterUrl"]?.toString(),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(112.dp, 66.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                                contentScale = ContentScale.Crop
-                            )
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    "Episode ${n ?: "?"}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                if (!title.isNullOrBlank()) {
-                                    Text(
-                                        title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                            Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AsyncImage(model = meta?.image ?: item["posterUrl"]?.toString(), contentDescription = null, modifier = Modifier.size(112.dp, 66.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("Episode ${n ?: "?"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    if (!title.isNullOrBlank()) Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    if (!episodeSummary.isNullOrBlank()) Text(episodeSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(formatEpisodeReleaseDate(meta?.releaseDate), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f))
                                 }
-                                if (!episodeSummary.isNullOrBlank()) {
-                                    Text(
-                                        episodeSummary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Text(
-                                    formatEpisodeReleaseDate(meta?.releaseDate),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f)
-                                )
                             }
-                        }
-                        if (watchProgress > 0f) {
-                            Box(
-                                Modifier.fillMaxWidth()
-                                    .height(2.dp)
-                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-                            ) {
-                                Box(
-                                    Modifier.fillMaxWidth(watchProgress)
-                                        .height(2.dp)
-                                        .background(MaterialTheme.colorScheme.primary)
-                                )
-                            }
-                        }
+                            if (watchProgress > 0f) Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))) { Box(Modifier.fillMaxWidth(watchProgress).height(2.dp).background(MaterialTheme.colorScheme.primary)) }
                         }
                     }
                 }
