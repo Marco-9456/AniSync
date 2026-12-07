@@ -54,6 +54,7 @@ import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.profile.components.MediaTypeLabel
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.ui.theme.emphasis
@@ -270,6 +271,7 @@ private fun ActivityLeading(activity: UserActivity) {
             modifier = Modifier
                 .size(width = CoverWidth, height = CoverHeight)
                 .clip(RoundedCornerShape(8.dp))
+                .background(activity.mediaCoverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
         )
         activity.mediaType != null -> Box(
             modifier = Modifier
