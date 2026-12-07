@@ -212,6 +212,7 @@ fun VideoPlayer(
     onPreferredVideoHeightChange: (Int) -> Unit = {},
     containerCornerRadius: Dp = 24.dp,
     playbackSpeedOverride: Float? = null,
+    forceContentFit: Boolean = false,
     initialPositionMs: Long = 0L,
     onPlaybackPositionChange: (Long, Long) -> Unit = { _, _ -> }
 ) {
@@ -691,7 +692,7 @@ fun VideoPlayer(
                 useWsolaAudio = useWsolaAudio,
                 audioRenderer = selectedAudioRenderer,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = when (displayMode) {
+                contentScale = if (forceContentFit) ContentScale.Fit else when (displayMode) {
                     "Isi layar" -> ContentScale.Crop
                     "Stretch" -> ContentScale.FillBounds
                     else -> ContentScale.Fit
