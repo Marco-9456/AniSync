@@ -390,7 +390,7 @@ fun RelationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
-            .background(artworkColor?.copy(alpha = 0.12f) ?: Color.Transparent)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
@@ -480,7 +480,7 @@ fun RecommendationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
-            .background(artworkColor?.copy(alpha = 0.12f) ?: Color.Transparent)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .bouncyClickable(
                 onClick = onClick,
                 role = Role.Button,
