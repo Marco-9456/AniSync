@@ -40,6 +40,7 @@ fun CardCollage(covers: List<CardImage>, slots: List<CollageSlot>, modifier: Mod
                 modifier = Modifier
                     .offset(slot.x, slot.y)
                     .size(slot.width, slot.height),
+                placeholderColor = cover.color,
             )
         }
     }
