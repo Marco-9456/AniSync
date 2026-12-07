@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
@@ -2442,6 +2443,19 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, onClick: (
         )
         Text(
             text = details.popularity?.let(numberFormat::format) ?: "—",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.width(10.dp))
+        Icon(
+            imageVector = Icons.Filled.Favorite,
+            contentDescription = "Favorit",
+            modifier = Modifier.size(15.dp),
+            tint = Color(0xFFFF4F91)
+        )
+        Text(
+            text = details.favourites?.let(numberFormat::format) ?: "—",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
