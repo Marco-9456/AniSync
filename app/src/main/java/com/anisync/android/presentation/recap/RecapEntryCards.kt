@@ -174,9 +174,9 @@ fun RecapBanner(entry: RecapEntry, onWatch: () -> Unit, onClose: () -> Unit, mod
                 .clip(RoundedCornerShape(28.dp))
                 .background(scheme.primaryContainer)
         ) {
-            CardPicture(entry.coverUrl, cookie(), Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = 12.dp).size(112.dp, 110.6.dp))
+            CardPicture(entry.coverUrl, cookie(), Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = 12.dp).size(112.dp, 110.6.dp), placeholderColor = entry.seed)
             entry.secondCoverUrl?.let {
-                CardPicture(it, CircleShape, Modifier.align(Alignment.TopEnd).offset(x = (-46).dp, y = 96.dp).size(52.dp))
+                CardPicture(it, CircleShape, Modifier.align(Alignment.TopEnd).offset(x = (-46).dp, y = 96.dp).size(52.dp), placeholderColor = entry.secondSeed)
             }
             Row(Modifier.padding(start = 20.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 NewPill(weight = FontWeight.SemiBold)
@@ -250,11 +250,11 @@ fun RecapShelfCard(entry: RecapEntry, onClick: () -> Unit, modifier: Modifier = 
                 .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
         ) {
             if (wide) {
-                CardPicture(entry.coverUrl, cookie(), Modifier.align(Alignment.TopEnd).offset(x = (-22).dp, y = 14.dp).size(130.4.dp, 128.7.dp))
-                entry.secondCoverUrl?.let { CardPicture(it, CircleShape, Modifier.align(Alignment.TopEnd).offset(x = (-122).dp, y = 80.dp).size(64.dp)) }
+                CardPicture(entry.coverUrl, cookie(), Modifier.align(Alignment.TopEnd).offset(x = (-22).dp, y = 14.dp).size(130.4.dp, 128.7.dp), placeholderColor = entry.seed)
+                entry.secondCoverUrl?.let { CardPicture(it, CircleShape, Modifier.align(Alignment.TopEnd).offset(x = (-122).dp, y = 80.dp).size(64.dp), placeholderColor = entry.secondSeed) }
             } else {
-                CardPicture(entry.coverUrl, cookie(), Modifier.align(Alignment.TopEnd).offset(x = (-19.4).dp, y = 12.dp).size(110.6.dp, 109.2.dp))
-                entry.secondCoverUrl?.let { CardPicture(it, CircleShape, Modifier.align(Alignment.TopEnd).offset(x = (-106).dp, y = 66.dp).size(56.dp)) }
+                CardPicture(entry.coverUrl, cookie(), Modifier.align(Alignment.TopEnd).offset(x = (-19.4).dp, y = 12.dp).size(110.6.dp, 109.2.dp), placeholderColor = entry.seed)
+                entry.secondCoverUrl?.let { CardPicture(it, CircleShape, Modifier.align(Alignment.TopEnd).offset(x = (-106).dp, y = 66.dp).size(56.dp), placeholderColor = entry.secondSeed) }
             }
             Column(Modifier.padding(start = 20.dp, top = 22.dp)) {
                 if (entry.isNew) NewPill(Modifier.padding(bottom = 4.dp))
@@ -413,8 +413,9 @@ fun RecapThisMonthCard(progress: RecapProgress, modifier: Modifier = Modifier) {
                 progress.coverUrl,
                 RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp, bottomStart = 12.dp, bottomEnd = 12.dp),
                 Modifier.align(Alignment.TopEnd).offset(x = (-20).dp, y = 21.dp).size(60.dp, 83.5.dp),
+                placeholderColor = progress.seed,
             )
-            progress.secondCoverUrl?.let { CardPicture(it, CircleShape, Modifier.align(Alignment.TopEnd).offset(x = (-62).dp, y = 76.dp).size(44.dp)) }
+            progress.secondCoverUrl?.let { CardPicture(it, CircleShape, Modifier.align(Alignment.TopEnd).offset(x = (-62).dp, y = 76.dp).size(44.dp), placeholderColor = progress.secondSeed) }
             Eyebrow(stringResource(R.string.recap_in_progress), ink.copy(alpha = 0.8f), Modifier.padding(start = 140.dp, top = 22.dp).lineBox(cardText(11, 16, FontWeight.Medium, 1.5f)))
             BoxWithConstraints(Modifier.padding(start = 140.dp, top = 40.dp, end = 110.dp)) {
                 val name = monthName(progress.month.month)
@@ -472,7 +473,7 @@ fun RecapMonthTile(entry: RecapEntry, onClick: () -> Unit, modifier: Modifier = 
                 .background(scheme.primaryContainer)
                 .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
         ) {
-            CardPicture(entry.coverUrl, tileShape(entry.period), Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = 12.dp).size(96.dp, 112.dp))
+            CardPicture(entry.coverUrl, tileShape(entry.period), Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = 12.dp).size(96.dp, 112.dp), placeholderColor = entry.seed)
             if (entry.isNew) NewPill(Modifier.padding(start = 16.dp, top = 16.dp))
             Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 BoxWithConstraints {
@@ -511,7 +512,7 @@ fun RecapYearTile(entry: RecapEntry, onClick: () -> Unit, modifier: Modifier = M
                 .background(scheme.primaryContainer)
                 .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
         ) {
-            CardPicture(entry.coverUrl, tileShape(entry.period), Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = 14.dp).size(88.dp))
+            CardPicture(entry.coverUrl, tileShape(entry.period), Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = 14.dp).size(88.dp), placeholderColor = entry.seed)
             Column(Modifier.padding(start = 16.dp, top = 18.dp)) {
                 if (entry.isNew) NewPill(Modifier.padding(bottom = 4.dp))
                 Eyebrow(stringResource(R.string.recap_yearly), ink.copy(alpha = 0.8f))
