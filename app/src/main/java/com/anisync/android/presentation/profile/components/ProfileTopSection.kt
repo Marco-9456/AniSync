@@ -214,7 +214,7 @@ internal fun ProfileBackdrop(
         ) {
             Box(modifier = Modifier.statusBarsPadding()) {
                 if (isOwnProfile) {
-                    ProfileOwnTopBar(onSettingsClick = onSettingsClick)
+                    ProfileOwnTopBar(onSettingsClick = onSettingsClick, onBackClick = onBackClick)
                 } else {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

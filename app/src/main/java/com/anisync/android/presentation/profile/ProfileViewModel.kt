@@ -348,11 +348,17 @@ class ProfileViewModel @Inject constructor(
     private val linkTab: String? = savedStateHandle.get<String>("tab")
     private val linkSection: String? = savedStateHandle.get<String>("section")
 
-    private val targetUsername: String? = savedStateHandle.get<String>("username")
+    private val linkedUsername: String? = savedStateHandle.get<String>("username")
         ?.let(Uri::decode)
         ?.trim()
         ?.removePrefix("@")
         ?.takeIf { it.isNotBlank() }
+
+    /** Your own name, from a link or a tap, opens your own profile with a way back. */
+    val showsViewer: Boolean =
+        linkedUsername != null && linkedUsername.equals(accountManager.activeAccount.value?.name, ignoreCase = true)
+
+    private val targetUsername: String? = linkedUsername.takeUnless { showsViewer }
 
     private fun ownerId(): Int = accountStore.activeOwnerId()
     private val profileKey = targetUsername?.lowercase().orEmpty()

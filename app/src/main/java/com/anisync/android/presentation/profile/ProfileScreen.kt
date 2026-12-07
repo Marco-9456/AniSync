@@ -86,6 +86,7 @@ fun ProfileScreen(
     navController: NavHostController? = null,
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
+    val ownProfile = isOwnProfile || viewModel.showsViewer
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollToTopRequest by viewModel.scrollToTopRequest.collectAsStateWithLifecycle()
     val dockRequest by viewModel.dockRequest.collectAsStateWithLifecycle()
@@ -102,7 +103,7 @@ fun ProfileScreen(
             onAddAccount = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AniListAuth.AUTH_URL))) },
             onManageAccounts = onManageAccounts
         )
-    }.takeIf { isOwnProfile }
+    }.takeIf { ownProfile }
 
     // Hoisted above the adaptive layout switch so resizing across breakpoints keeps the open detail.
     var selectedTarget by rememberSaveable(stateSaver = ProfileTargetSaver) {
@@ -118,7 +119,7 @@ fun ProfileScreen(
         onPauseOrDispose { leftAtMs.longValue = SystemClock.elapsedRealtime() }
     }
 
-    val profileColor = uiState.profile?.profileColor.takeUnless { isOwnProfile }
+    val profileColor = uiState.profile?.profileColor.takeUnless { ownProfile }
     val useDetailPane = LocalAdaptiveInfo.current.supportsTwoPane && navController != null
 
     val effectiveMediaClick: (Int) -> Unit = if (useDetailPane) {
@@ -236,7 +237,7 @@ fun ProfileScreen(
                         uiState = uiState,
                         scrollToTopRequest = scrollToTopRequest,
                         dockRequest = dockRequest,
-                        isOwnProfile = isOwnProfile,
+                        isOwnProfile = ownProfile,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
                         onAction = viewModel::onAction,
@@ -266,7 +267,7 @@ fun ProfileScreen(
 
                 else -> {
                     ErrorState(
-                        message = if (isOwnProfile) {
+                        message = if (ownProfile) {
                             stringResource(R.string.profile_unknown_error)
                         } else {
                             stringResource(R.string.profile_user_load_error)
@@ -280,7 +281,7 @@ fun ProfileScreen(
     }
 
     val profile = uiState.profile
-    if (profile != null && uiState.isEditProfileDialogVisible && isOwnProfile) {
+    if (profile != null && uiState.isEditProfileDialogVisible && ownProfile) {
         EditProfileSheet(
             // Edit the raw markdown source, falling back to rendered HTML only when no raw bio is cached yet.
             about = profile.aboutMarkdown?.takeUnless { it.isBlank() } ?: profile.about.orEmpty(),

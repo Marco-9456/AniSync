@@ -526,7 +526,8 @@ fun ProfileContent(
                         name = profile.name,
                         avatarUrl = profile.avatarUrl,
                         accounts = accounts,
-                        onSettingsClick = onSettingsClick
+                        onSettingsClick = onSettingsClick,
+                        onBackClick = onBackClick
                     )
                     else -> ProfileVisitBar(
                         name = profile.name,

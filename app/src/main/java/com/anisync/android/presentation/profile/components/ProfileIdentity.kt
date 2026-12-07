@@ -955,19 +955,21 @@ internal fun ProfileHeaderAvatar(url: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** Settings, the one control left over your own profile's banner or band. */
+/** Settings over your own profile's banner or band, and back when a link or a name opened it. */
 @Composable
 internal fun ProfileOwnTopBar(
     onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBackClick: (() -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .height(64.dp)
-            .padding(start = 16.dp, end = 8.dp)
+            .padding(start = if (onBackClick != null) 4.dp else 16.dp, end = 8.dp)
     ) {
+        if (onBackClick != null) BackTrailButton(onClick = onBackClick)
         Spacer(modifier = Modifier.weight(1f))
         ProfileSettingsButton(onBanner = false, onClick = onSettingsClick)
     }
@@ -983,7 +985,8 @@ internal fun ProfileOwnDockedBar(
     avatarUrl: String?,
     accounts: ProfileAccounts?,
     onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBackClick: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val haptic = rememberHapticFeedback()
@@ -992,8 +995,9 @@ internal fun ProfileOwnDockedBar(
         modifier = modifier
             .fillMaxWidth()
             .height(64.dp)
-            .padding(start = 8.dp, end = 8.dp)
+            .padding(start = if (onBackClick != null) 4.dp else 8.dp, end = 8.dp)
     ) {
+        if (onBackClick != null) BackTrailButton(onClick = onBackClick)
         Box(modifier = Modifier.weight(1f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

@@ -494,7 +494,7 @@ private fun ProfileIdentityColumn(
                                 .fillMaxWidth()
                                 .height(WideChromeRowHeight)
                         ) {
-                            if (!isOwnProfile && onBackClick != null) BackTrailButton(onClick = onBackClick)
+                            if (onBackClick != null) BackTrailButton(onClick = onBackClick)
                             Spacer(modifier = Modifier.weight(1f))
                             if (isOwnProfile) {
                                 ProfileSettingsButton(onBanner = false, onClick = onSettingsClick)
