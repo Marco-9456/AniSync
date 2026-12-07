@@ -33,13 +33,14 @@ fun TranslateIconButton(
     modifier: Modifier = Modifier,
     iconSize: Dp = 24.dp,
     tint: Color = LocalContentColor.current,
-    onTranslationChange: (String?) -> Unit = {}
+    onTranslationChange: (String?) -> Unit = {},
+    autoTranslate: Boolean = false
 ) {
     val context = LocalContext.current
     val plainText = remember(text) { text?.stripHtml()?.trim().orEmpty() }
     var translatedText by remember(plainText) { mutableStateOf<String?>(null) }
     var isLoading by remember(plainText) { mutableStateOf(false) }
-    var requestToken by remember(plainText) { mutableIntStateOf(0) }
+    var requestToken by remember(plainText) { mutableIntStateOf(if (autoTranslate) 1 else 0) }
     var isTranslated by remember(plainText) { mutableStateOf(false) }
 
     LaunchedEffect(requestToken) {
