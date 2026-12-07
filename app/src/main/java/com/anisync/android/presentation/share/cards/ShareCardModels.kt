@@ -59,7 +59,7 @@ data class CardSpec(
 
 /** A cover or portrait a card draws, with what it is called. */
 @Immutable
-data class CardImage(val title: String, val url: String?)
+data class CardImage(val title: String, val url: String?, val color: Color? = null)
 
 /** One genre and how many titles carry it. */
 @Immutable
@@ -287,7 +287,7 @@ data class RecapCard(
 )
 
 @Immutable
-data class RecapTitle(val title: String, val coverUrl: String?, val minutes: Int)
+data class RecapTitle(val title: String, val coverUrl: String?, val minutes: Int, val color: Color? = null)
 
 /** A card layout. Every template draws all four sizes, so a new one is a single composable. */
 interface ShareTemplate<in S : ShareSubject> {
