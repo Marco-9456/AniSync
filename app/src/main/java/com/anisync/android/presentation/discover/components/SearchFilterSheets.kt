@@ -74,8 +74,7 @@ enum class FilterId {
 }
 
 /**
- * Every sheet the Discover filter bar opens. Edits apply live, and each filter sheet closes on a
- * footer that says how many titles the filters leave in the [category] on screen.
+ * Every sheet the Discover filter bar opens. Edits stay in a draft until the viewer presses Apply.
  */
 @Composable
 fun SearchFilterSheetHost(
@@ -89,12 +88,13 @@ fun SearchFilterSheetHost(
     tags: List<MediaTag>,
     showAdultContent: Boolean,
     onFiltersChange: (SearchFilters) -> Unit,
+    onApply: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val footer: @Composable () -> Unit = {
         SheetFooterButton(
-            text = pluralStringResourceOrDefault(R.plurals.library_show_results, matchingTitles, matchingTitles),
-            onClick = onDismiss
+            text = "Terapkan",
+            onClick = onApply
         )
     }
     when (openedFilter) {
@@ -108,9 +108,10 @@ fun SearchFilterSheetHost(
             tags = tags,
             showAdultContent = showAdultContent,
             onFiltersChange = onFiltersChange,
+            onApply = onApply,
             onDismiss = onDismiss
         )
-        FilterId.SORT -> SearchSortSheet(filters, category, hasQuery, onFiltersChange, onDismiss)
+        FilterId.SORT -> SearchSortSheet(filters, category, hasQuery, onFiltersChange, onApply, onDismiss)
         FilterId.GENRES -> GenresSheet(filters, genres, showAdultContent, onFiltersChange, onDismiss, footer)
         FilterId.TAGS -> {
             val choices = remember(tags) {
@@ -178,11 +179,12 @@ private fun AnimeWStyleFilterSheet(
     tags: List<MediaTag>,
     showAdultContent: Boolean,
     onFiltersChange: (SearchFilters) -> Unit,
+    onApply: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
     val footer: @Composable () -> Unit = {
-        SheetFooterButton(text = "Terapkan", onClick = onDismiss)
+        SheetFooterButton(text = "Terapkan", onClick = onApply)
     }
     FilterSheetScaffold(
         title = "Filter",
@@ -559,6 +561,7 @@ private fun SearchSortSheet(
     category: ResultCategory,
     hasQuery: Boolean,
     onFiltersChange: (SearchFilters) -> Unit,
+    onApply: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sort = filters.sort
@@ -585,7 +588,8 @@ private fun SearchSortSheet(
         },
         onReset = { onFiltersChange(filters.copy(sort = SearchSort())) },
         resetEnabled = sort != SearchSort(),
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        footer = { SheetFooterButton(text = "Terapkan", onClick = onApply) }
     )
 }
 
