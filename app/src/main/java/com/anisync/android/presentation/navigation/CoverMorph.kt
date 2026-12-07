@@ -156,22 +156,6 @@ fun SharedTransitionScope.coverMorphCard(
     val spec = AppMotion.rememberSlowSpatialSpec()
     val state = rememberMorphState(key, page = false)
     val rest = remember { intArrayOf(0, 0) }
-    // Both sides clip to the same blended corners and update openness from the moving bounds, so a
-    // slow first frame cannot draw the card opaque after the container has already expanded.
-    val blend = remember(morph, key) {
-        morph?.let {
-            CornerBlend { size, direction, density ->
-                it.track(key)?.let { track ->
-                    if (rest[0] > 0 && rest[1] > 0) {
-                        track.cardSize = IntSize(rest[0], rest[1])
-                        track.cardShape = shape
-                    }
-                    track.follow(size)
-                    track.roundRect(size, direction, density)
-                }
-            }
-        }
-    }
     return Modifier
         .sharedBounds(
             sharedContentState = state,
@@ -180,7 +164,10 @@ fun SharedTransitionScope.coverMorphCard(
             exit = ExitTransition.None,
             boundsTransform = { _, _ -> spec },
             resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-            clipInOverlayDuringTransition = rememberCoverClip(shape, blend),
+            // The card stays where it rests, in its list and under its page's bars and buttons. In
+            // the overlay above every page it crossed a pinned header or a floating button it sat
+            // under, and the container's clip cut into it as the page shrank back onto it.
+            renderInOverlayDuringTransition = false,
         )
         // Placed above skipToLookaheadSize so RemeasureToBounds constraints invoke this layout pass
         // on every frame before graphicsLayer runs during placement, keeping cardSize and
