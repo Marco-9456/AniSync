@@ -967,6 +967,7 @@ private fun DiscoverSearchOverlay(
         if (state.openGenreFilterRequest > consumedGenreFilterRequest) {
             consumedGenreFilterRequest = state.openGenreFilterRequest
             onAction(DiscoverAction.LoadTaxonomy)
+            draftFilters = state.searchFilters
             scrollFilterToBottom = true
             openedFilter = FilterId.ALL
         }
