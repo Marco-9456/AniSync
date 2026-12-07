@@ -92,7 +92,7 @@ class RecapCardFactory @Inject constructor(
         val month = (period as? RecapPeriod.Month)?.month
         val year = month?.year ?: (period as RecapPeriod.Year).year
         val top = recap.ranked.take(5).mapNotNull { ranked ->
-            titles[ranked.mediaId]?.let { RecapTitle(it.title, it.coverUrl, ranked.minutes) }
+            titles[ranked.mediaId]?.let { RecapTitle(it.title, it.coverUrl, ranked.minutes, it.color) }
         }
         val months = recap.episodesByMonth
         val card = RecapCard(
@@ -114,7 +114,7 @@ class RecapCardFactory @Inject constructor(
             topGenre = recap.genres.firstOrNull()?.name,
             topStudio = recap.studios.firstOrNull()?.name,
             mangaChapters = if (month == null) recap.manga?.chapters else null,
-            covers = recap.ranked.take(3).mapNotNull { titles[it.mediaId] }.map { CardImage(it.title, it.coverUrl) },
+            covers = recap.ranked.take(3).mapNotNull { titles[it.mediaId] }.map { CardImage(it.title, it.coverUrl, it.color) },
             coverColor = recap.ranked.firstOrNull()?.let { titles[it.mediaId]?.color },
         )
         return ShareSubject.Recap(card = card, handle = userName, link = AniListUrls.userUrl(userName))
