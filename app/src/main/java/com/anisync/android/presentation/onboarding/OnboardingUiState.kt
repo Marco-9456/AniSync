@@ -67,7 +67,11 @@ data class SyncProgress(
 ) {
     private val states get() = listOf(library, airing, notifications, widgets)
 
-    val fraction: Float get() = states.count { it == TaskState.Done } / states.size.toFloat()
+    val doneCount: Int get() = states.count { it == TaskState.Done }
+
+    val taskCount: Int get() = states.size
+
+    val fraction: Float get() = doneCount / taskCount.toFloat()
 
     val isComplete: Boolean get() = states.all { it == TaskState.Done }
 }

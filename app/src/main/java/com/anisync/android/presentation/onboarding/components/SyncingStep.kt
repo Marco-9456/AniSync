@@ -18,8 +18,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -48,48 +49,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import androidx.compose.ui.unit.lerp
 import com.anisync.android.R
 import com.anisync.android.presentation.components.AppCircularProgressIndicator
-import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.verticalScrollFades
 import com.anisync.android.presentation.onboarding.SyncProgress
 import com.anisync.android.presentation.onboarding.TaskState
 import com.anisync.android.presentation.profile.components.ProfileAvatarHalfSize
 import com.anisync.android.presentation.profile.components.ProfileAvatarSize
+import com.anisync.android.presentation.profile.components.ProfileBannerSurface
+import com.anisync.android.presentation.profile.components.ProfileHeaderAvatar
+import com.anisync.android.presentation.profile.components.profileBackdropHeight
+import com.anisync.android.presentation.profile.wideBannerHeight
+import com.anisync.android.presentation.settings.SettingsGroup
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
+import com.anisync.android.presentation.util.TwoPaneDefaults
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.rememberAnimationsEnabled
 import kotlin.math.roundToInt
 
-/**
- * Banner geometry lifted from the profile header (`ProfileTopSection`) so the first thing the user
- * sees of their account is arranged the way the Profile tab will arrange it: banner, a rounded
- * content card overlapping its lower edge, and the avatar straddling the seam. The banner is
- * shorter than the profile's 320.dp because the import checklist has to fit underneath it.
- */
-private val BannerHeight = 260.dp
-private val WideBannerHeight = 200.dp
-private val CardOverlap = 64.dp
-private val ContentCardShape = RoundedCornerShape(topStart = 48.dp, topEnd = 48.dp)
-private val HeaderMargin = 24.dp
-
-/** Widest the phone composition runs before the banner becomes a billboard. */
+/** Widest the phone composition runs its text and card on a window that is not yet wide. */
 private val HeaderMaxWidth = 760.dp
 
+/** The profile puts the avatar's frame this far outside the text edge, so the picture lines up with it. */
+private val AvatarFrameInset = 4.dp
+
+/** How far into the wide banner card the avatar sits, as in the profile's wide column. */
+private val WideAvatarStart = 16.dp
+
+private val IntroGap = 12.dp
+
 /**
- * The one-time account import, shown while it runs. Every row reports a real outcome — the entry
- * count is what actually landed in Room, the airing count is what that library says is due this
- * week — so the screen is a receipt rather than a loading animation.
+ * The one-time account import, shown while it runs. The account sits on top the way the Profile tab
+ * draws it, and every row of the import card reports a real outcome: the entry count is what landed
+ * in Room, the airing count is what that library has due this week.
  */
 @Composable
 fun SyncingStep(
@@ -105,53 +107,49 @@ fun SyncingStep(
         return
     }
 
+    val margin = onboardingMargin()
+    val scrollState = rememberScrollState()
     Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScrollFades(scrollState, OnboardingScrollFade)
+                .verticalScroll(scrollState)
         ) {
-            IdentityHeader(
-                username = username,
-                avatarUrl = avatarUrl,
-                bannerUrl = bannerUrl,
-                bannerHeight = BannerHeight,
-                margin = HeaderMargin,
-                rounded = false,
-                modifier = Modifier.onboardingColumn(HeaderMaxWidth)
-            ) {
-                Spacer(modifier = Modifier.height(24.dp))
-                ImportChecklist(progress = progress, modifier = Modifier.onboardingCascade(1))
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
+            AccountHeader(username = username, avatarUrl = avatarUrl, bannerUrl = bannerUrl, margin = margin)
+            Spacer(modifier = Modifier.height(24.dp))
+            ImportCard(
+                progress = progress,
+                modifier = Modifier
+                    .onboardingCascade(1)
+                    .onboardingColumn(HeaderMaxWidth)
+                    .padding(horizontal = margin)
+            )
+            Spacer(modifier = Modifier.height(20.dp))
         }
 
         OnboardingNote(
-            text = stringResource(R.string.onboarding_sync_note),
+            text = stringResource(R.string.onboarding_sync_keep_going),
             modifier = Modifier
                 .onboardingCascade(2)
                 .onboardingColumn(HeaderMaxWidth)
-                .padding(horizontal = onboardingMargin())
+                .padding(horizontal = margin)
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
         OnboardingPrimaryButton(
             text = stringResource(R.string.onboarding_continue),
             onClick = onContinue,
             modifier = Modifier
                 .onboardingColumn()
-                .padding(horizontal = onboardingMargin())
+                .padding(horizontal = margin)
                 .padding(bottom = 24.dp)
         )
     }
 }
 
 /**
- * Wide layout: who you are signed in as on the left with the action under it, what is being brought
- * over on the right. The checklist is the part that changes while you watch, so it gets the pane
- * with room to breathe.
+ * Wide layout: the account and the action on the left, the import on the right, since the card is
+ * the part that changes while you watch.
  */
 @Composable
 private fun WideSyncing(
@@ -165,6 +163,7 @@ private fun WideSyncing(
     Row(
         modifier = modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .padding(horizontal = OnboardingWidePadding)
             .padding(vertical = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(OnboardingPaneGap)
@@ -174,24 +173,13 @@ private fun WideSyncing(
                 .weight(OnboardingContextPaneWeight)
                 .fillMaxHeight()
         ) {
-            IdentityHeader(
-                username = username,
-                avatarUrl = avatarUrl,
-                bannerUrl = bannerUrl,
-                bannerHeight = WideBannerHeight,
-                margin = 20.dp,
-                rounded = true
-            )
-
+            WideAccountHeader(username = username, avatarUrl = avatarUrl, bannerUrl = bannerUrl)
             Spacer(modifier = Modifier.height(28.dp))
-
             OnboardingNote(
-                text = stringResource(R.string.onboarding_sync_note),
+                text = stringResource(R.string.onboarding_sync_keep_going),
                 modifier = Modifier.onboardingCascade(1)
             )
-
             Spacer(modifier = Modifier.height(16.dp))
-
             OnboardingPrimaryButton(
                 text = stringResource(R.string.onboarding_continue),
                 onClick = onContinue
@@ -203,221 +191,252 @@ private fun WideSyncing(
                 .weight(OnboardingContentPaneWeight)
                 .fillMaxHeight()
         ) {
-            ImportChecklist(progress = progress, modifier = Modifier.onboardingCascade(2))
+            ImportCard(progress = progress, modifier = Modifier.onboardingCascade(2))
         }
     }
 }
 
 /**
- * Banner, overlapping content card and the avatar straddling the seam, with the signed-in-as block
- * underneath. [content] is whatever the layout wants below the intro line — the checklist on a
- * phone, nothing on a tablet where it lives in the other pane.
+ * The account as the Profile tab's header draws it: the banner with the avatar on its lower edge, or
+ * the tonal band with the avatar under it when there is no banner. Who is signed in follows below.
+ * The backdrop runs the full width while the rest keeps to the column.
+ *
+ * The banner only comes with the profile, a moment into the import, so the band grows into it and
+ * the avatar glides down to its edge rather than the header jumping.
  */
 @Composable
-private fun IdentityHeader(
+private fun AccountHeader(
     username: String,
     avatarUrl: String?,
     bannerUrl: String?,
-    bannerHeight: Dp,
     margin: Dp,
-    rounded: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit = {}
-) {
-    Box(modifier = modifier.fillMaxWidth()) {
-        Banner(
-            bannerUrl = bannerUrl,
-            username = username,
-            height = bannerHeight,
-            modifier = if (rounded) Modifier.clip(RoundedCornerShape(28.dp)) else Modifier
-        )
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = bannerHeight - CardOverlap),
-            shape = ContentCardShape,
-            color = MaterialTheme.colorScheme.background
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = margin)
-                    .padding(top = ProfileAvatarHalfSize + 20.dp, bottom = 8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.onboarding_sync_signed_in_as),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.4.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = username,
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = stringResource(R.string.onboarding_sync_body),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                content()
-            }
-        }
-
-        // Straddles the banner/card seam exactly as the profile header does.
-        UserAvatar(
-            url = avatarUrl,
-            contentDescription = username,
-            size = ProfileAvatarSize,
-            borderWidth = 2.dp,
-            framePadding = 3.dp,
-            isProfileHeader = true,
-            modifier = Modifier
-                .padding(horizontal = margin)
-                .offset(y = bannerHeight - CardOverlap - ProfileAvatarHalfSize)
-        )
-    }
-}
-
-@Composable
-private fun Banner(
-    bannerUrl: String?,
-    username: String,
-    height: Dp,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        if (bannerUrl != null) {
-            AsyncImage(
-                model = bannerUrl,
-                contentDescription = stringResource(R.string.content_description_cover, username),
-                contentScale = ContentScale.Crop,
-                // Top-anchored like the profile banner: AniList banners carry their subject up top.
-                alignment = Alignment.TopCenter,
-                modifier = Modifier.fillMaxSize()
-            )
+    val reveal = rememberBannerReveal(bannerUrl)
+    val bandHeight = profileBackdropHeight(band = true)
+    val bannerHeight = profileBackdropHeight(band = false)
+    val backdropHeight = lerp(bandHeight, bannerHeight, reveal)
+    val avatarTop = lerp(bandHeight + 8.dp, bannerHeight - ProfileAvatarHalfSize, reveal)
 
-            val scrimBrush = remember {
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Black.copy(alpha = 0.5f),
-                        Color.Transparent,
-                        Color.Black.copy(alpha = 0.2f)
-                    )
-                )
-            }
+    Box(modifier = modifier.fillMaxWidth()) {
+        if (reveal < 1f) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(scrimBrush)
+                    .fillMaxWidth()
+                    .height(backdropHeight)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            )
+        }
+        if (bannerUrl != null) {
+            ProfileBannerSurface(
+                bannerUrl = bannerUrl,
+                name = username,
+                height = backdropHeight,
+                endControl = {},
+                modifier = Modifier.graphicsLayer { alpha = reveal.coerceIn(0f, 1f) }
+            )
+        }
+
+        Box(modifier = Modifier.onboardingColumn(HeaderMaxWidth)) {
+            SignedInIntro(
+                username = username,
+                modifier = Modifier
+                    .padding(top = avatarTop + ProfileAvatarSize + IntroGap)
+                    .padding(horizontal = margin)
+            )
+            ProfileHeaderAvatar(
+                url = avatarUrl,
+                modifier = Modifier
+                    .padding(start = margin - AvatarFrameInset)
+                    .offset(y = avatarTop)
             )
         }
     }
 }
 
+/** The profile's wide identity column in small: the banner card with the avatar on its lower edge. */
 @Composable
-private fun ImportChecklist(progress: SyncProgress, modifier: Modifier = Modifier) {
+private fun WideAccountHeader(
+    username: String,
+    avatarUrl: String?,
+    bannerUrl: String?,
+    modifier: Modifier = Modifier
+) {
+    val compactHeight = LocalAdaptiveInfo.current.isCompactHeight
+    val reveal = rememberBannerReveal(bannerUrl)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val fullHeight = wideBannerHeight(maxWidth, compactHeight)
+        val bannerHeight = lerp(0.dp, fullHeight, reveal)
+        val avatarTop = lerp(0.dp, fullHeight - ProfileAvatarHalfSize, reveal)
+
+        if (bannerUrl != null) {
+            ProfileBannerSurface(
+                bannerUrl = bannerUrl,
+                name = username,
+                height = bannerHeight.coerceAtLeast(0.dp),
+                endControl = {},
+                shape = TwoPaneDefaults.PaneShape,
+                statusScrim = false,
+                modifier = Modifier.graphicsLayer { alpha = reveal.coerceIn(0f, 1f) }
+            )
+        }
+        SignedInIntro(
+            username = username,
+            modifier = Modifier.padding(top = avatarTop + ProfileAvatarSize + IntroGap)
+        )
+        ProfileHeaderAvatar(
+            url = avatarUrl,
+            modifier = Modifier
+                .padding(start = lerp(0.dp, WideAvatarStart, reveal).coerceAtLeast(0.dp))
+                .offset(y = avatarTop)
+        )
+    }
+}
+
+/**
+ * 0 while there is no banner and 1 once there is one. A banner already known on arrival starts at 1,
+ * one that lands during the import springs there.
+ */
+@Composable
+private fun rememberBannerReveal(bannerUrl: String?): Float {
+    val reveal by animateFloatAsState(
+        targetValue = if (bannerUrl == null) 0f else 1f,
+        animationSpec = AppMotion.rememberSlowFloatSpatialSpec(),
+        label = "BannerReveal"
+    )
+    return reveal
+}
+
+@Composable
+private fun SignedInIntro(username: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.onboarding_sync_signed_in_with),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        OnboardingHeadline(
+            text = if (username.isBlank()) {
+                stringResource(R.string.onboarding_sync_welcome_fallback)
+            } else {
+                stringResource(R.string.onboarding_sync_welcome, username)
+            }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OnboardingBody(text = stringResource(R.string.onboarding_sync_lede))
+    }
+}
+
+/**
+ * How far the import has got, then one row per task in the settings group shape. The rows sit two
+ * surface steps above the card, as settings rows sit above the page, so they keep that contrast here.
+ */
+@Composable
+private fun ImportCard(progress: SyncProgress, modifier: Modifier = Modifier) {
+    val fraction by animateFloatAsState(
+        targetValue = progress.fraction,
+        animationSpec = AppMotion.rememberSlowEffectsSpec(),
+        label = "ImportProgress"
+    )
+
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.onboarding_sync_card_label),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            ChecklistRow(
-                state = progress.library,
-                label = stringResource(R.string.onboarding_sync_row_library),
-                value = { state ->
-                    if (state == TaskState.Done) {
-                        val entries = countUp(progress.libraryEntries)
-                        pluralStringResourceOrDefault(R.plurals.onboarding_sync_entry_count, entries, entries)
-                    } else {
-                        stringResource(R.string.onboarding_sync_checking)
-                    }
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.onboarding_sync_card_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                RollingValue(target = progress.doneCount, label = "ImportCount") { done ->
+                    Text(
+                        text = stringResource(R.string.onboarding_sync_count, done, progress.taskCount),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
-            )
-            ChecklistRow(
-                state = progress.airing,
-                label = stringResource(R.string.onboarding_sync_row_airing),
-                value = { state ->
-                    when (state) {
-                        TaskState.Done -> stringResource(R.string.onboarding_sync_this_week, countUp(progress.airingThisWeek))
-                        TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
-                        TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
-                    }
-                }
-            )
-            ChecklistRow(
-                state = progress.notifications,
-                label = stringResource(R.string.onboarding_sync_row_notifications),
-                value = { state ->
-                    when (state) {
-                        TaskState.Done -> stringResource(
-                            if (progress.notificationsOn) R.string.onboarding_state_on else R.string.onboarding_state_off
-                        )
-                        TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
-                        TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
-                    }
-                }
-            )
-            ChecklistRow(
-                state = progress.widgets,
-                label = stringResource(R.string.onboarding_sync_row_widgets),
-                value = { state ->
-                    when (state) {
-                        TaskState.Done -> if (progress.widgetsPlaced > 0) {
-                            stringResource(R.string.onboarding_sync_widgets_placed, progress.widgetsPlaced)
-                        } else {
-                            stringResource(R.string.onboarding_sync_widgets_none)
-                        }
-                        TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
-                        TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
-                    }
-                }
-            )
+            }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            val fraction by animateFloatAsState(progress.fraction, label = "ImportProgress")
             LinearWavyProgressIndicator(
                 progress = { fraction },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            SettingsGroup {
+                ImportRow(
+                    state = progress.library,
+                    label = stringResource(R.string.onboarding_sync_row_library),
+                    value = { state ->
+                        if (state == TaskState.Done) {
+                            val entries = countUp(progress.libraryEntries)
+                            pluralStringResourceOrDefault(R.plurals.onboarding_sync_entry_count, entries, entries)
+                        } else {
+                            stringResource(R.string.onboarding_sync_checking)
+                        }
+                    }
+                )
+                ImportRow(
+                    state = progress.airing,
+                    label = stringResource(R.string.onboarding_sync_row_airing),
+                    value = { state ->
+                        when (state) {
+                            TaskState.Done -> stringResource(R.string.onboarding_sync_this_week, countUp(progress.airingThisWeek))
+                            TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
+                            TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
+                        }
+                    }
+                )
+                ImportRow(
+                    state = progress.notifications,
+                    label = stringResource(R.string.onboarding_sync_row_notifications),
+                    value = { state ->
+                        when (state) {
+                            TaskState.Done -> stringResource(
+                                if (progress.notificationsOn) R.string.onboarding_state_on else R.string.onboarding_state_off
+                            )
+                            TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
+                            TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
+                        }
+                    }
+                )
+                ImportRow(
+                    state = progress.widgets,
+                    label = stringResource(R.string.onboarding_sync_row_widgets),
+                    value = { state ->
+                        when (state) {
+                            TaskState.Done -> if (progress.widgetsPlaced > 0) {
+                                stringResource(R.string.onboarding_sync_widgets_placed, progress.widgetsPlaced)
+                            } else {
+                                stringResource(R.string.onboarding_sync_widgets_none)
+                            }
+                            TaskState.Running -> stringResource(R.string.onboarding_sync_checking)
+                            TaskState.Pending -> stringResource(R.string.onboarding_sync_waiting)
+                        }
+                    }
+                )
+            }
         }
     }
 }
 
 /**
- * One import row. When its state moves, the icon swaps with a small pop, the value rolls up into
- * place and the label brightens, so each finished task reads as its own moment.
+ * One import task as a settings row. When its state moves, the icon swaps with a small pop, the value
+ * rolls up into place and the label brightens, so each finished task reads as its own moment.
  */
 @Composable
-private fun ChecklistRow(state: TaskState, label: String, value: @Composable (TaskState) -> String) {
+private fun ImportRow(state: TaskState, label: String, value: @Composable (TaskState) -> String) {
     val spatial = AppMotion.rememberFloatSpatialSpec()
-    val offset = AppMotion.rememberOffsetSpatialSpec()
-    val size = AppMotion.rememberSizeSpatialSpec()
     val effects = AppMotion.rememberEffectsSpec()
     val fastEffects = AppMotion.rememberFastEffectsSpec()
     val labelColor by animateColorAsState(
@@ -427,49 +446,69 @@ private fun ChecklistRow(state: TaskState, label: String, value: @Composable (Ta
             MaterialTheme.colorScheme.onSurface
         },
         animationSpec = AppMotion.rememberColorEffectsSpec(),
-        label = "ChecklistLabel"
+        label = "ImportRowLabel"
     )
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = {
-                (fadeIn(effects) + scaleIn(spatial, initialScale = 0.4f))
-                    .togetherWith(fadeOut(fastEffects) + scaleOut(spatial, targetScale = 0.4f))
-                    .using(SizeTransform(clip = false))
-            },
-            contentAlignment = Alignment.Center,
-            label = "ChecklistIcon"
-        ) { TaskStateIcon(it) }
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = labelColor,
-            modifier = Modifier.weight(1f)
-        )
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = {
-                (slideInVertically(offset) { it / 2 } + fadeIn(effects))
-                    .togetherWith(slideOutVertically(offset) { -it / 2 } + fadeOut(fastEffects))
-                    .using(SizeTransform(clip = false) { _, _ -> size })
-            },
-            contentAlignment = Alignment.CenterEnd,
-            label = "ChecklistValue"
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            AnimatedContent(
+                targetState = state,
+                transitionSpec = {
+                    (fadeIn(effects) + scaleIn(spatial, initialScale = 0.4f))
+                        .togetherWith(fadeOut(fastEffects) + scaleOut(spatial, targetScale = 0.4f))
+                        .using(SizeTransform(clip = false))
+                },
+                contentAlignment = Alignment.Center,
+                label = "ImportRowIcon"
+            ) { TaskStateIcon(it) }
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = value(it),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                color = labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(8.dp))
+            RollingValue(target = state, label = "ImportRowValue") {
+                val done = it == TaskState.Done
+                Text(
+                    text = value(it),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (done) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
         }
     }
+}
+
+/** Rolls to the next [target], the old reading leaving upward as the new one comes up from below. */
+@Composable
+private fun <T> RollingValue(target: T, label: String, content: @Composable (T) -> Unit) {
+    val offset = AppMotion.rememberOffsetSpatialSpec()
+    val size = AppMotion.rememberSizeSpatialSpec()
+    val effects = AppMotion.rememberEffectsSpec()
+    val fastEffects = AppMotion.rememberFastEffectsSpec()
+    AnimatedContent(
+        targetState = target,
+        transitionSpec = {
+            (slideInVertically(offset) { it / 2 } + fadeIn(effects))
+                .togetherWith(slideOutVertically(offset) { -it / 2 } + fadeOut(fastEffects))
+                .using(SizeTransform(clip = false) { _, _ -> size })
+        },
+        contentAlignment = Alignment.CenterEnd,
+        label = label
+    ) { content(it) }
 }
 
 /** Counts up to [target] once it is known, so a finished count lands rather than appears. */
@@ -493,19 +532,19 @@ private const val CountUpMillis = 700
  */
 @Composable
 private fun TaskStateIcon(state: TaskState) {
-    val outline = MaterialTheme.colorScheme.outlineVariant
+    val outline = MaterialTheme.colorScheme.outline
     when (state) {
         TaskState.Done -> Box(
             modifier = Modifier
                 .size(TaskIconSize)
                 .clip(CircleShape)
-                .background(OnboardingAccents.Green),
+                .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.surface,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(15.dp)
             )
         }
