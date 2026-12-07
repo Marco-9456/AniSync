@@ -209,7 +209,8 @@ fun LazyListScope.profileActivityTab(
                         extraBottom = if (joinsBelow) 0.dp else 4.dp,
                         modifier = modifier
                             .padding(start = 16.dp, end = 16.dp, bottom = if (joinsBelow) 0.dp else 8.dp)
-                            .selectedPaneItem(selected = activity.id == selectedActivityId, shape = rowShape)
+                            .selectedPaneItem(selected = activity.id == selectedActivityId, shape = rowShape),
+                        morphSource = "profile_activity"
                     )
                 } else {
                     ActivityCard(

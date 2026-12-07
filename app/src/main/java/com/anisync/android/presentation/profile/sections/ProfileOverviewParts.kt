@@ -226,7 +226,8 @@ internal fun RecentUpdatesCard(
                     color = Color.Transparent,
                     onClick = { onActivityClick(update.id) },
                     onMediaClick = onMediaClick,
-                    onLikeClick = onLikeActivity?.let { { it(update.id) } }
+                    onLikeClick = onLikeActivity?.let { { it(update.id) } },
+                    morphSource = "profile_overview"
                 )
             }
         }
