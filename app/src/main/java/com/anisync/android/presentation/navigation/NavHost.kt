@@ -78,7 +78,6 @@ import com.anisync.android.presentation.forum.EditThreadBodyScreen
 import com.anisync.android.presentation.forum.ThreadDetailScreen
 import com.anisync.android.presentation.library.LibraryListDetail
 import com.anisync.android.presentation.library.LibraryScreen
-import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.presentation.util.LocalLibraryEntryEditor
 import com.anisync.android.presentation.login.LoginScreen
 import com.anisync.android.presentation.notifications.NotificationsListDetail
