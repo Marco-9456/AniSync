@@ -109,6 +109,7 @@ import com.anisync.android.presentation.forum.components.threadBodyItemCount
 import com.anisync.android.presentation.forum.components.threadBodyItems
 import com.anisync.android.presentation.navigation.TrailKind
 import com.anisync.android.presentation.navigation.TrailLabel
+import com.anisync.android.presentation.navigation.morphAnchor
 import com.anisync.android.presentation.util.adaptiveReadingWidth
 import com.anisync.android.presentation.util.bouncyClickable
 import kotlinx.coroutines.Dispatchers
@@ -509,7 +510,7 @@ fun ThreadDetailScreen(
                                     thread = thread,
                                     onUserClick = onUserClick,
                                     onTitleHeight = { titleHeightPx = it },
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth().morphAnchor()
                                 )
                             }
 
@@ -1000,7 +1001,7 @@ private fun ThreadDetailSkeleton(
                 .threadReadingWidth(capContentWidth),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ThreadHeaderTop(thread = known, onUserClick = onUserClick, modifier = Modifier.fillMaxWidth())
+            ThreadHeaderTop(thread = known, onUserClick = onUserClick, modifier = Modifier.fillMaxWidth().morphAnchor())
             Column(modifier = Modifier.padding(horizontal = 20.dp)) { ThreadBodyAndRepliesSkeleton() }
         }
         return

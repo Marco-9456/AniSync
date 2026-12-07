@@ -174,6 +174,10 @@ internal class EntryMorphKeys(private val capacity: Int = 16) {
     }
 }
 
+/** Pages that are mostly text, which grow out of their card line for line, see [MorphAnchor]. */
+internal fun NavBackStackEntry.morphFits(): Boolean =
+    destination.hasRoute<ActivityDetail>() || destination.hasRoute<ForumThreadDetail>()
+
 /** The key this entry's page shares with the card it grows out of, or null when it slides in. */
 internal fun NavBackStackEntry.morphKey(): String? = when {
     destination.hasRoute<MediaDetails>() -> toRoute<MediaDetails>().let { Morphs.titleKey(it.sourceScreen, it.mediaId) }

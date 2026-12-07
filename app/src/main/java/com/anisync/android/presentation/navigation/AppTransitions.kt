@@ -409,7 +409,8 @@ fun AnimatedVisibilityScope.DepthScrim(
             if (morphKey == null) {
                 content()
             } else {
-                Box(Modifier.fillMaxSize().morphPage(morphKey)) {
+                val anchor = remember(entry) { if (entry.morphFits()) MorphAnchor() else null }
+                Box(Modifier.fillMaxSize().morphPage(morphKey, anchor = anchor)) {
                     // Separate LayoutNode inside skipToLookaheadSize so per-frame RemeasureToBounds
                     // constraints on the outer Box do not invalidate this offscreen layer.
                     Box(
@@ -424,7 +425,11 @@ fun AnimatedVisibilityScope.DepthScrim(
                                 }
                             }
                     ) {
-                        content()
+                        if (anchor == null) {
+                            content()
+                        } else {
+                            CompositionLocalProvider(LocalMorphAnchor provides anchor) { content() }
+                        }
                     }
                 }
             }

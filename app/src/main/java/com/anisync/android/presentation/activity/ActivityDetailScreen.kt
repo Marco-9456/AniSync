@@ -91,6 +91,7 @@ import com.anisync.android.presentation.forum.components.shared.AuthorRow
 import com.anisync.android.presentation.forum.components.threadBodyItemCount
 import com.anisync.android.presentation.forum.components.threadBodyItems
 import com.anisync.android.presentation.forum.flattenComments
+import com.anisync.android.presentation.navigation.morphAnchor
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.ui.theme.LocalAvatarShape
@@ -385,7 +386,7 @@ fun ActivityDetailScreen(
                                 recipientName = activity.recipientName,
                                 recipientAvatarUrl = activity.recipientAvatarUrl,
                                 onUserClick = onUserClick,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().morphAnchor()
                             )
                         }
 
