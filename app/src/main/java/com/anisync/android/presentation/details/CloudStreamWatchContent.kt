@@ -374,7 +374,7 @@ internal fun CloudStreamWatchContent(
                 val next = withContext(Dispatchers.IO) { CloudStreamRuntime.pollLinks(hit.provider, data) }
                 links = (next["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                 done = next["done"] == true
-                if (links.any { sameServer(it, serverToRestore) }) break
+                if (links.any { sameServer(it, preferredServerName) }) break
             }
             val playable = links.filter { !it["url"]?.toString().isNullOrBlank() }
             playable.firstOrNull { sameServer(it, preferredServerName) } ?: playable.firstOrNull()
