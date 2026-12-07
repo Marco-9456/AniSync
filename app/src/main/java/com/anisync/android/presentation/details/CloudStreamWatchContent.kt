@@ -22,6 +22,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +83,7 @@ internal fun CloudStreamWatchContent(
     onEpisodeCountChange: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     panelViewportModifier: Modifier = Modifier,
+    panelViewportTopInWindow: Float = 0f,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -119,6 +122,7 @@ internal fun CloudStreamWatchContent(
     var fullscreenSessionActive by remember { mutableStateOf(false) }
     var episodeFullscreenActive by remember { mutableStateOf(false) }
     var episodePopupVisible by remember { mutableStateOf(false) }
+    var panelBaseTopInWindow by remember { mutableFloatStateOf(0f) }
     var manualQuery by remember(mediaTitle) { mutableStateOf(mediaTitle) }
 
     fun loadHit(hit: ResolveHit, allowFallback: Boolean = true) {
@@ -763,7 +767,16 @@ internal fun CloudStreamWatchContent(
                 episodePopupVisible = false
             }
         }
-        Box(panelViewportModifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            panelViewportModifier.fillMaxWidth()
+                .onGloballyPositioned { panelBaseTopInWindow = it.boundsInWindow().top }
+                .graphicsLayer {
+                    // This Box is composed at the end of the LazyColumn item, but its
+                    // visual position is pinned to the LazyColumn viewport instead.
+                    translationY = panelViewportTopInWindow - panelBaseTopInWindow
+                },
+            contentAlignment = Alignment.BottomCenter
+        ) {
             // The dimmed area is outside the panel: tapping it dismisses the panel manually.
             Box(
                 Modifier.fillMaxSize()
