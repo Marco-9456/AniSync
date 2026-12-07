@@ -35,6 +35,7 @@ fun <T> SortSheet(
     onReset: () -> Unit,
     resetEnabled: Boolean,
     onDismiss: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
     sheetState: SheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -45,7 +46,8 @@ fun <T> SortSheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
         onReset = onReset,
-        resetEnabled = resetEnabled
+        resetEnabled = resetEnabled,
+        footer = footer
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
