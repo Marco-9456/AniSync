@@ -108,7 +108,7 @@ fun ForumThreadCard(
         modifier = Modifier
             .fillMaxWidth()
             .selectedPaneItem(selected, ThreadCardShape)
-            .morphCard(morph?.key, ThreadCardShape),
+            .morphCard(morph?.key, ThreadCardShape, MaterialTheme.colorScheme.surfaceContainer),
         shape = ThreadCardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,

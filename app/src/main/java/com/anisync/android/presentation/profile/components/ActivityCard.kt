@@ -138,7 +138,7 @@ fun ActivityCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectedPaneItem(selected, ActivityCardShape)
-                .morphCard(morphKey, ActivityCardShape),
+                .morphCard(morphKey, ActivityCardShape, containerColor),
             shape = ActivityCardShape,
             colors = CardDefaults.cardColors(
                 containerColor = containerColor,

@@ -739,7 +739,7 @@ private fun DiscussionPreviewRow(
         },
         modifier = Modifier
             .fillMaxWidth()
-            .morphCard(morph?.key, RoundedCornerShape(16.dp)),
+            .morphCard(morph?.key, RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerLow),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow

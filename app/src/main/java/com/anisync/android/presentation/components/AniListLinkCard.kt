@@ -322,11 +322,12 @@ private fun ActivityLinkChip(
     val accent = typeColor("activity")
     val source = rememberSaveable(block.type, block.id) { Morphs.nextInlineSource() }
     val morph = rememberMorphSource(Morphs.ACTIVITY, block.id, source, enabled = block.id > 0)
+    val container = accent.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest)
     Row(
         modifier = modifier
-            .morphCard(morph?.key, CardShape)
+            .morphCard(morph?.key, CardShape, container)
             .clip(CardShape)
-            .background(accent.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLowest))
+            .background(container)
             .border(1.dp, accent.copy(alpha = 0.40f), CardShape)
             .clickable {
                 morph?.offer()

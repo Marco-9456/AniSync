@@ -81,16 +81,17 @@ internal fun ActivityListCard(
     morphKey: String? = null
 ) {
     val shape = RoundedCornerShape(16.dp)
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
     Card(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .selectedPaneItem(selected, shape)
-            .morphCard(morphKey, shape),
+            .morphCard(morphKey, shape, containerColor),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = containerColor
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 4.dp)
     ) {
