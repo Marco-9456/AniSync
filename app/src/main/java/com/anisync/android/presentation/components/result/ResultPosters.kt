@@ -1,6 +1,8 @@
 package com.anisync.android.presentation.components.result
 
 import com.anisync.android.presentation.components.toAniListCoverColor
+import com.anisync.android.presentation.components.ListIndicator
+import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.communityScoreTint
 import com.anisync.android.presentation.components.ScoreStar
 import androidx.compose.foundation.layout.Arrangement
@@ -146,6 +148,14 @@ fun DiscoverResultPoster(
                 modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
                 backgroundAlpha = 0.6f
             )
+            if (listStatus != null) {
+                ListIndicator(
+                    status = listStatus,
+                    type = entry.type,
+                    style = ListIndicatorStyle.Corner,
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                )
+            }
         }
         PosterText(title = title) {
             PosterFacts(facts = entry.formatAndYear(), value = null)
