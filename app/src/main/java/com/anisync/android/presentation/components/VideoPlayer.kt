@@ -1431,6 +1431,8 @@ internal fun VideoControlsOverlay(
     var autoSkipOpeningEnabled by remember { mutableStateOf(PlayerPreferences.autoSkipOpening(context)) }
     var autoSkipEndingEnabled by remember { mutableStateOf(PlayerPreferences.autoSkipEnding(context)) }
     var skipNotice by remember { mutableStateOf<String?>(null) }
+    // Retain the label until AnimatedVisibility finishes fading out the pill.
+    var skipNoticeText by remember { mutableStateOf<String?>(null) }
     var lastAutoSkippedSegment by remember { mutableStateOf<String?>(null) }
     var cinematicEnabled by remember { mutableStateOf(PlayerPreferences.cinematicEnabled(context)) }
     var cinematicSettingsExpanded by remember { mutableStateOf(false) }
@@ -1527,7 +1529,8 @@ internal fun VideoControlsOverlay(
             lastAutoSkippedSegment = segmentKey
             onSeek((segment.endMs.toFloat() / durationMs).coerceIn(0f, 1f))
             onSeekFinished()
-            skipNotice = "${segment.label} dilewati"
+            skipNoticeText = "${segment.label} dilewati"
+            skipNotice = skipNoticeText
             controlsVisible = false
         }
     }
@@ -1535,6 +1538,10 @@ internal fun VideoControlsOverlay(
         if (skipNotice != null) {
             delay(1400L)
             skipNotice = null
+        } else {
+            // Keep the text alive during the pill's fade-out, just like seek feedback.
+            delay(260L)
+            skipNoticeText = null
         }
     }
 
@@ -1731,7 +1738,7 @@ internal fun VideoControlsOverlay(
                 contentColor = Color.White
             ) {
                 Text(
-                    text = skipNotice.orEmpty(),
+                    text = skipNoticeText.orEmpty(),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
@@ -2250,7 +2257,8 @@ internal fun VideoControlsOverlay(
                     onClick = {
                         onSeek((segment.endMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f))
                         onSeekFinished()
-                        skipNotice = "${segment.label} dilewati"
+                        skipNoticeText = "${segment.label} dilewati"
+            skipNotice = skipNoticeText
                         controlsVisible = false
                     },
                     shape = CircleShape,
