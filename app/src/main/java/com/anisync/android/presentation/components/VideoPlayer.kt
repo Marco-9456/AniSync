@@ -1866,15 +1866,21 @@ internal fun VideoControlsOverlay(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text("Ingat server, waktu, dan resolusi")
-                                    androidx.compose.material3.Switch(
-                                        checked = rememberPlaybackStateEnabled,
-                                        onCheckedChange = { enabled ->
-                                            rememberPlaybackStateEnabled = enabled
-                                            PlayerPreferences.setRememberPlaybackState(context, enabled)
-                                            poke()
-                                        }
-                                    )
-                                    Text("Putar episode berikutnya otomatis")
+                                        androidx.compose.material3.Switch(
+                                            checked = rememberPlaybackStateEnabled,
+                                            onCheckedChange = { enabled ->
+                                                rememberPlaybackStateEnabled = enabled
+                                                PlayerPreferences.setRememberPlaybackState(context, enabled)
+                                                poke()
+                                            }
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("Putar episode berikutnya otomatis")
                                         androidx.compose.material3.Switch(
                                             checked = autoNextEnabled,
                                             onCheckedChange = { autoNextEnabled = it; PlayerPreferences.setAutoNext(context, it); onAutoNextChange(it); poke() }
