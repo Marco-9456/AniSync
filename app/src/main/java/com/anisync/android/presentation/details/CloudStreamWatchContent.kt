@@ -815,7 +815,11 @@ internal fun CloudStreamWatchContent(
         val rawPanelEpisodeSummary = meta?.summary?.takeIf(String::isNotBlank)
         val panelEpisodeSummary = rawPanelEpisodeSummary?.let { rememberAutoTranslatedText(it) ?: it }
         LaunchedEffect(number, sheet) {
-            FullscreenVideoBridge.episodeLabel.value = if (sheet) number?.let { "Episode $it" } else null
+            val label = if (sheet) number?.let { "Episode $it" } else null
+            FullscreenVideoBridge.episodeLabel.value = label
+            if (label != null) {
+                FullscreenVideoBridge.episodePopupEventId.intValue++
+            }
         }
         LaunchedEffect(sheet, number, selectedStream != null) {
             val showForThisEpisode = sheet && number != null && selectedStream != null
@@ -892,6 +896,11 @@ internal fun CloudStreamWatchContent(
                                 fullscreenSessionActive = true
                                 episodeFullscreenActive = true
                                 autoNextFullscreen = false
+                                // Request one label when the user enters fullscreen. The event
+                                // ID survives a later fullscreen Dialog recreation.
+                                if (!FullscreenVideoBridge.episodeLabel.value.isNullOrBlank()) {
+                                    FullscreenVideoBridge.episodePopupEventId.intValue++
+                                }
                             },
                             onFullscreenExited = {
                                 fullscreenSessionActive = false
@@ -935,8 +944,8 @@ internal fun CloudStreamWatchContent(
                                 }
                             }
                         )
-                        // FullscreenVideoContent owns the episode label while fullscreen is active.
-                        // Suppress this inline copy to prevent the same episode popup appearing twice.
+                        // Keep the inline label out of the fullscreen overlay; fullscreen
+                        // has its own event-driven popup above the player.
                         if (episodePopupVisible && !fullscreenSessionActive) {
                             Surface(
                                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp),
