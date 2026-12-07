@@ -27,12 +27,15 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -142,6 +145,13 @@ internal class MorphTrack : CornerBlend {
     /** Where the card and the page rest, which a fitted page reads as it moves between them. */
     var cardRest: LayoutCoordinates? = null
     var pageRest: LayoutCoordinates? = null
+
+    /** The card's resting corner in a fitted page's container, as of the page's last placement. */
+    var cardCorner = Offset.Unspecified
+
+    // Kept to spare a fitted page's cover two paths a frame.
+    val cardOutline = Path()
+    val besideCard = Path()
 
     /** The container's clip: the card's corners blended into the page's as the morph opens. */
     override fun roundRect(size: Size, layoutDirection: LayoutDirection, density: Density): RoundRect? {
@@ -469,8 +479,26 @@ private fun SharedTransitionScope.fittedPage(
     cover: Color,
 ): Modifier = Modifier
     .drawBehind {
+        if (!state.isMatchFound || !isTransitionActive) return@drawBehind
+        val color = track.cardColor.takeOrElse { cover }
         val alpha = track.coverAlpha.floatValue
-        if (alpha > 0f) drawRect(track.cardColor.takeOrElse { cover }, alpha = alpha)
+        if (alpha > 0f) drawRect(color, alpha = alpha)
+        val corner = track.cardCorner
+        val shape = track.cardShape
+        if (alpha >= 1f || corner.isUnspecified || shape == null || track.cardSize == IntSize.Zero) return@drawBehind
+        // Only the cover over the card fades. Beside it the container stays solid and shrinks onto the
+        // card, so what sits next to the card is never seen dimmed through it.
+        val card = track.cardOutline.apply {
+            reset()
+            addOutline(shape.createOutline(track.cardSize.toSize(), layoutDirection, this@drawBehind))
+        }
+        val beside = track.besideCard.apply {
+            reset()
+            fillType = PathFillType.EvenOdd
+            addRect(Rect(Offset.Zero, size))
+            addPath(card, corner)
+        }
+        drawPath(beside, color)
     }
     .layout { measurable, constraints ->
         val full = track.pageSize
@@ -487,6 +515,7 @@ private fun SharedTransitionScope.fittedPage(
             val container = coordinates?.takeIf { it.isAttached }?.positionInRoot()
             val page = track.pageRest?.takeIf { it.isAttached }?.positionInRoot()
             val card = track.cardRest?.takeIf { it.isAttached }?.positionInRoot()
+            track.cardCorner = if (container != null && card != null) card - container else Offset.Unspecified
             val dx: Float
             val dy: Float
             if (container != null && page != null && card != null) {
