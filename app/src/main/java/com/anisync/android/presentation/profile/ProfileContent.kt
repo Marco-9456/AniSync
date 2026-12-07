@@ -267,7 +267,7 @@ fun ProfileContent(
             pagerState.animateScrollToPage(targetPage)
         }
     }
-    LaunchedEffect(pagerState, swipeTabs) {
+    LaunchedEffect(pagerState, swipeTabs, uiState.selectedTab) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
             swipeTabs.getOrNull(page)?.let { tab ->
                 if (uiState.selectedTab != tab) onAction(ProfileAction.SelectTab(tab))
