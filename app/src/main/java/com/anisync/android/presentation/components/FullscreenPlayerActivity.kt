@@ -174,6 +174,10 @@ internal object FullscreenVideoBridge {
     val volumeGain = mutableFloatStateOf(1f)
     val aniSkipSegments = mutableStateOf<List<AniSkipSegment>>(emptyList())
     val episodeLabel = mutableStateOf<String?>(null)
+    // Popup requests are event-based rather than tied to the fullscreen composable lifetime.
+    // This prevents a recreated fullscreen Dialog/player surface from replaying the same label.
+    val episodePopupEventId = mutableIntStateOf(0)
+    var handledEpisodePopupEventId: Int = 0
     val youtubeVideoId = mutableStateOf<String?>(null)
 }
 
@@ -236,11 +240,17 @@ internal fun FullscreenVideoContent(
     var playbackEndHandled by remember(player) { mutableStateOf(false) }
     var mediaTransitionKey by remember(player) { mutableIntStateOf(0) }
     val episodeLabel by FullscreenVideoBridge.episodeLabel
+    val episodePopupEventId by FullscreenVideoBridge.episodePopupEventId
     var episodePopupVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(episodeLabel) {
-        episodePopupVisible = !episodeLabel.isNullOrBlank()
-        if (episodePopupVisible) {
-            delay(4_000L)
+    LaunchedEffect(episodePopupEventId) {
+        // The fullscreen host can be recreated during Auto Next while retaining the same player.
+        // Only consume each popup request once across those recreations.
+        if (episodePopupEventId != FullscreenVideoBridge.handledEpisodePopupEventId) {
+            FullscreenVideoBridge.handledEpisodePopupEventId = episodePopupEventId
+            episodePopupVisible = !episodeLabel.isNullOrBlank()
+            if (episodePopupVisible) delay(4_000L)
+            episodePopupVisible = false
+        } else {
             episodePopupVisible = false
         }
     }
