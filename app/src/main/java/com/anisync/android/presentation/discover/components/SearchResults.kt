@@ -246,7 +246,6 @@ private class SearchResultSet(
                 entry = item,
                 titleLanguage = titleLanguage,
                 onClick = { actions.onMedia(item.mediaId) },
-                onAddToList = { actions.onAddToList(item.mediaId) },
                 selected = selected == SearchTarget.Media(item.mediaId),
                 modifier = modifier
             )
