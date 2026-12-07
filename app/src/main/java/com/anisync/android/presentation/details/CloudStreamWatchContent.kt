@@ -725,19 +725,6 @@ internal fun CloudStreamWatchContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f)
                                 )
                             }
-                            if (isWatched) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        "Ditonton",
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
                         }
                         if (watchProgress > 0f) {
                             Box(
