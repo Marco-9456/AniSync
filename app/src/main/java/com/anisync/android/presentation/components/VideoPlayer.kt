@@ -213,7 +213,7 @@ fun VideoPlayer(
     containerCornerRadius: Dp = 24.dp,
     playbackSpeedOverride: Float? = null,
     initialPositionMs: Long = 0L,
-    onPlaybackPositionChange: (Long, Long) -> Unit = {}
+    onPlaybackPositionChange: (Long, Long) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val hostActivity = remember(context) {
