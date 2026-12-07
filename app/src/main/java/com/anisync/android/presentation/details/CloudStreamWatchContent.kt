@@ -645,6 +645,9 @@ internal fun CloudStreamWatchContent(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${episodes.size} episode", style = MaterialTheme.typography.titleMedium)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(onClick = { newestFirst = !newestFirst }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        SortIcon(isAscending = !newestFirst, modifier = Modifier.padding(9.dp).size(24.dp))
+                    }
                     Box {
                         Surface(onClick = { displayMenuExpanded = true }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                             Text(when (episodeDisplayMode) { 1 -> "▦"; 2 -> "☷"; 3 -> "▤"; else -> "▤" }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), style = MaterialTheme.typography.titleMedium)
@@ -654,9 +657,6 @@ internal fun CloudStreamWatchContent(
                                 DropdownMenuItem(text = { Text(label) }, onClick = { setEpisodeDisplayMode(mode); displayMenuExpanded = false }, trailingIcon = { if (episodeDisplayMode == mode) Text("✓", color = MaterialTheme.colorScheme.primary) })
                             }
                         }
-                    }
-                    Surface(onClick = { newestFirst = !newestFirst }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        SortIcon(isAscending = !newestFirst, modifier = Modifier.padding(9.dp).size(24.dp))
                     }
                 }
             }
@@ -687,7 +687,7 @@ internal fun CloudStreamWatchContent(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowItems.forEach { item ->
                             val number = (item["episode"] as? Number)?.toInt() ?: (episodes.indexOf(item) + 1)
-                            Surface(onClick = { playEpisode(item) }, modifier = Modifier.weight(1f).aspectRatio(1.35f), shape = RoundedCornerShape(10.dp), color = if (trackedProgress != null && number <= trackedProgress) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
+                            Surface(onClick = { playEpisode(item) }, modifier = Modifier.weight(1f).aspectRatio(1f), shape = RoundedCornerShape(10.dp), color = if (trackedProgress != null && number <= trackedProgress) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
                                 Box(contentAlignment = Alignment.Center) { Text(number.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
                             }
                         }
