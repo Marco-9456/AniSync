@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import com.anisync.android.presentation.components.ColorImage
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
@@ -131,15 +131,16 @@ private fun OverviewTile(
             .width(width)
             .bouncyClickable(onClick = onClick, onClickLabel = name)
     ) {
-        AsyncImage(
+        ColorImage(
             model = imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            color = backgroundColor.toAniListCoverColor(),
+            fallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .width(width)
                 .height(height)
                 .clip(CoverShape)
-                .background(backgroundColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
         )
         belowImage?.invoke()
         Text(
