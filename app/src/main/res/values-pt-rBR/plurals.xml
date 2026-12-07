@@ -570,4 +570,19 @@
         <item quantity="many">%1$d nomes anteriores</item>
         <item quantity="other">%1$d nomes anteriores</item>
     </plurals>
+    <plurals name="data_usage_budget_resets">
+        <item quantity="one">Renova em %d segundo</item>
+        <item quantity="many">Renova em %d segundos</item>
+        <item quantity="other">Renova em %d segundos</item>
+    </plurals>
+    <plurals name="data_usage_budget_blocked">
+        <item quantity="one">Aguardando, requisições retornam em %d segundo</item>
+        <item quantity="many">Aguardando, requisições retornam em %d segundos</item>
+        <item quantity="other">Aguardando, requisições retornam em %d segundos</item>
+    </plurals>
+    <plurals name="data_usage_budget_limit">
+        <item quantity="one">de %d requisição nesse minuto</item>
+        <item quantity="many">de %d requisições nesse minuto</item>
+        <item quantity="other">de %d requisições nesse minuto</item>
+    </plurals>
 </resources>
