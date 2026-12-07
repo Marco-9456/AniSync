@@ -340,7 +340,7 @@ private fun BioPreviewBubble(about: String, onOpen: () -> Unit) {
     val haptic = rememberHapticFeedback()
     Layout(
         contents = listOf(
-            { AsyncRichTextRenderer(html = about, modifier = Modifier.fillMaxWidth()) },
+            { AsyncRichTextRenderer(html = about, modifier = Modifier.fillMaxWidth(), visibleHeight = BioPreviewHeight) },
             {
                 Box(
                     modifier = Modifier.background(

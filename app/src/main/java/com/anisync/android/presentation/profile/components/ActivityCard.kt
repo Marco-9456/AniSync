@@ -190,8 +190,8 @@ fun ActivityCard(
                 when {
                     // Overview teaser: a fixed line cap that opens the full activity on tap (non-interactive).
                     maxBodyLines != null -> {
-                        ClampedActivityBody(maxLines = maxBodyLines, fadeColor = containerColor) {
-                            ActivityCardBody(activity = activity)
+                        ClampedActivityBody(maxLines = maxBodyLines, fadeColor = containerColor) { visibleHeight ->
+                            ActivityCardBody(activity = activity, visibleHeight = visibleHeight)
                         }
                     }
                     // Full feed: cap long status/message bodies to a readable height with inline expand.
@@ -205,8 +205,8 @@ fun ActivityCard(
                             // (including on a peeking image or embedded link) opens the activity rather
                             // than firing the image viewer / following the link.
                             onBodyClick = open
-                        ) {
-                            ActivityCardBody(activity = activity)
+                        ) { visibleHeight ->
+                            ActivityCardBody(activity = activity, visibleHeight = visibleHeight)
                         }
                     }
                     else -> ActivityCardBody(activity = activity)
@@ -235,7 +235,7 @@ private fun ClampedActivityBody(
     maxLines: Int,
     fadeColor: Color,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+    content: @Composable (visibleHeight: Dp) -> Unit
 ) {
     val density = LocalDensity.current
     val lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
@@ -281,7 +281,7 @@ private fun ClampedActivityBody(
         // block and swallow the header↔body gap — the list-activity teaser then sat tighter here
         // than the same card in the Activity feed. A Column restores the intended spacing.
         Column(modifier = Modifier.fillMaxWidth()) {
-            content()
+            content(with(density) { maxHeightPx.toDp() })
         }
     }
 }
@@ -307,7 +307,7 @@ private fun CollapsibleActivityBody(
     fadeColor: Color,
     onBodyClick: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+    content: @Composable (visibleHeight: Dp) -> Unit
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var overflow by remember { mutableStateOf(false) }
@@ -348,7 +348,7 @@ private fun CollapsibleActivityBody(
             // See ClampedActivityBody: bodies are stacked siblings, so a Column keeps the leading
             // Spacer from overlapping the block and preserves the header↔body gap.
             Column(modifier = Modifier.fillMaxWidth()) {
-                content()
+                content(if (expanded) Dp.Unspecified else collapsedMaxHeight)
             }
             // Collapsed teaser: a transparent layer over the visible preview swallows taps on
             // peeking images / links and routes them to the card (open the activity). Drawn after
@@ -479,7 +479,7 @@ private fun ActivityCardHeader(
 
 /** Status and message bodies only — a list update is drawn by [ActivityListCard] instead. */
 @Composable
-private fun ActivityCardBody(activity: UserActivity) {
+private fun ActivityCardBody(activity: UserActivity, visibleHeight: Dp = Dp.Unspecified) {
     val rawHtml = activity.text.orEmpty()
     if (rawHtml.isNotBlank()) {
         Spacer(Modifier.height(12.dp))
@@ -489,7 +489,8 @@ private fun ActivityCardBody(activity: UserActivity) {
                 lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
             ),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            visibleHeight = visibleHeight
         )
     }
 }

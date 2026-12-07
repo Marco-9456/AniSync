@@ -84,7 +84,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.crossfade
@@ -112,7 +115,8 @@ fun AsyncRichTextRenderer(
     color: Color = MaterialTheme.colorScheme.onSurface,
     linkColor: Color = MaterialTheme.colorScheme.primary,
     codeBackground: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    spoilerColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    spoilerColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    visibleHeight: Dp = Dp.Unspecified
 ) {
     // Seeded from the parse cache, so a body re-entering composition (its card recycled back into
     // view) renders at full height immediately instead of re-parsing through the estimate→content
@@ -136,7 +140,8 @@ fun AsyncRichTextRenderer(
                 color = color,
                 linkColor = linkColor,
                 codeBackground = codeBackground,
-                spoilerColor = spoilerColor
+                spoilerColor = spoilerColor,
+                visibleHeight = visibleHeight
             )
         }
     }
@@ -325,23 +330,79 @@ fun RichTextRenderer(
     color: Color = MaterialTheme.colorScheme.onSurface,
     linkColor: Color = MaterialTheme.colorScheme.primary,
     codeBackground: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    spoilerColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    spoilerColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    visibleHeight: Dp = Dp.Unspecified
 ) {
     RichTextHost(parsedData, style, color, linkColor, codeBackground, spoilerColor) { scope ->
         SelectionContainer(modifier = modifier) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (visibleHeight.isSpecified) {
+                BlocksUpTo(scope, visibleHeight)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RenderBlocks(
+                        blocks = scope.parsed.blocks,
+                        style = scope.style,
+                        color = scope.color,
+                        linkColor = scope.linkColor,
+                        codeBackground = scope.codeBackground,
+                        spoilerColor = scope.spoilerColor,
+                        previews = scope.previews,
+                        onImageClick = scope.onImageClick,
+                        onLinkClick = scope.onLinkClick,
+                        linkListener = scope.linkListener
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The blocks as the column above lays them out, composed one at a time until one ends below
+ * [visibleHeight]. A collapsed post in a list composed every block it hid, link cards and images
+ * included, and its page paid for all of them again whenever it came back into view. Whenever a
+ * block is left out the body measures taller than [visibleHeight], so the caller still knows to
+ * offer Read more.
+ */
+@Composable
+private fun BlocksUpTo(scope: RichTextRenderScope, visibleHeight: Dp) {
+    val blocks = scope.parsed.blocks
+    // A float image wraps every block after it, so from there on the blocks are one layout.
+    val floatIndex = blocks.indexOfFirst {
+        it is RichTextBlock.Image && it.floatSide != RichTextFloat.None
+    }
+    val floats = floatIndex in 0 until blocks.lastIndex
+    val slots = if (floats) floatIndex + 1 else blocks.size
+
+    SubcomposeLayout { constraints ->
+        val limit = visibleHeight.roundToPx()
+        val gap = 8.dp.roundToPx()
+        val childConstraints = constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)
+        val placeables = ArrayList<Placeable>()
+        var height = 0
+        var slot = 0
+        while (slot < slots && (slot == 0 || height <= limit)) {
+            val end = if (floats && slot == floatIndex) blocks.size else slot + 1
+            subcompose(slot) {
                 RenderBlocks(
-                    blocks = scope.parsed.blocks,
-                    style = scope.style,
-                    color = scope.color,
-                    linkColor = scope.linkColor,
-                    codeBackground = scope.codeBackground,
-                    spoilerColor = scope.spoilerColor,
-                    previews = scope.previews,
-                    onImageClick = scope.onImageClick,
-                    onLinkClick = scope.onLinkClick,
-                    linkListener = scope.linkListener
+                    blocks.subList(slot, end), scope.style, scope.color, scope.linkColor,
+                    scope.codeBackground, scope.spoilerColor, scope.previews, scope.onImageClick,
+                    scope.onLinkClick, scope.linkListener
                 )
+            }.forEach { measurable ->
+                val placeable = measurable.measure(childConstraints)
+                if (placeables.isNotEmpty()) height += gap
+                placeables += placeable
+                height += placeable.height
+            }
+            slot++
+        }
+        val width = constraints.constrainWidth(placeables.maxOfOrNull { it.width } ?: 0)
+        layout(width, constraints.constrainHeight(height)) {
+            var y = 0
+            placeables.forEach { placeable ->
+                placeable.placeRelative(0, y)
+                y += placeable.height + gap
             }
         }
     }
