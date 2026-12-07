@@ -935,7 +935,9 @@ internal fun CloudStreamWatchContent(
                                 }
                             }
                         )
-                        if (episodePopupVisible) {
+                        // FullscreenVideoContent owns the episode label while fullscreen is active.
+                        // Suppress this inline copy to prevent the same episode popup appearing twice.
+                        if (episodePopupVisible && !fullscreenSessionActive) {
                             Surface(
                                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp),
                                 shape = RoundedCornerShape(10.dp),
