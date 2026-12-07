@@ -55,6 +55,9 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalLibraryStatuses
+import com.anisync.android.presentation.util.LocalLibraryEntryEditor
+import com.anisync.android.presentation.util.bouncyCombinedClickable
+import com.anisync.android.type.MediaType
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.toLabel
@@ -107,6 +110,7 @@ fun DiscoverSpotlight(
 ) {
     val shape = ExpressiveShapes.mediaCover
     val title = remember(item, titleLanguage) { item.getTitle(titleLanguage) }
+    val onEditEntry = LocalLibraryEntryEditor.current
     val artData = item.bannerUrl
     val cacheKey = TransitionKeys.imageCacheKey(TransitionKeys.DISCOVER_SPOTLIGHT, item.mediaId) +
         "-" + LocalCoverQuality.current.name + TransitionKeys.coverVersion(artData)
@@ -141,10 +145,13 @@ fun DiscoverSpotlight(
             )
             .clip(shape)
             .background(item.coverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(
+            .bouncyCombinedClickable(
                 onClick = onClick,
+                onLongClick = if (item.type == MediaType.ANIME) ({ onEditEntry(item) }) else null,
                 role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title)
+                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                onLongClickLabel = stringResource(R.string.a11y_action_edit_entry),
+                clipShape = shape
             )
             .semantics(mergeDescendants = true) {
                 contentDescription = title
