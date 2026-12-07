@@ -56,6 +56,7 @@ fun TranslateIconButton(
     var translatedText by remember(plainText) { mutableStateOf<String?>(null) }
     var isLoading by remember(plainText) { mutableStateOf(false) }
     var error by remember(plainText) { mutableStateOf(false) }
+    var retryToken by remember(plainText) { mutableStateOf(0) }
 
     IconButton(
         onClick = { showDialog = true },
@@ -71,7 +72,7 @@ fun TranslateIconButton(
     }
 
     if (showDialog) {
-        LaunchedEffect(plainText) {
+        LaunchedEffect(plainText, retryToken) {
             if (translatedText == null && !isLoading) {
                 isLoading = true
                 error = false
@@ -127,6 +128,7 @@ fun TranslateIconButton(
                     TextButton(onClick = {
                         translatedText = null
                         error = false
+                        retryToken++
                     }) { Text("Coba lagi") }
                 }
                 TextButton(onClick = { showDialog = false }) {
