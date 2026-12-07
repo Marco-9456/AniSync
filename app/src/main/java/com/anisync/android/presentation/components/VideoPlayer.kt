@@ -926,7 +926,7 @@ private class CinematicBackdropView(context: Context) : android.view.View(contex
 
     fun capture(source: TextureView, blurDp: Float, zoomFactor: Float) {
         if (!source.isAvailable || source.width <= 0 || source.height <= 0) return
-        val width = 320
+        val width = 640
         val height = (width.toFloat() * source.height / source.width).toInt().coerceAtLeast(1)
         if (frame == null || frameWidth != width || frameHeight != height) {
             frame?.recycle()
