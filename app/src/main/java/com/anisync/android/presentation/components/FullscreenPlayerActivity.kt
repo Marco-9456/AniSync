@@ -84,6 +84,7 @@ internal object PlayerPreferences {
     private const val CINEMATIC_BRIGHTNESS = "cinematic_brightness"
     private const val CINEMATIC_VIGNETTE = "cinematic_vignette"
     private const val CINEMATIC_ZOOM = "cinematic_zoom"
+    private const val CINEMATIC_RESOLUTION = "cinematic_resolution_percent"
     private const val STRETCH_SCALE = "stretch_scale"
     private const val REMEMBER_PLAYBACK_STATE = "remember_playback_state"
 
@@ -129,6 +130,8 @@ internal object PlayerPreferences {
     fun cinematicVignette(context: android.content.Context) = prefs(context).getFloat(CINEMATIC_VIGNETTE, 0f).coerceIn(0f, 1f)
     fun setCinematicVignette(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(CINEMATIC_VIGNETTE, value.coerceIn(0f, 1f)).apply() }
     fun cinematicZoom(context: android.content.Context) = prefs(context).getFloat(CINEMATIC_ZOOM, 1.22f).coerceIn(1f, 1.8f)
+    fun cinematicResolutionPercent(context: android.content.Context) = prefs(context).getFloat(CINEMATIC_RESOLUTION, 50f).coerceIn(0f, 100f)
+    fun setCinematicResolutionPercent(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(CINEMATIC_RESOLUTION, value.coerceIn(0f, 100f)).apply() }
     fun setCinematicZoom(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(CINEMATIC_ZOOM, value.coerceIn(1f, 1.8f)).apply() }
     fun rememberPlaybackState(context: android.content.Context) = prefs(context).getBoolean(REMEMBER_PLAYBACK_STATE, true)
     fun setRememberPlaybackState(context: android.content.Context, value: Boolean) {
