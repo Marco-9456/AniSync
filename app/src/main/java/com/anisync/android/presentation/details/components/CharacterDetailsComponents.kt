@@ -615,7 +615,8 @@ fun ExpandableBiography(html: String) {
                     text = html,
                     iconSize = 18.dp,
                     tint = MaterialTheme.colorScheme.primary,
-                    onTranslationChange = { translatedHtml = it }
+                    onTranslationChange = { translatedHtml = it },
+                    autoTranslate = true
                 )
             }
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
@@ -682,7 +683,8 @@ fun ExpandableSynopsis(text: String) {
                     text = text,
                     iconSize = 18.dp,
                     tint = MaterialTheme.colorScheme.primary,
-                    onTranslationChange = { translatedSynopsis = it }
+                    onTranslationChange = { translatedSynopsis = it },
+                    autoTranslate = true
                 )
             }
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
