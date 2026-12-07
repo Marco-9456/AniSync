@@ -227,7 +227,7 @@ private fun RecapTop(
                     modifier = Modifier.width(if (rankSize > 16) 16.dp else 14.dp),
                 )
                 Spacer(Modifier.width(10.dp))
-                CardPicture(title.coverUrl, RoundedCornerShape(coverCorner), Modifier.size(cover.first, cover.second))
+                CardPicture(title.coverUrl, RoundedCornerShape(coverCorner), Modifier.size(cover.first, cover.second), placeholderColor = title.color)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
