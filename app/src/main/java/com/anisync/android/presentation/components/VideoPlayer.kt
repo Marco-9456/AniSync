@@ -935,7 +935,8 @@ private class CinematicBackdropView(context: Context) : android.view.View(contex
             frameHeight = height
         }
         try {
-            source.getBitmap(frame)
+            val targetFrame = frame ?: return
+            source.getBitmap(targetFrame)
             zoom = zoomFactor.coerceIn(1f, 1.8f)
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 val radius = blurDp * resources.displayMetrics.density
