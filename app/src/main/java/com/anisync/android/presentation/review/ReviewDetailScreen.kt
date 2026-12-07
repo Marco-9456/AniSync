@@ -83,6 +83,7 @@ fun ReviewDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var translatedReviewBody by remember(reviewId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(reviewId) { viewModel.load(reviewId) }
 
@@ -97,7 +98,8 @@ fun ReviewDetailScreen(
             actions = {
                 TranslateIconButton(
                     text = uiState.review?.body,
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    onTranslationChange = { translatedReviewBody = it }
                 )
                 IconButton(
                     onClick = {
@@ -144,7 +146,7 @@ fun ReviewDetailScreen(
                     // Column every one of them composed and started a request the moment the screen
                     // opened, which is what made a long review crawl. The body is emitted as lazy items
                     // instead, so only what is on screen composes — and only that fetches.
-                    val parsedBody = rememberParsedRichText(review.body)
+                    val parsedBody = rememberParsedRichText(translatedReviewBody ?: review.body)
                     val emptyBody = remember { ParsedRichText(emptyList(), emptyList()) }
 
                     // The screen draws edge to edge, so the list has to hold its own bottom inset or
