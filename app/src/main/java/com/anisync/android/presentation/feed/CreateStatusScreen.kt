@@ -22,6 +22,7 @@ fun CreateStatusScreen(
     viewModel: CreateStatusViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val heldPrivatePost by viewModel.heldPrivatePost.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -42,4 +43,11 @@ fun CreateStatusScreen(
         onSubmit = { viewModel.submit(it) },
         onDismiss = onBackClick
     )
+
+    if (heldPrivatePost != null) {
+        PrivatePostDialog(
+            onConfirm = viewModel::confirmPrivatePost,
+            onDismiss = viewModel::dismissPrivatePost
+        )
+    }
 }

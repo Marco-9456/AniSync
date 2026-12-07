@@ -1656,6 +1656,9 @@
     <string name="profile_person_menu">More for %1$s</string>
     <string name="profile_people_counts">%1$s following  ·  %2$s followers</string>
     <string name="status_posted">Status posted</string>
+    <string name="status_private_account_title">Private account</string>
+    <string name="status_private_account_body">Your account is private, so nobody except you will be able to see this status. Post it anyway?</string>
+    <string name="status_private_account_confirm">Post anyway</string>
     <string name="list_created">List \'%s\' created.</string>
     <string name="list_deleted">List \'%s\' deleted.</string>
     <string name="thread_unsaved">Thread unsaved</string>

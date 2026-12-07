@@ -53,24 +53,45 @@ class CreateStatusViewModel @Inject constructor(
     private val _events = MutableSharedFlow<CreateStatusEvent>(extraBufferCapacity = 1)
     val events: SharedFlow<CreateStatusEvent> = _events.asSharedFlow()
 
+    private val privateGate = PrivatePostGate(repository::viewerIsPrivate)
+
+    /** A private account's status, held while the person is asked whether to post it. */
+    val heldPrivatePost: StateFlow<String?> = privateGate.held
+
     fun submit(body: String) {
         if (_uiState.value.isSubmitting) return
         val trimmed = body.trim()
         if (trimmed.isEmpty()) return
+        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
-            when (val result = repository.saveTextActivity(trimmed)) {
-                is Result.Success -> {
-                    activityEventBus.publish(ActivityUpdate(id = 0, created = true))
-                    _uiState.update { it.copy(isSubmitting = false) }
-                    toastManager.showToast(ToastType.SUCCESS, R.string.status_posted)
-                    _events.tryEmit(CreateStatusEvent.Posted)
-                }
+            if (privateGate.admits(trimmed)) {
+                post(trimmed)
+            } else {
+                _uiState.update { it.copy(isSubmitting = false) }
+            }
+        }
+    }
 
-                is Result.Error -> {
-                    _uiState.update { it.copy(isSubmitting = false) }
-                    toastManager.showResultError(result)
-                }
+    fun confirmPrivatePost() {
+        val text = privateGate.confirm() ?: return
+        _uiState.update { it.copy(isSubmitting = true) }
+        viewModelScope.launch { post(text) }
+    }
+
+    fun dismissPrivatePost() = privateGate.dismiss()
+
+    private suspend fun post(text: String) {
+        when (val result = repository.saveTextActivity(text)) {
+            is Result.Success -> {
+                activityEventBus.publish(ActivityUpdate(id = 0, created = true))
+                _uiState.update { it.copy(isSubmitting = false) }
+                toastManager.showToast(ToastType.SUCCESS, R.string.status_posted)
+                _events.tryEmit(CreateStatusEvent.Posted)
+            }
+
+            is Result.Error -> {
+                _uiState.update { it.copy(isSubmitting = false) }
+                toastManager.showResultError(result)
             }
         }
     }
