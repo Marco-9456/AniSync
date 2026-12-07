@@ -10,6 +10,8 @@ import com.anisync.android.SearchMediaQuery
 import com.anisync.android.data.mapper.mapFuzzyDateToLong
 import com.anisync.android.data.mapper.toMediaSort
 import com.anisync.android.data.util.safeApiCall
+import com.anisync.android.data.util.dataOrThrow
+import kotlinx.coroutines.CancellationException
 import com.anisync.android.domain.GroupedSearchResults
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryStatus
@@ -265,7 +267,9 @@ class SearchRepositoryImpl @Inject constructor(
                 ).fetchPolicy(FetchPolicy.NetworkOnly).execute()
 
                 val firstResponse = if (randomSort) fetchPage(1) else null
-                val firstData = firstResponse?.data
+                // Treat transport/GraphQL failures as errors instead of silently converting a
+                // null payload into an empty result list.
+                val firstData = firstResponse?.dataOrThrow()
                 val totalItems = when {
                     wantAnime -> firstData?.anime?.pageInfo?.total
                     wantManga -> firstData?.manga?.pageInfo?.total
@@ -279,8 +283,23 @@ class SearchRepositoryImpl @Inject constructor(
                         page
                     )
                 } else page
-                val response = if (randomSort && requestedPage == 1) firstResponse!! else fetchPage(requestedPage)
-                val entityData = response.data
+                // Random mode needs a second request when the selected page isn't page 1.
+                // If that extra request is throttled or fails, keep the already successful
+                // filtered first page rather than showing a misleading "no results" state.
+                val response = if (randomSort && requestedPage == 1) {
+                    firstResponse!!
+                } else if (randomSort) {
+                    try {
+                        fetchPage(requestedPage).also { it.dataOrThrow() }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        firstResponse!!
+                    }
+                } else {
+                    fetchPage(requestedPage)
+                }
+                val entityData = response.dataOrThrow()
                 val animePage = entityData?.anime
                 val mangaPage = entityData?.manga
 
