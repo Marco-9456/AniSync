@@ -50,10 +50,15 @@ fun OnboardingStepScaffold(
                 .padding(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(OnboardingPaneGap)
         ) {
-            OnboardingCentredScroll(
+            OnboardingContextPane(
                 modifier = Modifier
                     .weight(OnboardingContextPaneWeight)
-                    .fillMaxHeight()
+                    .fillMaxHeight(),
+                action = {
+                    OnboardingNote(text = note, modifier = Modifier.onboardingCascade(firstIndex))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OnboardingPrimaryButton(text = stringResource(R.string.onboarding_continue), onClick = onContinue)
+                }
             ) {
                 OnboardingHeadline(headline)
                 Spacer(modifier = Modifier.height(12.dp))
@@ -63,9 +68,6 @@ fun OnboardingStepScaffold(
                     summary(Modifier.onboardingCascade(2))
                 }
                 Spacer(modifier = Modifier.height(28.dp))
-                OnboardingNote(text = note, modifier = Modifier.onboardingCascade(firstIndex))
-                Spacer(modifier = Modifier.height(16.dp))
-                OnboardingPrimaryButton(text = stringResource(R.string.onboarding_continue), onClick = onContinue)
             }
 
             OnboardingCentredScroll(

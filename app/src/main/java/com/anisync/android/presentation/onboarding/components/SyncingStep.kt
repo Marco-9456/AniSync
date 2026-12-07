@@ -169,22 +169,24 @@ private fun WideSyncing(
             .padding(vertical = if (compactHeight) 12.dp else 24.dp),
         horizontalArrangement = Arrangement.spacedBy(OnboardingPaneGap)
     ) {
-        OnboardingCentredScroll(
+        OnboardingContextPane(
             modifier = Modifier
                 .weight(OnboardingContextPaneWeight)
-                .fillMaxHeight()
+                .fillMaxHeight(),
+            action = {
+                OnboardingNote(
+                    text = stringResource(R.string.onboarding_sync_keep_going),
+                    modifier = Modifier.onboardingCascade(1)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OnboardingPrimaryButton(
+                    text = stringResource(R.string.onboarding_continue),
+                    onClick = onContinue
+                )
+            }
         ) {
             WideAccountHeader(username = username, avatarUrl = avatarUrl, bannerUrl = bannerUrl)
             Spacer(modifier = Modifier.height(if (compactHeight) 20.dp else 28.dp))
-            OnboardingNote(
-                text = stringResource(R.string.onboarding_sync_keep_going),
-                modifier = Modifier.onboardingCascade(1)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            OnboardingPrimaryButton(
-                text = stringResource(R.string.onboarding_continue),
-                onClick = onContinue
-            )
         }
 
         OnboardingCentredScroll(

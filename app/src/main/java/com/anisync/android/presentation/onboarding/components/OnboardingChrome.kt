@@ -137,6 +137,37 @@ fun OnboardingCentredScroll(
     }
 }
 
+/**
+ * The left pane of a wide step: [content] with [action] under it, centred together while they fit.
+ * In a window too short for both, like a phone held sideways, [content] scrolls and [action] stays
+ * in view beneath it.
+ */
+@Composable
+fun OnboardingContextPane(
+    action: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val scrollState = rememberScrollState()
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = horizontalAlignment
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .fillMaxWidth()
+                .verticalScrollFades(scrollState, OnboardingScrollFade)
+                .verticalScroll(scrollState),
+            horizontalAlignment = horizontalAlignment,
+            content = content
+        )
+        action()
+    }
+}
+
 /** How far a step fades out toward an edge it can still scroll past. */
 val OnboardingScrollFade = 24.dp
 

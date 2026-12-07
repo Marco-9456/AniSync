@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -53,6 +54,7 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
 import com.anisync.android.R
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.rememberAnimationsEnabled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -161,21 +163,29 @@ private fun WideAllSet(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val compactHeight = LocalAdaptiveInfo.current.isCompactHeight
     Row(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = OnboardingWidePadding)
-            .padding(vertical = 24.dp),
+            .padding(vertical = if (compactHeight) 12.dp else 24.dp),
         horizontalArrangement = Arrangement.spacedBy(OnboardingPaneGap)
     ) {
-        OnboardingCentredScroll(
+        OnboardingContextPane(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            action = {
+                OnboardingPrimaryButton(
+                    text = stringResource(R.string.onboarding_done_cta),
+                    onClick = onFinish,
+                    modifier = Modifier.widthIn(max = 360.dp)
+                )
+            }
         ) {
-            CompletionEmblem()
-            Spacer(modifier = Modifier.height(28.dp))
+            CompletionEmblem(diameter = if (compactHeight) CompactEmblemSize else EmblemSize)
+            Spacer(modifier = Modifier.height(if (compactHeight) 20.dp else 28.dp))
             Text(
                 text = stringResource(R.string.onboarding_done_headline),
                 style = MaterialTheme.typography.displaySmall,
@@ -193,11 +203,6 @@ private fun WideAllSet(
                 modifier = Modifier.onboardingCascade(2)
             )
             Spacer(modifier = Modifier.height(32.dp))
-            OnboardingPrimaryButton(
-                text = stringResource(R.string.onboarding_done_cta),
-                onClick = onFinish,
-                modifier = Modifier.widthIn(max = 360.dp)
-            )
         }
 
         OnboardingCentredScroll(
@@ -219,7 +224,7 @@ private fun WideAllSet(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CompletionEmblem() {
+private fun CompletionEmblem(diameter: Dp = EmblemSize) {
     val animate = rememberAnimationsEnabled()
     val bloom = remember { Animatable(if (animate) 0f else 1f) }
     val check = remember { Animatable(if (animate) 0f else 1f) }
@@ -240,7 +245,7 @@ private fun CompletionEmblem() {
 
     Box(
         modifier = Modifier
-            .size(150.dp)
+            .size(diameter)
             .graphicsLayer {
                 val scale = lerp(EmblemStartScale, 1f, bloom.value)
                 scaleX = scale
@@ -265,7 +270,7 @@ private fun CompletionEmblem() {
             contentDescription = null,
             tint = OnboardingAccents.Green,
             modifier = Modifier
-                .size(64.dp)
+                .fillMaxSize(CheckFraction)
                 .graphicsLayer {
                     scaleX = check.value
                     scaleY = check.value
@@ -275,6 +280,9 @@ private fun CompletionEmblem() {
     }
 }
 
+private val EmblemSize = 150.dp
+private val CompactEmblemSize = 100.dp
+private const val CheckFraction = 0.43f
 private const val EmblemStartScale = 0.4f
 private const val EmblemTurnDegrees = -90f
 private const val CheckDelayMillis = 220L
