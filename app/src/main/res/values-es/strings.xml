@@ -341,7 +341,6 @@
     <string name="notifications_title">Notificaciones</string>
     <string name="notifications_filter_all">Todas</string>
     <string name="notifications_filter_airing">En emisión</string>
-    <string name="notifications_filter_status">Estado</string>
     <string name="notifications_filter_messages">Mensajes</string>
     <string name="notifications_filter_forum">Foro</string>
     <string name="notifications_filter_follows">Seguidores</string>
