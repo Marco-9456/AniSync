@@ -85,6 +85,7 @@ internal object PlayerPreferences {
     private const val CINEMATIC_VIGNETTE = "cinematic_vignette"
     private const val CINEMATIC_ZOOM = "cinematic_zoom"
     private const val STRETCH_SCALE = "stretch_scale"
+    private const val REMEMBER_PLAYBACK_STATE = "remember_playback_state"
 
     private fun prefs(context: android.content.Context) =
         context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
@@ -129,6 +130,10 @@ internal object PlayerPreferences {
     fun setCinematicVignette(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(CINEMATIC_VIGNETTE, value.coerceIn(0f, 1f)).apply() }
     fun cinematicZoom(context: android.content.Context) = prefs(context).getFloat(CINEMATIC_ZOOM, 1.22f).coerceIn(1f, 1.8f)
     fun setCinematicZoom(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(CINEMATIC_ZOOM, value.coerceIn(1f, 1.8f)).apply() }
+    fun rememberPlaybackState(context: android.content.Context) = prefs(context).getBoolean(REMEMBER_PLAYBACK_STATE, true)
+    fun setRememberPlaybackState(context: android.content.Context, value: Boolean) {
+        prefs(context).edit().putBoolean(REMEMBER_PLAYBACK_STATE, value).apply()
+    }
     fun stretchScale(context: android.content.Context) = prefs(context).getFloat(STRETCH_SCALE, 1f).coerceIn(0.45f, 2.5f)
     fun setStretchScale(context: android.content.Context, value: Float) {
         prefs(context).edit().putFloat(STRETCH_SCALE, value.coerceIn(0.45f, 2.5f)).apply()
