@@ -239,13 +239,13 @@ fun ProfileContent(
     val swipeTabs = listOf(
         ProfileTab.OVERVIEW,
         if (uiState.selectedTab.isList) uiState.selectedTab else uiState.lastListTab,
-        ProfileTab.STATS,
-        ProfileTab.ACTIVITY
+        ProfileTab.ACTIVITY,
+        ProfileTab.STATS
     )
     val initialSwipePage = when {
         uiState.selectedTab == ProfileTab.OVERVIEW -> 0
         uiState.selectedTab.isList -> 1
-        uiState.selectedTab == ProfileTab.STATS -> 2
+        uiState.selectedTab == ProfileTab.ACTIVITY -> 2
         else -> 3
     }
     val pagerState = rememberPagerState(initialPage = initialSwipePage, pageCount = { swipeTabs.size })
@@ -255,12 +255,12 @@ fun ProfileContent(
     val rails = remember { ProfileRails() }
 
     // Tapping a strip tab and swiping the pager always select the same profile tab.
-    LaunchedEffect(uiState.selectedTab, swipeTabs) {
+    LaunchedEffect(uiState.selectedTab, swipeTabs, pagerState.isScrollInProgress) {
         val targetPage = when {
             uiState.selectedTab == ProfileTab.OVERVIEW -> 0
             uiState.selectedTab.isList -> 1
-            uiState.selectedTab == ProfileTab.STATS -> 2
-            uiState.selectedTab == ProfileTab.ACTIVITY -> 3
+            uiState.selectedTab == ProfileTab.ACTIVITY -> 2
+            uiState.selectedTab == ProfileTab.STATS -> 3
             else -> -1
         }
         if (targetPage >= 0 && pagerState.currentPage != targetPage && !pagerState.isScrollInProgress) {
@@ -414,7 +414,9 @@ fun ProfileContent(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
                 pageSpacing = 0.dp,
-                beyondViewportPageCount = 1,
+                // Keep all four profile pages composed. Otherwise a non-adjacent tab is disposed
+                // and rebuilt on every visit, flashing its content as if it were loading again.
+                beyondViewportPageCount = swipeTabs.size - 1,
                 key = { page -> swipeTabs[page].name }
             ) { page ->
                 val pageTab = swipeTabs[page]
