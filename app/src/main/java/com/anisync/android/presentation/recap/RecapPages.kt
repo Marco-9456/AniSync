@@ -257,11 +257,11 @@ private fun StoryShape.shape(): Shape = when (this) {
 }
 
 @Composable
-private fun ShapedCover(url: String?, shape: Shape, modifier: Modifier, shadow: Boolean = true, mediaId: Int? = null) {
+private fun ShapedCover(url: String?, shape: Shape, modifier: Modifier, shadow: Boolean = true, mediaId: Int? = null, color: Color? = null) {
     val onMediaClick = LocalRecapMediaClick.current
     val imageModifier = if (shadow) modifier.dropShadow(shape, CoverShadow) else modifier
     val clickableModifier = if (mediaId != null) imageModifier.clickable { onMediaClick(mediaId) } else imageModifier
-    CardPicture(url = url, shape = shape, modifier = clickableModifier)
+    CardPicture(url = url, shape = shape, modifier = clickableModifier, placeholderColor = color)
 }
 
 @Composable
@@ -375,7 +375,7 @@ private fun Collage(story: StoryModel, spots: List<CollageSpot>) {
     spots.sortedByDescending { it.rank }.forEach { spot ->
         if (spot.rank >= covers.size) return@forEach
         val shape = spot.shape?.shape() ?: arch(spot.width, spot.corner ?: 24.dp)
-        ShapedCover(covers[spot.rank], shape, Modifier.offset(spot.x, spot.y).size(spot.width, spot.height), mediaId = story.recap.ranked.getOrNull(spot.rank)?.mediaId)
+        ShapedCover(covers[spot.rank], shape, Modifier.offset(spot.x, spot.y).size(spot.width, spot.height), mediaId = story.recap.ranked.getOrNull(spot.rank)?.mediaId, color = story.recap.ranked.getOrNull(spot.rank)?.let { story.title(it.mediaId)?.color })
     }
 }
 
@@ -568,7 +568,7 @@ private fun MostWatched(story: StoryModel) {
     val title = story.title(top.mediaId)
     Column(Modifier.fillMaxSize().padding(top = 146.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Eyebrow(stringResource(R.string.recap_most_watched_eyebrow), align = TextAlign.Center)
-        ShapedCover(title?.coverUrl, arch(240.dp, 28.dp), Modifier.padding(top = 14.dp).size(240.dp, 340.dp), mediaId = top.mediaId)
+        ShapedCover(title?.coverUrl, arch(240.dp, 28.dp), Modifier.padding(top = 14.dp).size(240.dp, 340.dp), mediaId = top.mediaId, color = title?.color)
         FrameText(
             text = title?.title.orEmpty(),
             style = titleWide.style(32.sp, 38.sp, (-0.5).sp),
@@ -744,6 +744,7 @@ private fun RankedTitleRow(story: StoryModel, ranked: com.anisync.android.domain
             ),
             shadow = false,
             mediaId = ranked.mediaId,
+            color = title?.color,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             FrameText(
@@ -936,7 +937,7 @@ private fun Finished(story: StoryModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { id ->
                             Box(Modifier.size(132.dp, 186.dp)) {
-                                ShapedCover(story.title(id)?.coverUrl, RoundedCornerShape(20.dp), Modifier.fillMaxSize(), shadow = false, mediaId = id)
+                                ShapedCover(story.title(id)?.coverUrl, RoundedCornerShape(20.dp), Modifier.fillMaxSize(), shadow = false, mediaId = id, color = story.title(id)?.color)
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
@@ -1494,7 +1495,7 @@ private fun YearHabits(story: StoryModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (top != null) ShapedCover(top.coverUrl, RoundedCornerShape(10.dp), Modifier.size(44.dp, 62.dp), shadow = false, mediaId = manga.topMediaId)
+                    if (top != null) ShapedCover(top.coverUrl, RoundedCornerShape(10.dp), Modifier.size(44.dp, 62.dp), shadow = false, mediaId = manga.topMediaId, color = top.color)
                     Column(Modifier.weight(1f)) {
                         FrameText(
                             pluralStringResourceOrDefault(R.plurals.recap_manga_chapter_count, manga.chapters, count(manga.chapters)),
