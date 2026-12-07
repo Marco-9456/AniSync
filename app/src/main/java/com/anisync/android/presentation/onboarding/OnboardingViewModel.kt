@@ -35,9 +35,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Drives the first-run flow. Steps advance in one direction only, and the two that mutate anything
- * — the account import and the personalise choices — write through to the same repositories and
- * [AppSettings] the rest of the app reads, so nothing here is a parallel copy of app state.
+ * Drives the first-run flow. The account import and every choice along the way write through to the
+ * same repositories and [AppSettings] the rest of the app reads, so nothing here is a parallel copy
+ * of app state.
  */
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
@@ -101,7 +101,7 @@ class OnboardingViewModel @Inject constructor(
             OnboardingAction.Finish -> appSettings.completeOnboarding()
             OnboardingAction.RefreshPermissions -> refreshPermissions()
 
-            // The OS permission and AniSync's own master switch are separate gates; granting one
+            // The OS permission and AniSync's own master switch are separate gates. Granting one
             // during onboarding without the other would leave the poll scheduled but silent.
             OnboardingAction.EnableNotifications -> {
                 appSettings.setNotificationsEnabled(true)
@@ -180,7 +180,7 @@ class OnboardingViewModel @Inject constructor(
 
     /**
      * A replay reuses this ViewModel: it is scoped to the activity, and the flow leaving composition
-     * does not clear that store. So the flag turning true is what rewinds the steps — without this a
+     * does not clear that store. So the flag turning true is what rewinds the steps. Without it a
      * second run would resume on whatever screen the first one ended on.
      */
     private fun observeReplayRequests() {
@@ -289,7 +289,7 @@ class OnboardingViewModel @Inject constructor(
                         avatarUrl = account?.avatarUrl ?: avatarUrl
                     )
                 }
-                // A sign-in that lands mid-flow carries the welcome step forward on its own; a
+                // A sign-in that lands mid-flow carries the welcome step forward on its own. A
                 // replay that merely started signed in must not.
                 if (loggedIn && !wasLoggedIn && _uiState.value.step == OnboardingStep.WELCOME) {
                     advance()
@@ -343,7 +343,7 @@ class OnboardingViewModel @Inject constructor(
             }
         }
         // AniSync's own notification switch is half of what the alerts row reports, so the row has
-        // to move when it does — granting the OS permission alone leaves the app silent.
+        // to move when it does. Granting the OS permission alone leaves the app silent.
         viewModelScope.launch {
             appSettings.notificationsEnabled.collect { refreshPermissions() }
         }

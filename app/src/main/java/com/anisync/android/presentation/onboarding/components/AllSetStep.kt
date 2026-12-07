@@ -59,13 +59,13 @@ import com.anisync.android.presentation.util.rememberAnimationsEnabled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The closing screen is a single centred statement; it gains nothing from a tablet's width. */
+/** The closing screen is one centred statement and gains nothing from a tablet's width. */
 private val DoneMaxWidth = 560.dp
 
 /**
  * The closing screen: one line on where things stand, then the one thing worth doing next. The
- * widget nudge renders the same rows the widget picker shows, so what the user taps to add looks
- * like what they saw a moment ago in the picker.
+ * widget nudge draws the rows of the widget's own preview, so the system dialog it opens shows what
+ * the user just tapped.
  */
 @Composable
 fun AllSetStep(
@@ -359,8 +359,8 @@ private fun WidgetNudge(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * One row of the Up Next widget, in the widget's own palette rather than the app theme — these
- * colours resolve to the system accent on API 31+ exactly as the real widget does.
+ * One row of the Up Next widget in the widget's resource palette rather than the app theme, the
+ * colours its preview in the picker and the pin dialog is drawn in.
  */
 @Composable
 private fun WidgetPreviewRow(

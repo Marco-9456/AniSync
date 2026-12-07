@@ -195,7 +195,7 @@ fun Modifier.onboardingColumn(max: Dp = OnboardingColumnMaxWidth): Modifier {
 }
 
 /**
- * Status hues the flow uses for the permission plates and the completion pills. They are semantic
+ * Status hues the flow uses for the permission plates and the completion emblem. They are semantic
  * (this is on, this is off, this is waiting) rather than themed, so they stay legible against every
  * accent the user can pick on the personalise step.
  */
