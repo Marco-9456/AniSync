@@ -711,10 +711,10 @@
     <string name="settings_open_in_web">Abrir na web</string>
     <string name="options_conflict_title">Configurações mudaram em outro lugar</string>
     <string name="options_conflict_intro">Essas opções mudaram no site do AniList e estão diferentes deste dispositivo:</string>
-    <string name="options_conflict_field_values">Este dispositivo: %1$s · Website: %2$s</string>
-    <string name="options_conflict_question">Manter as informações deste dispositivo, ou usar do Website?</string>
+    <string name="options_conflict_field_values">Este dispositivo: %1$s · Site: %2$s</string>
+    <string name="options_conflict_question">Manter as informações deste dispositivo, ou usar do site?</string>
     <string name="options_conflict_keep_local">Manter deste dispositivo</string>
-    <string name="options_conflict_use_website">Usar do website</string>
+    <string name="options_conflict_use_website">Usar do site</string>
     <string name="forum_search_prompt">Procura por discussões, ou filtrar por mídia, categoria, autor ou ordenação</string>
     <string name="forum_discussions_title">Discussões</string>
     <string name="forum_discussions_empty">Ainda sem discussões — comece uma</string>
@@ -2668,4 +2668,23 @@
     <string name="dev_ledger_clear">Limpar sessão</string>
     <string name="dev_ledger_entry_cost">%1$d unidades, %2$s</string>
     <string name="dev_ledger_entry_detail">%1$s · %2$s · %3$s · aguardou %4$d ms · restante %5$s</string>
+    <string name="onboarding_sync_signed_in_with">Conectado com AniList</string>
+    <string name="onboarding_sync_welcome">Bem-vindo, %1$s</string>
+    <string name="onboarding_sync_welcome_fallback">Bem-vindo</string>
+    <string name="onboarding_sync_lede">Suas listas estão sendo trazidas do AniList. Isso acontece apenas uma vez.</string>
+    <string name="onboarding_sync_card_title">Trazendo a sua conta</string>
+    <string name="onboarding_sync_count">%1$d de %2$d</string>
+    <string name="onboarding_sync_keep_going">Você pode continuar agora. As suas listas continuam sincronizando em segundo plano.</string>
+    <string name="onboarding_personalise_display_size">TAMANHO DA TELA</string>
+    <string name="onboarding_personalise_bottom_bar">BARRA INFERIOR</string>
+    <string name="onboarding_tracking_headline">Como você rastreia</string>
+    <string name="onboarding_tracking_body">Títulos e pontuações seguem sua conta do AniList, então uma mudança aqui é mostrada no site também.</string>
+    <string name="onboarding_tracking_scoring">PONTUAÇÃO</string>
+    <string name="onboarding_tracking_note">\"Abrir em\" aplica-se somente a este dispositivo.</string>
+    <string name="onboarding_score_point_100">100 pontos</string>
+    <string name="onboarding_score_point_10_decimal">10 pontos decimais</string>
+    <string name="onboarding_score_point_10">10 pontos</string>
+    <string name="onboarding_score_point_5">5 estrelas</string>
+    <string name="onboarding_score_point_3">3 pontos (smiley)</string>
+    <string name="onboarding_done_body_alerts_off">Suas listas estão aqui. Ligue os alertas a qualquer momento em Configurações.</string>
 </resources>
