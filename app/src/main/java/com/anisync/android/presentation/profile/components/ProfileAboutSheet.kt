@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -38,8 +39,11 @@ import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.navigation.CoverMorph
 import com.anisync.android.presentation.navigation.LocalAppTransitions
 import com.anisync.android.presentation.navigation.LocalCoverMorph
+import com.anisync.android.presentation.navigation.LocalMorphAnchor
 import com.anisync.android.presentation.navigation.LocalNavEntryId
+import com.anisync.android.presentation.navigation.MorphAnchor
 import com.anisync.android.presentation.navigation.coverMorphPage
+import com.anisync.android.presentation.navigation.morphAnchor
 import com.anisync.android.presentation.profile.sections.ProfileAboutContent
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalMainNavBarSuppressor
@@ -141,6 +145,7 @@ fun ProfileAboutOverlay(
     val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
     // Scope the local CoverMorph strictly to the overlay wrapper so inline link cards inside
     // the bio continue to use NavHost's shared transition locals.
+    val anchor = remember { MorphAnchor() }
     var pageMorph: Modifier = Modifier
     if (aboutSharedTransitionScope != null) {
         CompositionLocalProvider(
@@ -153,6 +158,7 @@ fun ProfileAboutOverlay(
                     key = morphKey,
                     animatedVisibilityScope = animatedVisibilityScope,
                     shape = RectangleShape,
+                    anchor = anchor,
                 )
             }
         }
@@ -177,36 +183,39 @@ fun ProfileAboutOverlay(
                 }
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            CollapsingTopBarScaffold(
-                title = title,
-                onBackClick = onDismissRequest,
-                scrollableState = listState,
-                actions = {
-                    if (isOwnProfile) {
-                        val editLabel = stringResource(R.string.profile_edit)
-                        IconTooltip(editLabel) {
-                            IconButton(onClick = onEditAbout) {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = editLabel,
-                                )
+            CompositionLocalProvider(LocalMorphAnchor provides anchor) {
+                CollapsingTopBarScaffold(
+                    title = title,
+                    onBackClick = onDismissRequest,
+                    scrollableState = listState,
+                    actions = {
+                        if (isOwnProfile) {
+                            val editLabel = stringResource(R.string.profile_edit)
+                            IconTooltip(editLabel) {
+                                IconButton(onClick = onEditAbout) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = editLabel,
+                                    )
+                                }
                             }
                         }
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-            ) { topPadding ->
-                LazyColumn(
-                    state = listState,
+                    },
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = topPadding + 8.dp, bottom = bottomPadding),
-                ) {
-                    item(key = "about_content") {
-                        ProfileAboutContent(
-                            profile = profile,
-                            isOwnProfile = isOwnProfile,
-                            onEditAbout = onEditAbout,
-                        )
+                ) { topPadding ->
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = topPadding + 8.dp, bottom = bottomPadding),
+                    ) {
+                        item(key = "about_content") {
+                            ProfileAboutContent(
+                                profile = profile,
+                                isOwnProfile = isOwnProfile,
+                                onEditAbout = onEditAbout,
+                                modifier = Modifier.morphAnchor(),
+                            )
+                        }
                     }
                 }
             }

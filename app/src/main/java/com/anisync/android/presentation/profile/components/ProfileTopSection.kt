@@ -144,6 +144,12 @@ fun ProfileTopSection(
                                 key = aboutMorphKey,
                                 animatedVisibilityScope = aboutAnimatedVisibilityScope,
                                 shape = RoundedCornerShape(20.dp),
+                                // The bio's bubble, or the About bar alone when there is no bio.
+                                color = if (profile.about.isNullOrBlank()) {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                },
                             )
                         }
                     }
