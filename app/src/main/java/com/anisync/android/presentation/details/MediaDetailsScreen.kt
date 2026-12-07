@@ -1279,8 +1279,7 @@ fun DetailsPageContent(
                     item(key = "synopsis") {
                         Column(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.spacing_large))) {
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_large)))
-                            val translatedSynopsis = rememberAutoTranslatedText(details.description)
-                            ExpandableSynopsis(translatedSynopsis ?: details.description)
+                            ExpandableSynopsis(details.description.orEmpty())
                         }
                     }
 
