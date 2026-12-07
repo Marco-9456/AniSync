@@ -48,6 +48,7 @@ import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.ProfileColorThemeOverride
 import com.anisync.android.presentation.components.navigation.BackTrailButton
+import com.anisync.android.presentation.feed.PrivatePostDialog
 import com.anisync.android.presentation.login.AniListAuth
 import com.anisync.android.presentation.navigation.ShareStudio
 import com.anisync.android.presentation.profile.components.EditProfileSheet
@@ -90,6 +91,7 @@ fun ProfileScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollToTopRequest by viewModel.scrollToTopRequest.collectAsStateWithLifecycle()
     val dockRequest by viewModel.dockRequest.collectAsStateWithLifecycle()
+    val heldPrivatePost by viewModel.heldPrivatePost.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val activeAccountId by viewModel.activeAccountId.collectAsStateWithLifecycle()
@@ -305,6 +307,13 @@ fun ProfileScreen(
             name = profile.name,
             onConfirm = { viewModel.onAction(ProfileAction.ConfirmCancelFollowRequest) },
             onDismiss = { viewModel.onAction(ProfileAction.DismissCancelFollowRequest) }
+        )
+    }
+
+    if (heldPrivatePost != null) {
+        PrivatePostDialog(
+            onConfirm = { viewModel.onAction(ProfileAction.ConfirmPrivatePost) },
+            onDismiss = { viewModel.onAction(ProfileAction.DismissPrivatePost) }
         )
     }
 

@@ -49,6 +49,7 @@ import com.anisync.android.domain.stats.summarizeScores
 import com.anisync.android.domain.stats.uncountedChanges
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.feed.PrivatePostGate
 import com.anisync.android.presentation.profile.lists.ProfileListDeriver
 import com.anisync.android.presentation.profile.lists.ProfileListFilters
 import com.anisync.android.presentation.profile.lists.ProfileListSheet
@@ -128,6 +129,11 @@ class ProfileViewModel @Inject constructor(
 
     /** Serializes refresh() invocations so a double-pull only fans out once. */
     private val refreshMutex = Mutex()
+
+    private val privateGate = PrivatePostGate(activityRepository::viewerIsPrivate)
+
+    /** A private account's status, held while the person is asked whether to post it. */
+    val heldPrivatePost: StateFlow<String?> = privateGate.held
 
     /**
      * Tick that re-fires the follow-state collector on every pull-to-refresh so
@@ -1145,6 +1151,8 @@ class ProfileViewModel @Inject constructor(
             is ProfileAction.SetStatusComposerVisible ->
                 localState.update { it.copy(isStatusComposerVisible = action.visible) }
             is ProfileAction.PostStatus -> postStatus(action.text)
+            ProfileAction.ConfirmPrivatePost -> confirmPrivatePost()
+            ProfileAction.DismissPrivatePost -> privateGate.dismiss()
             ProfileAction.RetrySocial -> fetchSocialData(forceRefresh = true, lists = visibleSocialLists())
             is ProfileAction.ExpandCompareSection ->
                 localState.update { it.copy(compareExpanded = it.compareExpanded + action.key) }
@@ -1176,16 +1184,30 @@ class ProfileViewModel @Inject constructor(
         if (trimmed.isEmpty() || localState.value.isPostingStatus) return
         localState.update { it.copy(isPostingStatus = true) }
         viewModelScope.launch {
-            when (val result = activityRepository.saveTextActivity(trimmed)) {
-                is Result.Success -> {
-                    toastManager.showToast(ToastType.SUCCESS, R.string.status_posted)
-                    localState.update { it.copy(isPostingStatus = false, isStatusComposerVisible = false) }
-                    activityPaginationState.update { it.copy(appended = listOf(result.data) + it.appended) }
-                }
-                is Result.Error -> {
-                    localState.update { it.copy(isPostingStatus = false) }
-                    toastManager.showResultError(result)
-                }
+            if (privateGate.admits(trimmed)) {
+                saveStatus(trimmed)
+            } else {
+                localState.update { it.copy(isPostingStatus = false) }
+            }
+        }
+    }
+
+    private fun confirmPrivatePost() {
+        val text = privateGate.confirm() ?: return
+        localState.update { it.copy(isPostingStatus = true) }
+        viewModelScope.launch { saveStatus(text) }
+    }
+
+    private suspend fun saveStatus(text: String) {
+        when (val result = activityRepository.saveTextActivity(text)) {
+            is Result.Success -> {
+                toastManager.showToast(ToastType.SUCCESS, R.string.status_posted)
+                localState.update { it.copy(isPostingStatus = false, isStatusComposerVisible = false) }
+                activityPaginationState.update { it.copy(appended = listOf(result.data) + it.appended) }
+            }
+            is Result.Error -> {
+                localState.update { it.copy(isPostingStatus = false) }
+                toastManager.showResultError(result)
             }
         }
     }

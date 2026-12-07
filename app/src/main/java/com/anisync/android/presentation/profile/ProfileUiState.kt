@@ -440,6 +440,8 @@ sealed interface ProfileAction {
     data object RetryReviews : ProfileAction
     data object RetryActivities : ProfileAction
     data class PostStatus(val text: String) : ProfileAction
+    data object ConfirmPrivatePost : ProfileAction
+    data object DismissPrivatePost : ProfileAction
     data class SubmitActivityEdit(val text: String) : ProfileAction
     data object ConsumeActivitySnackbar : ProfileAction
 }
