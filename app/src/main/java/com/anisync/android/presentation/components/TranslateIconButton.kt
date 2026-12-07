@@ -37,18 +37,19 @@ fun TranslateIconButton(
     autoTranslate: Boolean = false
 ) {
     val context = LocalContext.current
+    val sourceMarkup = text.orEmpty()
     val plainText = remember(text) { text?.stripHtml()?.trim().orEmpty() }
-    var translatedText by remember(plainText) { mutableStateOf<String?>(null) }
-    var isLoading by remember(plainText) { mutableStateOf(false) }
-    var requestToken by remember(plainText) { mutableIntStateOf(if (autoTranslate) 1 else 0) }
-    var isTranslated by remember(plainText) { mutableStateOf(false) }
+    var translatedText by remember(sourceMarkup) { mutableStateOf<String?>(null) }
+    var isLoading by remember(sourceMarkup) { mutableStateOf(false) }
+    var requestToken by remember(sourceMarkup) { mutableIntStateOf(if (autoTranslate) 1 else 0) }
+    var isTranslated by remember(sourceMarkup) { mutableStateOf(false) }
 
     LaunchedEffect(requestToken) {
         if (requestToken > 0 && !isLoading) {
             isLoading = true
             try {
                 val result = withContext(Dispatchers.IO) {
-                    TranslateUtils.translateToIndonesian(context, plainText)
+                    TranslateUtils.translateMarkupToIndonesian(context, sourceMarkup)
                 }
                 translatedText = result?.takeIf { it.isNotBlank() }
                 if (translatedText != null) {
