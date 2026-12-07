@@ -337,7 +337,7 @@ fun ProfileContent(
                 listState = listState,
                 bottomPadding = bottomPadding,
                 onAction = onAction,
-                content = tabContent
+                content = tabContentFor(uiState)
             )
             if (showShareFab) ProfileShareFab(uiState, onShareStats = shareStats, onShareFavourites = shareFavourites)
         }
