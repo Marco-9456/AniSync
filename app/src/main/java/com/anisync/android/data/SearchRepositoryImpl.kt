@@ -290,7 +290,21 @@ class SearchRepositoryImpl @Inject constructor(
                     firstResponse!!
                 } else if (randomSort) {
                     try {
-                        fetchPage(requestedPage).also { it.dataOrThrow() }
+                        val randomResponse = fetchPage(requestedPage).also { it.dataOrThrow() }
+                        // Some filtered AniList requests can return a successful GraphQL
+                        // envelope with an empty media page even though page 1 reported matches.
+                        // Do not turn that transient/inconsistent page response into "no results".
+                        val firstPageHasResults = when {
+                            wantAnime -> !firstData?.anime?.media.isNullOrEmpty()
+                            wantManga -> !firstData?.manga?.media.isNullOrEmpty()
+                            else -> false
+                        }
+                        val randomPageHasResults = when {
+                            wantAnime -> !randomResponse.data?.anime?.media.isNullOrEmpty()
+                            wantManga -> !randomResponse.data?.manga?.media.isNullOrEmpty()
+                            else -> true
+                        }
+                        if (firstPageHasResults && !randomPageHasResults) firstResponse!! else randomResponse
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
