@@ -586,6 +586,7 @@ private fun ClampedBody(
 @Composable
 fun ExpandableBiography(html: String) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var translatedHtml by remember(html) { mutableStateOf<String?>(null) }
 
     val cardShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_extra_large))
     Surface(
@@ -613,7 +614,8 @@ fun ExpandableBiography(html: String) {
                 TranslateIconButton(
                     text = html,
                     iconSize = 18.dp,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.primary,
+                    onTranslationChange = { translatedHtml = it }
                 )
             }
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
@@ -625,7 +627,7 @@ fun ExpandableBiography(html: String) {
                 onOverflowChange = { overflows = it }
             ) {
                 com.anisync.android.presentation.components.AsyncRichTextRenderer(
-                    html = html,
+                    html = translatedHtml ?: html,
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -646,6 +648,7 @@ fun ExpandableBiography(html: String) {
 @Composable
 fun ExpandableSynopsis(text: String) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var translatedSynopsis by remember(text) { mutableStateOf<String?>(null) }
 
     val cardShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_extra_large))
     Surface(
@@ -678,7 +681,8 @@ fun ExpandableSynopsis(text: String) {
                 TranslateIconButton(
                     text = text,
                     iconSize = 18.dp,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.primary,
+                    onTranslationChange = { translatedSynopsis = it }
                 )
             }
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
@@ -694,7 +698,7 @@ fun ExpandableSynopsis(text: String) {
                 onOverflowChange = { overflows = it }
             ) {
                 com.anisync.android.presentation.components.AsyncRichTextRenderer(
-                    html = text,
+                    html = translatedSynopsis ?: text,
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                 )
