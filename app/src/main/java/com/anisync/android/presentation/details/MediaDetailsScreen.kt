@@ -1041,23 +1041,6 @@ fun DetailsPageContent(
             availableTabs.getOrNull(page)?.let(onTabSelected)
         }
     }
-    // Keep the shared header/tracker/tab-strip prefix aligned across pages, but do not
-    // synchronize the actual tab content. Once the active page has scrolled past the tabs
-    // (item 2), park the other pages at the tabs' top edge. Further scrolling then belongs
-    // exclusively to the active page, so switching tabs never inherits another tab's deep
-    // content offset.
-    LaunchedEffect(activeListState, pageListStates) {
-        snapshotFlow {
-            val index = activeListState.firstVisibleItemIndex
-            val offset = activeListState.firstVisibleItemScrollOffset
-            if (index > 2) 2 to 0 else index to offset
-        }.collect { (index, offset) ->
-            pageListStates.values
-                .filter { it !== activeListState }
-                .forEach { state -> state.scrollToItem(index, offset) }
-        }
-    }
-
     LaunchedEffect(activeListState, effectiveTab) {
         snapshotFlow {
             if (activeListState.firstVisibleItemIndex > 0) 1f
@@ -1128,6 +1111,30 @@ fun DetailsPageContent(
     val tabsDocked by remember(activeListState) {
         derivedStateOf {
             activeListState.firstVisibleItemIndex > 2 || inlineTabsTopWindow <= contentTopWindow + dockPx
+        }
+    }
+
+    // All tabs share one collapse position. While the header is still moving, mirror the
+    // active page's exact prefix offset. As soon as the real tab strip reaches the measured
+    // app-bar dock line, park every inactive page at that same dock line (not at item 2's
+    // origin and never at the active page's deeper content offset).
+    LaunchedEffect(activeListState, pageListStates, tabsDocked, dockPx) {
+        snapshotFlow {
+            Triple(
+                tabsDocked,
+                activeListState.firstVisibleItemIndex,
+                activeListState.firstVisibleItemScrollOffset
+            )
+        }.collect { (collapsed, index, offset) ->
+            pageListStates.values
+                .filter { it !== activeListState }
+                .forEach { state ->
+                    if (collapsed) {
+                        state.scrollToItem(2, -dockPx.toInt())
+                    } else {
+                        state.scrollToItem(index, offset)
+                    }
+                }
         }
     }
 
