@@ -885,8 +885,17 @@ private fun RenderSingleBlock(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             .clickable { onLinkClick("https://www.youtube.com/watch?v=$videoId") }
                     ) {
+                        // Under the thumbnail, as with any other image, so one already in memory
+                        // covers it at once when the page comes back.
+                        if (thumbLoading) {
+                            ImageLoadingSkeleton(
+                                modifier = Modifier.matchParentSize(),
+                                aspectRatio = null
+                            )
+                        }
                         AsyncImage(
                             model = thumbRequest,
                             contentDescription = stringResource(R.string.cd_youtube_thumbnail),
@@ -896,14 +905,7 @@ private fun RenderSingleBlock(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         )
-                        if (thumbLoading) {
-                            ImageLoadingSkeleton(
-                                modifier = Modifier.matchParentSize(),
-                                aspectRatio = null
-                            )
-                        }
                         Box(
                             modifier = Modifier
                                 .align(Alignment.Center)
