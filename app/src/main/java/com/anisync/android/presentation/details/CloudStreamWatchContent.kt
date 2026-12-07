@@ -666,14 +666,12 @@ internal fun CloudStreamWatchContent(
                     val isWatched = n != null && trackedProgress != null && n <= trackedProgress
                     Card(
                         onClick = { playEpisode(item) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer { alpha = if (isWatched) 0.48f else 1f },
+                        modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         )
                     ) {
-                        val watchProgress = savedPlaybackProgress(item)
+                        val watchProgress = if (isWatched) 1f else savedPlaybackProgress(item)
                         Column(Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.fillMaxWidth().padding(10.dp),
@@ -721,7 +719,7 @@ internal fun CloudStreamWatchContent(
                                 }
                             }
                         }
-                        if (watchProgress > 0f && watchProgress < 1f) {
+                        if (watchProgress > 0f) {
                             Box(
                                 Modifier.fillMaxWidth()
                                     .height(2.dp)
