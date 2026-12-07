@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Progress Taps** - Tapping + and - on a title's progress sends one save once you pause, and saving a status, a score or a delete on a title's page no longer reloads the page behind it.
 - **Link Previews** - A thread page with links to several titles, characters or staff now looks them all up in one request instead of one for each comment, so a card can appear a tenth of a second later.
 - **Replies And Edits** - Sending a reply, editing one, or editing a status on its own screen no longer reads the whole activity again each time, and the editor opens on the text the page already holds.
+- **Notification Filters** - The inbox filters follow AniList's grouping: All, Airing, Activity, Forum, Follows, Media and Submissions. Choosing Activity opens Messages, Mentions, Replies and Likes in a row below it, and Forum opens Mentions, Replies and Likes. Tapping a chosen one again goes back to the whole section.
 
 ### Fixed
 
