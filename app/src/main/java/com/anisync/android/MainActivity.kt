@@ -50,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -330,6 +332,14 @@ class MainActivity : AppCompatActivity() {
                             paletteStyle = paletteStyle,
                             typographyOverrides = typographyOverrides
                         ) {
+                            val systemViewConfiguration = LocalViewConfiguration.current
+                            CompositionLocalProvider(
+                                LocalViewConfiguration provides remember(systemViewConfiguration) {
+                                    object : ViewConfiguration by systemViewConfiguration {
+                                        override val longPressTimeoutMillis: Long = 300L
+                                    }
+                                }
+                            ) {
                             Surface(
                                 modifier = Modifier.fillMaxSize(),
                                 color = MaterialTheme.colorScheme.background
@@ -446,6 +456,7 @@ class MainActivity : AppCompatActivity() {
                                 // Drawn above everything so nothing shows while locked.
                                 com.anisync.android.presentation.security.AppLockGate(appLockManager)
                               }
+                            }
                             }
                         }
                     }
