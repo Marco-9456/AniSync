@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,12 +38,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.domain.ForumThread
 import com.anisync.android.domain.parser.ParsedRichText
 import com.anisync.android.presentation.components.AnimatedFavoriteButton
 import com.anisync.android.presentation.components.NameWithDonatorBadge
-import com.anisync.android.presentation.components.RichTextRenderer
+import com.anisync.android.presentation.components.RichTextHost
+import com.anisync.android.presentation.components.RichTextRenderScope
+import com.anisync.android.presentation.components.richTextItemCount
+import com.anisync.android.presentation.components.richTextItems
 import com.anisync.android.presentation.components.UserAvatar
 import com.anisync.android.presentation.details.components.PendingLine
 import com.anisync.android.presentation.forum.components.shared.formatCount
@@ -215,29 +220,38 @@ private fun ThreadAuthorBlock(
     }
 }
 
-/**
- * Renders the main HTML body content of the thread.
- */
+/** Sets up a thread or activity body for [threadBodyItems], in the reading style both pages share. */
 @Composable
-fun ThreadBodyItem(
-    body: ParsedRichText,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
-        RichTextRenderer(
-            parsedData = body,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.4f
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp)
-        )
-    }
+fun ThreadBodyHost(body: ParsedRichText?, content: @Composable (RichTextRenderScope) -> Unit) {
+    RichTextHost(
+        parsedData = body ?: EmptyBody,
+        style = MaterialTheme.typography.bodyLarge.copy(
+            lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.4f
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        content = content
+    )
 }
+
+/**
+ * The body as one lazy item per block, so a long post composes only what is on screen. As a single
+ * item, a post full of link cards laid every card out in the first frames of its morph.
+ * [blockSpacing] is the gap between blocks the list does not already put between its items.
+ */
+fun LazyListScope.threadBodyItems(scope: RichTextRenderScope, blockSpacing: Dp = 8.dp) {
+    richTextItems(
+        scope = scope,
+        itemModifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        blockSpacing = blockSpacing
+    )
+}
+
+/** How many items [threadBodyItems] adds for [body], none before it is parsed. */
+fun threadBodyItemCount(body: ParsedRichText?): Int = body?.let(::richTextItemCount) ?: 0
+
+private val EmptyBody = ParsedRichText(emptyList(), emptyList())
 
 /**
  * Renders the stats block (views, replies, likes) at the bottom of the thread content.

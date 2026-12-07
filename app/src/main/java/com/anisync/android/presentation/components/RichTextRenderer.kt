@@ -282,16 +282,13 @@ fun RichTextHost(
  */
 fun LazyListScope.richTextItems(
     scope: RichTextRenderScope,
-    itemModifier: Modifier = Modifier
+    itemModifier: Modifier = Modifier,
+    blockSpacing: Dp = 8.dp
 ) {
     val blocks = scope.parsed.blocks
     // A float image wraps everything that follows it, so those blocks are one layout and cannot be
     // split across items. Bodies built around a float are short by nature.
-    val hasFloat = blocks.indexOfFirst {
-        it is RichTextBlock.Image && it.floatSide != RichTextFloat.None
-    } in 0 until blocks.lastIndex
-
-    if (hasFloat) {
+    if (blocks.floatStart() >= 0) {
         item(key = "richtext-float") {
             SelectionContainer(modifier = itemModifier) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -308,7 +305,7 @@ fun LazyListScope.richTextItems(
 
     items(count = blocks.size, key = { "richtext-$it" }) { index ->
         SelectionContainer(
-            modifier = itemModifier.padding(top = if (index == 0) 0.dp else 8.dp)
+            modifier = itemModifier.padding(top = if (index == 0) 0.dp else blockSpacing)
         ) {
             Column {
                 RenderSingleBlock(
@@ -320,6 +317,15 @@ fun LazyListScope.richTextItems(
         }
     }
 }
+
+/** How many items [richTextItems] emits for [parsed], for a screen that scrolls to an item after it. */
+fun richTextItemCount(parsed: ParsedRichText): Int =
+    if (parsed.blocks.floatStart() >= 0) 1 else parsed.blocks.size
+
+/** Where a float image starts wrapping the blocks after it, or -1 when none does. */
+private fun List<RichTextBlock>.floatStart(): Int =
+    indexOfFirst { it is RichTextBlock.Image && it.floatSide != RichTextFloat.None }
+        .takeIf { it in 0 until lastIndex } ?: -1
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -368,11 +374,8 @@ fun RichTextRenderer(
 private fun BlocksUpTo(scope: RichTextRenderScope, visibleHeight: Dp) {
     val blocks = scope.parsed.blocks
     // A float image wraps every block after it, so from there on the blocks are one layout.
-    val floatIndex = blocks.indexOfFirst {
-        it is RichTextBlock.Image && it.floatSide != RichTextFloat.None
-    }
-    val floats = floatIndex in 0 until blocks.lastIndex
-    val slots = if (floats) floatIndex + 1 else blocks.size
+    val floatIndex = blocks.floatStart()
+    val slots = if (floatIndex >= 0) floatIndex + 1 else blocks.size
 
     SubcomposeLayout { constraints ->
         val limit = visibleHeight.roundToPx()
@@ -382,7 +385,7 @@ private fun BlocksUpTo(scope: RichTextRenderScope, visibleHeight: Dp) {
         var height = 0
         var slot = 0
         while (slot < slots && (slot == 0 || height <= limit)) {
-            val end = if (floats && slot == floatIndex) blocks.size else slot + 1
+            val end = if (slot == floatIndex) blocks.size else slot + 1
             subcompose(slot) {
                 RenderBlocks(
                     blocks.subList(slot, end), scope.style, scope.color, scope.linkColor,
@@ -426,10 +429,8 @@ private fun RenderBlocks(
     // Render the blocks before the float normally, then hand the float image + the remaining blocks
     // to RichFloatLayout: it places the wrap content beside the image and lets later content reflow
     // to full width once it clears the image's bottom.
-    val floatIndex = blocks.indexOfFirst {
-        it is RichTextBlock.Image && it.floatSide != RichTextFloat.None
-    }
-    if (floatIndex in 0 until blocks.lastIndex) {
+    val floatIndex = blocks.floatStart()
+    if (floatIndex >= 0) {
         for (i in 0 until floatIndex) {
             RenderSingleBlock(
                 blocks[i], style, color, linkColor, codeBackground, spoilerColor,

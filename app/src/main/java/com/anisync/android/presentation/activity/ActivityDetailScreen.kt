@@ -85,9 +85,11 @@ import com.anisync.android.presentation.components.richtext.RichTextInputSheet
 import com.anisync.android.presentation.forum.FlatComment
 import com.anisync.android.presentation.forum.components.ContentStatsBar
 import com.anisync.android.presentation.forum.components.FoldedAncestorStrip
-import com.anisync.android.presentation.forum.components.ThreadBodyItem
+import com.anisync.android.presentation.forum.components.ThreadBodyHost
 import com.anisync.android.presentation.forum.components.ThreadCommentItem
 import com.anisync.android.presentation.forum.components.shared.AuthorRow
+import com.anisync.android.presentation.forum.components.threadBodyItemCount
+import com.anisync.android.presentation.forum.components.threadBodyItems
 import com.anisync.android.presentation.forum.flattenComments
 import com.anisync.android.presentation.profile.ProfileHandoffs
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
@@ -195,11 +197,10 @@ fun ActivityDetailScreen(
         kotlinx.coroutines.yield()
         val headerCount = buildList {
             add("activity_header_top")
-            if (uiState.parsedBody != null) add("activity_body")
             add("activity_stats")
             add("replies_header")
             if (newSize > 0) add("drill_down_breadcrumb")
-        }.size
+        }.size + threadBodyItemCount(uiState.parsedBody)
         val targetScrollIndex = headerCount
         val totalItems = listState.layoutInfo.totalItemsCount
         if (targetScrollIndex < totalItems) listState.scrollToItem(targetScrollIndex)
@@ -224,7 +225,7 @@ fun ActivityDetailScreen(
         val targetIndex = visibleComments.indexOfFirst { it.comment.id == targetReplyId }
         if (targetIndex >= 0) {
             hasScrolledToTarget = true
-            val headerItems = if (drillDownStack.isEmpty()) 4 else 5
+            val headerItems = (if (drillDownStack.isEmpty()) 3 else 4) + threadBodyItemCount(uiState.parsedBody)
             listState.scrollToItem(targetIndex + headerItems)
             highlightAlpha.snapTo(1f)
             highlightAlpha.animateTo(0f, animationSpec = tween(1500))
@@ -365,6 +366,7 @@ fun ActivityDetailScreen(
                         } else {
                             0.dp
                         }
+                    ThreadBodyHost(uiState.parsedBody) { richText ->
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
@@ -387,14 +389,7 @@ fun ActivityDetailScreen(
                             )
                         }
 
-                        uiState.parsedBody?.let { body ->
-                            item(key = "activity_body") {
-                                ThreadBodyItem(
-                                    body = body,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
+                        threadBodyItems(richText)
 
                         item(key = "activity_stats") {
                             ContentStatsBar(
@@ -536,6 +531,7 @@ fun ActivityDetailScreen(
                         item(key = "bottom_spacer") {
                             Spacer(modifier = Modifier.height(96.dp))
                         }
+                    }
                     }
                     }
                 }
