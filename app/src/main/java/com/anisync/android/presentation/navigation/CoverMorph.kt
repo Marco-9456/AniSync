@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -248,6 +249,7 @@ fun Modifier.coverFlight(
 ): Modifier {
     if (header && !animatedVisibilityScope.rememberJoinsMove()) return this
     val end = rememberFlightEnd(key, shape)
+    val zIndex = rememberFlightZIndex(key, header)
     return with(sharedTransitionScope) {
         this@coverFlight
             .sharedBounds(
@@ -258,10 +260,31 @@ fun Modifier.coverFlight(
                 exit = ExitTransition.None,
                 boundsTransform = { _, _ -> spec },
                 renderInOverlayDuringTransition = renderInOverlayDuringTransition,
+                zIndexInOverlay = zIndex,
                 clipInOverlayDuringTransition = rememberCoverClip(shape, end?.blend),
             )
             .then(if (end != null) Modifier.restSize(end) else Modifier)
     }
+}
+
+/**
+ * Puts the end a flight is heading for above the one it leaves: the header on the way in, the card on
+ * the way back. The overlay otherwise draws the two in the order they joined, so a push turned around
+ * before it landed kept the header's copy over the card it returned to, and the card's badges and
+ * crop only appeared once the move had ended. Read through derivedStateOf, so only the flying pair
+ * recomposes when a move starts.
+ */
+@Composable
+private fun rememberFlightZIndex(key: Any, header: Boolean): Float {
+    val transitions = LocalAppTransitions.current ?: return 0f
+    val entryId = LocalNavEntryId.current ?: return 0f
+    val heading by remember(transitions, entryId, key, header) {
+        derivedStateOf {
+            val move = transitions.move
+            move != null && move.deeper == header && transitions.flies(entryId, key, header)
+        }
+    }
+    return if (heading) 1f else 0f
 }
 
 /** Records the size [end] rests at, which the lookahead pass lays out even while it flies. */
