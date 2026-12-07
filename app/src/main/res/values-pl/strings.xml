@@ -1042,8 +1042,6 @@
     <string name="onboarding_signin_point_revoke">Cofnij dostęp w dowolnym momencie na AniList</string>
     <string name="onboarding_signin_open">Otwórz AniList</string>
     <string name="onboarding_signin_dismiss">Nie teraz</string>
-    <string name="onboarding_sync_signed_in_as">ZALOGOWANY JAKO</string>
-    <string name="onboarding_sync_body">Twoje listy są pobierane z AniList.\nTo się dzieje tylko raz.</string>
     <string name="onboarding_sync_row_library">Biblioteka</string>
     <string name="onboarding_sync_row_notifications">Powiadomienia</string>
     <string name="onboarding_sync_row_widgets">Widżety</string>
@@ -1403,12 +1401,9 @@
     <string name="share_recap_eyebrow">Całkowite podsumowanie</string>
     <string name="onboarding_welcome_body">Śledź anime i mangę, nigdy nie przegap nowych odcinków.</string>
     <string name="onboarding_signin_body">AniList otwiera się w przeglądarce, zezwalasz tam na dostęp dla AniSync i aplikacja otrzymuje token dostępu.</string>
-    <string name="onboarding_sync_card_label">PRZYGOTOWYWANIE TWOJEGO KONTA</string>
-    <string name="onboarding_sync_entries">%1$d wpisów</string>
     <string name="onboarding_sync_this_week">%1$d w tym tygodniu</string>
     <string name="onboarding_sync_widgets_none">Brak</string>
     <string name="onboarding_sync_widgets_placed">%1$d ustawiono</string>
-    <string name="onboarding_sync_note">Wszystko po tym będzie odświeżane w tle.</string>
     <string name="onboarding_permissions_headline">Pozwól nam działać w tle</string>
     <string name="onboarding_permissions_body">Alerty i czasy premier zależą od pracy wykonywanej gdy AniSync jest zamknięte.</string>
     <string name="onboarding_permissions_note">Możesz zmienić w dowolnej chwili w Ustawieniach.</string>
@@ -1422,10 +1417,6 @@
     <string name="onboarding_personalise_note">Akcent wpływa na karty, przyciski i widżety.</string>
     <string name="onboarding_done_headline">Wszystko gotowe</string>
     <string name="onboarding_done_body">Twoje listy już to są, a alerty są przygotowane.</string>
-    <string name="onboarding_done_pill_alerts_on">Alerty wł.</string>
-    <string name="onboarding_done_pill_alerts_off">Alerty wył.</string>
-    <string name="onboarding_done_pill_links_on">Linki wł.</string>
-    <string name="onboarding_done_pill_links_off">Linki wył.</string>
     <string name="tags_expand">Rozwiń</string>
     <string name="tags_collapse">Zwiń</string>
     <plurals name="tags_more">
