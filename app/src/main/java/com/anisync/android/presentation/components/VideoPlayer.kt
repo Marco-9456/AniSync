@@ -1342,7 +1342,6 @@ private fun LevelGestureHud(
                         .background(contentColor)
                 )
             }
-            Text("$percent%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
 }
