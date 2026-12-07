@@ -1996,17 +1996,17 @@ internal fun VideoControlsOverlay(
                                 modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("Resolusi background · " + cinematicResolutionPercent.toInt() + "%")
-                                Slider(value = cinematicResolutionPercent, onValueChange = { cinematicResolutionPercent = it; FullscreenVideoBridge.cinematicResolutionPercent.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicResolutionPercent(context, cinematicResolutionPercent) }, valueRange = 0f..100f, enabled = cinematicEnabled)
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                     Text("Aktifkan pencahayaan")
                                     androidx.compose.material3.Switch(checked = cinematicEnabled, onCheckedChange = { enabled -> cinematicEnabled = enabled; PlayerPreferences.setCinematicEnabled(context, enabled); onCinematicLightingChange(if (enabled) cinematicIntensity else 0f) })
                                 }
+                                Text("Resolusi background")
+                                Slider(value = cinematicResolutionPercent, onValueChange = { cinematicResolutionPercent = it; FullscreenVideoBridge.cinematicResolutionPercent.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicResolutionPercent(context, cinematicResolutionPercent) }, valueRange = 0f..100f, enabled = cinematicEnabled)
                                 Text("Blur · " + cinematicBlur.toInt())
                                 Slider(value = cinematicBlur, onValueChange = { cinematicBlur = it; FullscreenVideoBridge.cinematicBlur.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicBlur(context, cinematicBlur) }, valueRange = 0f..60f, enabled = cinematicEnabled)
-                                Text("Kecerahan · " + (cinematicBrightness * 100).toInt() + "%")
+                                Text("Kecerahan")
                                 Slider(value = cinematicBrightness, onValueChange = { cinematicBrightness = it; FullscreenVideoBridge.cinematicBrightness.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicBrightness(context, cinematicBrightness) }, valueRange = -1f..1f, enabled = cinematicEnabled)
-                                Text("Vignette · " + (cinematicVignette * 100).toInt() + "%")
+                                Text("Vignette")
                                 Slider(value = cinematicVignette, onValueChange = { cinematicVignette = it; FullscreenVideoBridge.cinematicVignette.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicVignette(context, cinematicVignette) }, valueRange = 0f..1f, enabled = cinematicEnabled)
                                 Text("Zoom · " + "%.2f".format(cinematicZoom) + "×")
                                 Slider(value = cinematicZoom, onValueChange = { cinematicZoom = it; FullscreenVideoBridge.cinematicZoom.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicZoom(context, cinematicZoom) }, valueRange = 1f..1.8f, enabled = cinematicEnabled)
