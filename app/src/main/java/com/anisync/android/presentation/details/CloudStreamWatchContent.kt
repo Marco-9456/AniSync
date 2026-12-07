@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.anisync.android.cloudstream.CloudStreamRuntime
 import com.anisync.android.presentation.components.VideoPlayer
+import com.anisync.android.presentation.components.rememberAutoTranslatedText
 import com.anisync.android.presentation.components.FullscreenVideoHost
 import com.anisync.android.presentation.components.FullscreenVideoBridge
 import com.anisync.android.presentation.components.PlayerPreferences
@@ -680,9 +681,12 @@ internal fun CloudStreamWatchContent(
                 displayedEpisodes.forEach { item ->
                     val n = (item["episode"] as? Number)?.toInt()
                     val meta = n?.let { metadata[it] }
-                    val title = meta?.title?.takeIf(String::isNotBlank)
+                    val rawEpisodeTitle = meta?.title?.takeIf(String::isNotBlank)
                         ?: item["name"]?.toString()?.takeIf(String::isNotBlank)
+                    val title = rawEpisodeTitle?.let { rememberAutoTranslatedText(it) ?: it }
                         ?: "Episode ${n ?: "?"}"
+                    val rawEpisodeSummary = meta?.summary?.takeIf(String::isNotBlank)
+                    val episodeSummary = rawEpisodeSummary?.let { rememberAutoTranslatedText(it) ?: it }
                     val isWatched = n != null && trackedProgress != null && n <= trackedProgress
                     Card(
                         onClick = { playEpisode(item) },
@@ -719,6 +723,15 @@ internal fun CloudStreamWatchContent(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                if (!episodeSummary.isNullOrBlank()) {
+                                    Text(
+                                        episodeSummary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                                 Text(
                                     formatEpisodeReleaseDate(meta?.releaseDate),
                                     style = MaterialTheme.typography.labelSmall,
@@ -795,6 +808,11 @@ internal fun CloudStreamWatchContent(
             ?: current["name"]?.toString()
         LaunchedEffect(currentEpisodeKey) { autoNextHandledEpisode = null }
         val meta = number?.let { metadata[it] }
+        val rawPanelEpisodeTitle = meta?.title?.takeIf(String::isNotBlank)
+            ?: current["name"]?.toString()?.takeIf(String::isNotBlank)
+        val panelEpisodeTitle = rawPanelEpisodeTitle?.let { rememberAutoTranslatedText(it) ?: it }
+        val rawPanelEpisodeSummary = meta?.summary?.takeIf(String::isNotBlank)
+        val panelEpisodeSummary = rawPanelEpisodeSummary?.let { rememberAutoTranslatedText(it) ?: it }
         LaunchedEffect(number, sheet) {
             FullscreenVideoBridge.episodeLabel.value = if (sheet) number?.let { "Episode $it" } else null
         }
@@ -943,14 +961,13 @@ internal fun CloudStreamWatchContent(
                 ThemeSheetIdentity(
                     badge = "Episode ${number ?: "?"}",
                     title = mediaTitle,
-                    subtitle = meta?.title ?: current["name"]?.toString()
+                    subtitle = panelEpisodeTitle
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SheetLabel("Deskripsi")
                     Text(
-                        meta?.summary?.takeIf(String::isNotBlank)
-                            ?: "Deskripsi belum tersedia dari AniZip.",
+                        panelEpisodeSummary ?: "Deskripsi belum tersedia dari AniZip.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
