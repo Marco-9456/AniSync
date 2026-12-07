@@ -138,6 +138,8 @@ private val WIDE_CONTROLS_MIN_WIDTH = 600.dp
  * @param modifier Optional [Modifier] for the root container.
  * @param playerCache [ExoPlayerCache] for retaining player state across recomposition / scrolling.
  * Defaults to [LocalExoPlayerCache]. When `null`, the player is self-managed and released on dispose.
+ * @param reuseRecent Without a [playerCache], takes the player this clip had a moment ago and hands
+ * this one back when it leaves, so a page that comes back draws its clip at once.
  * @param artwork Drawn in place of the picture, for a source that has none such as an audio file.
  */
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -151,22 +153,11 @@ fun VideoPlayer(
     startMuted: Boolean = true,
     loop: Boolean = true,
     autoPlay: Boolean = false,
+    reuseRecent: Boolean = false,
     artwork: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    var isMuted by remember { mutableStateOf(startMuted) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    var isScrubbing by remember { mutableStateOf(false) }
-    var videoAspectRatio by remember { mutableFloatStateOf(DEFAULT_VIDEO_ASPECT) }
-    var playerState by remember { mutableStateOf(PlayerState.Loading) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    // True while the player has been handed to the fullscreen activity; the inline surface detaches
-    // and the lifecycle observer stops pausing, so the same instance keeps playing over there.
-    var handedOff by remember { mutableStateOf(false) }
 
     // Cached player survives scrolling; self-managed one is built+released here. Both go through
     // buildVideoExoPlayer so the OkHttp/browser-UA data source and eager prepare apply identically.
@@ -175,14 +166,40 @@ fun VideoPlayer(
     val exoPlayer = if (playerCache != null) {
         remember(url) { playerCache.getOrCreate(url) }
     } else {
-        remember(url) { buildVideoExoPlayer(context.applicationContext, url, startMuted, loop, autoPlay) }
+        remember(url) {
+            (if (reuseRecent) RecentVideoPlayers.take(url) else null)
+                ?: buildVideoExoPlayer(context.applicationContext, url, startMuted, loop, autoPlay)
+        }
     }
+
+    // A cached player that is already prepared starts out as it stands, so a page coming back draws
+    // the picture on its first frame instead of fading it in from behind the loading skeleton.
+    var isMuted by remember { mutableStateOf(exoPlayer.volume == 0f) }
+    var isPlaying by remember { mutableStateOf(exoPlayer.isPlaying) }
+    var positionMs by remember { mutableLongStateOf(0L) }
+    var durationMs by remember { mutableLongStateOf(exoPlayer.duration.coerceAtLeast(0L)) }
+    var isScrubbing by remember { mutableStateOf(false) }
+    var videoAspectRatio by remember {
+        val size = exoPlayer.videoSize
+        mutableFloatStateOf(
+            if (size.width > 0 && size.height > 0) size.width.toFloat() / size.height
+            else RecentVideoPlayers.aspects[url] ?: DEFAULT_VIDEO_ASPECT
+        )
+    }
+    var playerState by remember {
+        mutableStateOf(if (exoPlayer.playbackState == Player.STATE_READY) PlayerState.Ready else PlayerState.Loading)
+    }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    // True while the player has been handed to the fullscreen activity; the inline surface detaches
+    // and the lifecycle observer stops pausing, so the same instance keeps playing over there.
+    var handedOff by remember { mutableStateOf(false) }
 
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     videoAspectRatio = videoSize.width.toFloat() / videoSize.height.toFloat()
+                    RecentVideoPlayers.aspects[url] = videoAspectRatio
                 }
             }
 
@@ -226,8 +243,12 @@ fun VideoPlayer(
 
         onDispose {
             exoPlayer.removeListener(listener)
-            // Only release if self-managed; cached players are released by ExoPlayerCache.releaseAll().
-            if (playerCache == null) exoPlayer.release() else exoPlayer.pause()
+            when {
+                // Cached players are released by ExoPlayerCache.releaseAll().
+                playerCache != null -> exoPlayer.pause()
+                reuseRecent && !handedOff -> RecentVideoPlayers.keep(url, exoPlayer)
+                else -> exoPlayer.release()
+            }
         }
     }
 

@@ -926,6 +926,7 @@ private fun RenderSingleBlock(
                 is RichTextBlock.Video -> {
                     VideoPlayer(
                         url = block.url,
+                        reuseRecent = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

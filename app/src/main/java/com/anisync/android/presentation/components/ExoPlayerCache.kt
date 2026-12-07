@@ -63,6 +63,7 @@ class ExoPlayerCache internal constructor(private val context: Context) {
      */
     fun getOrCreate(url: String): ExoPlayer {
         return players.getOrPut(url) {
+            RecentVideoPlayers.take(url)?.let { return@getOrPut it }
             val start = System.currentTimeMillis()
             buildVideoExoPlayer(context, url).also {
                 val initTime = System.currentTimeMillis() - start
@@ -76,6 +77,12 @@ class ExoPlayerCache internal constructor(private val context: Context) {
         players.values.forEach { it.release() }
         players.clear()
         Log.d("PerfMetrics", "All cached ExoPlayers released.")
+    }
+
+    /** Lets go of every player as its page goes, keeping the last few for the page's return. */
+    internal fun letGo() {
+        players.forEach { (url, player) -> RecentVideoPlayers.keep(url, player) }
+        players.clear()
     }
 
     companion object {
@@ -96,7 +103,10 @@ class ExoPlayerCache internal constructor(private val context: Context) {
         }
 
         /** Releases every player held anywhere in the process. Main thread only, as ExoPlayer requires. */
-        fun releaseAllCaches() = live.forEach { it.releaseAll() }
+        fun releaseAllCaches() {
+            live.forEach { it.releaseAll() }
+            RecentVideoPlayers.releaseAll()
+        }
     }
 }
 
@@ -215,9 +225,38 @@ fun rememberExoPlayerCache(): ExoPlayerCache {
         ExoPlayerCache.track(cache)
         onDispose {
             ExoPlayerCache.untrack(cache)
-            cache.releaseAll()
+            cache.letGo()
         }
     }
 
     return cache
+}
+
+/**
+ * The last few inline players a page let go of, paused and still prepared, so a page coming back
+ * draws its clip at once instead of loading it again behind the skeleton. Few on purpose, as each
+ * one holds a decoder and its buffer. Main thread only, like every ExoPlayer call.
+ */
+internal object RecentVideoPlayers {
+    private const val KEEP = 2
+    private val players = LinkedHashMap<String, ExoPlayer>()
+
+    /** Aspect ratios of clips seen in this process, so a new frame opens at the clip's height. */
+    val aspects = object : LinkedHashMap<String, Float>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Float>?) = size > 200
+    }
+
+    fun take(url: String): ExoPlayer? = players.remove(url)
+
+    fun keep(url: String, player: ExoPlayer) {
+        player.pause()
+        players.remove(url)?.takeIf { it !== player }?.release()
+        players[url] = player
+        while (players.size > KEEP) players.remove(players.keys.first())?.release()
+    }
+
+    fun releaseAll() {
+        players.values.forEach { it.release() }
+        players.clear()
+    }
 }
