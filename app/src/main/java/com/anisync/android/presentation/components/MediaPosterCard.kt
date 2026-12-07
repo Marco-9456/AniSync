@@ -35,7 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -187,7 +187,7 @@ fun MediaPosterCard(
                 .clip(CoverShape)
                 .background(item.coverColor.toAniListCoverColor() ?: Color.Transparent)
         ) {
-            AsyncImage(
+            ColorImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(coverData)
                     .crossfade(200)
@@ -197,7 +197,9 @@ fun MediaPosterCard(
                     .build(),
                 contentDescription = stringResource(R.string.a11y_media_poster, title),
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth()
+                color = item.coverColor.toAniListCoverColor(),
+                fallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxSize()
             )
 
             listStatus?.let { status ->
