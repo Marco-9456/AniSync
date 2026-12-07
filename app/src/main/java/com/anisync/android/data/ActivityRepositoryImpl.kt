@@ -39,7 +39,8 @@ import kotlin.coroutines.cancellation.CancellationException
 class ActivityRepositoryImpl @Inject constructor(
     private val apolloClient: ApolloClient,
     private val appSettings: AppSettings,
-    private val accountStore: AccountStore
+    private val accountStore: AccountStore,
+    private val viewerSnapshot: ViewerSnapshot
 ) : ActivityRepository {
 
     @Volatile private var cachedViewerId: Int? = null
@@ -175,17 +176,20 @@ class ActivityRepositoryImpl @Inject constructor(
             ?: throw Exception("Status was not posted")
     }
 
-    override suspend fun viewerIsPrivate(): Boolean = try {
-        withRequestSource("status.privacy") {
-            apolloClient.query(GetViewerPrivacyQuery())
-                .fetchPolicy(FetchPolicy.CacheFirst)
-                .execute()
-                .data?.Viewer?.privacy == UserPrivacy.PRIVATE
+    override suspend fun viewerIsPrivate(): Boolean {
+        viewerSnapshot.recent()?.viewer?.privacy?.let { return it == UserPrivacy.PRIVATE }
+        return try {
+            withRequestSource("status.privacy") {
+                apolloClient.query(GetViewerPrivacyQuery())
+                    .fetchPolicy(FetchPolicy.CacheFirst)
+                    .execute()
+                    .data?.Viewer?.privacy == UserPrivacy.PRIVATE
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        false
     }
 
     override suspend fun saveMessageActivity(
