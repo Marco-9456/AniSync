@@ -687,8 +687,33 @@ internal fun CloudStreamWatchContent(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowItems.forEach { item ->
                             val number = (item["episode"] as? Number)?.toInt() ?: (episodes.indexOf(item) + 1)
-                            Surface(onClick = { playEpisode(item) }, modifier = Modifier.weight(1f).aspectRatio(1f), shape = RoundedCornerShape(10.dp), color = if (trackedProgress != null && number <= trackedProgress) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
-                                Box(contentAlignment = Alignment.Center) { Text(number.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                            val isWatched = trackedProgress != null && number <= trackedProgress
+                            val watchProgress = if (isWatched) 1f else savedPlaybackProgress(item)
+                            Surface(
+                                onClick = { playEpisode(item) },
+                                modifier = Modifier.weight(1f).aspectRatio(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isWatched) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(number.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    if (watchProgress > 0f) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .fillMaxWidth()
+                                                .height(3.dp)
+                                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(watchProgress.coerceIn(0f, 1f))
+                                                    .fillMaxHeight()
+                                                    .background(MaterialTheme.colorScheme.primary)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                         repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
