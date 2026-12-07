@@ -48,6 +48,7 @@ data class RecapEntry(
     val coverUrl: String?,
     val secondCoverUrl: String?,
     val seed: Color?,
+    val secondSeed: Color? = null,
 ) {
     val key: String get() = period.key
     val isYear: Boolean get() = period is RecapPeriod.Year
@@ -68,6 +69,7 @@ data class RecapProgress(
     val coverUrl: String?,
     val secondCoverUrl: String?,
     val seed: Color?,
+    val secondSeed: Color? = null,
 )
 
 /** The year so far, opening on 1 January. */
@@ -210,6 +212,7 @@ class RecapEntries @Inject constructor(
             coverUrl = top?.let { titles[it.mediaId]?.coverUrl },
             secondCoverUrl = recap.ranked.getOrNull(1)?.let { titles[it.mediaId]?.coverUrl },
             seed = top?.let { titles[it.mediaId]?.color },
+            secondSeed = recap.ranked.getOrNull(1)?.let { titles[it.mediaId]?.color },
         )
     }
 
@@ -235,6 +238,7 @@ class RecapEntries @Inject constructor(
             coverUrl = top?.coverUrl,
             secondCoverUrl = ranked.getOrNull(1)?.let { titles[it.mediaId]?.coverUrl },
             seed = top?.color,
+            secondSeed = ranked.getOrNull(1)?.let { titles[it.mediaId]?.color },
         )
     }
 }
