@@ -411,7 +411,6 @@
     <string name="notifications_title">الإشعارات</string>
     <string name="notifications_filter_all">الكل</string>
     <string name="notifications_filter_airing">البث</string>
-    <string name="notifications_filter_status">الحالة</string>
     <string name="notifications_filter_messages">الرسائل</string>
     <string name="notifications_filter_forum">المنتدى</string>
     <string name="notifications_filter_follows">المتابعات</string>

@@ -313,7 +313,6 @@
     <string name="notifications_title">Notificações</string>
     <string name="notifications_filter_all">Tudo</string>
     <string name="notifications_filter_airing">Em exibição</string>
-    <string name="notifications_filter_status">Estado</string>
     <string name="notifications_filter_messages">Mensagens</string>
     <string name="notifications_filter_forum">Fórum</string>
     <string name="notifications_filter_follows">Segue</string>

@@ -679,7 +679,6 @@
     <string name="profile_level">Poziom %1$d</string>
     <string name="notifications_title">Powiadomienia</string>
     <string name="notifications_filter_all">Wszystkie</string>
-    <string name="notifications_filter_status">Status</string>
     <string name="notifications_filter_messages">Wiadomości</string>
     <string name="notifications_filter_forum">Forum</string>
     <string name="notifications_open">Otwórz powiadomienia</string>

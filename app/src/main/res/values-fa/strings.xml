@@ -596,7 +596,6 @@
     <string name="notifications_title">اعلان‌ها</string>
     <string name="notifications_filter_all">همه</string>
     <string name="notifications_filter_airing">پخش</string>
-    <string name="notifications_filter_status">وضعیت</string>
     <string name="notifications_filter_messages">پیام‌ها</string>
     <string name="notifications_filter_forum">انجمن</string>
     <string name="notifications_filter_follows">دنبال‌کردن‌ها</string>

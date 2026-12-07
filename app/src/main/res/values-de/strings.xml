@@ -411,7 +411,6 @@
     <string name="notifications_title">Benachrichtigungen</string>
     <string name="notifications_filter_all">Alle</string>
     <string name="notifications_filter_airing">Ausstrahlung</string>
-    <string name="notifications_filter_status">Status</string>
     <string name="notifications_filter_messages">Nachrichten</string>
     <string name="notifications_filter_forum">Forum</string>
     <string name="notifications_filter_follows">Follower</string>

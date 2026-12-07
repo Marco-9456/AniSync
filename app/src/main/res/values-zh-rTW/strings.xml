@@ -532,7 +532,6 @@
     <string name="notifications_filter_all">全部</string>
     <string name="profile_active">活動於 %1$s</string>
     <string name="notifications_filter_airing">今日上映</string>
-    <string name="notifications_filter_status">狀態</string>
     <string name="notifications_filter_messages">訊息</string>
     <string name="notifications_filter_forum">論壇</string>
     <string name="notifications_filter_follows">關注</string>

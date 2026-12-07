@@ -917,7 +917,6 @@
     <string name="notifications_title">Уведомления</string>
     <string name="notifications_filter_all">Все</string>
     <string name="notifications_filter_airing">Выход эпизодов</string>
-    <string name="notifications_filter_status">Статусы</string>
     <string name="notifications_filter_messages">Сообщения</string>
     <string name="notifications_filter_forum">Форум</string>
     <string name="notifications_filter_follows">Подписки</string>

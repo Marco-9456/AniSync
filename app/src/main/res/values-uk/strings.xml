@@ -710,7 +710,6 @@
     <string name="notifications_title">Сповіщення</string>
     <string name="notifications_filter_all">Усі</string>
     <string name="notifications_filter_airing">Вихід серій</string>
-    <string name="notifications_filter_status">Статус</string>
     <string name="notifications_filter_messages">Повідомлення</string>
     <string name="notifications_filter_forum">Форум</string>
     <string name="notifications_filter_follows">Підписники</string>
