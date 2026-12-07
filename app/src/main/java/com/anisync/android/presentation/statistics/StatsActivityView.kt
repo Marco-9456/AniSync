@@ -383,8 +383,7 @@ private const val MinBarHeight = 6
 
 /** "12 Jul", in the order the locale writes a day and a short month. */
 internal fun shortDate(date: LocalDate, locale: Locale): String {
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
-    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+    return com.anisync.android.presentation.util.formatDisplayDate(date, locale)
 }
 
 internal fun weekdayName(day: DayOfWeek, locale: Locale): String =

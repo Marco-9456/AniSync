@@ -87,6 +87,7 @@ import com.anisync.android.presentation.components.ErrorState
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.util.LocalAdaptiveInfo
 import com.anisync.android.presentation.util.LocalAppSettings
+import com.anisync.android.presentation.util.formatDisplayDate
 import com.anisync.android.presentation.util.PaneDragHandle
 import com.anisync.android.presentation.util.TwoPaneRow
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
@@ -607,7 +608,7 @@ private fun MonthDayCell(
 
     val locale = LocalConfiguration.current.locales[0]
     val dateLabel = remember(day.date) {
-        day.date.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", locale))
+        "${day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)}, ${formatDisplayDate(day.date, locale)}"
     }
     val countText = if (hasEpisodes) {
         pluralStringResourceOrDefault(R.plurals.calendar_airing_count, day.episodes.size, day.episodes.size)
@@ -721,7 +722,7 @@ private fun DayDetailHeader(date: LocalDate, count: Int, isToday: Boolean) {
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = date.format(DateTimeFormatter.ofPattern("MMMM d", locale)),
+            text = formatDisplayDate(date, locale),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -876,7 +877,7 @@ private fun DayCell(
     // Merge the three texts into one TalkBack node; selection state comes from selectable().
     val cellDescription = remember(day.date) {
         val weekdayFull = day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
-        val dateLabel = day.date.format(DateTimeFormatter.ofPattern("MMMM d", locale))
+        val dateLabel = formatDisplayDate(day.date, locale)
         "$weekdayFull, $dateLabel"
     }
 
@@ -938,7 +939,7 @@ private fun todayIndex(weekStart: LocalDate, zoneId: ZoneId): Int {
 }
 
 private fun weekRangeLabel(weekStart: LocalDate): String {
-    val formatter = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
+    val formatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
     val end = weekStart.plusDays((DAYS_IN_WEEK - 1).toLong())
     return "${weekStart.format(formatter)} – ${end.format(formatter)}"
 }

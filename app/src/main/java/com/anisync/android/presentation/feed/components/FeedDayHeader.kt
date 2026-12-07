@@ -1,17 +1,17 @@
 package com.anisync.android.presentation.feed.components
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
+import com.anisync.android.presentation.util.formatDisplayDate
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -28,17 +28,16 @@ fun FeedDayHeader(
     startOfDay: Long,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
     val today = stringResource(R.string.feed_day_today)
     val yesterday = stringResource(R.string.feed_day_yesterday)
     val label = remember(startOfDay, today, yesterday) {
         when (daysAgo(startOfDay)) {
             0L -> today
             1L -> yesterday
-            else -> DateUtils.formatDateTime(
-                context,
-                startOfDay,
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+            else -> formatDisplayDate(
+                Instant.ofEpochMilli(startOfDay).atZone(ZoneId.systemDefault()).toLocalDate(),
+                locale
             )
         }
     }

@@ -84,9 +84,9 @@ private val MONTH_ABBR = arrayOf(
 
 private fun formatFuzzyDateLong(month: Int?, day: Int?, year: Int?): String? {
     val m = month?.takeIf { it in 1..12 }?.let { MONTH_ABBR[it - 1] }
-    val d = day?.let { if (it < 10) "0$it" else it.toString() }
+    val d = day?.toString()
     return when {
-        m != null && d != null && year != null -> "$m $d, $year"
+        m != null && d != null && year != null -> "$d $m $year"
         year != null -> year.toString()
         else -> null
     }
@@ -95,8 +95,8 @@ private fun formatFuzzyDateLong(month: Int?, day: Int?, year: Int?): String? {
 private fun formatFuzzyDateShort(month: Int?, day: Int?, year: Int?): String? {
     val m = month?.takeIf { it in 1..12 }?.let { MONTH_ABBR[it - 1] }
     return when {
-        m != null && day != null && year != null -> "$m $day, $year"
-        m != null && day != null -> "$m $day"
+        m != null && day != null && year != null -> "$day $m $year"
+        m != null && day != null -> "$day $m"
         year != null -> year.toString()
         else -> null
     }

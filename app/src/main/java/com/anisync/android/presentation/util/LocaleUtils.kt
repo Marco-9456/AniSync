@@ -11,9 +11,18 @@ import androidx.compose.ui.platform.LocalResources
 import com.anisync.android.R
 import com.anisync.android.util.getQuantityStringOrDefault
 import java.text.NumberFormat
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** Consistent day-first date, e.g. "12 Des 2026". */
+fun formatDisplayDate(date: LocalDate, locale: Locale): String =
+    date.format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))
+
+/** Compact day-first date without a year, e.g. "12 Des". */
+fun formatDisplayDateWithoutYear(date: LocalDate, locale: Locale): String =
+    date.format(DateTimeFormatter.ofPattern("d MMM", locale))
 
 /** "June 2019", in the locale's own order and month form. */
 fun formatMonthYear(month: YearMonth, locale: Locale): String {

@@ -1,7 +1,6 @@
 package com.anisync.android.presentation.recap
 
 import android.icu.text.MessageFormat
-import android.text.format.DateFormat
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -16,6 +15,7 @@ import com.anisync.android.domain.formatExactCount
 import com.anisync.android.domain.formatHours
 import com.anisync.android.domain.splitMinutes
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.formatDisplayDate
 import com.anisync.android.ui.theme.lineBox
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -135,25 +135,14 @@ internal fun weekdayName(day: DayOfWeek): String = day.getDisplayName(TextStyle.
 @Composable
 @ReadOnlyComposable
 internal fun dayAndMonth(date: LocalDate): String {
-    val locale = recapLocale()
-    return date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale))
+    return formatDisplayDate(date, recapLocale())
 }
 
 /** "23 to 28 September", "September 23 to 28" where the month leads, or "30 March to 7 April". */
 @Composable
 @ReadOnlyComposable
 internal fun dateRange(start: LocalDate, end: LocalDate): String {
-    val locale = recapLocale()
-    if (start.month != end.month || start.year != end.year) {
-        return stringResource(R.string.recap_date_range, dayAndMonth(start), dayAndMonth(end))
-    }
-    val pattern = DateFormat.getBestDateTimePattern(locale, "dMMMM")
-    val day = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "d"), locale)
-    return if (pattern.indexOf('M') < pattern.indexOf('d')) {
-        stringResource(R.string.recap_date_range, dayAndMonth(start), end.format(day))
-    } else {
-        stringResource(R.string.recap_date_range, start.format(day), dayAndMonth(end))
-    }
+    return stringResource(R.string.recap_date_range, dayAndMonth(start), dayAndMonth(end))
 }
 
 @Composable

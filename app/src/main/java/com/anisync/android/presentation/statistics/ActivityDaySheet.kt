@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +61,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.anisync.android.presentation.util.formatDisplayDate
 import java.time.format.FormatStyle
 
 private val CoverWidth = 42.dp
@@ -117,7 +119,7 @@ internal fun ActivityDaySheetContent(
     onOpenActivity: (UserActivity) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
+    val locale = LocalConfiguration.current.locales[0]
 
     Column(
         modifier = modifier
@@ -126,7 +128,7 @@ internal fun ActivityDaySheetContent(
     ) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
             Text(
-                text = date.format(dateFormatter),
+                text = formatDisplayDate(date, locale),
                 style = MaterialTheme.typography.titleLarge.emphasis()
             )
             Spacer(Modifier.height(2.dp))
