@@ -88,6 +88,16 @@ internal fun CloudStreamWatchContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { context.getSharedPreferences("anisync_auto_resolve", 0) }
+    val playbackStatePrefs = remember(context) { context.getSharedPreferences("anisync_playback_state", 0) }
+    fun playbackKey(item: Map<String, Any?>): String {
+        val episodeId = item["data"]?.toString()?.takeIf(String::isNotBlank)
+            ?: item["episode"]?.toString()?.takeIf(String::isNotBlank)
+            ?: item["name"]?.toString().orEmpty()
+        return "media_${mediaId}_episode_${episodeId.hashCode()}"
+    }
+    fun savedPlaybackPosition(item: Map<String, Any?>): Long = playbackStatePrefs.getLong("${playbackKey(item)}_position", 0L).coerceAtLeast(0L)
+    fun savedPlaybackServer(item: Map<String, Any?>): String? = playbackStatePrefs.getString("${playbackKey(item)}_server", null)
+    fun savedPlaybackQuality(item: Map<String, Any?>): Int? = playbackStatePrefs.getInt("${playbackKey(item)}_quality", 0).takeIf { it > 0 }
     val providerPriorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
     val aliases = remember(mediaTitle, romajiTitle, englishTitle, synonyms) {
         (listOfNotNull(romajiTitle, englishTitle, mediaTitle) + synonyms)
@@ -104,6 +114,8 @@ internal fun CloudStreamWatchContent(
     var streams by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var subtitles by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
     var selectedStream by remember { mutableStateOf<Map<String, Any?>?>(null) }
+    var activePlaybackPosition by remember { mutableLongStateOf(0L) }
+    var activePlaybackQuality by remember { mutableIntStateOf(0) }
     var preloadStream by remember { mutableStateOf<Map<String, Any?>?>(null) }
     var preloadRequestId by remember { mutableIntStateOf(0) }
     var episodeResolveRequestId by remember { mutableIntStateOf(0) }
@@ -124,6 +136,13 @@ internal fun CloudStreamWatchContent(
     var episodePopupVisible by remember { mutableStateOf(false) }
     var panelBaseTopInWindow by remember { mutableFloatStateOf(0f) }
     var manualQuery by remember(mediaTitle) { mutableStateOf(mediaTitle) }
+    LaunchedEffect(episode, selectedStream) {
+        val item = episode
+        val streamName = selectedStream?.get("name")?.toString()?.takeIf(String::isNotBlank)
+        if (item != null && streamName != null && PlayerPreferences.rememberPlaybackState(context)) {
+            playbackStatePrefs.edit().putString("${playbackKey(item)}_server", streamName).apply()
+        }
+    }
 
     fun loadHit(hit: ResolveHit, allowFallback: Boolean = true) {
         val requestId = ++sourceLoadRequestId
@@ -354,7 +373,7 @@ internal fun CloudStreamWatchContent(
                 val next = withContext(Dispatchers.IO) { CloudStreamRuntime.pollLinks(hit.provider, data) }
                 links = (next["sources"] as? List<*>)?.filterIsInstance<Map<String, Any?>>().orEmpty()
                 done = next["done"] == true
-                if (links.any { sameServer(it, preferredServerName) }) break
+                if (links.any { sameServer(it, serverToRestore) }) break
             }
             val playable = links.filter { !it["url"]?.toString().isNullOrBlank() }
             playable.firstOrNull { sameServer(it, preferredServerName) } ?: playable.firstOrNull()
@@ -395,6 +414,9 @@ internal fun CloudStreamWatchContent(
         val resolveRequestId = ++episodeResolveRequestId
         preloadStream = null
         episode = chosen
+        activePlaybackPosition = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackPosition(chosen) else 0L
+        activePlaybackQuality = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackQuality(chosen) ?: 0 else 0
+        val restoreServer = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackServer(chosen) else null
         sheet = true
         error = null
 
@@ -418,6 +440,7 @@ internal fun CloudStreamWatchContent(
         preloadStream = null
         resolving = true
         status = "Mencari sumber video…"
+        val serverToRestore = preferredServerName ?: restoreServer
         scope.launch {
             val number = episodeNumber(chosen)?.toInt()
             val activeHit = selected
@@ -845,6 +868,20 @@ internal fun CloudStreamWatchContent(
                             useWsolaAudio = true,
                             onAutoNextChange = { autoNextEnabled = it },
                             autoEnterFullscreen = autoNextFullscreen,
+                            initialPositionMs = activePlaybackPosition,
+                            preferredVideoHeight = activePlaybackQuality.takeIf { it > 0 },
+                            onPreferredVideoHeightChange = { height ->
+                                activePlaybackQuality = height
+                                if (PlayerPreferences.rememberPlaybackState(context)) {
+                                    playbackStatePrefs.edit().putInt("${playbackKey(current)}_quality", height).apply()
+                                }
+                            },
+                            onPlaybackPositionChange = { position ->
+                                activePlaybackPosition = position
+                                if (PlayerPreferences.rememberPlaybackState(context)) {
+                                    playbackStatePrefs.edit().putLong("${playbackKey(current)}_position", position).apply()
+                                }
+                            },
                             onFullscreenEntered = {
                                 fullscreenSessionActive = true
                                 episodeFullscreenActive = true
