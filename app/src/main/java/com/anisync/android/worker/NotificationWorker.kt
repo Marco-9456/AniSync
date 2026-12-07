@@ -1,5 +1,6 @@
 package com.anisync.android.worker
 
+import com.anisync.android.data.AuthRepository
 import com.anisync.android.data.network.RequestPriority
 import com.anisync.android.data.network.withRequestPriority
 import android.app.NotificationManager
@@ -76,6 +77,7 @@ class NotificationWorker @AssistedInject constructor(
     private val notificationPreferences: com.anisync.android.data.NotificationPreferences,
     private val premiereStore: PlanningPremiereStore,
     private val scheduler: NotificationScheduler,
+    private val authRepository: AuthRepository,
 ) : CoroutineWorker(appContext, workerParams) {
 
     /** Per-iteration account context threaded through the checks + notification builders. */
@@ -250,17 +252,19 @@ class NotificationWorker @AssistedInject constructor(
         }
 
         is ApiError.TokenRejected -> {
-            // This account's token expired/revoked. Flag only it, keep polling the rest.
-            Log.w(TAG, "Token rejected for ${ctx.name}, marking account expired")
-            accountStore.markExpired(ctx.id)
+            // Flag only this account, and only once AniList keeps refusing it. Keep polling the rest.
+            val account = accountStore.accounts.value.firstOrNull { it.id == ctx.id }
+            if (account != null && authRepository.refusedForGood(account)) {
+                Log.w(TAG, "Token refused for ${ctx.name}, marking account expired")
+                accountStore.markExpired(ctx.id)
+            } else {
+                Log.w(TAG, "Token refused for ${ctx.name} but not on a second look, keeping it")
+            }
             null
         }
 
-        is ApiError.SessionExpired -> {
-            Log.w(TAG, "Session expired for ${ctx.name}, marking account expired")
-            accountStore.markExpired(ctx.id)
-            null
-        }
+        // The network layer reported it as it failed, and the session check decides from there.
+        is ApiError.SessionExpired -> null
 
         else -> {
             // One account failing must not abort the others.

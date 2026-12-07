@@ -17,10 +17,14 @@ internal fun expireSession(
     switchTo: (id: Int) -> Unit,
 ): SessionExpiry? {
     if (active == null || active.expiresAt == Account.REFUSED_AT) return null
-    val fallback = accounts.firstOrNull { it.id != active.id && !it.isExpired && !it.isProvisional }
+    val fallback = fallbackFor(active, accounts)
     // With somewhere to go the slot stays filled until the switch lands, so the screen never
     // passes through signed out.
     markExpired(active.id, fallback != null)
     fallback?.let { switchTo(it.id) }
     return SessionExpiry(expired = active.name, switchedTo = fallback?.name)
 }
+
+/** The signed-in account a session moves to when AniList refuses [active]'s token, if any. */
+internal fun fallbackFor(active: Account, accounts: List<Account>): Account? =
+    accounts.firstOrNull { it.id != active.id && !it.isExpired && !it.isProvisional }
