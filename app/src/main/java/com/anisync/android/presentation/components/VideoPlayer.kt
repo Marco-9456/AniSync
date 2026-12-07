@@ -939,10 +939,11 @@ private class CinematicBackdropView(context: Context) : android.view.View(contex
     private var frameHeight = 0
     private var zoom = 1.22f
 
-    fun capture(source: TextureView, blurDp: Float, zoomFactor: Float) {
+    fun capture(source: TextureView, blurDp: Float, zoomFactor: Float, resolutionPercent: Float) {
         if (!source.isAvailable || source.width <= 0 || source.height <= 0) return
-        val width = 640
-        val height = (width.toFloat() * source.height / source.width).toInt().coerceAtLeast(1)
+        val scale = resolutionPercent.coerceIn(0f, 100f) / 100f
+        val width = (source.width * scale).toInt().coerceAtLeast(1)
+        val height = (source.height * scale).toInt().coerceAtLeast(1)
         if (frame == null || frameWidth != width || frameHeight != height) {
             frame?.recycle()
             frame = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
@@ -1046,6 +1047,7 @@ internal fun PlayerSurface(
     val brightness = FullscreenVideoBridge.cinematicBrightness.floatValue
     val vignette = FullscreenVideoBridge.cinematicVignette.floatValue
     val zoom = FullscreenVideoBridge.cinematicZoom.floatValue
+    val resolutionPercent = FullscreenVideoBridge.cinematicResolutionPercent.floatValue
     var cinematicBackdrop by remember(exoPlayer) { mutableStateOf<CinematicBackdropView?>(null) }
     LaunchedEffect(exoPlayer, active, textureView) {
         val view = textureView ?: return@LaunchedEffect
@@ -1086,7 +1088,7 @@ internal fun PlayerSurface(
     val cinematicActive = active && cinematicEnabled && cinematicIntensity > 0f
     // One ExoPlayer/decoder feeds the sharp TextureView. The ambient layer mirrors frames from
     // that same output at reduced resolution; it never creates or synchronizes a second player.
-    LaunchedEffect(exoPlayer, textureView, cinematicBackdrop, cinematicActive, blur, zoom) {
+    LaunchedEffect(exoPlayer, textureView, cinematicBackdrop, cinematicActive, blur, zoom, resolutionPercent) {
         val source = textureView
         val backdrop = cinematicBackdrop
         if (!cinematicActive || source == null || backdrop == null) return@LaunchedEffect
@@ -1095,7 +1097,7 @@ internal fun PlayerSurface(
         while (true) {
             withFrameNanos { }
             if (source.isAttachedToWindow && source.isAvailable) {
-                backdrop.capture(source, blur, zoom)
+                backdrop.capture(source, blur, zoom, resolutionPercent)
             }
         }
     }
@@ -1441,12 +1443,14 @@ internal fun VideoControlsOverlay(
     var cinematicBrightness by remember { mutableFloatStateOf(PlayerPreferences.cinematicBrightness(context)) }
     var cinematicVignette by remember { mutableFloatStateOf(PlayerPreferences.cinematicVignette(context)) }
     var cinematicZoom by remember { mutableFloatStateOf(PlayerPreferences.cinematicZoom(context)) }
+    var cinematicResolutionPercent by remember { mutableFloatStateOf(PlayerPreferences.cinematicResolutionPercent(context)) }
     LaunchedEffect(Unit) {
         FullscreenVideoBridge.cinematicIntensity.floatValue = if (cinematicEnabled) cinematicIntensity else 0f
         FullscreenVideoBridge.cinematicBlur.floatValue = cinematicBlur
         FullscreenVideoBridge.cinematicBrightness.floatValue = cinematicBrightness
         FullscreenVideoBridge.cinematicVignette.floatValue = cinematicVignette
         FullscreenVideoBridge.cinematicZoom.floatValue = cinematicZoom
+        FullscreenVideoBridge.cinematicResolutionPercent.floatValue = cinematicResolutionPercent
     }
 
     // Restore the window's original brightness when this player surface is disposed.
@@ -1992,6 +1996,8 @@ internal fun VideoControlsOverlay(
                                 modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                Text("Resolusi background · " + cinematicResolutionPercent.toInt() + "%")
+                                Slider(value = cinematicResolutionPercent, onValueChange = { cinematicResolutionPercent = it; FullscreenVideoBridge.cinematicResolutionPercent.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicResolutionPercent(context, cinematicResolutionPercent) }, valueRange = 0f..100f, enabled = cinematicEnabled)
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                     Text("Aktifkan pencahayaan")
                                     androidx.compose.material3.Switch(checked = cinematicEnabled, onCheckedChange = { enabled -> cinematicEnabled = enabled; PlayerPreferences.setCinematicEnabled(context, enabled); onCinematicLightingChange(if (enabled) cinematicIntensity else 0f) })
