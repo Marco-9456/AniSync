@@ -6,7 +6,6 @@ import com.apollographql.apollo.api.CompiledSelection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * AniList refuses a whole request whose query complexity passes 500 ("Max query complexity should
@@ -20,8 +19,8 @@ class QueryComplexityTest {
 
     @Test
     fun `every operation stays under AniList's complexity limit`() {
-        val over = operations()
-            .associateWith { complexity(selectionsOf(it)) }
+        val over = CompiledOperations.names()
+            .associateWith { complexity(CompiledOperations.selectionsOf(it)) }
             .filterValues { it > LIMIT }
         assertTrue("Over AniList's limit of $LIMIT: $over", over.isEmpty())
     }
@@ -30,29 +29,7 @@ class QueryComplexityTest {
     fun `fields are counted the way AniList counts them`() {
         // Page, its __typename, pageInfo { __typename hasNextPage } and
         // followRequests { __typename id name avatar { __typename large } }.
-        assertEquals(12, complexity(selectionsOf("GetFollowRequestsQuery")))
-    }
-
-    private fun operations(): List<String> {
-        val dir = File("src/main/graphql")
-        assertTrue("Run from the app module, ${dir.absolutePath} is missing", dir.isDirectory)
-        return dir.walkTopDown()
-            .filter { it.extension == "graphql" }
-            .flatMap { OPERATION.findAll(it.readText()) }
-            .map { match ->
-                val suffix = match.groupValues[1].replaceFirstChar { it.uppercase() }
-                val name = match.groupValues[2]
-                if (name.endsWith(suffix)) name else name + suffix
-            }
-            .toList()
-            .also { assertTrue("No operations found", it.isNotEmpty()) }
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun selectionsOf(operation: String): List<CompiledSelection> {
-        val type = Class.forName("com.anisync.android.selections.${operation}Selections")
-        val instance = type.getField("INSTANCE").get(null)
-        return type.getMethod("get__root").invoke(instance) as List<CompiledSelection>
+        assertEquals(12, complexity(CompiledOperations.selectionsOf("GetFollowRequestsQuery")))
     }
 
     private fun complexity(selections: List<CompiledSelection>): Int = selections.sumOf {
@@ -64,6 +41,5 @@ class QueryComplexityTest {
 
     private companion object {
         const val LIMIT = 500
-        val OPERATION = Regex("""^(query|mutation|subscription)\s+(\w+)""", RegexOption.MULTILINE)
     }
 }
