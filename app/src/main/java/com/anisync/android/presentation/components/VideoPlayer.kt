@@ -1087,11 +1087,29 @@ internal fun PlayerSurface(
 
     Box(modifier) {
         if (cinematicActive) {
-            AndroidView(
-                factory = { ctx -> CinematicBackdropView(ctx).also { cinematicBackdrop = it } },
-                update = { view -> if (cinematicBackdrop !== view) cinematicBackdrop = view },
-                modifier = Modifier.fillMaxSize()
-            )
+            // Keep all cinematic color overlays inside the duplicated backdrop layer.
+            // The foreground TextureView below must remain completely untouched.
+            Box(Modifier.fillMaxSize()) {
+                AndroidView(
+                    factory = { ctx -> CinematicBackdropView(ctx).also { cinematicBackdrop = it } },
+                    update = { view -> if (cinematicBackdrop !== view) cinematicBackdrop = view },
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (brightness < 0f) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = -brightness * 0.75f)))
+                }
+                if (brightness > 0f) {
+                    Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = brightness * 0.45f)))
+                }
+                if (vignette > 0f) {
+                    Box(Modifier.fillMaxSize().background(
+                        Brush.radialGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = vignette * 0.9f)),
+                            radius = 900f
+                        )
+                    ))
+                }
+            }
         }
         AndroidView(
             factory = { ctx ->
@@ -1135,22 +1153,6 @@ internal fun PlayerSurface(
             // duplicated background surface receives cinematic zoom and blur.
             modifier = Modifier.fillMaxSize()
         )
-        if (cinematicActive) {
-            if (brightness < 0f) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = -brightness * 0.75f)))
-            }
-            if (brightness > 0f) {
-                Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = brightness * 0.45f)))
-            }
-            if (vignette > 0f) {
-                Box(Modifier.fillMaxSize().background(
-                    Brush.radialGradient(
-                        listOf(Color.Transparent, Color.Black.copy(alpha = vignette * 0.9f)),
-                        radius = 900f
-                    )
-                ))
-            }
-        }
     }
 }
 
