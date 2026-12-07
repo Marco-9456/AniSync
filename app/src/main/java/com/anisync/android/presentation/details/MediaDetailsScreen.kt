@@ -1148,10 +1148,58 @@ fun DetailsPageContent(
             beyondViewportPageCount = (availableTabs.size - 1).coerceAtLeast(0)
         ) { page ->
             val pageTab = availableTabs[page]
-            // Keep the provider episode count alongside the pager page that consumes it.
-            val watchEpisodeCount = remember(pageTab) { mutableIntStateOf(0) }
+            // Each tab gets only the extra scroll range it needs to move the page header
+            // completely above the pinned app bar. Estimate the full content end from measured
+            // LazyColumn items so short tabs do not inherit a whole-screen blank spacer.
+            val tabScrollSpacePx = remember(pageTab) { mutableIntStateOf(0) }
             val watchViewportTopInWindow = remember(pageTab) { mutableFloatStateOf(0f) }
             val listState = pageListStates.getValue(pageTab)
+            val bottomContentPaddingPx = with(density) {
+                dimensionResource(R.dimen.spacing_extra_large).roundToPx()
+            }
+            LaunchedEffect(listState, dockPx, bottomContentPaddingPx) {
+                snapshotFlow {
+                    val info = listState.layoutInfo
+                    if (listState.firstVisibleItemIndex != 0 ||
+                        listState.firstVisibleItemScrollOffset != 0
+                    ) {
+                        return@snapshotFlow null
+                    }
+                    val visibleItems = info.visibleItemsInfo
+                    val tabsItem = visibleItems.firstOrNull { it.key == "tabs" }
+                        ?: return@snapshotFlow null
+                    // The final item is this shared footer; the item before it is the last
+                    // real item emitted by the active tab (or the tabs row for an empty tab).
+                    val lastContentIndex = info.totalItemsCount - 2
+                    if (lastContentIndex < 2) return@snapshotFlow null
+                    val contentItems = visibleItems.filter { it.index in 2..lastContentIndex }
+                    val lastVisibleContent = contentItems.maxByOrNull { it.index }
+                        ?: return@snapshotFlow null
+                    val averageItemHeight = contentItems
+                        .filter { it.index > 2 && it.size > 0 }
+                        .map { it.size }
+                        .average()
+                        .takeIf { it.isFinite() && it > 0.0 }
+                        ?.toInt()
+                        ?: with(density) { 120.dp.roundToPx() }
+                    val estimatedContentEnd = if (lastVisibleContent.index == lastContentIndex) {
+                        lastVisibleContent.offset + lastVisibleContent.size
+                    } else {
+                        lastVisibleContent.offset + lastVisibleContent.size +
+                            (lastContentIndex - lastVisibleContent.index) * averageItemHeight
+                    }
+                    val viewportEnd = info.viewportEndOffset
+                    val existingScrollRange = (
+                        estimatedContentEnd + bottomContentPaddingPx - viewportEnd
+                    ).coerceAtLeast(0)
+                    val scrollNeededToDockTabs = (tabsItem.offset - dockPx.toInt()).coerceAtLeast(0)
+                    (scrollNeededToDockTabs - existingScrollRange).coerceAtLeast(0)
+                }.collect { requiredSpace ->
+                    if (requiredSpace != null && requiredSpace != tabScrollSpacePx.intValue) {
+                        tabScrollSpacePx.intValue = requiredSpace
+                    }
+                }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().onGloballyPositioned {
@@ -1725,7 +1773,6 @@ fun DetailsPageContent(
                             synonyms = details.synonyms,
                             malId = details.idMal,
                             trackedProgress = details.listProgress.takeIf { details.listEntryId != null },
-                            onEpisodeCountChange = { watchEpisodeCount.intValue = it },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = dimensionResource(R.dimen.spacing_large)),
@@ -1733,14 +1780,14 @@ fun DetailsPageContent(
                             panelViewportTopInWindow = watchViewportTopInWindow.floatValue
                         )
                     }
-                    // Only short or empty lists need extra scroll room for the tabs to dock
-                    // at the top. A normal season (12+ episodes) already provides enough height.
-                    if (watchEpisodeCount.intValue <= 2) {
-                        item(key = "watch_tab_scroll_space") {
-                            Spacer(Modifier.fillParentMaxHeight())
-                        }
-                    }
                 }
+            }
+            item(key = "tab_scroll_space") {
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(with(density) { tabScrollSpacePx.intValue.toDp() })
+                )
             }
             }
         }
