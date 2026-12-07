@@ -960,6 +960,7 @@ private fun DiscoverSearchOverlay(
     actions: SearchResultActions
 ) {
     var openedFilter by remember { mutableStateOf<FilterId?>(null) }
+    var draftFilters by remember { mutableStateOf(state.searchFilters) }
     var scrollFilterToBottom by remember { mutableStateOf(false) }
     var consumedGenreFilterRequest by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(state.openGenreFilterRequest) {
@@ -1022,6 +1023,7 @@ private fun DiscoverSearchOverlay(
                     IconButton(
                         onClick = {
                             onAction(DiscoverAction.LoadTaxonomy)
+                            draftFilters = state.searchFilters
                             scrollFilterToBottom = false
                             openedFilter = FilterId.ALL
                         }
@@ -1080,14 +1082,19 @@ private fun DiscoverSearchOverlay(
         SearchFilterSheetHost(
             openedFilter = openedFilter,
             scrollToBottomOnOpen = scrollFilterToBottom,
-            filters = state.searchFilters,
+            filters = draftFilters,
             category = category,
             hasQuery = state.searchQuery.isNotBlank(),
             matchingTitles = state.matchingTitles,
             genres = taxonomy.genres,
             tags = taxonomy.tags,
             showAdultContent = showAdultContent,
-            onFiltersChange = { onAction(DiscoverAction.UpdateFilters(it)) },
+            onFiltersChange = { draftFilters = it },
+            onApply = {
+                onAction(DiscoverAction.UpdateFilters(draftFilters))
+                openedFilter = null
+                scrollFilterToBottom = false
+            },
             onDismiss = {
                 openedFilter = null
                 scrollFilterToBottom = false
