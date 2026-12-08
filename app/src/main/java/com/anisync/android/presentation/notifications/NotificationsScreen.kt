@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -71,6 +72,7 @@ import com.anisync.android.presentation.components.EmptyStateConfigs
 import com.anisync.android.presentation.components.IconTooltip
 import com.anisync.android.presentation.components.alert.rememberRateLimitedRefresh
 import com.anisync.android.presentation.components.ErrorState
+import com.anisync.android.presentation.notifications.components.LocalVideoThumbnails
 import com.anisync.android.presentation.notifications.components.NotificationGroupCard
 
 @Composable
@@ -109,26 +111,28 @@ fun NotificationsScreen(
     }
 
     val notificationCard: @Composable (NotificationEntry) -> Unit = { entry ->
-        NotificationGroupCard(
-            entry = entry,
-            onMediaClick = onMediaClick,
-            onUserClick = onUserClick,
-            onActivityClick = onActivityClick,
-            onThreadClick = onThreadClick,
-            onStaffClick = onStaffClick,
-            onCharacterClick = onCharacterClick,
-            selectedTarget = selectedTarget,
-            isUnread = entry.isUnread,
-            onOpened = { viewModel.onAction(NotificationsAction.MarkRead(entry.key)) },
-            onMarkNotificationsRead = { ids ->
-                viewModel.onAction(NotificationsAction.MarkNotificationsRead(ids))
-            },
-            onAnswerFollowRequest = { userId, accept ->
-                viewModel.onAction(NotificationsAction.AnswerFollowRequest(userId, accept))
-            },
-            isAnsweringFollowRequest = (entry.representative as? FollowRequestNotification)
-                ?.user?.id in uiState.answeringFollowRequests
-        )
+        CompositionLocalProvider(LocalVideoThumbnails provides viewModel.videoThumbnails) {
+            NotificationGroupCard(
+                entry = entry,
+                onMediaClick = onMediaClick,
+                onUserClick = onUserClick,
+                onActivityClick = onActivityClick,
+                onThreadClick = onThreadClick,
+                onStaffClick = onStaffClick,
+                onCharacterClick = onCharacterClick,
+                selectedTarget = selectedTarget,
+                isUnread = entry.isUnread,
+                onOpened = { viewModel.onAction(NotificationsAction.MarkRead(entry.key)) },
+                onMarkNotificationsRead = { ids ->
+                    viewModel.onAction(NotificationsAction.MarkNotificationsRead(ids))
+                },
+                onAnswerFollowRequest = { userId, accept ->
+                    viewModel.onAction(NotificationsAction.AnswerFollowRequest(userId, accept))
+                },
+                isAnsweringFollowRequest = (entry.representative as? FollowRequestNotification)
+                    ?.user?.id in uiState.answeringFollowRequests
+            )
+        }
     }
 
     CollapsingTopBarScaffold(

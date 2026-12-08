@@ -7,6 +7,7 @@ import com.anisync.android.data.NotificationBadgeStore
 import com.anisync.android.data.NotificationPreferences
 import com.anisync.android.data.NotificationReadStore
 import com.anisync.android.data.freshness.Lifetimes
+import com.anisync.android.data.media.VideoThumbnailCache
 import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowRequestRepository
 import com.anisync.android.domain.GetNotificationsUseCase
@@ -44,7 +45,9 @@ class NotificationsViewModel @Inject constructor(
     private val readStore: NotificationReadStore,
     private val notificationPreferences: NotificationPreferences,
     private val followRequests: FollowRequestRepository,
-    private val toastManager: ToastManager
+    private val toastManager: ToastManager,
+    /** First frames of posted videos, handed to the cards through the screen. */
+    val videoThumbnails: VideoThumbnailCache
 ) : ViewModel() {
 
     /** Read state of the account active now. An account switch rebuilds this ViewModel. */

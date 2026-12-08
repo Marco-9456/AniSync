@@ -6,6 +6,7 @@ import android.media.MediaDataSource
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.util.LruCache
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -22,57 +23,49 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.math.min
 
-/** Decoded first-frame preview and optional duration for an embedded video URL. */
+/** A first frame of a posted video, decoded once and kept on disk, with the clip's length when known. */
 data class VideoThumbnailInfo(
     val imageFile: File,
     val durationMs: Long?,
 )
 
 /**
- * Disk-backed, byte-capped first-frame extractor for embedded notification videos.
+ * First frames of videos posted in activities and comments, so a notification about a clip shows
+ * the clip.
  *
- * Uses [MediaHttp.videoClient] through a custom [MediaDataSource] so third-party hosts that filter
- * default Android user agents (catbox, imgur, Discord) serve the header and first keyframe over
- * HTTP range requests without downloading full clips.
+ * Frames come over [MediaHttp.videoClient] through a byte-capped [MediaDataSource] of HTTP range
+ * requests, so hosts that turn away Android's default user agent (catbox, imgur, Discord) still
+ * serve the header and first keyframe without the whole file.
  */
-object VideoThumbnailCache {
-
-    private const val CACHE_DIR_NAME = "video_thumbs"
-    private const val THUMB_MAX_PX = 256
-    private const val JPEG_QUALITY = 82
-    private const val FETCH_TIMEOUT_MS = 8_000L
-    private const val MAX_MEM_ENTRIES = 128
-    private const val MAX_DISK_THUMBS = 100
-    private const val MAX_CONCURRENT_PROBES = 2
+@Singleton
+class VideoThumbnailCache @Inject constructor(@ApplicationContext private val context: Context) {
 
     private sealed interface CacheEntry {
         data class Found(val info: VideoThumbnailInfo) : CacheEntry
         data object Missing : CacheEntry
     }
 
-    private val memCache = LruCache<String, CacheEntry>(MAX_MEM_ENTRIES)
+    private val dir = File(context.cacheDir, DIR)
+    private val memory = LruCache<String, CacheEntry>(MAX_MEM_ENTRIES)
     private val inFlight = ConcurrentHashMap<String, CompletableDeferred<VideoThumbnailInfo?>>()
-    private val probeSemaphore = Semaphore(MAX_CONCURRENT_PROBES)
+    private val probes = Semaphore(MAX_CONCURRENT_PROBES)
 
     /** Synchronous memory lookup so scrolling reuses decoded thumbnails on frame zero. */
     fun peek(url: String): VideoThumbnailInfo? =
-        (memCache[url] as? CacheEntry.Found)?.info?.takeIf { it.imageFile.isFile }
-
-    /** Drops in-memory entries after CacheInventory empties the cache directory. */
-    fun clearMemory() {
-        memCache.evictAll()
-    }
+        (memory[url] as? CacheEntry.Found)?.info?.takeIf { it.imageFile.isFile }
 
     /**
-     * Returns the cached thumbnail for [url], reading disk first and probing the remote video once
-     * if missing. Returns null when the clip cannot be decoded within the byte and time budgets.
+     * The frame of [url] from memory or disk, else decoded from the start of the clip. Null when the
+     * clip cannot be decoded within the byte and time budgets.
      */
-    suspend fun getOrLoad(context: Context, url: String): VideoThumbnailInfo? {
+    suspend fun load(url: String): VideoThumbnailInfo? {
         if (url.isBlank()) return null
 
-        when (val cached = memCache[url]) {
+        when (val cached = memory[url]) {
             is CacheEntry.Found -> if (cached.info.imageFile.isFile) return cached.info
             CacheEntry.Missing -> return null
             null -> Unit
@@ -86,13 +79,10 @@ object VideoThumbnailCache {
         if (raced != null) return raced.await()
 
         return try {
-            val appContext = context.applicationContext
             val info = withContext(Dispatchers.IO) {
-                readDiskCache(appContext, url) ?: probeSemaphore.withPermit {
-                    readDiskCache(appContext, url) ?: fetchAndSave(appContext, url)
-                }
+                readDiskCache(url) ?: probes.withPermit { readDiskCache(url) ?: fetchAndSave(url) }
             }
-            memCache.put(url, if (info != null) CacheEntry.Found(info) else CacheEntry.Missing)
+            memory.put(url, if (info != null) CacheEntry.Found(info) else CacheEntry.Missing)
             deferred.complete(info)
             info
         } catch (t: Throwable) {
@@ -104,10 +94,16 @@ object VideoThumbnailCache {
         }
     }
 
-    private fun cacheDir(context: Context): File = File(context.cacheDir, CACHE_DIR_NAME)
+    /** Bytes on disk. */
+    fun bytes(): Long = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
-    private fun readDiskCache(context: Context, url: String): VideoThumbnailInfo? {
-        val dir = cacheDir(context)
+    /** Forgets every frame, in memory and on disk. */
+    fun clear() {
+        memory.evictAll()
+        dir.deleteRecursively()
+    }
+
+    private fun readDiskCache(url: String): VideoThumbnailInfo? {
         val key = sha256Hex(url)
         val imageFile = File(dir, "$key.jpg")
         if (!imageFile.isFile || imageFile.length() == 0L) return null
@@ -120,7 +116,7 @@ object VideoThumbnailCache {
         return VideoThumbnailInfo(imageFile = imageFile, durationMs = durationMs)
     }
 
-    private suspend fun fetchAndSave(context: Context, url: String): VideoThumbnailInfo? = coroutineScope {
+    private suspend fun fetchAndSave(url: String): VideoThumbnailInfo? = coroutineScope {
         val dataSource = HttpRangeMediaDataSource(url, MediaHttp.videoClient)
         // The retriever blocks in native code, where a coroutine timeout cannot reach it, so the
         // deadline (or the caller leaving) closes the source and every pending read fails at once.
@@ -132,13 +128,13 @@ object VideoThumbnailCache {
             }
         }
         try {
-            decodeAndSave(context, url, dataSource)
+            decodeAndSave(url, dataSource)
         } finally {
             deadline.cancel()
         }
     }
 
-    private fun decodeAndSave(context: Context, url: String, dataSource: MediaDataSource): VideoThumbnailInfo? {
+    private fun decodeAndSave(url: String, dataSource: MediaDataSource): VideoThumbnailInfo? {
         val retriever = MediaMetadataRetriever()
         var bitmap: Bitmap? = null
         return try {
@@ -150,7 +146,6 @@ object VideoThumbnailCache {
 
             bitmap = extractThumbnailBitmap(retriever) ?: return null
 
-            val dir = cacheDir(context)
             if (!dir.exists()) dir.mkdirs()
             val key = sha256Hex(url)
             val targetFile = File(dir, "$key.jpg")
@@ -171,7 +166,7 @@ object VideoThumbnailCache {
             } else if (metaFile.exists()) {
                 metaFile.delete()
             }
-            trimDiskCache(dir)
+            trimDiskCache()
             VideoThumbnailInfo(imageFile = targetFile, durationMs = durationMs)
         } catch (_: Throwable) {
             null
@@ -221,7 +216,7 @@ object VideoThumbnailCache {
         return scaled
     }
 
-    private fun trimDiskCache(dir: File) {
+    private fun trimDiskCache() {
         val jpgs = dir.listFiles { f -> f.isFile && f.name.endsWith(".jpg") } ?: return
         if (jpgs.size <= MAX_DISK_THUMBS) return
         val toDelete = jpgs.sortedBy { it.lastModified() }.take(jpgs.size - MAX_DISK_THUMBS)
@@ -234,6 +229,18 @@ object VideoThumbnailCache {
 
     private fun sha256Hex(value: String): String =
         MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).toHexString()
+
+    companion object {
+        /** The folder under the cache directory the frames are kept in. */
+        const val DIR = "video_thumbs"
+
+        private const val THUMB_MAX_PX = 256
+        private const val JPEG_QUALITY = 82
+        private const val FETCH_TIMEOUT_MS = 8_000L
+        private const val MAX_MEM_ENTRIES = 128
+        private const val MAX_DISK_THUMBS = 100
+        private const val MAX_CONCURRENT_PROBES = 2
+    }
 }
 
 /** Formats a positive clip duration in milliseconds as `m:ss` or `h:mm:ss`. */

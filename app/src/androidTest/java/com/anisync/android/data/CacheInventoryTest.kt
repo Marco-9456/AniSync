@@ -6,6 +6,7 @@ import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import com.anisync.android.cache.Cache.cache
 import com.anisync.android.data.media.ThemeAudioCache
+import com.anisync.android.data.media.VideoThumbnailCache
 import com.anisync.android.di.ImageLoaderModule
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
@@ -49,7 +50,7 @@ class CacheInventoryTest {
             .serverUrl("https://graphql.anilist.co")
             .cache(MemoryCacheFactory())
             .build()
-        return CacheInventory(context, loader, apollo, themeAudio)
+        return CacheInventory(context, loader, apollo, themeAudio, VideoThumbnailCache(context))
     }
 
     @Test
@@ -83,6 +84,19 @@ class CacheInventoryTest {
 
         assertTrue("the downloaded APK survived a clear", !File(apkDir, "latest.apk").exists())
         assertTrue("a stray cache file survived a clear", !strayCacheFile.exists())
+    }
+
+    @Test
+    fun countsAndClearsVideoFrames() = runBlocking {
+        val inventory = inventory()
+        val before = inventory.totalBytes()
+        val frame = File(context.cacheDir, "${VideoThumbnailCache.DIR}/fixture.jpg")
+        frame.parentFile?.mkdirs()
+        frame.writeBytes(ByteArray(30_000))
+
+        assertEquals("a video frame must be counted once", 30_000L, inventory.totalBytes() - before)
+        inventory.clearAll()
+        assertTrue("a video frame survived a clear", !frame.exists())
     }
 
     @OptIn(ExperimentalCoilApi::class)

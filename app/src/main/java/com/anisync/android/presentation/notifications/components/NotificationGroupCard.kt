@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -130,6 +131,9 @@ import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.getQuantityStringOrDefault
+
+/** Where video tiles find their first frames. Without one a tile stays tonal. */
+internal val LocalVideoThumbnails = staticCompositionLocalOf<VideoThumbnailCache?> { null }
 
 @Composable
 fun NotificationGroupCard(
@@ -559,6 +563,7 @@ private fun InsetContextCard(
 ) {
     val res = LocalResources.current
     val context = LocalContext.current
+    val thumbnails = LocalVideoThumbnails.current
 
     val preview = contextData.mediaPreview
     val media = preview?.media
@@ -567,16 +572,11 @@ private fun InsetContextCard(
 
     if (contextData.title == null && rawExcerpt == null && contextData.coverUrl == null && media == null) return
 
-    var videoThumb by remember(media) {
-        mutableStateOf(
-            if (media is RichTextPreviewMedia.Video) VideoThumbnailCache.peek(media.url) else null
-        )
-    }
-    if (media is RichTextPreviewMedia.Video) {
-        LaunchedEffect(media.url) {
-            if (videoThumb == null) {
-                videoThumb = VideoThumbnailCache.getOrLoad(context, media.url)
-            }
+    val videoUrl = (media as? RichTextPreviewMedia.Video)?.url
+    var videoThumb by remember(videoUrl) { mutableStateOf(videoUrl?.let { thumbnails?.peek(it) }) }
+    if (videoUrl != null && thumbnails != null) {
+        LaunchedEffect(videoUrl) {
+            if (videoThumb == null) videoThumb = thumbnails.load(videoUrl)
         }
     }
 
