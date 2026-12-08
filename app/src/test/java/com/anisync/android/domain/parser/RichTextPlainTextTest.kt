@@ -52,4 +52,113 @@ class RichTextPlainTextTest {
     fun `blank input gives an empty excerpt`() {
         assertEquals("", RichTextPlainText.excerpt("  "))
     }
+
+    @Test
+    fun `video-only post strips browser fallback text and extracts video url`() {
+        val html = "<p><video controls=\"\" autoplay=\"\" loop=\"\" muted=\"\">" +
+            "<source src=\"https://files.catbox.moe/clip.webm\" type=\"video/webm\">" +
+            "Your browser does not support the video tag.</video></p>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("", preview.text)
+        assertEquals("", RichTextPlainText.excerpt(html))
+        assertEquals(
+            RichTextPreviewMedia.Video(url = "https://files.catbox.moe/clip.webm", count = 1),
+            preview.media
+        )
+    }
+
+    @Test
+    fun `text plus video keeps caption and drops browser fallback text`() {
+        val html = "<p>This sakuga cut is unreal</p>" +
+            "<p><video controls><source src=\"https://files.catbox.moe/cut.webm\">" +
+            "Your browser does not support the video tag.</video></p>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("This sakuga cut is unreal", preview.text)
+        assertEquals(
+            RichTextPreviewMedia.Video(url = "https://files.catbox.moe/cut.webm", count = 1),
+            preview.media
+        )
+    }
+
+    @Test
+    fun `multiple videos report video count`() {
+        val html = "<video><source src=\"https://files.catbox.moe/a.webm\">Your browser does not support the video tag.</video>" +
+            "<video><source src=\"https://files.catbox.moe/b.webm\">Your browser does not support the video tag.</video>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("", preview.text)
+        assertEquals(
+            RichTextPreviewMedia.Video(url = "https://files.catbox.moe/a.webm", count = 2),
+            preview.media
+        )
+    }
+
+    @Test
+    fun `image-only and multi-image posts extract upgraded thumbnail url and count`() {
+        val html = "<p><img src=\"http://i.imgur.com/one.png\" /><img src=\"https://i.imgur.com/two.jpg\" /></p>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("", preview.text)
+        assertEquals(
+            RichTextPreviewMedia.Image(url = "https://i.imgur.com/one.png", isGif = false, count = 2),
+            preview.media
+        )
+    }
+
+    @Test
+    fun `gif image detects gif extension ignoring query params`() {
+        val html = "<p><img src=\"https://media.tenor.com/react.GIF?itemid=42\" /></p>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("", preview.text)
+        assertEquals(
+            RichTextPreviewMedia.Image(url = "https://media.tenor.com/react.GIF?itemid=42", isGif = true, count = 1),
+            preview.media
+        )
+    }
+
+    @Test
+    fun `youtube embed extracts video id and mqdefault thumbnail`() {
+        val html = "<div class=\"youtube\" id=\"dQw4w9WgXcQ\"></div>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("", preview.text)
+        assertEquals(
+            RichTextPreviewMedia.YouTube(
+                videoId = "dQw4w9WgXcQ",
+                thumbnailUrl = "https://img.youtube.com/vi/dQw4w9WgXcQ/mqdefault.jpg",
+                count = 1
+            ),
+            preview.media
+        )
+    }
+
+    @Test
+    fun `spoiler-only post returns spoiler media with custom label and never leaks body`() {
+        val html = "<p><span class='markdown_spoiler'><span>{Episode 12 ending}The villain wins!</span></span></p>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("", preview.text)
+        assertEquals(RichTextPreviewMedia.Spoiler(label = "Episode 12 ending"), preview.media)
+    }
+
+    @Test
+    fun `media nested inside a spoiler never leaks its thumbnail`() {
+        val html = "<p><span class='markdown_spoiler'><span><img src=\"https://i.imgur.com/secret.png\" /></span></span></p>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("", preview.text)
+        assertEquals(RichTextPreviewMedia.Spoiler(label = null), preview.media)
+    }
+
+    @Test
+    fun `text plus spoiler keeps visible text without forcing spoiler placeholder`() {
+        val html = "<p>Thoughts on ep 12</p><p><span class='markdown_spoiler'><span>secret twist</span></span></p>"
+
+        val preview = RichTextPlainText.preview(html)
+        assertEquals("Thoughts on ep 12", preview.text)
+        assertEquals(null, preview.media)
+    }
 }
