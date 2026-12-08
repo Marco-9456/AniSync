@@ -34,7 +34,7 @@ object SubtitleTranslationUtils {
         val extension = if (url.substringBefore('?').lowercase().endsWith(".vtt") ||
             source.trimStart().startsWith("WEBVTT", ignoreCase = true)
         ) "vtt" else "srt"
-        val outputDir = File(context.cacheDir, "translated_subtitles").apply { mkdirs() }
+        val outputDir = File(context.cacheDir, "translated_subtitles_v2").apply { mkdirs() }
         val output = File(outputDir, "${sha256(url)}.$extension")
         if (output.isFile && output.length() > 0L) {
             onProgress(100)
