@@ -286,4 +286,8 @@
         <item quantity="one">Waiting, requests resume in %d second</item>
         <item quantity="other">等待中，請求將於 %d 秒後恢復</item>
     </plurals>
+    <plurals name="onboarding_sync_entry_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">共 %1$d 部作品</item>
+    </plurals>
 </resources>
