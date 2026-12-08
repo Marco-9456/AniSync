@@ -42,12 +42,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.anisync.android.R
 import com.anisync.android.domain.ActivityReply
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.components.ColorImage
 import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.presentation.components.formatRelativeTimeSeconds
 import com.anisync.android.presentation.util.selectedPaneItem
@@ -203,9 +203,11 @@ private fun ActivityCover(activity: UserActivity, onMediaClick: (Int) -> Unit) {
         .background(activity.mediaCoverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceVariant)
 
     if (activity.mediaCoverUrl != null) {
-        AsyncImage(
+        ColorImage(
             model = activity.mediaCover.url() ?: activity.mediaCoverUrl,
             contentDescription = activity.mediaTitle,
+            color = activity.mediaCoverColor.toAniListCoverColor(),
+            fallbackColor = MaterialTheme.colorScheme.surfaceVariant,
             modifier = coverModifier.border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
