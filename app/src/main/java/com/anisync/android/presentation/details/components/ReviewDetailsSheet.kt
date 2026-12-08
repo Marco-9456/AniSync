@@ -26,6 +26,10 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +56,7 @@ fun ReviewDetailsSheet(
     onDismiss: () -> Unit,
     sheetState: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 ) {
+    var translatedBody by remember(review.id) { mutableStateOf<String?>(null) }
     AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -132,7 +137,8 @@ fun ReviewDetailsSheet(
                     TranslateIconButton(
                         text = review.body,
                         iconSize = 20.dp,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
+                        onTranslationChange = { translatedBody = it }
                     )
                 }
 
@@ -140,7 +146,7 @@ fun ReviewDetailsSheet(
 
                 if (review.body != null) {
                     AsyncRichTextRenderer(
-                        html = review.body,
+                        html = translatedBody ?: review.body,
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
                     )
