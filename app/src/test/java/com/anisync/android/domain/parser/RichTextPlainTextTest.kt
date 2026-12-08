@@ -1,6 +1,7 @@
 package com.anisync.android.domain.parser
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class RichTextPlainTextTest {
@@ -151,6 +152,15 @@ class RichTextPlainTextTest {
         val preview = RichTextPlainText.preview(html)
         assertEquals("", preview.text)
         assertEquals(RichTextPreviewMedia.Spoiler(label = null), preview.media)
+    }
+
+    @Test
+    fun `a body seen before is answered from memory`() {
+        val html = "<p>Seen twice</p><video><source src=\"https://files.catbox.moe/a.webm\"></video>"
+
+        val first = RichTextPlainText.preview(html)
+        assertSame(first, RichTextPlainText.preview(html))
+        assertEquals("Seen twice", RichTextPlainText.excerpt(html))
     }
 
     @Test

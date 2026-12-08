@@ -37,6 +37,7 @@ object RichTextPlainText {
 
     private const val NON_TEXT_MEDIA_SELECTOR = "video, audio, iframe, youtube, .youtube"
     private const val WEBSITE_DEFAULT_SPOILER_LABEL = "Spoiler"
+    private const val MEMORY_ENTRIES = 512
 
     // asHtml sometimes fences a whole post into <pre><code>, escaped spoilers and all. The renderer
     // re-reads such a block as rich text, so the excerpt does too.
@@ -48,6 +49,15 @@ object RichTextPlainText {
 
     private enum class MediaKind { VIDEO, YOUTUBE, IMAGE }
 
+    /**
+     * Previews already worked out, by their HTML. A card works its preview out again every time it
+     * scrolls back into view, and the inbox works a page's out off the main thread before showing it.
+     */
+    private val memory = object : LinkedHashMap<String, RichTextPreview>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, RichTextPreview>) =
+            size > MEMORY_ENTRIES
+    }
+
     /** The text of AniList HTML with spoilers and media fallback text removed, whitespace collapsed. */
     fun excerpt(html: String): String = preview(html).text
 
@@ -57,7 +67,13 @@ object RichTextPlainText {
      * Media nested inside spoilers is discarded along with the spoiler. A spoiler-only post
      * produces [RichTextPreviewMedia.Spoiler] with its custom label (if any) and empty [text].
      */
-    fun preview(html: String): RichTextPreview = extractPreview(html, recoverWrapped = true)
+    fun preview(html: String): RichTextPreview {
+        if (html.isBlank()) return RichTextPreview()
+        synchronized(memory) { memory[html] }?.let { return it }
+        val preview = extractPreview(html, recoverWrapped = true)
+        synchronized(memory) { memory[html] = preview }
+        return preview
+    }
 
     /** Markdown (or AniList HTML) with every spoiler cut out, the rest left as it was. */
     fun withoutSpoilers(text: String): String = RichTextSpoilers.stripSpoilers(text)
