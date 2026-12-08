@@ -131,6 +131,9 @@ fun NotificationsScreen(
             selectedTarget = selectedTarget,
             isUnread = entry.isUnread,
             onOpened = { viewModel.onAction(NotificationsAction.MarkRead(entry.key)) },
+            onMarkNotificationsRead = { ids ->
+                viewModel.onAction(NotificationsAction.MarkNotificationsRead(ids))
+            },
             onAnswerFollowRequest = { userId, accept ->
                 viewModel.onAction(NotificationsAction.AnswerFollowRequest(userId, accept))
             },
