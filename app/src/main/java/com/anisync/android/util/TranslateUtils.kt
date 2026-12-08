@@ -282,9 +282,10 @@ object TranslateUtils {
             .replace(result) { preserveInitialCase(it.value, "punyaku") }
 
         // Remove a few awkward duplicated fillers often produced by machine translation.
-        result = Regex("\\b(ya)(?:\\s+\\1)+\\b", RegexOption.IGNORE_CASE).replace(result) { it.groupValues[1] }
-        result = result.replace(Regex("\\s+([,.!?])"), "$1")
-        result = result.replace(Regex("([,.!?])(?=\\S)"), "$1 ")
+        result = Regex("\\b(ya)(?:\\s+\\1)+\\b", RegexOption.IGNORE_CASE)
+            .replace(result) { it.groupValues[1] }
+        result = Regex("\\s+([,.!?])").replace(result) { it.groupValues[1] }
+        result = Regex("([,.!?])(?=\\S)").replace(result) { it.value + " " }
 
         return result
     }
