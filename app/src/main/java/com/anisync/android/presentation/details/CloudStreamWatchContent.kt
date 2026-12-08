@@ -90,7 +90,14 @@ internal fun CloudStreamWatchContent(
         return "media_${mediaId}_episode_${episodeId.hashCode()}"
     }
     fun savedPlaybackPosition(item: Map<String, Any?>): Long = playbackStatePrefs.getLong("${playbackKey(item)}_position", 0L).coerceAtLeast(0L)
-    fun savedPlaybackProgress(item: Map<String, Any?>): Float = playbackStatePrefs.getFloat("${playbackKey(item)}_progress", 0f).coerceIn(0f, 1f)
+    fun savedPlaybackProgress(item: Map<String, Any?>): Float {
+        val key = playbackKey(item)
+        return if (playbackStatePrefs.getBoolean("${key}_completed", false)) {
+            1f
+        } else {
+            playbackStatePrefs.getFloat("${key}_progress", 0f).coerceIn(0f, 1f)
+        }
+    }
     fun savedPlaybackServer(item: Map<String, Any?>): String? = playbackStatePrefs.getString("${playbackKey(item)}_server", null)
     fun savedPlaybackQuality(item: Map<String, Any?>): Int? = playbackStatePrefs.getInt("${playbackKey(item)}_quality", 0).takeIf { it > 0 }
     val providerPriorityPrefs = remember(context) { context.getSharedPreferences("cloudstream_provider_priority", 0) }
@@ -439,16 +446,9 @@ internal fun CloudStreamWatchContent(
         episode = chosen
         val rememberPlayback = PlayerPreferences.rememberPlaybackState(context)
         val savedProgress = if (rememberPlayback) savedPlaybackProgress(chosen) else 0f
-        val playbackKeyForEpisode = playbackKey(chosen)
-        // A nearly completed episode must restart from the beginning when opened again.
-        // Keep resume behavior for episodes that were merely paused or exited early.
-        val episodeAlreadyFinished = savedProgress >= 0.95f
-        if (episodeAlreadyFinished) {
-            playbackStatePrefs.edit()
-                .remove("${playbackKeyForEpisode}_position")
-                .putFloat("${playbackKeyForEpisode}_progress", 0f)
-                .apply()
-        }
+        // Preserve the saved completion/progress state for episode cards, but replay a
+        // completed episode from 00:00 whenever the user opens it again.
+        val episodeAlreadyFinished = rememberPlayback && savedProgress >= 0.95f
         activePlaybackPosition = if (rememberPlayback && !episodeAlreadyFinished) savedPlaybackPosition(chosen) else 0L
         activePlaybackQuality = if (rememberPlayback) savedPlaybackQuality(chosen) ?: 0 else 0
         val restoreServer = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackServer(chosen) else null
@@ -826,9 +826,10 @@ internal fun CloudStreamWatchContent(
                             onPlaybackPositionChange = { position, duration ->
                                 activePlaybackPosition = position
                                 if (PlayerPreferences.rememberPlaybackState(context)) {
-                                    val edit = playbackStatePrefs.edit().putLong("${playbackKey(current)}_position", position)
-                                    if (duration > 0L) {
-                                        edit.putFloat("${playbackKey(current)}_progress", (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f))
+                                    val currentKey = playbackKey(current)
+                                    val edit = playbackStatePrefs.edit().putLong("${currentKey}_position", position)
+                                    if (duration > 0L && !playbackStatePrefs.getBoolean("${currentKey}_completed", false)) {
+                                        edit.putFloat("${currentKey}_progress", (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f))
                                     }
                                     edit.apply()
                                 }
@@ -864,12 +865,12 @@ internal fun CloudStreamWatchContent(
                             aniskipMalId = malId,
                             aniskipEpisodeNumber = number,
                             onPlaybackEnded = {
-                                // Playback has reached the end: clear its resume point so opening
-                                // this episode again starts at 00:00, even when Auto Next is off.
+                                // Keep the episode's completed state and full card progress.
+                                // playEpisode() will start it from 00:00 if it is opened again.
                                 val finishedKey = playbackKey(current)
                                 playbackStatePrefs.edit()
-                                    .remove("${finishedKey}_position")
-                                    .putFloat("${finishedKey}_progress", 0f)
+                                    .putBoolean("${finishedKey}_completed", true)
+                                    .putFloat("${finishedKey}_progress", 1f)
                                     .apply()
                                 // Fullscreen and inline playback can both report the end of the
                                 // same episode during a surface handoff. Consume it only once.
