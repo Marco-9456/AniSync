@@ -177,23 +177,13 @@ class NotificationsViewModel @Inject constructor(
             if (it is FollowRequestNotification && it.user?.id == userId) it.copy(pending = false) else it
         }
         unfiltered = unfiltered.settled()
-        val state = _uiState.value
-        val activeRead = readState.value.takeIf { state.readTrackingEnabled }
         for ((filter, snapshot) in snapshots.toList()) {
             val items = snapshot.items.settled()
-            snapshots[filter] = snapshot.copy(
-                items = items,
-                entries = buildNotificationEntries(items, activeRead, state.groupingEnabled)
-            )
+            snapshots[filter] = snapshot.copy(items = items, entries = entriesFor(items))
         }
         _uiState.update { current ->
             val items = current.items.settled()
-            val entries = buildNotificationEntries(
-                items = items,
-                readState = readState.value.takeIf { current.readTrackingEnabled },
-                groupingEnabled = current.groupingEnabled
-            )
-            current.copy(items = items).withEntries(entries)
+            current.copy(items = items).withEntries(entriesFor(items, current))
         }
     }
 
@@ -237,17 +227,22 @@ class NotificationsViewModel @Inject constructor(
 
     /** Rebuilds entries in memory for the visible list and every cached filter snapshot. */
     private fun rebuildEntries() {
-        val current = _uiState.value
-        val activeRead = readState.value.takeIf { current.readTrackingEnabled }
-        val grouping = current.groupingEnabled
-        val rebuilt = buildNotificationEntries(current.items, activeRead, grouping)
+        val rebuilt = entriesFor(_uiState.value.items)
         _uiState.update { it.withEntries(rebuilt) }
         for ((filter, snapshot) in snapshots.toList()) {
-            snapshots[filter] = snapshot.copy(
-                entries = buildNotificationEntries(snapshot.items, activeRead, grouping)
-            )
+            snapshots[filter] = snapshot.copy(entries = entriesFor(snapshot.items))
         }
     }
+
+    /** [items] as inbox rows, under the read state and grouping setting of [state]. */
+    private fun entriesFor(
+        items: List<Notification>,
+        state: NotificationsUiState = _uiState.value
+    ): List<NotificationEntry> = buildNotificationEntries(
+        items = items,
+        readState = readState.value.takeIf { state.readTrackingEnabled },
+        groupingEnabled = state.groupingEnabled
+    )
 
     private fun NotificationsUiState.withEntries(
         entries: List<NotificationEntry>
@@ -367,11 +362,8 @@ class NotificationsViewModel @Inject constructor(
                         badgeStore.markedAllRead()
                     }
 
-                    val activeRead = readState.value.takeIf { _uiState.value.readTrackingEnabled }
-                    val grouping = _uiState.value.groupingEnabled
-                    val grouped = withContext(Dispatchers.Default) {
-                        buildNotificationEntries(merged, activeRead, grouping)
-                    }
+                    val current = _uiState.value
+                    val grouped = withContext(Dispatchers.Default) { entriesFor(merged, current) }
 
                     _uiState.update {
                         it.copy(
