@@ -108,3 +108,19 @@ private fun cssProperty(style: String, name: String): String? {
  */
 internal fun upgradeImageScheme(url: String): String =
     if (url.startsWith("http://", ignoreCase = true)) "https://" + url.substring(7) else url
+
+/** The 11 character video id in a YouTube id, watch link, short link or embed link. */
+internal fun youTubeVideoId(value: String): String {
+    var id = value
+    while (id.contains("v=") || id.contains("youtu.be/") || id.contains("embed/")) {
+        id = when {
+            id.contains("v=") -> id.substringAfterLast("v=")
+            id.contains("youtu.be/") -> id.substringAfterLast("youtu.be/")
+            id.contains("embed/") -> id.substringAfterLast("embed/")
+            else -> id
+        }
+    }
+    id = id.substringBefore("&").substringBefore("?")
+    val clean = id.replace(Regex("[^a-zA-Z0-9_-]"), "")
+    return if (clean.length >= 11) clean.takeLast(11) else clean
+}

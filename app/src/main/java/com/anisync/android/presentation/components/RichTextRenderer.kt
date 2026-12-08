@@ -103,6 +103,7 @@ import com.anisync.android.domain.parser.RichTextFloat
 import com.anisync.android.domain.parser.RichTextInline
 import com.anisync.android.domain.parser.RichTextParser
 import com.anisync.android.domain.parser.RichTextTextKind
+import com.anisync.android.domain.parser.youTubeVideoId
 import com.anisync.android.presentation.util.LocalLinkPreviewProvider
 import com.anisync.android.presentation.util.rememberAniLinkRouter
 import com.anisync.android.presentation.util.shimmerEffect
@@ -869,7 +870,7 @@ private fun RenderSingleBlock(
 
                 is RichTextBlock.YouTube -> {
                     val videoId = remember(block.videoIdOrUrl) {
-                        extractYouTubeVideoId(block.videoIdOrUrl)
+                        youTubeVideoId(block.videoIdOrUrl)
                     }
 
                     val context = LocalContext.current
@@ -1520,19 +1521,4 @@ private fun RichTextTextKind.withHeadingLineHeight(base: TextStyle): TextStyle =
     RichTextTextKind.Heading3 -> base.copy(lineHeight = 26.sp)
     RichTextTextKind.Heading4 -> base.copy(lineHeight = 24.sp)
     RichTextTextKind.Heading5 -> base.copy(lineHeight = 22.sp)
-}
-
-private fun extractYouTubeVideoId(value: String): String {
-    var id = value
-    while (id.contains("v=") || id.contains("youtu.be/") || id.contains("embed/")) {
-        id = when {
-            id.contains("v=") -> id.substringAfterLast("v=")
-            id.contains("youtu.be/") -> id.substringAfterLast("youtu.be/")
-            id.contains("embed/") -> id.substringAfterLast("embed/")
-            else -> id
-        }
-    }
-    id = id.substringBefore("&").substringBefore("?")
-    val clean = id.replace(Regex("[^a-zA-Z0-9_-]"), "")
-    return if (clean.length >= 11) clean.takeLast(11) else clean
 }

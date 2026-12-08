@@ -137,7 +137,7 @@ object RichTextPlainText {
                     }
                 }
                 tag == "youtube" || el.hasClass("youtube") -> {
-                    val id = extractYouTubeId(el.id().ifBlank { el.attr("src") })
+                    val id = youTubeVideoId(el.id().ifBlank { el.attr("src") })
                     if (id.isNotEmpty()) {
                         youtubes += id
                         if (firstKind == null) firstKind = "youtube"
@@ -146,7 +146,7 @@ object RichTextPlainText {
                 tag == "iframe" -> {
                     val src = el.attr("src").trim()
                     if (src.contains("youtube.com", ignoreCase = true) || src.contains("youtu.be", ignoreCase = true)) {
-                        val id = extractYouTubeId(src)
+                        val id = youTubeVideoId(src)
                         if (id.isNotEmpty()) {
                             youtubes += id
                             if (firstKind == null) firstKind = "youtube"
@@ -199,7 +199,7 @@ object RichTextPlainText {
         }
         val ytMatches = RAW_YOUTUBE_REGEX.findAll(text).toList()
         if (ytMatches.isNotEmpty()) {
-            val id = extractYouTubeId(ytMatches.first().groupValues[1].trim())
+            val id = youTubeVideoId(ytMatches.first().groupValues[1].trim())
             if (id.isNotEmpty()) {
                 val cleaned = RAW_YOUTUBE_REGEX.replace(text, " ").replace(Regex("\\s+"), " ").trim()
                 return cleaned to RichTextPreviewMedia.YouTube(
@@ -231,22 +231,6 @@ object RichTextPlainText {
 
     private fun youtubeThumbnailUrl(videoId: String): String =
         "https://img.youtube.com/vi/$videoId/mqdefault.jpg"
-
-    private fun extractYouTubeId(value: String): String {
-        var id = value.trim()
-        if (id.isEmpty()) return ""
-        while (id.contains("v=") || id.contains("youtu.be/") || id.contains("embed/")) {
-            id = when {
-                id.contains("v=") -> id.substringAfterLast("v=")
-                id.contains("youtu.be/") -> id.substringAfterLast("youtu.be/")
-                id.contains("embed/") -> id.substringAfterLast("embed/")
-                else -> id
-            }
-        }
-        id = id.substringBefore("&").substringBefore("?")
-        val clean = id.replace(Regex("[^a-zA-Z0-9_-]"), "")
-        return if (clean.length >= 11) clean.takeLast(11) else clean
-    }
 
     private fun isGifUrl(url: String): Boolean {
         val path = url.substringBefore('?').substringBefore('#').lowercase()
