@@ -4,6 +4,7 @@ import android.content.Context
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import com.anisync.android.data.media.ThemeAudioCache
+import com.anisync.android.data.media.VideoThumbnailCache
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.apolloStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -44,6 +45,7 @@ class CacheInventory @Inject constructor(
     suspend fun clearAll() = withContext(Dispatchers.IO) {
         imageLoader.diskCache?.clear()
         imageLoader.memoryCache?.clear()
+        VideoThumbnailCache.clearMemory()
         runCatching { apolloClient.apolloStore.clearAll() }
         runCatching { themeAudio.clear() }
         updateApkDirs().forEach { it.deleteRecursively() }
