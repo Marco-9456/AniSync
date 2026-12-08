@@ -180,17 +180,13 @@ class SettingsViewModel @Inject constructor(
                 listOf<Any>(reply, mention, like, message, follows)
             },
             combine(
-                combine(
-                    notificationPreferences.inboxGroupingEnabled,
-                    notificationPreferences.inboxReadTrackingEnabled
-                ) { grouping, readTracking -> grouping to readTracking },
+                notificationPreferences.inboxGroupingEnabled,
+                notificationPreferences.inboxReadTrackingEnabled,
                 notificationPreferences.inboxMarkReadOnOpen,
                 notificationPreferences.mediaUpdatesEnabled,
                 notificationPreferences.submissionUpdatesEnabled,
                 notificationPreferences.followRequestsEnabled
-            ) { (grouping, readTracking), markOnOpen, mediaUpdates, submissionUpdates, followRequests ->
-                listOf<Any>(grouping, readTracking, markOnOpen, mediaUpdates, submissionUpdates, followRequests)
-            }
+            ) { inbox -> inbox.toList<Any>() }
         ) { airing, forum, activity, inbox ->
             airing + forum + activity + inbox
         },
