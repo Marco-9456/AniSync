@@ -1,6 +1,5 @@
 package com.anisync.android.presentation.profile.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,9 +31,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.anisync.android.R
-import com.anisync.android.presentation.components.toAniListCoverColor
+import com.anisync.android.presentation.components.ColorImage
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.recap.parseProgress
 import com.anisync.android.domain.url
@@ -67,14 +65,15 @@ internal fun ActivityUpdateRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp + extraTop, bottom = 8.dp + extraBottom)
         ) {
-            AsyncImage(
+            ColorImage(
                 model = activity.mediaCover?.url() ?: activity.mediaCoverUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                color = activity.mediaCoverColor.toAniListCoverColor(),
+                fallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier
                     .size(width = 40.dp, height = 56.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(activity.mediaCoverColor.toAniListCoverColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh)
                     .clickable(role = Role.Button, onClickLabel = activity.mediaTitle) {
                         activity.mediaId?.let(onMediaClick)
                     }
