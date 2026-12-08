@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.media.MediaDataSource
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import android.util.LruCache
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -51,7 +52,7 @@ object VideoThumbnailCache {
         data object Missing : CacheEntry
     }
 
-    private val memCache = ConcurrentHashMap<String, CacheEntry>()
+    private val memCache = LruCache<String, CacheEntry>(MAX_MEM_ENTRIES)
     private val inFlight = ConcurrentHashMap<String, CompletableDeferred<VideoThumbnailInfo?>>()
     private val probeSemaphore = Semaphore(MAX_CONCURRENT_PROBES)
 
@@ -61,7 +62,7 @@ object VideoThumbnailCache {
 
     /** Drops in-memory entries after CacheInventory empties the cache directory. */
     fun clearMemory() {
-        memCache.clear()
+        memCache.evictAll()
     }
 
     /**
@@ -91,7 +92,7 @@ object VideoThumbnailCache {
                     readDiskCache(appContext, url) ?: fetchAndSave(appContext, url)
                 }
             }
-            storeMem(url, if (info != null) CacheEntry.Found(info) else CacheEntry.Missing)
+            memCache.put(url, if (info != null) CacheEntry.Found(info) else CacheEntry.Missing)
             deferred.complete(info)
             info
         } catch (t: Throwable) {
@@ -101,13 +102,6 @@ object VideoThumbnailCache {
         } finally {
             inFlight.remove(url, deferred)
         }
-    }
-
-    private fun storeMem(url: String, entry: CacheEntry) {
-        if (memCache.size >= MAX_MEM_ENTRIES) {
-            memCache.clear()
-        }
-        memCache[url] = entry
     }
 
     private fun cacheDir(context: Context): File = File(context.cacheDir, CACHE_DIR_NAME)
@@ -238,19 +232,8 @@ object VideoThumbnailCache {
         }
     }
 
-    private fun sha256Hex(value: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
-        val sb = StringBuilder(bytes.size * 2)
-        for (b in bytes) {
-            sb.append(HEX_CHARS[(b.toInt() ushr 4) and 0x0F])
-            sb.append(HEX_CHARS[b.toInt() and 0x0F])
-        }
-        return sb.toString()
-    }
-
-    private val HEX_CHARS = charArrayOf(
-        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'
-    )
+    private fun sha256Hex(value: String): String =
+        MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).toHexString()
 }
 
 /** Formats a positive clip duration in milliseconds as `m:ss` or `h:mm:ss`. */
