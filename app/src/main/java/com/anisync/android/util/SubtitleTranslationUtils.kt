@@ -48,26 +48,51 @@ object SubtitleTranslationUtils {
         }
         if (cueIndices.isEmpty()) return null
 
-        val executor = Executors.newFixedThreadPool(6)
+        // Translate neighboring cues together so the service can use local dialogue context.
+        val cueBatches = mutableListOf<List<Int>>()
+        var currentBatch = mutableListOf<Int>()
+        var currentLength = 0
+        cueIndices.forEach { index ->
+            val lines = blocks[index].split('\n')
+            val timeIndex = lines.indexOfFirst { it.contains("-->") }
+            val cueText = lines.drop(timeIndex + 1).joinToString("\n").trim()
+            if (currentBatch.isNotEmpty() &&
+                (currentBatch.size >= 6 || currentLength + cueText.length > 1800)
+            ) {
+                cueBatches += currentBatch
+                currentBatch = mutableListOf()
+                currentLength = 0
+            }
+            currentBatch += index
+            currentLength += cueText.length
+        }
+        if (currentBatch.isNotEmpty()) cueBatches += currentBatch
+
+        val executor = Executors.newFixedThreadPool(3)
         try {
-            val futures = cueIndices.associateWith { index ->
-                val lines = blocks[index].split('\n')
-                val timeIndex = lines.indexOfFirst { it.contains("-->") }
-                val text = lines.drop(timeIndex + 1).joinToString("\n").trim()
-                executor.submit<String?> {
-                    TranslateUtils.translateToIndonesian(context, text)
+            val futures = cueBatches.map { batch ->
+                executor.submit<List<String?>> {
+                    val texts = batch.map { index ->
+                        val lines = blocks[index].split('\n')
+                        val timeIndex = lines.indexOfFirst { it.contains("-->") }
+                        lines.drop(timeIndex + 1).joinToString("\n").trim()
+                    }
+                    TranslateUtils.translateSubtitleCues(context, texts)
                 }
             }
             var completed = 0
-            cueIndices.forEach { index ->
-                val lines = blocks[index].split('\n').toMutableList()
-                val timeIndex = lines.indexOfFirst { it.contains("-->") }
-                val translated = runCatching { futures[index]?.get() }.getOrNull()
-                if (!translated.isNullOrBlank()) {
-                    blocks[index] = (lines.take(timeIndex + 1) + translated.split('\n')).joinToString("\n")
+            cueBatches.forEachIndexed { batchIndex, batch ->
+                val translations = runCatching { futures[batchIndex].get() }.getOrNull()
+                batch.forEachIndexed { cuePosition, index ->
+                    val lines = blocks[index].split('\n')
+                    val timeIndex = lines.indexOfFirst { it.contains("-->") }
+                    val translated = translations?.getOrNull(cuePosition)
+                    if (!translated.isNullOrBlank()) {
+                        blocks[index] = (lines.take(timeIndex + 1) + translated.split('\n')).joinToString("\n")
+                    }
+                    completed++
+                    onProgress((completed * 100 / cueIndices.size).coerceIn(0, 100))
                 }
-                completed++
-                onProgress((completed * 100 / cueIndices.size).coerceIn(0, 100))
             }
         } finally {
             executor.shutdownNow()
