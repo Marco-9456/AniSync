@@ -2218,6 +2218,12 @@ internal fun VideoControlsOverlay(
                         onDismissRequest = { cinematicSettingsExpanded = false },
                         title = { Text("Pencahayaan sinematik") },
                         text = {
+                            val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+                            DisposableEffect(dialogWindow) {
+                                val previousDimAmount = dialogWindow?.attributes?.dimAmount ?: 0f
+                                dialogWindow?.setDimAmount(0f)
+                                onDispose { dialogWindow?.setDimAmount(previousDimAmount) }
+                            }
                             Column(
                                 modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -2228,13 +2234,13 @@ internal fun VideoControlsOverlay(
                                 }
                                 Text("Resolusi background")
                                 Slider(value = cinematicResolutionPercent, onValueChange = { cinematicResolutionPercent = it; FullscreenVideoBridge.cinematicResolutionPercent.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicResolutionPercent(context, cinematicResolutionPercent) }, valueRange = 0f..100f, enabled = cinematicEnabled)
-                                Text("Blur · " + cinematicBlur.toInt())
+                                Text("Blur")
                                 Slider(value = cinematicBlur, onValueChange = { cinematicBlur = it; FullscreenVideoBridge.cinematicBlur.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicBlur(context, cinematicBlur) }, valueRange = 0f..60f, enabled = cinematicEnabled)
                                 Text("Kecerahan")
                                 Slider(value = cinematicBrightness, onValueChange = { cinematicBrightness = it; FullscreenVideoBridge.cinematicBrightness.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicBrightness(context, cinematicBrightness) }, valueRange = -1f..1f, enabled = cinematicEnabled)
                                 Text("Vignette")
                                 Slider(value = cinematicVignette, onValueChange = { cinematicVignette = it; FullscreenVideoBridge.cinematicVignette.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicVignette(context, cinematicVignette) }, valueRange = 0f..1f, enabled = cinematicEnabled)
-                                Text("Zoom · " + "%.2f".format(cinematicZoom) + "×")
+                                Text("Zoom")
                                 Slider(value = cinematicZoom, onValueChange = { cinematicZoom = it; FullscreenVideoBridge.cinematicZoom.floatValue = it }, onValueChangeFinished = { PlayerPreferences.setCinematicZoom(context, cinematicZoom) }, valueRange = 1f..1.8f, enabled = cinematicEnabled)
                                 Text("Video utama tetap tajam; efek hanya diterapkan ke background.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
