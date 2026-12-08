@@ -44,6 +44,9 @@ object RichTextPlainText {
     private val RAW_WEBM_REGEX = Regex("""webm\((https?://[^)\s]+)\)""", RegexOption.IGNORE_CASE)
     private val RAW_YOUTUBE_REGEX = Regex("""youtube\(([^)\s]+)\)""", RegexOption.IGNORE_CASE)
     private val RAW_IMG_REGEX = Regex("""img\d*%?\((https?://[^)\s]+)\)""", RegexOption.IGNORE_CASE)
+    private val WHITESPACE = Regex("\\s+")
+
+    private enum class MediaKind { VIDEO, YOUTUBE, IMAGE }
 
     /** The text of AniList HTML with spoilers and media fallback text removed, whitespace collapsed. */
     fun excerpt(html: String): String = preview(html).text
@@ -121,78 +124,46 @@ object RichTextPlainText {
     }
 
     private fun extractVisualMedia(body: Element): RichTextPreviewMedia? {
-        val videos = mutableListOf<String>()
-        val youtubes = mutableListOf<String>()
-        val images = mutableListOf<String>()
-        var firstKind: String? = null
+        val found = MediaKind.entries.associateWith { mutableListOf<String>() }
+        var firstKind: MediaKind? = null
 
         for (el in body.select("video, youtube, .youtube, iframe, img")) {
             val tag = el.tagName().lowercase()
-            when {
-                tag == "video" -> {
-                    val src = videoSourceUrl(el)
-                    if (src != null) {
-                        videos += src
-                        if (firstKind == null) firstKind = "video"
-                    }
-                }
-                tag == "youtube" || el.hasClass("youtube") -> {
-                    val id = youTubeVideoId(el.id().ifBlank { el.attr("src") })
-                    if (id.isNotEmpty()) {
-                        youtubes += id
-                        if (firstKind == null) firstKind = "youtube"
-                    }
-                }
-                tag == "iframe" -> {
-                    val src = el.attr("src").trim()
-                    if (src.contains("youtube.com", ignoreCase = true) || src.contains("youtu.be", ignoreCase = true)) {
-                        val id = youTubeVideoId(src)
-                        if (id.isNotEmpty()) {
-                            youtubes += id
-                            if (firstKind == null) firstKind = "youtube"
-                        }
-                    }
-                }
-                tag == "img" -> {
-                    val src = el.attr("src").trim()
-                    if (src.isNotEmpty()) {
-                        images += upgradeImageScheme(src)
-                        if (firstKind == null) firstKind = "image"
-                    }
-                }
+            val src = el.attr("src").trim()
+            val (kind, value) = when {
+                tag == "video" -> MediaKind.VIDEO to videoSourceUrl(el)
+                tag == "youtube" || el.hasClass("youtube") ->
+                    MediaKind.YOUTUBE to youTubeVideoId(el.id().ifBlank { src }).ifEmpty { null }
+                tag == "iframe" && (src.contains("youtube.com", ignoreCase = true) || src.contains("youtu.be", ignoreCase = true)) ->
+                    MediaKind.YOUTUBE to youTubeVideoId(src).ifEmpty { null }
+                tag == "img" -> MediaKind.IMAGE to src.ifEmpty { null }?.let(::upgradeImageScheme)
+                else -> continue
             }
+            if (value == null) continue
+            found.getValue(kind) += value
+            if (firstKind == null) firstKind = kind
         }
 
-        return when (firstKind) {
-            "video" -> RichTextPreviewMedia.Video(
-                url = videos.first(),
-                count = videos.size,
+        val kind = firstKind ?: return null
+        val values = found.getValue(kind)
+        val first = values.first()
+        return when (kind) {
+            MediaKind.VIDEO -> RichTextPreviewMedia.Video(url = first, count = values.size)
+            MediaKind.YOUTUBE -> RichTextPreviewMedia.YouTube(
+                videoId = first,
+                thumbnailUrl = youtubeThumbnailUrl(first),
+                count = values.size,
             )
-            "youtube" -> {
-                val id = youtubes.first()
-                RichTextPreviewMedia.YouTube(
-                    videoId = id,
-                    thumbnailUrl = youtubeThumbnailUrl(id),
-                    count = youtubes.size,
-                )
-            }
-            "image" -> {
-                val firstUrl = images.first()
-                RichTextPreviewMedia.Image(
-                    url = firstUrl,
-                    isGif = isGifUrl(firstUrl),
-                    count = images.size,
-                )
-            }
-            else -> null
+            MediaKind.IMAGE -> RichTextPreviewMedia.Image(url = first, isGif = isGifUrl(first), count = values.size)
         }
     }
 
     private fun extractRawMarkdownMedia(text: String): Pair<String, RichTextPreviewMedia?> {
+        fun Regex.stripped() = replace(text, " ").replace(WHITESPACE, " ").trim()
+
         val webmMatches = RAW_WEBM_REGEX.findAll(text).toList()
         if (webmMatches.isNotEmpty()) {
-            val cleaned = RAW_WEBM_REGEX.replace(text, " ").replace(Regex("\\s+"), " ").trim()
-            return cleaned to RichTextPreviewMedia.Video(
+            return RAW_WEBM_REGEX.stripped() to RichTextPreviewMedia.Video(
                 url = webmMatches.first().groupValues[1].trim(),
                 count = webmMatches.size,
             )
@@ -201,8 +172,7 @@ object RichTextPlainText {
         if (ytMatches.isNotEmpty()) {
             val id = youTubeVideoId(ytMatches.first().groupValues[1].trim())
             if (id.isNotEmpty()) {
-                val cleaned = RAW_YOUTUBE_REGEX.replace(text, " ").replace(Regex("\\s+"), " ").trim()
-                return cleaned to RichTextPreviewMedia.YouTube(
+                return RAW_YOUTUBE_REGEX.stripped() to RichTextPreviewMedia.YouTube(
                     videoId = id,
                     thumbnailUrl = youtubeThumbnailUrl(id),
                     count = ytMatches.size,
@@ -212,8 +182,7 @@ object RichTextPlainText {
         val imgMatches = RAW_IMG_REGEX.findAll(text).toList()
         if (imgMatches.isNotEmpty()) {
             val firstUrl = upgradeImageScheme(imgMatches.first().groupValues[1].trim())
-            val cleaned = RAW_IMG_REGEX.replace(text, " ").replace(Regex("\\s+"), " ").trim()
-            return cleaned to RichTextPreviewMedia.Image(
+            return RAW_IMG_REGEX.stripped() to RichTextPreviewMedia.Image(
                 url = firstUrl,
                 isGif = isGifUrl(firstUrl),
                 count = imgMatches.size,
