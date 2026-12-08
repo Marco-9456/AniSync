@@ -22,7 +22,7 @@ object TranslateUtils {
 
     private const val ENDPOINT = "https://translate.googleapis.com/translate_a/single"
     private const val CACHE_NAME = "inline_translation_cache"
-    private const val CACHE_PREFIX = "id_v2_"
+    private const val CACHE_PREFIX = "id_v3_"
     private const val MAX_CHUNK_LENGTH = 3500
 
     private val client = OkHttpClient.Builder()
@@ -188,40 +188,96 @@ object TranslateUtils {
         return chunks
     }
 
-    /** Small phrase-level adjustments to make Indonesian wording less formal. */
+    /**
+     * Make machine-translated Indonesian read more naturally without changing its meaning.
+     *
+     * This is deliberately conservative: subtitle cues often arrive one line at a time, so
+     * character personality and wider scene context cannot be inferred reliably here.
+     */
     private fun naturalizeIndonesian(value: String): String {
-        val replacements = linkedMapOf(
-            Regex("\\bsangat\\s+(?:saya|aku)\\s+(?:nantikan|tunggu)\\b", RegexOption.IGNORE_CASE) to "aku tunggu banget",
-            Regex("\\bsangat\\s+kutunggu\\b", RegexOption.IGNORE_CASE) to "aku tunggu banget",
-            Regex("\\bsangat\\s+dinantikan\\b", RegexOption.IGNORE_CASE) to "paling ditunggu",
-            Regex("\\bsaya\\b", RegexOption.IGNORE_CASE) to "aku",
-            Regex("\\bAnda\\b", RegexOption.IGNORE_CASE) to "kamu",
-            Regex("\\bapakah\\b", RegexOption.IGNORE_CASE) to "apa",
+        var result = value
+
+        // Normalize common literal/formal translations into conversational Indonesian.
+        val phraseRules = listOf(
+            Regex("\\b(?:saya|aku) tidak tahu\\b", RegexOption.IGNORE_CASE) to "aku nggak tahu",
+            Regex("\\btidak mengerti\\b", RegexOption.IGNORE_CASE) to "nggak mengerti",
+            Regex("\\btidak paham\\b", RegexOption.IGNORE_CASE) to "nggak paham",
+            Regex("\\btidak apa[- ]?apa\\b", RegexOption.IGNORE_CASE) to "nggak apa-apa",
+            Regex("\\bapa yang sedang kamu lakukan\\b", RegexOption.IGNORE_CASE) to "kamu sedang apa",
+            Regex("\\bapa yang kau lakukan\\b", RegexOption.IGNORE_CASE) to "apa yang kamu lakukan",
+            Regex("\\bapakah kamu baik[- ]?baik saja\\b", RegexOption.IGNORE_CASE) to "kamu nggak apa-apa",
+            Regex("\\baku sangat senang bertemu denganmu\\b", RegexOption.IGNORE_CASE) to "aku senang banget bisa bertemu denganmu",
+            Regex("\\bsaya sangat senang bertemu dengan Anda\\b", RegexOption.IGNORE_CASE) to "aku senang banget bisa bertemu kamu",
+            Regex("\\bjangan meremehkan aku\\b", RegexOption.IGNORE_CASE) to "jangan anggap remeh aku",
+            Regex("\\bitu tidak mungkin\\b", RegexOption.IGNORE_CASE) to "itu nggak mungkin",
+            Regex("\\baku tidak akan memaafkanmu\\b", RegexOption.IGNORE_CASE) to "aku nggak akan memaafkanmu",
+            Regex("\\baku akan melindungimu\\b", RegexOption.IGNORE_CASE) to "aku bakal melindungimu",
+            Regex("\\baku tidak bisa\\b", RegexOption.IGNORE_CASE) to "aku nggak bisa",
+            Regex("\\baku tidak mau\\b", RegexOption.IGNORE_CASE) to "aku nggak mau",
+            Regex("\\baku tidak ingin\\b", RegexOption.IGNORE_CASE) to "aku nggak ingin",
+            Regex("\\baku tidak percaya\\b", RegexOption.IGNORE_CASE) to "aku nggak percaya",
+            Regex("\\baku tidak peduli\\b", RegexOption.IGNORE_CASE) to "aku nggak peduli",
+            Regex("\\baku tidak punya\\b", RegexOption.IGNORE_CASE) to "aku nggak punya",
+            Regex("\\baku tidak ingat\\b", RegexOption.IGNORE_CASE) to "aku nggak ingat",
+            Regex("\\baku tidak melihat\\b", RegexOption.IGNORE_CASE) to "aku nggak melihat",
+            Regex("\\baku tidak mendengar\\b", RegexOption.IGNORE_CASE) to "aku nggak dengar",
+            Regex("\\baku ingin tahu\\b", RegexOption.IGNORE_CASE) to "aku penasaran",
+            Regex("\\bapa maksudmu\\b", RegexOption.IGNORE_CASE) to "maksud kamu apa",
+            Regex("\\bapa maksud Anda\\b", RegexOption.IGNORE_CASE) to "maksud kamu apa",
+            Regex("\\bterima kasih banyak\\b", RegexOption.IGNORE_CASE) to "makasih banyak",
+            Regex("\\baku mohon padamu\\b", RegexOption.IGNORE_CASE) to "aku mohon",
+            Regex("\\boleh karena itu\\b", RegexOption.IGNORE_CASE) to "jadi",
             Regex("\\bakan tetapi\\b", RegexOption.IGNORE_CASE) to "tapi",
             Regex("\\bnamun\\b", RegexOption.IGNORE_CASE) to "tapi",
-            Regex("\\boleh karena itu\\b", RegexOption.IGNORE_CASE) to "jadi",
-            Regex("\\bdapat\\b", RegexOption.IGNORE_CASE) to "bisa"
+            Regex("\\bmeskipun demikian\\b", RegexOption.IGNORE_CASE) to "meski begitu",
+            Regex("\\boleh sebab itu\\b", RegexOption.IGNORE_CASE) to "makanya",
+            Regex("\\bdapat\\b", RegexOption.IGNORE_CASE) to "bisa",
+            Regex("\\bsangat\\b", RegexOption.IGNORE_CASE) to "banget",
+            Regex("\\btidak\\b", RegexOption.IGNORE_CASE) to "nggak",
+            Regex("\\bengkau\\b", RegexOption.IGNORE_CASE) to "kamu",
+            Regex("\\bkepadamu\\b", RegexOption.IGNORE_CASE) to "sama kamu",
+            Regex("\\bdenganmu\\b", RegexOption.IGNORE_CASE) to "sama kamu",
+            Regex("\\bbersamaku\\b", RegexOption.IGNORE_CASE) to "sama aku"
         )
-        var result = value
-        replacements.forEach { (pattern, replacement) ->
+
+        phraseRules.forEach { (pattern, replacement) ->
             result = pattern.replace(result) { match ->
-                if (match.value.firstOrNull()?.isUpperCase() == true) {
-                    replacement.replaceFirstChar { it.uppercase() }
-                } else replacement
+                preserveInitialCase(match.value, replacement)
             }
         }
 
-        // Indonesian possessives are more natural with the -ku suffix than a separate "aku".
-        // This handles common translations such as "rumah aku" -> "rumahku" and
-        // "ayah aku" -> "ayahku", while leaving standalone pronouns after common connectors intact.
+        // Convert separated possessives into the requested -ku form:
+        // "rumah aku/saya" -> "rumahku", "ayah saya" -> "ayahku".
+        // Exclusions prevent common function words from being accidentally joined.
         val possessivePattern = Regex(
-            "\\b(?!apa\\b|siapa\\b|ketika\\b|karena\\b|jika\\b|kalau\\b|bahwa\\b|meski\\b|walau\\b|seperti\\b|saat\\b|sebelum\\b|sesudah\\b|agar\\b|supaya\\b|hingga\\b|sampai\\b|dan\\b|atau\\b|tapi\\b|namun\\b|bukan\\b|adalah\\b)([\\p{L}]+)\\s+aku\\b",
+            "\\b(?!apa\\b|siapa\\b|ketika\\b|karena\\b|jika\\b|kalau\\b|bahwa\\b|meski\\b|walau\\b|seperti\\b|saat\\b|sebelum\\b|sesudah\\b|agar\\b|supaya\\b|hingga\\b|sampai\\b|dan\\b|atau\\b|tapi\\b|namun\\b|bukan\\b|adalah\\b|dengan\\b|untuk\\b|kepada\\b|dari\\b|oleh\\b)([\\p{L}][\\p{L}'-]*)\\s+(?:aku|saya)\\b",
             RegexOption.IGNORE_CASE
         )
         result = possessivePattern.replace(result) { match ->
             match.groupValues[1] + "ku"
         }
+
+        // English possessives are commonly translated as "milikku" or "X saya".
+        // Normalize only clear possessive constructions, not standalone "aku".
+        result = Regex("\\bmilik aku\\b", RegexOption.IGNORE_CASE)
+            .replace(result) { preserveInitialCase(it.value, "milikku") }
+        result = Regex("\\bpunya aku\\b", RegexOption.IGNORE_CASE)
+            .replace(result) { preserveInitialCase(it.value, "punyaku") }
+
+        // Remove a few awkward duplicated fillers often produced by machine translation.
+        result = result.replace(Regex("\\b(ya)(?:\\s+\\1)+\\b", RegexOption.IGNORE_CASE), "$1")
+        result = result.replace(Regex("\\s+([,.!?])"), "$1")
+        result = result.replace(Regex("([,.!?])(?=\\S)"), "$1 ")
+
         return result
+    }
+
+    private fun preserveInitialCase(original: String, replacement: String): String {
+        return if (original.firstOrNull()?.isUpperCase() == true) {
+            replacement.replaceFirstChar { it.uppercase() }
+        } else {
+            replacement
+        }
     }
 
     private fun sha256(value: String): String {
