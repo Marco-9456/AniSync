@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.presentation.components.ColorImage
+import com.anisync.android.presentation.components.toAniListCoverColor
 import com.anisync.android.domain.UserActivity
 import com.anisync.android.domain.recap.parseProgress
 import com.anisync.android.domain.url
