@@ -10,6 +10,7 @@ import org.jsoup.nodes.TextNode
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.Executors
 
 /**
  * In-app Indonesian translation backed by Google's keyless web translation endpoint.
@@ -60,15 +61,39 @@ object TranslateUtils {
         }
 
         collect(document.body())
-        for (node in textNodes) {
-            val original = node.wholeText
-            val leading = original.takeWhile(Char::isWhitespace)
-            val trailing = original.takeLastWhile(Char::isWhitespace)
-            val coreEnd = original.length - trailing.length
-            val core = original.substring(leading.length, coreEnd)
-            if (core.isBlank()) continue
-            val translated = translateToIndonesian(context, core) ?: continue
-            node.text(leading + translated + trailing)
+        // Review bodies often contain many separate paragraph/link text nodes. Translating each
+        // one serially made the button appear to spin for a very long time. Run a small bounded
+        // number of requests concurrently, while applying results in the original DOM order.
+        val executor = Executors.newFixedThreadPool(6)
+        try {
+            val originals = textNodes.map { node ->
+                val value = node.wholeText
+                val leading = value.takeWhile(Char::isWhitespace)
+                val trailing = value.takeLastWhile(Char::isWhitespace)
+                val coreEnd = value.length - trailing.length
+                Triple(node, leading, value.substring(leading.length, coreEnd) to trailing)
+            }
+            val futures = originals.map { (_, _, coreAndTrailing) ->
+                val core = coreAndTrailing.first
+                if (core.isBlank()) null else executor.submit<String?> {
+                    translateToIndonesian(context, core)
+                }
+            }
+            var translatedCount = 0
+            originals.forEachIndexed { index, (node, leading, coreAndTrailing) ->
+                val core = coreAndTrailing.first
+                val trailing = coreAndTrailing.second
+                if (core.isNotBlank()) {
+                    val translated = runCatching { futures[index]?.get() }.getOrNull()
+                    if (!translated.isNullOrBlank()) {
+                        node.text(leading + translated + trailing)
+                        translatedCount++
+                    }
+                }
+            }
+            if (translatedCount == 0) return null
+        } finally {
+            executor.shutdownNow()
         }
 
         val result = document.body().html().takeIf(String::isNotBlank) ?: return null
