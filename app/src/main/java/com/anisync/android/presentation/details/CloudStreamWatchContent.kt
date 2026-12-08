@@ -634,30 +634,10 @@ internal fun CloudStreamWatchContent(
                 }
                 ordered.map { it.first }
             }
-            var displayMenuExpanded by remember { mutableStateOf(false) }
-            var episodeDisplayMode by remember {
-                mutableIntStateOf(context.getSharedPreferences("anisync_watch_display", 0).getInt("episode_mode", 0).coerceIn(0, 3))
-            }
-            fun setEpisodeDisplayMode(mode: Int) {
-                episodeDisplayMode = mode
-                context.getSharedPreferences("anisync_watch_display", 0).edit().putInt("episode_mode", mode).apply()
-            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${episodes.size} episode", style = MaterialTheme.typography.titleMedium)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Surface(onClick = { newestFirst = !newestFirst }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        SortIcon(isAscending = !newestFirst, modifier = Modifier.padding(9.dp).size(24.dp))
-                    }
-                    Box {
-                        Surface(onClick = { displayMenuExpanded = true }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                            Text(when (episodeDisplayMode) { 1 -> "▦"; 2 -> "☷"; 3 -> "▤"; else -> "▤" }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), style = MaterialTheme.typography.titleMedium)
-                        }
-                        DropdownMenu(expanded = displayMenuExpanded, onDismissRequest = { displayMenuExpanded = false }) {
-                            listOf("Tampilan biasa" to 0, "Grid nomor episode" to 1, "Row judul" to 2, "Dua thumbnail" to 3).forEach { (label, mode) ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = { setEpisodeDisplayMode(mode); displayMenuExpanded = false }, trailingIcon = { if (episodeDisplayMode == mode) Text("✓", color = MaterialTheme.colorScheme.primary) })
-                            }
-                        }
-                    }
+                Surface(onClick = { newestFirst = !newestFirst }, shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    SortIcon(isAscending = !newestFirst, modifier = Modifier.padding(9.dp).size(24.dp))
                 }
             }
             if (episodeRanges.isNotEmpty()) {
@@ -681,73 +661,9 @@ internal fun CloudStreamWatchContent(
                     }
                 }
             }
-            // All four layouts share the detail page scroll container.
-            when (episodeDisplayMode) {
-                1 -> displayedEpisodes.chunked(4).forEach { rowItems ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowItems.forEach { item ->
-                            val number = (item["episode"] as? Number)?.toInt() ?: (episodes.indexOf(item) + 1)
-                            val isWatched = trackedProgress != null && number <= trackedProgress
-                            val watchProgress = if (isWatched) 1f else savedPlaybackProgress(item)
-                            Surface(
-                                onClick = { playEpisode(item) },
-                                modifier = Modifier.weight(1f).aspectRatio(1f),
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isWatched) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
-                            ) {
-                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(number.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    if (watchProgress > 0f) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.BottomCenter)
-                                                .fillMaxWidth()
-                                                .height(3.dp)
-                                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth(watchProgress.coerceIn(0f, 1f))
-                                                    .fillMaxHeight()
-                                                    .background(MaterialTheme.colorScheme.primary)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-                2 -> displayedEpisodes.forEach { item ->
-                    val number = (item["episode"] as? Number)?.toInt() ?: (episodes.indexOf(item) + 1)
-                    val rawTitle = (number.let { metadata[it]?.title?.takeIf(String::isNotBlank) } ?: item["name"]?.toString()?.takeIf(String::isNotBlank))?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
-                    val title = rawTitle?.let { rememberAutoTranslatedText(it) ?: it }
-                    Surface(onClick = { playEpisode(item) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(title?.takeIf(String::isNotBlank) ?: "Episode $number", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Surface(shape = RoundedCornerShape(7.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) { Text(number.toString(), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge) }
-                        }
-                    }
-                }
-                3 -> displayedEpisodes.chunked(2).forEach { rowItems ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rowItems.forEach { item ->
-                            val number = (item["episode"] as? Number)?.toInt() ?: (episodes.indexOf(item) + 1)
-                            val meta = metadata[number]
-                            val rawTitle = (meta?.title?.takeIf(String::isNotBlank) ?: item["name"]?.toString()?.takeIf(String::isNotBlank))?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
-                            val title = rawTitle?.let { rememberAutoTranslatedText(it) ?: it }
-                            Card(onClick = { playEpisode(item) }, modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                                Column(Modifier.fillMaxWidth()) {
-                                    AsyncImage(model = meta?.image ?: item["posterUrl"]?.toString(), contentDescription = null, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(MaterialTheme.colorScheme.surfaceVariant), contentScale = ContentScale.Crop)
-                                    Text(title?.takeIf(String::isNotBlank) ?: "Episode $number", modifier = Modifier.padding(horizontal = 9.dp, vertical = 10.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                        if (rowItems.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-                else -> displayedEpisodes.forEach { item ->
+            // Keep the default episode card layout; alternative layouts were removed.
+            if (true) {
+displayedEpisodes.forEach { item ->
                     val n = (item["episode"] as? Number)?.toInt()
                     val meta = n?.let { metadata[it] }
                     val rawEpisodeTitle = (meta?.title?.takeIf(String::isNotBlank) ?: item["name"]?.toString()?.takeIf(String::isNotBlank))?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
