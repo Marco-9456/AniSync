@@ -649,14 +649,10 @@ private fun InsetContextCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                val formattedExcerpt = rawExcerpt?.let { body ->
-                    val prefix = contextData.authorPrefix
-                    if (prefix != null) {
-                        res.getString(R.string.notifications_media_author_prefix, prefix, body)
-                    } else {
-                        body
-                    }
-                }
+                fun withAuthor(text: String): String = contextData.authorPrefix
+                    ?.let { res.getString(R.string.notifications_media_author_prefix, it, text) }
+                    ?: text
+                val formattedExcerpt = rawExcerpt?.let(::withAuthor)
 
                 if (contextData.title != null) {
                     Text(
@@ -667,15 +663,8 @@ private fun InsetContextCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val secondaryLine = formattedExcerpt ?: media?.let { m ->
-                        val base = mediaSummaryLabel(res, context, m, videoThumb?.durationMs)
-                        val prefix = contextData.authorPrefix
-                        if (prefix != null) {
-                            res.getString(R.string.notifications_media_author_prefix, prefix, base)
-                        } else {
-                            base
-                        }
-                    }
+                    val secondaryLine = formattedExcerpt
+                        ?: media?.let { withAuthor(mediaSummaryLabel(res, context, it, videoThumb?.durationMs)) }
                     secondaryLine?.let { line ->
                         Text(
                             text = line,
@@ -742,39 +731,8 @@ private fun VideoPreviewThumb(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.22f))
-            )
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .background(Color.Black.copy(alpha = 0.62f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
         }
+        PlayOverlay(onImage = imageFile != null)
         if (count > 1) {
             ThumbCornerBadge(
                 text = "+${count - 1}",
@@ -808,40 +766,7 @@ private fun YouTubePreviewThumb(
             onError = { loaded = false },
             modifier = Modifier.fillMaxSize()
         )
-        if (loaded) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.22f))
-            )
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .background(Color.Black.copy(alpha = 0.62f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-        }
+        PlayOverlay(onImage = loaded)
         if (count > 1) {
             ThumbCornerBadge(
                 text = "+${count - 1}",
@@ -850,6 +775,34 @@ private fun YouTubePreviewThumb(
                     .padding(3.dp)
             )
         }
+    }
+}
+
+/** The play button of a video tile. Over a loaded frame it sits on a scrim, otherwise on a tonal disc. */
+@Composable
+private fun PlayOverlay(onImage: Boolean) {
+    if (onImage) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.22f))
+        )
+    }
+    Box(
+        modifier = Modifier
+            .size(24.dp)
+            .background(
+                if (onImage) Color.Black.copy(alpha = 0.62f) else MaterialTheme.colorScheme.primaryContainer,
+                CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = null,
+            tint = if (onImage) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(15.dp)
+        )
     }
 }
 
