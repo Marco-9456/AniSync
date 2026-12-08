@@ -105,6 +105,7 @@ import com.anisync.android.presentation.profile.sections.profileMediaTab
 import com.anisync.android.presentation.profile.sections.profileReviewsTab
 import com.anisync.android.presentation.profile.sections.profileSocialTab
 import com.anisync.android.presentation.profile.sections.profileStatsTab
+import com.anisync.android.presentation.profile.lists.applyListTools
 import com.anisync.android.presentation.profile.lists.ProfileListFilterSheet
 import com.anisync.android.presentation.profile.lists.ProfileListSheet
 import com.anisync.android.presentation.profile.lists.ProfileListSortSheet
@@ -255,7 +256,7 @@ fun ProfileContent(
     val rails = remember { ProfileRails() }
 
     // Tapping a strip tab and swiping the pager always select the same profile tab.
-    LaunchedEffect(uiState.selectedTab, swipeTabs, pagerState.isScrollInProgress) {
+    LaunchedEffect(uiState.selectedTab, swipeTabs) {
         val targetPage = when {
             uiState.selectedTab == ProfileTab.OVERVIEW -> 0
             uiState.selectedTab.isList -> 1
@@ -724,11 +725,22 @@ internal fun LazyListScope.profileSelectedTabContent(
             val entries = uiState.selectedListEntries
             // Switching between Anime and Manga waits for the rows rather than showing the other type's.
             val settling = uiState.listSettling
+            // Derive the selected list synchronously during the short tab hand-off. This avoids
+            // replacing the list with an empty/loading state while the background deriver catches up.
+            val visibleResults = if (settling) {
+                applyListTools(
+                    entries,
+                    uiState.selectedListStatus,
+                    uiState.listTools,
+                    uiState.viewerEntries,
+                    uiState.titleLanguage
+                )
+            } else uiState.listResults
             profileMediaTab(
-                results = uiState.listResults,
+                results = visibleResults,
                 tools = uiState.listTools,
                 selectedStatus = uiState.selectedListStatus,
-                hasEntries = entries.isNotEmpty() && !settling,
+                hasEntries = entries.isNotEmpty(),
                 isLoading = settling || if (manga) uiState.isUserMangaListLoading else uiState.isUserAnimeListLoading,
                 loadFailed = if (manga) uiState.isMangaListFailed else uiState.isAnimeListFailed,
                 mediaType = if (manga) MediaType.MANGA else MediaType.ANIME,
