@@ -389,7 +389,7 @@ fun RelationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(Color.Transparent)
             .clickable(onClick = onClick)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
@@ -406,7 +406,7 @@ fun RelationItem(
                         clipInOverlayDuringTransition = OverlayClip(imageShape)
                     )
                     .clip(imageShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .background(Color.Transparent)
             }
         } else {
             imageSizeModifier
