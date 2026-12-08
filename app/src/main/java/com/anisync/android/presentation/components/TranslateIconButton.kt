@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.util.TranslateUtils
 import com.anisync.android.util.stripHtml
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -56,6 +57,12 @@ fun TranslateIconButton(
                     isTranslated = true
                     onTranslationChange(translatedText)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A failed request must return the button to its idle state so it can be retried.
+                translatedText = null
+                isTranslated = false
             } finally {
                 isLoading = false
             }
