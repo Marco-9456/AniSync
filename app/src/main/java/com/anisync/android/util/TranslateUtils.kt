@@ -232,7 +232,6 @@ object TranslateUtils {
             Regex("\\bmeskipun demikian\\b", RegexOption.IGNORE_CASE) to "meski begitu",
             Regex("\\boleh sebab itu\\b", RegexOption.IGNORE_CASE) to "makanya",
             Regex("\\bdapat\\b", RegexOption.IGNORE_CASE) to "bisa",
-            Regex("\\bsangat\\b", RegexOption.IGNORE_CASE) to "banget",
             Regex("\\btidak\\b", RegexOption.IGNORE_CASE) to "nggak",
             Regex("\\bengkau\\b", RegexOption.IGNORE_CASE) to "kamu",
             Regex("\\bkepadamu\\b", RegexOption.IGNORE_CASE) to "sama kamu",
@@ -244,6 +243,24 @@ object TranslateUtils {
             result = pattern.replace(result) { match ->
                 preserveInitialCase(match.value, replacement)
             }
+        }
+
+        // Consistent everyday pronouns and connectors, applied after phrase-level rules.
+        val simpleRules = listOf(
+            Regex("\\bsaya\\b", RegexOption.IGNORE_CASE) to "aku",
+            Regex("\\bAnda\\b", RegexOption.IGNORE_CASE) to "kamu",
+            Regex("\\bengkau\\b", RegexOption.IGNORE_CASE) to "kamu",
+            Regex("\\bapakah\\b", RegexOption.IGNORE_CASE) to "apa",
+            Regex("\\bmeskipun\\b", RegexOption.IGNORE_CASE) to "meski",
+            Regex("\\btidak\\b", RegexOption.IGNORE_CASE) to "nggak"
+        )
+        simpleRules.forEach { (pattern, replacement) ->
+            result = pattern.replace(result) { preserveInitialCase(it.value, replacement) }
+        }
+
+        // In conversational Indonesian, "sangat bagus" is usually "bagus banget".
+        result = Regex("\\bsangat\\s+([\\p{L}-]+)", RegexOption.IGNORE_CASE).replace(result) { match ->
+            "${match.groupValues[1]} banget"
         }
 
         // Convert separated possessives into the requested -ku form:
@@ -265,7 +282,7 @@ object TranslateUtils {
             .replace(result) { preserveInitialCase(it.value, "punyaku") }
 
         // Remove a few awkward duplicated fillers often produced by machine translation.
-        result = result.replace(Regex("\\b(ya)(?:\\s+\\1)+\\b", RegexOption.IGNORE_CASE), "$1")
+        result = Regex("\\b(ya)(?:\\s+\\1)+\\b", RegexOption.IGNORE_CASE).replace(result) { it.groupValues[1] }
         result = result.replace(Regex("\\s+([,.!?])"), "$1")
         result = result.replace(Regex("([,.!?])(?=\\S)"), "$1 ")
 
