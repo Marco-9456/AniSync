@@ -151,8 +151,7 @@ fun NotificationGroupCard(
     val res = LocalResources.current
     val context = LocalContext.current
     val payload = remember(entry, res) { entry.toPayload(res, context) }
-    val expandedRows = remember(entry) { buildExpandedRows(entry) }
-    val isExpandableGroup = expandedRows.isNotEmpty()
+    val isExpandableGroup = entry.isExpandable
 
     val openSubject: (() -> Unit)? = if (payload.hasSubject) {
         {
@@ -228,7 +227,6 @@ fun NotificationGroupCard(
                 payload = payload,
                 expanded = expanded,
                 isExpandableGroup = isExpandableGroup,
-                expandedRows = expandedRows,
                 isUnread = isUnread,
                 containerColor = containerColor,
                 insetColor = insetColor,
@@ -403,7 +401,6 @@ private fun SocialCardBody(
     payload: GroupPayload,
     expanded: Boolean,
     isExpandableGroup: Boolean,
-    expandedRows: List<ExpandedNotificationRow>,
     isUnread: Boolean,
     containerColor: Color,
     insetColor: Color,
@@ -451,7 +448,6 @@ private fun SocialCardBody(
                 contextData = if (hideThreadCommentInContext) {
                     payload.insetContext.copy(
                         bodyPlain = null,
-                        bodyHtml = null,
                         mediaPreview = null,
                         authorPrefix = null
                     )
@@ -479,7 +475,7 @@ private fun SocialCardBody(
             Spacer(modifier = Modifier.height(4.dp))
             ExpandedBreakdownList(
                 entry = entry,
-                rows = expandedRows,
+                rows = remember(entry) { buildExpandedRows(entry) },
                 isUnread = isUnread,
                 cardContainerColor = containerColor,
                 selectedTarget = selectedTarget,
@@ -564,10 +560,7 @@ private fun InsetContextCard(
     val res = LocalResources.current
     val context = LocalContext.current
 
-    val preview = contextData.mediaPreview ?: contextData.bodyHtml
-        ?.takeIf { it.isNotBlank() }
-        ?.let { remember(it) { RichTextPlainText.preview(it) } }
-
+    val preview = contextData.mediaPreview
     val media = preview?.media
     val rawExcerpt = preview?.text?.takeIf { it.isNotBlank() }
         ?: contextData.bodyPlain?.takeIf { it.isNotBlank() }
@@ -1283,10 +1276,7 @@ private fun eventKindVisuals(
 @Composable
 private fun SubtitleSlots(payload: GroupPayload, expanded: Boolean = false) {
     val plain = payload.subtitlePlain
-    val bodyExcerpt = payload.subtitleHtml
-        ?.takeIf { it.isNotBlank() }
-        ?.let { remember(it) { htmlToPlainExcerpt(it) } }
-        ?.takeIf { it.isNotBlank() }
+    val bodyExcerpt = payload.subtitleBody
     if (plain == null && bodyExcerpt == null) return
     val maxLines = if (expanded) Int.MAX_VALUE else 2
 
@@ -1313,7 +1303,9 @@ private fun SubtitleSlots(payload: GroupPayload, expanded: Boolean = false) {
     }
 }
 
-private fun htmlToPlainExcerpt(html: String): String = RichTextPlainText.excerpt(html)
+/** A note or reason flattened once for the card, or null when nothing readable is left. */
+private fun plainBody(html: String?): String? =
+    html?.takeIf { it.isNotBlank() }?.let(RichTextPlainText::excerpt)?.takeIf { it.isNotBlank() }
 
 @Composable
 private fun NotificationLeading(
@@ -1439,7 +1431,6 @@ private fun MediaCoverThumb(url: String, onClick: (() -> Unit)?) {
 private data class InsetContextData(
     val title: String? = null,
     val bodyPlain: String? = null,
-    val bodyHtml: String? = null,
     val coverUrl: String? = null,
     val mediaPreview: RichTextPreview? = null,
     val authorPrefix: String? = null,
@@ -1448,7 +1439,7 @@ private data class InsetContextData(
 private data class GroupPayload(
     val headline: String,
     val subtitlePlain: String? = null,
-    val subtitleHtml: String? = null,
+    val subtitleBody: String? = null,
     val insetContext: InsetContextData? = null,
     val episodeCountPill: String? = null,
     val groupExpandLabel: String? = null,
@@ -1692,7 +1683,7 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
                 ?: res.getString(R.string.notifications_item_media_changed_fallback),
             subtitlePlain = rep.context.trim()
                 .ifBlank { res.getString(R.string.notifications_item_media_changed_context) },
-            subtitleHtml = rep.reason.takeIf { it.isNotBlank() },
+            subtitleBody = plainBody(rep.reason),
             leadingMediaCover = rep.media?.coverUrl,
             mediaTitle = rep.media?.title,
             mediaType = rep.media?.type,
@@ -1707,7 +1698,7 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
                 ?: res.getString(R.string.notifications_item_media_merged_target)
             GroupPayload(
                 headline = res.getString(R.string.notifications_item_media_merged, merged, target),
-                subtitleHtml = rep.reason.takeIf { it.isNotBlank() },
+                subtitleBody = plainBody(rep.reason),
                 leadingMediaCover = rep.media?.coverUrl,
                 mediaTitle = rep.media?.title,
                 mediaType = rep.media?.type,
@@ -1718,7 +1709,7 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
         }
         is MediaDeletionNotification -> GroupPayload(
             headline = res.getString(R.string.notifications_item_media_deleted, rep.deletedMediaTitle),
-            subtitleHtml = rep.reason.takeIf { it.isNotBlank() },
+            subtitleBody = plainBody(rep.reason),
             fallbackIcon = Icons.Default.Delete,
             expandableNote = rep.reason.isNotBlank()
         )
@@ -1936,7 +1927,7 @@ private fun submissionPayload(
         ?: res.getString(R.string.notifications_item_submission_fallback),
     subtitlePlain = status.takeIf { it.isNotBlank() }
         ?.let { res.getString(R.string.notifications_item_submission_status, it.lowercase()) },
-    subtitleHtml = notes.takeIf { it.isNotBlank() },
+    subtitleBody = plainBody(notes),
     fallbackIcon = Icons.Default.Edit,
     leadingMediaCover = image,
     mediaTitle = subject?.takeIf { mediaId != null },
@@ -2021,7 +2012,7 @@ private fun threadCommentPayload(
     return GroupPayload(
         headline = headline,
         subtitlePlain = threadTitle.takeIf { it.isNotBlank() },
-        subtitleHtml = html?.takeIf { it.isNotBlank() },
+        subtitleBody = preview?.text?.takeIf { it.isNotBlank() },
         avatarBadgeKind = badgeKind,
         actors = listOfNotNull(user),
         fallbackIcon = Icons.Default.Person,

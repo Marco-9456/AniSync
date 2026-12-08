@@ -70,6 +70,9 @@ data class NotificationEntry(
     /** Unread and read notifications never share an entry, so an unread entry is unread throughout. */
     val unreadCount: Int get() = if (isUnread) count else 0
 
+    /** Whether the card opens into one row per notification. Airing groups only list their episodes. */
+    val isExpandable: Boolean get() = isGrouped && groupKind != NotificationGroupKind.AIRING
+
     /** Distinct aired episode numbers sorted ascending when this entry represents an airing group. */
     fun airedEpisodes(): List<Int> = all
         .filterIsInstance<AiringNotification>()
@@ -308,7 +311,7 @@ sealed interface ExpandedNotificationRow {
  * forum threads, each shown comment keeps its own commentId and preview for direct navigation.
  */
 fun buildExpandedRows(entry: NotificationEntry): List<ExpandedNotificationRow> {
-    if (!entry.isGrouped || entry.groupKind == NotificationGroupKind.AIRING) return emptyList()
+    if (!entry.isExpandable) return emptyList()
 
     if (entry.groupKind == NotificationGroupKind.FOLLOWS) return entry.all.map(::toEventRow)
 
