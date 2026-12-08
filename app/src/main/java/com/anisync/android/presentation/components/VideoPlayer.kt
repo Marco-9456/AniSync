@@ -129,6 +129,12 @@ import okhttp3.OkHttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.anisync.android.util.SubtitleTranslationUtils
+import androidx.media3.ui.compose.ContentFrame
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
+import com.anisync.android.R
+import com.anisync.android.presentation.util.shimmerEffect
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 
 /** Maps provider language names/codes to ISO-639-1 tags understood by Media3. */
 internal fun normalizeSubtitleLanguage(value: String?): String {
@@ -159,12 +165,6 @@ private fun preferredSubtitleLanguage(tracks: List<Map<String, Any?>>): String? 
         else -> null
     }
 }
-import androidx.media3.ui.compose.ContentFrame
-import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
-import com.anisync.android.R
-import com.anisync.android.presentation.util.shimmerEffect
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 
 /** Visual state shared by the inline player and its fullscreen overlay. */
 internal enum class PlayerState { Loading, Ready, Buffering, Error }
