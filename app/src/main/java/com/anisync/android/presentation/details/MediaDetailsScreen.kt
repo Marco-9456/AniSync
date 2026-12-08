@@ -2452,7 +2452,7 @@ private fun ScoreLine(details: MediaDetails, formattedScore: String?, onClick: (
             imageVector = Icons.Filled.Favorite,
             contentDescription = "Favorit",
             modifier = Modifier.size(15.dp),
-            tint = Color(0xFFFF4F91)
+            tint = Color(0xFFFF1744)
         )
         Text(
             text = details.favourites?.let(numberFormat::format) ?: "—",
