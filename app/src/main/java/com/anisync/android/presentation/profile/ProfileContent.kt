@@ -42,6 +42,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -250,6 +252,9 @@ fun ProfileContent(
         else -> 3
     }
     val pagerState = rememberPagerState(initialPage = initialSwipePage, pageCount = { swipeTabs.size })
+    // A tab tap is authoritative while the pager animates. Without this guard, a stale
+    // settledPage emitted by an interrupted swipe can overwrite the newly tapped tab.
+    var programmaticPagerPage by remember(pagerState) { mutableIntStateOf(-1) }
     val activeSwipeTab = swipeTabs.getOrElse(pagerState.currentPage) { uiState.selectedTab }
     val activePageUiState = remember(uiState, activeSwipeTab) { uiState.copy(selectedTab = activeSwipeTab) }
     val listState = listStates.of(activePageUiState.contentKey)
@@ -264,14 +269,22 @@ fun ProfileContent(
             uiState.selectedTab == ProfileTab.STATS -> 3
             else -> -1
         }
-        if (targetPage >= 0 && pagerState.currentPage != targetPage && !pagerState.isScrollInProgress) {
-            pagerState.animateScrollToPage(targetPage)
+        if (targetPage >= 0) {
+            if (pagerState.currentPage != targetPage || pagerState.isScrollInProgress) {
+                programmaticPagerPage = targetPage
+                pagerState.animateScrollToPage(targetPage)
+            }
+            if (programmaticPagerPage == targetPage) programmaticPagerPage = -1
         }
     }
     LaunchedEffect(pagerState, swipeTabs, uiState.selectedTab) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
-            swipeTabs.getOrNull(page)?.let { tab ->
-                if (uiState.selectedTab != tab) onAction(ProfileAction.SelectTab(tab))
+            // Only a real swipe may select a tab here. A tab tap already updates the
+            // ViewModel and drives the pager; stale settle events must never undo it.
+            if (programmaticPagerPage == -1) {
+                swipeTabs.getOrNull(page)?.let { tab ->
+                    if (uiState.selectedTab != tab) onAction(ProfileAction.SelectTab(tab))
+                }
             }
         }
     }
@@ -290,7 +303,16 @@ fun ProfileContent(
     // Keep the existing per-tab/per-filter scroll restoration while the pager changes pages.
     ProfileListPlacement(activePageUiState, listState, keepsPlace = { header.docked })
 
-    val onTabSelected: (ProfileTab) -> Unit = { onAction(ProfileAction.SelectTab(it)) }
+    val onTabSelected: (ProfileTab) -> Unit = { tab ->
+        programmaticPagerPage = when {
+            tab == ProfileTab.OVERVIEW -> 0
+            tab.isList -> 1
+            tab == ProfileTab.ACTIVITY -> 2
+            tab == ProfileTab.STATS -> 3
+            else -> -1
+        }
+        onAction(ProfileAction.SelectTab(tab))
+    }
     val onStatsViewSelected: (StatsView) -> Unit = { view ->
         if (view != uiState.selectedStatsView) onAction(ProfileAction.SelectStatsView(view))
     }
