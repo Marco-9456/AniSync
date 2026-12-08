@@ -673,9 +673,13 @@ fun VideoPlayer(
     val displayAspect = videoAspectRatio.coerceAtLeast(0.1f)
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(displayAspect)
+        modifier = (if (forceContentFit) {
+            // Fixed-frame embeds (such as YouTube's 16:9 player) must use the parent's
+            // full bounds; PlayerSurface then fits the source video inside that frame.
+            modifier.fillMaxSize()
+        } else {
+            modifier.fillMaxWidth().aspectRatio(displayAspect)
+        })
             .clip(RoundedCornerShape(containerCornerRadius))
             // Black, not a surface tint: any letterboxing a clip's aspect leaves should read as
             // part of the picture rather than a pale frame around it.
