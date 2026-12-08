@@ -78,6 +78,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -574,9 +575,12 @@ private fun InsetContextCard(
 
     val videoUrl = (media as? RichTextPreviewMedia.Video)?.url
     var videoThumb by remember(videoUrl) { mutableStateOf(videoUrl?.let { thumbnails?.peek(it) }) }
+    // Settled once per tile so it keeps its shape: on a metered connection nothing is downloaded and
+    // the tile stays tonal, unless a frame is already on disk.
+    val download = remember(videoUrl) { videoUrl != null && thumbnails?.mayDownload() == true }
     if (videoUrl != null && thumbnails != null) {
         LaunchedEffect(videoUrl) {
-            if (videoThumb == null) videoThumb = thumbnails.load(videoUrl)
+            if (videoThumb == null) videoThumb = thumbnails.load(videoUrl, download)
         }
     }
 
@@ -613,7 +617,8 @@ private fun InsetContextCard(
                     VideoPreviewThumb(
                         imageFile = videoThumb?.imageFile,
                         count = media.count,
-                        tileColor = tileColor
+                        tileColor = tileColor,
+                        frameExpected = download
                     )
                 }
                 media is RichTextPreviewMedia.YouTube -> {
@@ -711,15 +716,20 @@ private fun InsetContextCard(
     }
 }
 
+/**
+ * A posted video. With a frame, or while one may still arrive, it is a 64 by 40 picture. Without a
+ * download it is the smaller tonal tile, so a metered connection spends nothing on it.
+ */
 @Composable
 private fun VideoPreviewThumb(
     imageFile: java.io.File?,
     count: Int,
-    tileColor: Color
+    tileColor: Color,
+    frameExpected: Boolean
 ) {
     Box(
         modifier = Modifier
-            .size(width = 64.dp, height = 40.dp)
+            .size(if (imageFile != null || frameExpected) VideoFrameSize else VideoTonalSize)
             .clip(RoundedCornerShape(8.dp))
             .background(tileColor),
         contentAlignment = Alignment.Center
@@ -777,6 +787,9 @@ private fun YouTubePreviewThumb(
         }
     }
 }
+
+private val VideoFrameSize = DpSize(64.dp, 40.dp)
+private val VideoTonalSize = DpSize(56.dp, 38.dp)
 
 /** The play button of a video tile. Over a loaded frame it sits on a scrim, otherwise on a tonal disc. */
 @Composable

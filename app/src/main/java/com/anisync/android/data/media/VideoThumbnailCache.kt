@@ -6,6 +6,7 @@ import android.media.MediaDataSource
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.util.LruCache
+import com.anisync.android.util.onMeteredNetwork
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,8 @@ data class VideoThumbnailInfo(
  *
  * Frames come over [MediaHttp.videoClient] through a byte-capped [MediaDataSource] of HTTP range
  * requests, so hosts that turn away Android's default user agent (catbox, imgur, Discord) still
- * serve the header and first keyframe without the whole file.
+ * serve the header and first keyframe without the whole file. On a metered connection nothing is
+ * downloaded and only frames already on disk show.
  */
 @Singleton
 class VideoThumbnailCache @Inject constructor(@ApplicationContext private val context: Context) {
@@ -58,17 +60,25 @@ class VideoThumbnailCache @Inject constructor(@ApplicationContext private val co
     fun peek(url: String): VideoThumbnailInfo? =
         (memory[url] as? CacheEntry.Found)?.info?.takeIf { it.imageFile.isFile }
 
+    /** False on a metered connection, where a tile keeps to the frames already on disk. */
+    fun mayDownload(): Boolean = !context.onMeteredNetwork()
+
     /**
-     * The frame of [url] from memory or disk, else decoded from the start of the clip. Null when the
-     * clip cannot be decoded within the byte and time budgets.
+     * The frame of [url] from memory or disk, else decoded from the start of the clip when
+     * [download] allows. Null when there is none, or the clip cannot be decoded within the byte and
+     * time budgets.
      */
-    suspend fun load(url: String): VideoThumbnailInfo? {
+    suspend fun load(url: String, download: Boolean): VideoThumbnailInfo? {
         if (url.isBlank()) return null
 
         when (val cached = memory[url]) {
             is CacheEntry.Found -> if (cached.info.imageFile.isFile) return cached.info
             CacheEntry.Missing -> return null
             null -> Unit
+        }
+        if (!download) {
+            return withContext(Dispatchers.IO) { readDiskCache(url) }
+                ?.also { memory.put(url, CacheEntry.Found(it)) }
         }
 
         val existing = inFlight[url]
