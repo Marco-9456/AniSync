@@ -65,6 +65,7 @@ sealed interface SettingsAction {
     data class SetFollowRequestsEnabled(val enabled: Boolean) : SettingsAction
     data class SetMediaUpdatesEnabled(val enabled: Boolean) : SettingsAction
     data class SetSubmissionUpdatesEnabled(val enabled: Boolean) : SettingsAction
+    data class SetInboxGroupingEnabled(val enabled: Boolean) : SettingsAction
     data class SetInboxReadTrackingEnabled(val enabled: Boolean) : SettingsAction
     data class SetInboxMarkReadOnOpen(val enabled: Boolean) : SettingsAction
     data class SetStreamingDelayMinutes(val minutes: Int) : SettingsAction
@@ -190,6 +191,7 @@ data class SettingsUiState(
     val mediaUpdatesEnabled: Boolean = true,
     val submissionUpdatesEnabled: Boolean = true,
     val streamingDelayMinutes: Int = 0,
+    val inboxGroupingEnabled: Boolean = true,
     val inboxReadTrackingEnabled: Boolean = true,
     val inboxMarkReadOnOpen: Boolean = false,
 

@@ -73,6 +73,7 @@ fun NotificationsScreen(
     val activityMessageEnabled = uiState.activityMessageEnabled
     val followsEnabled = uiState.followsEnabled
     val streamingDelayMinutes = uiState.streamingDelayMinutes
+    val inboxGroupingEnabled = uiState.inboxGroupingEnabled
     val inboxReadTrackingEnabled = uiState.inboxReadTrackingEnabled
     val inboxMarkReadOnOpen = uiState.inboxMarkReadOnOpen
     val whatsNewStore = LocalWhatsNew.current
@@ -81,6 +82,8 @@ fun NotificationsScreen(
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.NOTIFICATIONS_MEDIA) }
     val showFollowRequestsNew = remember { WhatsNewItem.NOTIFICATIONS_FOLLOW_REQUESTS in whatsNewStore.active.value }
     LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.NOTIFICATIONS_FOLLOW_REQUESTS) }
+    val showGroupingNew = remember { WhatsNewItem.NOTIFICATIONS_GROUPING in whatsNewStore.active.value }
+    LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.NOTIFICATIONS_GROUPING) }
 
     var hasSystemPermission by rememberSaveable { mutableStateOf(true) }
 
@@ -141,6 +144,20 @@ fun NotificationsScreen(
             SettingsSectionLabel(stringResource(R.string.notification_group_inbox))
 
             SettingsGroup {
+                SwitchSettingsItem(
+                    title = stringResource(R.string.notification_inbox_grouping),
+                    subtitle = stringResource(R.string.notification_inbox_grouping_desc),
+                    checked = inboxGroupingEnabled,
+                    onCheckedChange = {
+                        viewModel.onAction(SettingsAction.SetInboxGroupingEnabled(it))
+                    },
+                    titleBadge = if (showGroupingNew) {
+                        { WhatsNewPill(WhatsNewItem.Kind.NEW) }
+                    } else {
+                        null
+                    }
+                )
+                SettingsDivider()
                 SwitchSettingsItem(
                     title = stringResource(R.string.notification_inbox_read_tracking),
                     subtitle = stringResource(R.string.notification_inbox_read_tracking_desc),

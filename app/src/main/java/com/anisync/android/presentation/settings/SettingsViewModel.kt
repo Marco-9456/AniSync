@@ -180,13 +180,16 @@ class SettingsViewModel @Inject constructor(
                 listOf<Any>(reply, mention, like, message, follows)
             },
             combine(
-                notificationPreferences.inboxReadTrackingEnabled,
+                combine(
+                    notificationPreferences.inboxGroupingEnabled,
+                    notificationPreferences.inboxReadTrackingEnabled
+                ) { grouping, readTracking -> grouping to readTracking },
                 notificationPreferences.inboxMarkReadOnOpen,
                 notificationPreferences.mediaUpdatesEnabled,
                 notificationPreferences.submissionUpdatesEnabled,
                 notificationPreferences.followRequestsEnabled
-            ) { readTracking, markOnOpen, mediaUpdates, submissionUpdates, followRequests ->
-                listOf<Any>(readTracking, markOnOpen, mediaUpdates, submissionUpdates, followRequests)
+            ) { (grouping, readTracking), markOnOpen, mediaUpdates, submissionUpdates, followRequests ->
+                listOf<Any>(grouping, readTracking, markOnOpen, mediaUpdates, submissionUpdates, followRequests)
             }
         ) { airing, forum, activity, inbox ->
             airing + forum + activity + inbox
@@ -239,11 +242,12 @@ class SettingsViewModel @Inject constructor(
             activityLikeEnabled = notifications[12] as Boolean,
             activityMessageEnabled = notifications[13] as Boolean,
             followsEnabled = notifications[14] as Boolean,
-            inboxReadTrackingEnabled = notifications[15] as Boolean,
-            inboxMarkReadOnOpen = notifications[16] as Boolean,
-            mediaUpdatesEnabled = notifications[17] as Boolean,
-            submissionUpdatesEnabled = notifications[18] as Boolean,
-            followRequestsEnabled = notifications[19] as Boolean,
+            inboxGroupingEnabled = notifications[15] as Boolean,
+            inboxReadTrackingEnabled = notifications[16] as Boolean,
+            inboxMarkReadOnOpen = notifications[17] as Boolean,
+            mediaUpdatesEnabled = notifications[18] as Boolean,
+            submissionUpdatesEnabled = notifications[19] as Boolean,
+            followRequestsEnabled = notifications[20] as Boolean,
             isAutoUpdateEnabled = updatesAndNav.autoUpdate,
             isPrereleaseAllowed = updatesAndNav.allowPrerelease,
             navBarStyle = updatesAndNav.navBarStyle,
@@ -405,6 +409,9 @@ class SettingsViewModel @Inject constructor(
 
             is SettingsAction.SetSubmissionUpdatesEnabled ->
                 notificationPreferences.setSubmissionUpdatesEnabled(action.enabled)
+
+            is SettingsAction.SetInboxGroupingEnabled ->
+                notificationPreferences.setInboxGroupingEnabled(action.enabled)
 
             is SettingsAction.SetInboxReadTrackingEnabled -> {
                 notificationPreferences.setInboxReadTrackingEnabled(action.enabled)

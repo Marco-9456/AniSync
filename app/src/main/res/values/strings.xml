@@ -403,6 +403,8 @@
     <string name="notification_group_activity">Activity</string>
     <string name="notification_group_other">Other</string>
     <string name="notification_group_inbox">Inbox</string>
+    <string name="notification_inbox_grouping">Group related notifications</string>
+    <string name="notification_inbox_grouping_desc">Combine likes, replies and updates for the same post, thread or show</string>
     <string name="notification_inbox_read_tracking">Track read notifications</string>
     <string name="notification_inbox_read_tracking_desc">Keep unread notifications marked until you read them. Off, opening the inbox clears the count the way the website does</string>
     <string name="notification_inbox_mark_read_on_open">Mark read on open</string>
