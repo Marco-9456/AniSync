@@ -66,9 +66,10 @@ class NotificationsViewModel @Inject constructor(
     private var nextStep = 1
     private var loadJob: Job? = null
 
+    /** A filter's list kept for a return to it. Its [entries] are null once they need building again. */
     private data class FilterSnapshot(
         val items: List<Notification>,
-        val entries: List<NotificationEntry>,
+        val entries: List<NotificationEntry>?,
         val nextStep: Int,
         val hasNextPage: Boolean
     )
@@ -181,10 +182,7 @@ class NotificationsViewModel @Inject constructor(
             if (it is FollowRequestNotification && it.user?.id == userId) it.copy(pending = false) else it
         }
         unfiltered = unfiltered.settled()
-        for ((filter, snapshot) in snapshots.toList()) {
-            val items = snapshot.items.settled()
-            snapshots[filter] = snapshot.copy(items = items, entries = entriesFor(items))
-        }
+        snapshots.replaceAll { _, snapshot -> snapshot.copy(items = snapshot.items.settled(), entries = null) }
         _uiState.update { current ->
             val items = current.items.settled()
             current.copy(items = items).withEntries(entriesFor(items, current))
@@ -229,13 +227,11 @@ class NotificationsViewModel @Inject constructor(
         readStore.anchor(unfiltered, serverUnreadCount, unfilteredHasMore)
     }
 
-    /** Rebuilds entries in memory for the visible list and every cached filter snapshot. */
+    /** Rebuilds the visible list now. A cached filter waits until it is shown again. */
     private fun rebuildEntries() {
         val rebuilt = entriesFor(_uiState.value.items)
         _uiState.update { it.withEntries(rebuilt) }
-        for ((filter, snapshot) in snapshots.toList()) {
-            snapshots[filter] = snapshot.copy(entries = entriesFor(snapshot.items))
-        }
+        snapshots.replaceAll { _, snapshot -> snapshot.copy(entries = null) }
     }
 
     /** [items] as inbox rows, under the read state and grouping setting of [state]. */
@@ -287,7 +283,7 @@ class NotificationsViewModel @Inject constructor(
                     isRefreshing = false,
                     isPaginating = false,
                     errorMessage = null
-                ).withEntries(cached.entries)
+                ).withEntries(cached.entries ?: entriesFor(cached.items, it))
             }
             // Silent background refresh, no spinner, unless the page came back inside its window.
             if (fetchedFor(filter).due()) load(reset = true, isInitial = false, quiet = true)
