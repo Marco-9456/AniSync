@@ -7,10 +7,12 @@ import android.media.MediaMetadataRetriever
 import android.os.Build
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -124,50 +126,65 @@ object VideoThumbnailCache {
         return VideoThumbnailInfo(imageFile = imageFile, durationMs = durationMs)
     }
 
-    private suspend fun fetchAndSave(context: Context, url: String): VideoThumbnailInfo? {
-        return withTimeoutOrNull(FETCH_TIMEOUT_MS) {
-            val retriever = MediaMetadataRetriever()
-            val dataSource = HttpRangeMediaDataSource(url, MediaHttp.videoClient)
-            var bitmap: Bitmap? = null
+    private suspend fun fetchAndSave(context: Context, url: String): VideoThumbnailInfo? = coroutineScope {
+        val dataSource = HttpRangeMediaDataSource(url, MediaHttp.videoClient)
+        // The retriever blocks in native code, where a coroutine timeout cannot reach it, so the
+        // deadline (or the caller leaving) closes the source and every pending read fails at once.
+        val deadline = launch {
             try {
-                retriever.setDataSource(dataSource)
-                val durationMs = retriever
-                    .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                    ?.toLongOrNull()
-                    ?.takeIf { it > 0L }
-
-                bitmap = extractThumbnailBitmap(retriever) ?: return@withTimeoutOrNull null
-
-                val dir = cacheDir(context)
-                if (!dir.exists()) dir.mkdirs()
-                val key = sha256Hex(url)
-                val targetFile = File(dir, "$key.jpg")
-                val tmpFile = File(dir, "$key.jpg.tmp")
-                tmpFile.outputStream().use { out ->
-                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) {
-                        tmpFile.delete()
-                        return@withTimeoutOrNull null
-                    }
-                }
-                if (!tmpFile.renameTo(targetFile)) {
-                    tmpFile.copyTo(targetFile, overwrite = true)
-                    tmpFile.delete()
-                }
-                val metaFile = File(dir, "$key.meta")
-                if (durationMs != null) {
-                    runCatching { metaFile.writeText(durationMs.toString()) }
-                } else if (metaFile.exists()) {
-                    metaFile.delete()
-                }
-                trimDiskCache(dir)
-                VideoThumbnailInfo(imageFile = targetFile, durationMs = durationMs)
-            } catch (_: Throwable) {
-                null
+                delay(FETCH_TIMEOUT_MS)
             } finally {
-                bitmap?.let { if (!it.isRecycled) it.recycle() }
-                runCatching { retriever.release() }
-                runCatching { dataSource.close() }
+                dataSource.close()
             }
+        }
+        try {
+            decodeAndSave(context, url, dataSource)
+        } finally {
+            deadline.cancel()
+        }
+    }
+
+    private fun decodeAndSave(context: Context, url: String, dataSource: MediaDataSource): VideoThumbnailInfo? {
+        val retriever = MediaMetadataRetriever()
+        var bitmap: Bitmap? = null
+        return try {
+            retriever.setDataSource(dataSource)
+            val durationMs = retriever
+                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()
+                ?.takeIf { it > 0L }
+
+            bitmap = extractThumbnailBitmap(retriever) ?: return null
+
+            val dir = cacheDir(context)
+            if (!dir.exists()) dir.mkdirs()
+            val key = sha256Hex(url)
+            val targetFile = File(dir, "$key.jpg")
+            val tmpFile = File(dir, "$key.jpg.tmp")
+            tmpFile.outputStream().use { out ->
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) {
+                    tmpFile.delete()
+                    return null
+                }
+            }
+            if (!tmpFile.renameTo(targetFile)) {
+                tmpFile.copyTo(targetFile, overwrite = true)
+                tmpFile.delete()
+            }
+            val metaFile = File(dir, "$key.meta")
+            if (durationMs != null) {
+                runCatching { metaFile.writeText(durationMs.toString()) }
+            } else if (metaFile.exists()) {
+                metaFile.delete()
+            }
+            trimDiskCache(dir)
+            VideoThumbnailInfo(imageFile = targetFile, durationMs = durationMs)
+        } catch (_: Throwable) {
+            null
+        } finally {
+            bitmap?.let { if (!it.isRecycled) it.recycle() }
+            runCatching { retriever.release() }
+            runCatching { dataSource.close() }
         }
     }
 
