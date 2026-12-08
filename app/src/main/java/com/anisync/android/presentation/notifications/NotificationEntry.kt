@@ -3,6 +3,7 @@ package com.anisync.android.presentation.notifications
 import com.anisync.android.domain.ActivityLikeNotification
 import com.anisync.android.domain.ActivityMentionNotification
 import com.anisync.android.domain.ActivityMessageNotification
+import com.anisync.android.domain.ActivityNotification
 import com.anisync.android.domain.ActivityReplyLikeNotification
 import com.anisync.android.domain.ActivityReplyNotification
 import com.anisync.android.domain.ActivityReplySubscribedNotification
@@ -15,9 +16,11 @@ import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationReadState
 import com.anisync.android.domain.ThreadCommentLikeNotification
 import com.anisync.android.domain.ThreadCommentMentionNotification
+import com.anisync.android.domain.ThreadCommentNotification
 import com.anisync.android.domain.ThreadCommentReplyNotification
 import com.anisync.android.domain.ThreadCommentSubscribedNotification
 import com.anisync.android.domain.ThreadLikeNotification
+import com.anisync.android.domain.ThreadNotification
 import com.anisync.android.domain.User
 
 const val GROUP_WINDOW_SECONDS: Int = 48 * 60 * 60
@@ -93,55 +96,14 @@ data class NotificationEntry(
      * Picks the highest-priority comment notification inside a forum thread group so tapping the
      * collapsed card lands on the most relevant comment rather than an arbitrary thread like.
      */
-    fun primaryThreadComment(): ThreadCommentTarget? {
-        val candidates = all.mapNotNull { n ->
-            when (n) {
-                is ThreadCommentMentionNotification -> ThreadCommentTarget(
-                    notification = n,
-                    actor = n.user,
-                    commentId = n.commentId,
-                    preview = n.commentPreview,
-                    priority = 0,
-                )
-                is ThreadCommentReplyNotification -> ThreadCommentTarget(
-                    notification = n,
-                    actor = n.user,
-                    commentId = n.commentId,
-                    preview = n.commentPreview,
-                    priority = 1,
-                )
-                is ThreadCommentSubscribedNotification -> ThreadCommentTarget(
-                    notification = n,
-                    actor = n.user,
-                    commentId = n.commentId,
-                    preview = n.commentPreview,
-                    priority = 2,
-                )
-                is ThreadCommentLikeNotification -> ThreadCommentTarget(
-                    notification = n,
-                    actor = n.user,
-                    commentId = n.commentId,
-                    preview = n.commentPreview,
-                    priority = 3,
-                )
-                else -> null
-            }
-        }
-        return candidates.minWithOrNull(
-            compareBy<ThreadCommentTarget> { it.priority }
-                .thenByDescending { it.notification.createdAt }
-                .thenByDescending { it.notification.id }
+    fun primaryThreadComment(): ThreadCommentNotification? = all
+        .filterIsInstance<ThreadCommentNotification>()
+        .minWithOrNull(
+            compareBy<ThreadCommentNotification> { eventKindOf(it)?.ordinal ?: Int.MAX_VALUE }
+                .thenByDescending { it.createdAt }
+                .thenByDescending { it.id }
         )
-    }
 }
-
-data class ThreadCommentTarget(
-    val notification: Notification,
-    val actor: User?,
-    val commentId: Int?,
-    val preview: String?,
-    val priority: Int,
-)
 
 /**
  * Builds the inbox entries from raw notifications.
@@ -284,17 +246,8 @@ private fun collapseBucket(bucket: TargetBucket, isUnread: Boolean): Notificatio
 }
 
 private fun targetOf(n: Notification): Pair<String, NotificationGroupKind>? = when (n) {
-    is ActivityLikeNotification -> n.activityId?.let { "act_$it" to NotificationGroupKind.ACTIVITY }
-    is ActivityReplyLikeNotification -> n.activityId?.let { "act_$it" to NotificationGroupKind.ACTIVITY }
-    is ActivityReplyNotification -> n.activityId?.let { "act_$it" to NotificationGroupKind.ACTIVITY }
-    is ActivityReplySubscribedNotification -> n.activityId?.let { "act_$it" to NotificationGroupKind.ACTIVITY }
-    is ActivityMentionNotification -> n.activityId?.let { "act_$it" to NotificationGroupKind.ACTIVITY }
-    is ActivityMessageNotification -> n.activityId?.let { "act_$it" to NotificationGroupKind.ACTIVITY }
-    is ThreadLikeNotification -> n.threadId.takeIf { it > 0 }?.let { "thread_$it" to NotificationGroupKind.THREAD }
-    is ThreadCommentLikeNotification -> n.threadId.takeIf { it > 0 }?.let { "thread_$it" to NotificationGroupKind.THREAD }
-    is ThreadCommentReplyNotification -> n.threadId.takeIf { it > 0 }?.let { "thread_$it" to NotificationGroupKind.THREAD }
-    is ThreadCommentSubscribedNotification -> n.threadId.takeIf { it > 0 }?.let { "thread_$it" to NotificationGroupKind.THREAD }
-    is ThreadCommentMentionNotification -> n.threadId.takeIf { it > 0 }?.let { "thread_$it" to NotificationGroupKind.THREAD }
+    is ActivityNotification -> n.activityId?.let { "act_$it" to NotificationGroupKind.ACTIVITY }
+    is ThreadNotification -> n.threadId.takeIf { it > 0 }?.let { "thread_$it" to NotificationGroupKind.THREAD }
     is FollowingNotification -> "follows" to NotificationGroupKind.FOLLOWS
     is AiringNotification -> n.media?.id?.takeIf { it > 0 }?.let { "airing_$it" to NotificationGroupKind.AIRING }
     else -> null
@@ -341,20 +294,11 @@ private fun prioritizedActors(members: List<Notification>): List<User> {
 }
 
 internal fun actorOf(n: Notification): User? = when (n) {
+    is ActivityNotification -> n.user
+    is ThreadNotification -> n.user
     is FollowingNotification -> n.user
     is FollowRequestNotification -> n.user
     is FollowRequestAcceptedNotification -> n.user
-    is ActivityLikeNotification -> n.user
-    is ActivityReplyNotification -> n.user
-    is ActivityReplySubscribedNotification -> n.user
-    is ActivityReplyLikeNotification -> n.user
-    is ActivityMentionNotification -> n.user
-    is ActivityMessageNotification -> n.user
-    is ThreadCommentReplyNotification -> n.user
-    is ThreadCommentSubscribedNotification -> n.user
-    is ThreadCommentMentionNotification -> n.user
-    is ThreadLikeNotification -> n.user
-    is ThreadCommentLikeNotification -> n.user
     else -> null
 }
 
@@ -402,17 +346,7 @@ sealed interface ExpandedNotificationRow {
 fun buildExpandedRows(entry: NotificationEntry): List<ExpandedNotificationRow> {
     if (!entry.isGrouped || entry.groupKind == NotificationGroupKind.AIRING) return emptyList()
 
-    if (entry.groupKind == NotificationGroupKind.FOLLOWS) {
-        return entry.all.map { n ->
-            ExpandedNotificationRow.Event(
-                key = "row_${n.id}",
-                notification = n,
-                actor = actorOf(n),
-                kind = NotificationEventKind.FOLLOW,
-                createdAt = n.createdAt,
-            )
-        }
-    }
+    if (entry.groupKind == NotificationGroupKind.FOLLOWS) return entry.all.map(::toEventRow)
 
     val isPureLikes = entry.breakdown.size == 1 && entry.breakdown.first().kind == NotificationEventKind.LIKE
     if (isPureLikes) {
@@ -482,66 +416,16 @@ fun buildExpandedRows(entry: NotificationEntry): List<ExpandedNotificationRow> {
     return rows
 }
 
-private fun toEventRow(n: Notification): ExpandedNotificationRow.Event {
-    val kind = eventKindOf(n) ?: NotificationEventKind.REPLY
-    return when (n) {
-        is ThreadCommentMentionNotification -> ExpandedNotificationRow.Event(
-            key = "row_${n.id}",
-            notification = n,
-            actor = n.user,
-            kind = kind,
-            createdAt = n.createdAt,
-            htmlExcerpt = n.commentPreview,
-            threadId = n.threadId,
-            commentId = n.commentId,
-        )
-        is ThreadCommentReplyNotification -> ExpandedNotificationRow.Event(
-            key = "row_${n.id}",
-            notification = n,
-            actor = n.user,
-            kind = kind,
-            createdAt = n.createdAt,
-            htmlExcerpt = n.commentPreview,
-            threadId = n.threadId,
-            commentId = n.commentId,
-        )
-        is ThreadCommentSubscribedNotification -> ExpandedNotificationRow.Event(
-            key = "row_${n.id}",
-            notification = n,
-            actor = n.user,
-            kind = kind,
-            createdAt = n.createdAt,
-            htmlExcerpt = n.commentPreview,
-            threadId = n.threadId,
-            commentId = n.commentId,
-        )
-        is ThreadCommentLikeNotification -> ExpandedNotificationRow.Event(
-            key = "row_${n.id}",
-            notification = n,
-            actor = n.user,
-            kind = kind,
-            createdAt = n.createdAt,
-            htmlExcerpt = n.commentPreview,
-            threadId = n.threadId,
-            commentId = n.commentId,
-        )
-        is ThreadLikeNotification -> ExpandedNotificationRow.Event(
-            key = "row_${n.id}",
-            notification = n,
-            actor = n.user,
-            kind = kind,
-            createdAt = n.createdAt,
-            threadId = n.threadId,
-        )
-        else -> ExpandedNotificationRow.Event(
-            key = "row_${n.id}",
-            notification = n,
-            actor = actorOf(n),
-            kind = kind,
-            createdAt = n.createdAt,
-        )
-    }
-}
+private fun toEventRow(n: Notification) = ExpandedNotificationRow.Event(
+    key = "row_${n.id}",
+    notification = n,
+    actor = actorOf(n),
+    kind = eventKindOf(n) ?: NotificationEventKind.REPLY,
+    createdAt = n.createdAt,
+    htmlExcerpt = (n as? ThreadCommentNotification)?.commentPreview,
+    threadId = (n as? ThreadNotification)?.threadId,
+    commentId = (n as? ThreadCommentNotification)?.commentId,
+)
 
 private fun buildSummaryRow(
     key: String,

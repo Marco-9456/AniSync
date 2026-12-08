@@ -89,6 +89,7 @@ import com.anisync.android.domain.ActivityKind
 import com.anisync.android.domain.ActivityLikeNotification
 import com.anisync.android.domain.ActivityMentionNotification
 import com.anisync.android.domain.ActivityMessageNotification
+import com.anisync.android.domain.ActivityNotification
 import com.anisync.android.domain.ActivityReplyLikeNotification
 import com.anisync.android.domain.ActivityReplyNotification
 import com.anisync.android.domain.ActivityReplySubscribedNotification
@@ -109,6 +110,7 @@ import com.anisync.android.domain.ThreadCommentMentionNotification
 import com.anisync.android.domain.ThreadCommentReplyNotification
 import com.anisync.android.domain.ThreadCommentSubscribedNotification
 import com.anisync.android.domain.ThreadLikeNotification
+import com.anisync.android.domain.ThreadNotification
 import com.anisync.android.domain.UnknownNotification
 import com.anisync.android.domain.User
 import com.anisync.android.domain.parser.RichTextPlainText
@@ -1757,17 +1759,7 @@ private fun NotificationEntry.groupedActivityPayload(res: Resources, context: Co
     } else {
         null
     }
-    val activityId = all.firstNotNullOfOrNull { n ->
-        when (n) {
-            is ActivityLikeNotification -> n.activityId
-            is ActivityReplyLikeNotification -> n.activityId
-            is ActivityReplyNotification -> n.activityId
-            is ActivityReplySubscribedNotification -> n.activityId
-            is ActivityMentionNotification -> n.activityId
-            is ActivityMessageNotification -> n.activityId
-            else -> null
-        }
-    }
+    val activityId = all.firstNotNullOfOrNull { (it as? ActivityNotification)?.activityId }
     val actorList = combineActors(res, context, actors)
     val onlySubscribed = all.all { it is ActivityReplySubscribedNotification }
     val onlyReplyLikes = all.all { it is ActivityReplyLikeNotification }
@@ -1823,27 +1815,9 @@ private fun NotificationEntry.groupedActivityPayload(res: Resources, context: Co
 }
 
 private fun NotificationEntry.groupedThreadPayload(res: Resources, context: Context): GroupPayload {
-    val threadId = all.firstNotNullOfOrNull { n ->
-        when (n) {
-            is ThreadLikeNotification -> n.threadId
-            is ThreadCommentLikeNotification -> n.threadId
-            is ThreadCommentReplyNotification -> n.threadId
-            is ThreadCommentSubscribedNotification -> n.threadId
-            is ThreadCommentMentionNotification -> n.threadId
-            else -> null
-        }
-    } ?: 0
-    val threadTitle = all.firstNotNullOfOrNull { n ->
-        val t = when (n) {
-            is ThreadLikeNotification -> n.threadTitle
-            is ThreadCommentLikeNotification -> n.threadTitle
-            is ThreadCommentReplyNotification -> n.threadTitle
-            is ThreadCommentSubscribedNotification -> n.threadTitle
-            is ThreadCommentMentionNotification -> n.threadTitle
-            else -> ""
-        }
-        t.takeIf { it.isNotBlank() }
-    }
+    val threads = all.filterIsInstance<ThreadNotification>()
+    val threadId = threads.firstOrNull()?.threadId ?: 0
+    val threadTitle = threads.firstNotNullOfOrNull { it.threadTitle.takeIf(String::isNotBlank) }
     val primaryComment = primaryThreadComment()
     val actorList = combineActors(res, context, actors)
     val singleKind = breakdown.singleOrNull()?.kind
@@ -1864,11 +1838,11 @@ private fun NotificationEntry.groupedThreadPayload(res: Resources, context: Cont
         else -> res.getString(R.string.notifications_group_thread_mixed, actorList)
     }
 
-    val primaryPreview = primaryComment?.preview
+    val primaryPreview = primaryComment?.commentPreview
         ?.takeIf { it.isNotBlank() }
         ?.let(RichTextPlainText::preview)
         ?.takeIf { !it.isEmpty }
-    val authorPrefix = primaryComment?.actor?.name?.takeIf { isMixed && primaryPreview != null }
+    val authorPrefix = primaryComment?.user?.name?.takeIf { isMixed && primaryPreview != null }
 
     val expandPlural = when {
         isMixed -> R.plurals.notifications_group_expand_updates

@@ -8,6 +8,25 @@ sealed interface Notification {
     val createdAt: Int
 }
 
+/** A notification about one activity: a status, a list update or a message. */
+sealed interface ActivityNotification : Notification {
+    val user: User?
+    val activityId: Int?
+}
+
+/** A notification about a forum thread. */
+sealed interface ThreadNotification : Notification {
+    val user: User?
+    val threadId: Int
+    val threadTitle: String
+}
+
+/** A forum notification about one comment in its thread. */
+sealed interface ThreadCommentNotification : ThreadNotification {
+    val commentId: Int?
+    val commentPreview: String?
+}
+
 data class AiringNotification(
     override val id: Int,
     override val type: NotificationType,
@@ -64,118 +83,118 @@ data class ActivityLikeNotification(
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val activityId: Int?,
+    override val user: User?,
+    override val activityId: Int?,
     val activity: ActivitySnapshot?
-) : Notification
+) : ActivityNotification
 
 data class ActivityReplyNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val activityId: Int?,
+    override val user: User?,
+    override val activityId: Int?,
     val activity: ActivitySnapshot?
-) : Notification
+) : ActivityNotification
 
 data class ActivityReplySubscribedNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val activityId: Int?,
+    override val user: User?,
+    override val activityId: Int?,
     val activity: ActivitySnapshot?
-) : Notification
+) : ActivityNotification
 
 data class ActivityReplyLikeNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val activityId: Int?,
+    override val user: User?,
+    override val activityId: Int?,
     val activity: ActivitySnapshot?
-) : Notification
+) : ActivityNotification
 
 data class ActivityMentionNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val activityId: Int?,
+    override val user: User?,
+    override val activityId: Int?,
     val activity: ActivitySnapshot?
-) : Notification
+) : ActivityNotification
 
 data class ActivityMessageNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val activityId: Int?,
+    override val user: User?,
+    override val activityId: Int?,
     val messagePreview: String?
-) : Notification
+) : ActivityNotification
 
 data class ThreadCommentReplyNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val threadId: Int,
-    val threadTitle: String,
-    val commentId: Int?,
-    val commentPreview: String?
-) : Notification
+    override val user: User?,
+    override val threadId: Int,
+    override val threadTitle: String,
+    override val commentId: Int?,
+    override val commentPreview: String?
+) : ThreadCommentNotification
 
 data class ThreadCommentSubscribedNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val threadId: Int,
-    val threadTitle: String,
-    val commentId: Int?,
-    val commentPreview: String?
-) : Notification
+    override val user: User?,
+    override val threadId: Int,
+    override val threadTitle: String,
+    override val commentId: Int?,
+    override val commentPreview: String?
+) : ThreadCommentNotification
 
 data class ThreadCommentMentionNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val threadId: Int,
-    val threadTitle: String,
-    val commentId: Int?,
-    val commentPreview: String?
-) : Notification
+    override val user: User?,
+    override val threadId: Int,
+    override val threadTitle: String,
+    override val commentId: Int?,
+    override val commentPreview: String?
+) : ThreadCommentNotification
 
 data class ThreadLikeNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val threadId: Int,
-    val threadTitle: String
-) : Notification
+    override val user: User?,
+    override val threadId: Int,
+    override val threadTitle: String
+) : ThreadNotification
 
 data class ThreadCommentLikeNotification(
     override val id: Int,
     override val type: NotificationType,
     override val createdAt: Int,
     val context: String,
-    val user: User?,
-    val threadId: Int,
-    val threadTitle: String,
-    val commentId: Int?,
-    val commentPreview: String?
-) : Notification
+    override val user: User?,
+    override val threadId: Int,
+    override val threadTitle: String,
+    override val commentId: Int?,
+    override val commentPreview: String?
+) : ThreadCommentNotification
 
 data class RelatedMediaAdditionNotification(
     override val id: Int,
