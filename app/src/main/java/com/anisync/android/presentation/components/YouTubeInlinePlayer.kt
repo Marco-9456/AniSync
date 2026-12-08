@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,15 +67,18 @@ fun YouTubeInlinePlayer(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
-        Surface(
-            shape = CircleShape,
-            color = Color.Black.copy(alpha = 0.72f)
+        Box(
+            modifier = Modifier
+                .size(width = 68.dp, height = 48.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .background(Color(0xFFFF0033)),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.PlayArrow,
-                contentDescription = "Putar video",
+                contentDescription = "Putar video YouTube",
                 tint = Color.White,
-                modifier = Modifier.size(56.dp).padding(10.dp)
+                modifier = Modifier.size(38.dp)
             )
         }
     }
