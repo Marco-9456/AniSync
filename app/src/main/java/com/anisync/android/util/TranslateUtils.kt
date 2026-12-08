@@ -22,7 +22,7 @@ object TranslateUtils {
 
     private const val ENDPOINT = "https://translate.googleapis.com/translate_a/single"
     private const val CACHE_NAME = "inline_translation_cache"
-    private const val CACHE_PREFIX = "id_v3_"
+    private const val CACHE_PREFIX = "id_v4_"
     private const val MAX_CHUNK_LENGTH = 3500
 
     private val client = OkHttpClient.Builder()
@@ -126,6 +126,40 @@ object TranslateUtils {
         // Store only successful results. A failed request can be retried next time.
         cache.edit().putString(cacheKey, naturalizeIndonesian(translated)).apply()
         return naturalizeIndonesian(translated)
+    }
+
+    /**
+     * Translate neighboring subtitle cues as a small context window. Cue markers are checked
+     * before accepting the batch; if translation changes them, translate cues individually.
+     */
+    fun translateSubtitleCues(context: Context, cues: List<String>): List<String?> {
+        if (cues.isEmpty()) return emptyList()
+        val markerPrefix = "ANISYNCCUEBOUNDARY"
+        val combined = cues.mapIndexed { index, cue ->
+            markerPrefix + index.toString().padStart(4, '0') + "END " + cue
+        }.joinToString("\n")
+        val translated = runCatching { translateChunk(combined) }.getOrNull()
+        if (!translated.isNullOrBlank()) {
+            val markerRegex = Regex(markerPrefix + "(\\d{4})END")
+            val matches = markerRegex.findAll(translated).toList()
+            if (matches.size == cues.size) {
+                val mapped = MutableList<String?>(cues.size) { null }
+                matches.forEachIndexed { position, match ->
+                    val cueIndex = match.groupValues[1].toIntOrNull()
+                    if (cueIndex != null && cueIndex in mapped.indices) {
+                        val end = matches.getOrNull(position + 1)?.range?.first ?: translated.length
+                        mapped[cueIndex] = translated.substring(match.range.last + 1, end)
+                            .trim().takeIf(String::isNotBlank)
+                    }
+                }
+                if (mapped.all { !it.isNullOrBlank() }) {
+                    return mapped.map { naturalizeIndonesian(it!!) }
+                }
+            }
+        }
+        return cues.map { cue ->
+            runCatching { translateToIndonesian(context, cue) }.getOrNull()
+        }
     }
 
     private fun translateChunk(text: String): String {
