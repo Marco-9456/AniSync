@@ -2184,4 +2184,5 @@
     <string name="dev_ledger_clear">清除紀錄</string>
     <string name="dev_ledger_entry_cost">%1$d 額度單位，%2$s</string>
     <string name="debug_rate_limit_api_paused">背景暫停時長</string>
+    <string name="onboarding_tracking_note">起始畫面設定只適用於本機</string>
 </resources>
