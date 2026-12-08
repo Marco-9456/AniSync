@@ -2060,12 +2060,12 @@ private fun mediaSummaryLabel(
     return when {
         media is RichTextPreviewMedia.Video && durationMs != null ->
             res.getString(
-                R.string.notifications_media_spoiler_labeled,
+                R.string.notifications_media_with_detail,
                 base,
                 formatClipLength(durationMs, res.configuration.locales[0])
             )
         media is RichTextPreviewMedia.Spoiler && !media.label.isNullOrBlank() ->
-            res.getString(R.string.notifications_media_spoiler_labeled, base, media.label)
+            res.getString(R.string.notifications_media_with_detail, base, media.label)
         else -> base
     }
 }

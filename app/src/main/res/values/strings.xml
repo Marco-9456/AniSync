@@ -2439,7 +2439,7 @@
     <string name="notifications_media_spoiler">Hidden spoiler</string>
     <string name="notifications_media_gif_badge">GIF</string>
     <string name="notifications_media_author_prefix">%1$s: %2$s</string>
-    <string name="notifications_media_spoiler_labeled">%1$s · %2$s</string>
+    <string name="notifications_media_with_detail">%1$s · %2$s</string>
     <!-- Site-wide media changes announced by AniList moderators -->
     <string name="notifications_item_media_added_fallback">A new title</string>
     <string name="notifications_item_media_added_context">was added to the site</string>
