@@ -437,8 +437,20 @@ internal fun CloudStreamWatchContent(
         val resolveRequestId = ++episodeResolveRequestId
         preloadStream = null
         episode = chosen
-        activePlaybackPosition = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackPosition(chosen) else 0L
-        activePlaybackQuality = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackQuality(chosen) ?: 0 else 0
+        val rememberPlayback = PlayerPreferences.rememberPlaybackState(context)
+        val savedProgress = if (rememberPlayback) savedPlaybackProgress(chosen) else 0f
+        val playbackKeyForEpisode = playbackKey(chosen)
+        // A nearly completed episode must restart from the beginning when opened again.
+        // Keep resume behavior for episodes that were merely paused or exited early.
+        val episodeAlreadyFinished = savedProgress >= 0.95f
+        if (episodeAlreadyFinished) {
+            playbackStatePrefs.edit()
+                .remove("${playbackKeyForEpisode}_position")
+                .putFloat("${playbackKeyForEpisode}_progress", 0f)
+                .apply()
+        }
+        activePlaybackPosition = if (rememberPlayback && !episodeAlreadyFinished) savedPlaybackPosition(chosen) else 0L
+        activePlaybackQuality = if (rememberPlayback) savedPlaybackQuality(chosen) ?: 0 else 0
         val restoreServer = if (PlayerPreferences.rememberPlaybackState(context)) savedPlaybackServer(chosen) else null
         sheet = true
         error = null
@@ -852,6 +864,13 @@ internal fun CloudStreamWatchContent(
                             aniskipMalId = malId,
                             aniskipEpisodeNumber = number,
                             onPlaybackEnded = {
+                                // Playback has reached the end: clear its resume point so opening
+                                // this episode again starts at 00:00, even when Auto Next is off.
+                                val finishedKey = playbackKey(current)
+                                playbackStatePrefs.edit()
+                                    .remove("${finishedKey}_position")
+                                    .putFloat("${finishedKey}_progress", 0f)
+                                    .apply()
                                 // Fullscreen and inline playback can both report the end of the
                                 // same episode during a surface handoff. Consume it only once.
                                 val next = nextEpisodeAfter(current)
