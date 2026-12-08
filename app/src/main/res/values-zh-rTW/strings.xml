@@ -2185,4 +2185,7 @@
     <string name="dev_ledger_entry_cost">%1$d 額度單位，%2$s</string>
     <string name="debug_rate_limit_api_paused">背景暫停時長</string>
     <string name="onboarding_tracking_note">起始畫面設定只適用於本機</string>
+    <string name="richtext_spoiler_hidden">%1$s，點擊展開</string>
+    <string name="notification_inbox_grouping">通知群組化</string>
+    <string name="notification_inbox_grouping_desc">將歸屬同一帖、作品的點讚、回覆、更新通知合併</string>
 </resources>
