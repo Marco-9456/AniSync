@@ -2077,7 +2077,7 @@ private fun breakdownLabel(res: Resources, context: Context, item: EventBreakdow
         NotificationEventKind.MESSAGE -> R.plurals.notifications_group_pill_messages
         NotificationEventKind.COMMENT -> R.plurals.notifications_group_pill_comments
         NotificationEventKind.LIKE -> R.plurals.notifications_group_pill_likes
-        NotificationEventKind.FOLLOW -> R.plurals.notifications_group_expand_people
+        NotificationEventKind.FOLLOW -> R.plurals.notifications_group_pill_followers
     }
     return res.getQuantityStringOrDefault(context, pluralRes, item.count, item.count)
 }

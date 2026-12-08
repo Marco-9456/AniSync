@@ -504,6 +504,10 @@
         <item quantity="one">%d like</item>
         <item quantity="other">%d likes</item>
     </plurals>
+    <plurals name="notifications_group_pill_followers">
+        <item quantity="one">%d follower</item>
+        <item quantity="other">%d followers</item>
+    </plurals>
     <plurals name="notifications_group_episodes_pill">
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>
