@@ -478,7 +478,7 @@ fun RecommendationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(MaterialTheme.colorScheme.background)
             .bouncyClickable(
                 onClick = onClick,
                 role = Role.Button,
@@ -489,7 +489,7 @@ fun RecommendationItem(
         Box(
             modifier = imageSizeModifier
                 .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             AsyncImage(
                 model = recommendation.cover.url() ?: recommendation.coverUrl,
