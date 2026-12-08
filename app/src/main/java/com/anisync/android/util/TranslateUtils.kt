@@ -22,7 +22,7 @@ object TranslateUtils {
 
     private const val ENDPOINT = "https://translate.googleapis.com/translate_a/single"
     private const val CACHE_NAME = "inline_translation_cache"
-    private const val CACHE_PREFIX = "id_v1_"
+    private const val CACHE_PREFIX = "id_v2_"
     private const val MAX_CHUNK_LENGTH = 3500
 
     private val client = OkHttpClient.Builder()
@@ -43,7 +43,7 @@ object TranslateUtils {
         if (markup.isEmpty()) return null
 
         val cache = context.applicationContext.getSharedPreferences(CACHE_NAME, Context.MODE_PRIVATE)
-        val cacheKey = "id_markup_v1_" + sha256(markup)
+        val cacheKey = "id_markup_v2_" + sha256(markup)
         cache.getString(cacheKey, null)?.takeIf(String::isNotBlank)?.let { return it }
 
         val document = Jsoup.parseBodyFragment(markup)
@@ -209,6 +209,17 @@ object TranslateUtils {
                     replacement.replaceFirstChar { it.uppercase() }
                 } else replacement
             }
+        }
+
+        // Indonesian possessives are more natural with the -ku suffix than a separate "aku".
+        // This handles common translations such as "rumah aku" -> "rumahku" and
+        // "ayah aku" -> "ayahku", while leaving standalone pronouns after common connectors intact.
+        val possessivePattern = Regex(
+            "\\b(?!apa\\b|siapa\\b|ketika\\b|karena\\b|jika\\b|kalau\\b|bahwa\\b|meski\\b|walau\\b|seperti\\b|saat\\b|sebelum\\b|sesudah\\b|agar\\b|supaya\\b|hingga\\b|sampai\\b|dan\\b|atau\\b|tapi\\b|namun\\b|bukan\\b|adalah\\b)([\\p{L}]+)\\s+aku\\b",
+            RegexOption.IGNORE_CASE
+        )
+        result = possessivePattern.replace(result) { match ->
+            match.groupValues[1] + "ku"
         }
         return result
     }
