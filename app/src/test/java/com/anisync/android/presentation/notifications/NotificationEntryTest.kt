@@ -117,7 +117,6 @@ class NotificationEntryTest {
         assertTrue(entries.none { it.isGrouped })
         assertEquals(listOf("single_3", "single_2", "single_1"), entries.map { it.key })
         assertEquals(listOf(true, true, false), entries.map { it.isUnread })
-        assertEquals(2, entries.sumOf { it.unreadCount })
     }
 
     @Test
@@ -258,10 +257,8 @@ class NotificationEntryTest {
         val earlierEntry = entries[1]
         assertTrue(newEntry.isUnread)
         assertEquals(2, newEntry.count)
-        assertEquals(2, newEntry.unreadCount)
         assertFalse(earlierEntry.isUnread)
         assertEquals(3, earlierEntry.count)
-        assertEquals(0, earlierEntry.unreadCount)
         assertTrue(newEntry.key != earlierEntry.key)
     }
 
@@ -283,7 +280,30 @@ class NotificationEntryTest {
         val allUnread = NotificationReadState().anchoredTo(items, unreadCount = 2, hasMoreItems = false)
         val trackedNew = buildNotificationEntries(items, allUnread, groupingEnabled = true)
         assertEquals(1, trackedNew.size)
-        assertEquals(2, trackedNew.single().unreadCount)
+        assertTrue(trackedNew.single().isUnread)
+        assertEquals(2, trackedNew.single().count)
+    }
+
+    @Test
+    fun `rows read from an open card keep their place in New`() {
+        val items = listOf(
+            FollowingNotification(3, NotificationType.FOLLOWING, 300, "followed", user(1, "Aoi")),
+            FollowingNotification(2, NotificationType.FOLLOWING, 200, "followed", user(2, "Ren")),
+            FollowingNotification(1, NotificationType.FOLLOWING, 100, "followed", user(3, "Kai")),
+        )
+        val read = NotificationReadState()
+            .anchoredTo(items, unreadCount = 2, hasMoreItems = false)
+            .markRead(items.take(2))
+
+        val released = buildNotificationEntries(items, read, groupingEnabled = true)
+        assertTrue(released.none { it.isUnread })
+
+        val kept = buildNotificationEntries(items, read, groupingEnabled = true, readInPlace = setOf(3, 2))
+        assertEquals(2, kept.size)
+        assertTrue(kept[0].isUnread)
+        assertEquals(listOf(3, 2), kept[0].all.map { it.id })
+        assertEquals(listOf(1), kept[1].all.map { it.id })
+        assertFalse(kept[1].isUnread)
     }
 
     @Test

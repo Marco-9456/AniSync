@@ -73,9 +73,6 @@ data class NotificationEntry(
     val isGrouped: Boolean get() = count > 1
     val isMixed: Boolean get() = breakdown.size > 1
 
-    /** Unread and read notifications never share an entry, so an unread entry is unread throughout. */
-    val unreadCount: Int get() = if (isUnread) count else 0
-
     /** Whether the card opens into one row per notification. Airing groups only list their episodes. */
     val isExpandable: Boolean get() = isGrouped && groupKind != NotificationGroupKind.AIRING
 
@@ -114,19 +111,22 @@ data class NotificationEntry(
  * chronological stream). When true and [readState] is active, unread and read items are grouped
  * separately so new activity never drags already-read history back into the New section. Earlier
  * (and untracked) groups cap consecutive event gaps at [windowSeconds] so old pages do not pull
- * into recent cards.
+ * into recent cards. Rows in [readInPlace] were read from inside an open card and stay in New.
  */
 fun buildNotificationEntries(
     items: List<Notification>,
     readState: NotificationReadState?,
     groupingEnabled: Boolean,
+    readInPlace: Set<Int> = emptySet(),
     windowSeconds: Int = GROUP_WINDOW_SECONDS,
 ): List<NotificationEntry> {
     if (items.isEmpty()) return emptyList()
 
+    fun inNew(n: Notification) = readState != null && (readState.isUnread(n) || n.id in readInPlace)
+
     val sorted = items.sortedWith(NotificationReadState.NEWEST_FIRST)
     if (!groupingEnabled) {
-        return sorted.map { n -> singleEntry(n, isUnread = readState != null && readState.isUnread(n)) }
+        return sorted.map { n -> singleEntry(n, isUnread = inNew(n)) }
     }
 
     if (readState == null) {
@@ -138,7 +138,7 @@ fun buildNotificationEntries(
         )
     }
 
-    val (unreadItems, readItems) = sorted.partition { readState.isUnread(it) }
+    val (unreadItems, readItems) = sorted.partition(::inNew)
     val newEntries = groupBucket(
         items = unreadItems,
         keyPrefix = "new_",

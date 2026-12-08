@@ -54,6 +54,13 @@ class NotificationsViewModel @Inject constructor(
     /** Read state of the account active now. An account switch rebuilds this ViewModel. */
     private val readState: StateFlow<NotificationReadState> = readStore.state()
 
+    /**
+     * Rows read from inside an open card on this visit. They stay in New until the inbox is left or
+     * refreshed, or their card is opened, so a card never jumps to Earlier while it is being read.
+     */
+    @Volatile
+    private var readInPlace: Set<Int> = emptySet()
+
     private val _uiState = MutableStateFlow(
         NotificationsUiState(
             groupingEnabled = notificationPreferences.inboxGroupingEnabled.value,
@@ -136,6 +143,7 @@ class NotificationsViewModel @Inject constructor(
             is NotificationsAction.SetFilter -> selectFilter(action.filter)
             NotificationsAction.Refresh -> {
                 if (fetchedFor(_uiState.value.filter).due(Lifetimes.PULL_COOLDOWN)) {
+                    releaseReadInPlace()
                     load(reset = true, isInitial = false, refreshing = true)
                 }
             }
@@ -195,6 +203,7 @@ class NotificationsViewModel @Inject constructor(
      */
     private fun markAllRead() {
         if (!_uiState.value.readTrackingEnabled) return
+        releaseReadInPlace()
         readStore.markAllRead(known())
     }
 
@@ -202,6 +211,7 @@ class NotificationsViewModel @Inject constructor(
         if (!_uiState.value.readTrackingEnabled) return
         val entry = _uiState.value.entries.firstOrNull { it.key == key } ?: return
         if (!entry.isUnread) return
+        releaseReadInPlace(entry.all)
         // The whole inbox goes with it: reading the last unread row is what lets the store report
         // the inbox read to AniList, and only this list can say whether it was the last one.
         readStore.markRead(entry.all, known())
@@ -211,9 +221,18 @@ class NotificationsViewModel @Inject constructor(
         if (!_uiState.value.readTrackingEnabled || notificationIds.isEmpty()) return
         val idSet = notificationIds.toSet()
         val allKnown = known()
-        val targets = allKnown.filter { it.id in idSet }
+        val state = readState.value
+        val targets = allKnown.filter { it.id in idSet && state.isUnread(it) }
         if (targets.isEmpty()) return
+        readInPlace = readInPlace + targets.map { it.id }
         readStore.markRead(targets, allKnown)
+    }
+
+    /** Lets rows kept by [readInPlace] move to Earlier, all of them or those of one card. */
+    private fun releaseReadInPlace(rows: List<Notification>? = null) {
+        if (readInPlace.isEmpty()) return
+        readInPlace = if (rows == null) emptySet() else readInPlace - rows.mapTo(HashSet()) { it.id }
+        rebuildEntries()
     }
 
     /** Everything loaded, across filters. Unread rows are the newest, so they are all in here. */
@@ -241,7 +260,8 @@ class NotificationsViewModel @Inject constructor(
     ): List<NotificationEntry> = buildNotificationEntries(
         items = items,
         readState = readState.value.takeIf { state.readTrackingEnabled },
-        groupingEnabled = state.groupingEnabled
+        groupingEnabled = state.groupingEnabled,
+        readInPlace = readInPlace
     )
 
     private fun NotificationsUiState.withEntries(
@@ -252,7 +272,7 @@ class NotificationsViewModel @Inject constructor(
             entries = entries,
             newEntries = new,
             earlierEntries = earlier,
-            unreadNotificationCount = new.sumOf { it.unreadCount }
+            unreadNotificationCount = new.sumOf { entry -> entry.all.count { it.id !in readInPlace } }
         )
     }
 

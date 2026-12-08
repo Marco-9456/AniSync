@@ -35,7 +35,7 @@ sealed interface NotificationsAction {
     data object MarkAllRead : NotificationsAction
     /** One row was opened, which reads every notification inside it. [key] is [NotificationEntry.key]. */
     data class MarkRead(val key: String) : NotificationsAction
-    /** Specific notifications inside an expanded group were opened without reading the whole group. */
+    /** Notifications read from inside an open card. They keep their place until the inbox is left. */
     data class MarkNotificationsRead(val notificationIds: List<Int>) : NotificationsAction
     data class AnswerFollowRequest(val userId: Int, val accept: Boolean) : NotificationsAction
 }
