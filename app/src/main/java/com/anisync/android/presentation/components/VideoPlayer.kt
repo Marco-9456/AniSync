@@ -119,6 +119,10 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
+import androidx.media3.common.text.CueGroup
+import androidx.media3.ui.SubtitleView
+import androidx.media3.ui.CaptionStyleCompat
+import android.graphics.Typeface
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import okhttp3.OkHttpClient
@@ -214,7 +218,8 @@ fun VideoPlayer(
     playbackSpeedOverride: Float? = null,
     forceContentFit: Boolean = false,
     initialPositionMs: Long = 0L,
-    onPlaybackPositionChange: (Long, Long) -> Unit = { _, _ -> }
+    onPlaybackPositionChange: (Long, Long) -> Unit = { _, _ -> },
+    subtitleTracks: List<Map<String, Any?>> = emptyList()
 ) {
     val context = LocalContext.current
     val hostActivity = remember(context) {
@@ -225,6 +230,9 @@ fun VideoPlayer(
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(youtubeVideoId) {
         FullscreenVideoBridge.youtubeVideoId.value = youtubeVideoId
+    }
+    LaunchedEffect(subtitleTracks) {
+        FullscreenVideoBridge.subtitleTracks.value = subtitleTracks
     }
 
     var isMuted by remember { mutableStateOf(startMuted) }
@@ -332,21 +340,45 @@ fun VideoPlayer(
 
     // Keep one player instance for the lifetime of this episode panel. When Auto Next changes
     // the source, the fullscreen overlay follows the replacement player without an Activity handoff.
-    LaunchedEffect(exoPlayer, url, mimeType) {
+    LaunchedEffect(exoPlayer, url, mimeType, subtitleTracks) {
         val currentUri = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
-        if (currentUri != url) {
+        if (currentUri != url || exoPlayer.currentMediaItem?.localConfiguration?.subtitleConfigurations?.size != subtitleTracks.size) {
             playbackEndHandled = false
             positionMs = 0L
             durationMs = 0L
             bufferedPositionMs = 0L
             errorMessage = null
             playerState = PlayerState.Loading
+            val subtitleConfigurations = subtitleTracks.mapNotNull { subtitle ->
+                val subtitleUrl = (subtitle["url"] ?: subtitle["file"] ?: subtitle["src"])?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: return@mapNotNull null
+                val language = (subtitle["lang"] ?: subtitle["language"] ?: subtitle["label"])?.toString()?.takeIf(String::isNotBlank) ?: "und"
+                val lowerUrl = subtitleUrl.substringBefore('?').lowercase()
+                val subtitleMime = when {
+                    lowerUrl.endsWith(".vtt") -> "text/vtt"
+                    lowerUrl.endsWith(".srt") -> "application/x-subrip"
+                    lowerUrl.endsWith(".ass") || lowerUrl.endsWith(".ssa") -> "text/x-ssa"
+                    lowerUrl.endsWith(".ttml") || lowerUrl.endsWith(".xml") -> "application/ttml+xml"
+                    else -> (subtitle["mimeType"] ?: subtitle["mime_type"])?.toString() ?: "text/vtt"
+                }
+                MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(subtitleUrl))
+                    .setMimeType(subtitleMime)
+                    .setLanguage(language)
+                    .setLabel(language)
+                    .setSelectionFlags(0)
+                    .build()
+            }
+            val selectedLanguage = FullscreenVideoBridge.selectedSubtitleLanguage.value
             exoPlayer.setMediaItem(
                 MediaItem.Builder()
                     .setUri(url)
                     .setMimeType(mimeType)
+                    .setSubtitleConfigurations(subtitleConfigurations)
                     .build()
             )
+            exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, selectedLanguage.isNullOrBlank())
+                .apply { if (!selectedLanguage.isNullOrBlank()) setPreferredTextLanguage(selectedLanguage) }
+                .build()
             exoPlayer.prepare()
             exoPlayer.playWhenReady = true
         }
@@ -763,7 +795,15 @@ fun VideoPlayer(
                 onYouTubeQualityChange = onPreferredVideoHeightChange,
                 streamQuality = preferredVideoHeight.takeIf { youtubeVideoId.isNullOrBlank() },
                 onStreamQualityChange = onPreferredVideoHeightChange,
-                controlsTransitionKey = inlineMediaTransitionKey
+                controlsTransitionKey = inlineMediaTransitionKey,
+                subtitleTracks = subtitleTracks,
+                onSelectSubtitle = { language ->
+                    FullscreenVideoBridge.selectedSubtitleLanguage.value = language
+                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, language == null)
+                        .apply { if (language != null) setPreferredTextLanguage(language) }
+                        .build()
+                }
             )
         }
     }
@@ -1014,6 +1054,7 @@ internal fun PlayerSurface(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var textureView by remember(exoPlayer) { mutableStateOf<TextureView?>(null) }
+    var subtitleView by remember(exoPlayer) { mutableStateOf<SubtitleView?>(null) }
     var videoSize by remember(exoPlayer) { mutableStateOf(exoPlayer.videoSize) }
     val cinematicEnabled = PlayerPreferences.cinematicEnabled(context)
     val latestContentScale by rememberUpdatedState(contentScale)
@@ -1040,9 +1081,10 @@ internal fun PlayerSurface(
         }
         view.setTransform(matrix)
     }
-    DisposableEffect(exoPlayer) {
+    DisposableEffect(exoPlayer, subtitleView) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) { videoSize = size }
+            override fun onCues(cueGroup: CueGroup) { subtitleView?.setCues(cueGroup.cues) }
         }
         exoPlayer.addListener(listener)
         onDispose { exoPlayer.removeListener(listener) }
@@ -1173,6 +1215,25 @@ internal fun PlayerSurface(
             },
             // Keep the foreground video sharp and at its original scale. Only the
             // duplicated background surface receives cinematic zoom and blur.
+            modifier = Modifier.fillMaxSize()
+        )
+        AndroidView(
+            factory = { ctx -> SubtitleView(ctx).also { view ->
+                subtitleView = view
+                view.setApplyEmbeddedStyles(false)
+                view.setApplyEmbeddedFontSizes(false)
+            } },
+            update = { view ->
+                val opacity = FullscreenVideoBridge.subtitleOpacity.floatValue.coerceIn(0.1f, 1f)
+                val outlineOpacity = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue.coerceIn(0f, 1f)
+                val foreground = android.graphics.Color.argb((opacity * 255).toInt(), 255, 255, 255)
+                val edge = android.graphics.Color.argb((outlineOpacity * 255).toInt(), 0, 0, 0)
+                val edgeType = if (FullscreenVideoBridge.subtitleOutline.floatValue > 0f) CaptionStyleCompat.EDGE_TYPE_OUTLINE else CaptionStyleCompat.EDGE_TYPE_NONE
+                val typeface = Typeface.create("sans-serif", if (FullscreenVideoBridge.subtitleBold.value) Typeface.BOLD else Typeface.NORMAL)
+                view.setStyle(CaptionStyleCompat(foreground, android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT, edgeType, edge, typeface))
+                view.setFractionalTextSize((FullscreenVideoBridge.subtitleSize.floatValue / 100f).coerceIn(0.025f, 0.09f))
+                view.setBottomPaddingFraction(FullscreenVideoBridge.subtitlePosition.floatValue.coerceIn(0.02f, 0.35f))
+            },
             modifier = Modifier.fillMaxSize()
         )
     }
@@ -1393,6 +1454,8 @@ internal fun VideoControlsOverlay(
     onStreamQualityChange: (Int) -> Unit = {},
     controlsTransitionKey: Int? = null,
     playbackSpeedOverride: Float? = null,
+    subtitleTracks: List<Map<String, Any?>> = emptyList(),
+    onSelectSubtitle: (String?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1954,6 +2017,32 @@ internal fun VideoControlsOverlay(
                                                 onCinematicLightingChange(if (enabled) cinematicIntensity else 0f)
                                             }
                                         )
+                                    }
+                                    if (subtitleTracks.isNotEmpty()) {
+                                        Text("Subtitle")
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            TextButton(onClick = { onSelectSubtitle(null); poke() }) { Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == null) "✓ Mati" else "Mati") }
+                                            subtitleTracks.mapNotNull { sub ->
+                                                val lang = (sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()?.takeIf(String::isNotBlank)
+                                                lang?.let { it to it }
+                                            }.distinctBy { it.first }.forEach { (lang, label) ->
+                                                TextButton(onClick = { onSelectSubtitle(lang); poke() }) { Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == lang) "✓ $label" else label) }
+                                            }
+                                        }
+                                        Text("Ukuran teks · ${FullscreenVideoBridge.subtitleSize.floatValue.toInt()}%")
+                                        Slider(value = FullscreenVideoBridge.subtitleSize.floatValue, onValueChange = { FullscreenVideoBridge.subtitleSize.floatValue = it; PlayerPreferences.setSubtitleSize(context, it) }, valueRange = 3f..9f)
+                                        Text("Posisi vertikal · ${FullscreenVideoBridge.subtitlePosition.floatValue.toInt()}%")
+                                        Slider(value = FullscreenVideoBridge.subtitlePosition.floatValue * 100f, onValueChange = { val value = it / 100f; FullscreenVideoBridge.subtitlePosition.floatValue = value; PlayerPreferences.setSubtitlePosition(context, value) }, valueRange = 2f..35f)
+                                        Text("Ketebalan outline")
+                                        Slider(value = FullscreenVideoBridge.subtitleOutline.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutline.floatValue = it; PlayerPreferences.setSubtitleOutline(context, it) }, valueRange = 0f..4f)
+                                        Text("Transparansi teks")
+                                        Slider(value = FullscreenVideoBridge.subtitleOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOpacity.floatValue = it; PlayerPreferences.setSubtitleOpacity(context, it) }, valueRange = 0.1f..1f)
+                                        Text("Transparansi outline")
+                                        Slider(value = FullscreenVideoBridge.subtitleOutlineOpacity.floatValue, onValueChange = { FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = it; PlayerPreferences.setSubtitleOutlineOpacity(context, it) }, valueRange = 0f..1f)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                            Text("Teks tebal")
+                                            androidx.compose.material3.Switch(checked = FullscreenVideoBridge.subtitleBold.value, onCheckedChange = { FullscreenVideoBridge.subtitleBold.value = it; PlayerPreferences.setSubtitleBold(context, it) })
+                                        }
                                     }
                                     TextButton(onClick = { onResetStretch(); poke() }) { Text("Reset Stretch") }
                                     Text(
