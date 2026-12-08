@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-08
+
 ### Added
 
 - **Lists On Profiles** - A profile's anime and manga lists now open on the profile itself, with search, filters (your list, format, genres to include or leave out, a lowest score), sort and a grid. While you search, the chips count the matches. On someone else's profile each row shows your own entry beside theirs, and a long press adds the title to your Planning list. Links such as anilist.co/user/name/animelist/watching open the matching list and status. (#173)

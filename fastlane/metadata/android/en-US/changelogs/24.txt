@@ -1,0 +1,23 @@
+Added:
+- Profiles show their anime and manga lists with search, filters and sort, and compare someone's list with yours.
+- Grouped notifications, with previews of the pictures and videos they are about.
+- Data usage: choose how eagerly screens refresh and how often notifications are checked.
+- Search history in Discover, Library and Forum search.
+- Follow requests, character and staff height, dub names and a prompt before a private account posts.
+- A Motion choice, Undo and Redo in the editors, tooltips and keyboard shortcuts.
+- Support AniSync with Ko-fi and GitHub Sponsors, and Ukrainian in the language picker.
+
+Changed:
+- Profiles were redesigned around four tabs, with a layout of their own on tablets.
+- The first-run setup was rebuilt.
+- Pages open on what the card you tapped showed, and every page moves the same way.
+- The app asks AniList for far less, so it runs into the rate limit less often.
+- Discover and Forum search wait for the search key.
+- Faster starts and smoother pages on slower phones.
+
+Fixed:
+- Titles and names follow your language settings everywhere.
+- Recaps no longer count the same episodes more than once.
+- A short refusal from AniList no longer signs every account out.
+- A search from a title's genre, tag or ranking keeps the title behind it.
+- Cut off labels, aired dates on narrow phones, slow menus and the Statistics eras chart.
