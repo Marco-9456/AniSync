@@ -126,6 +126,36 @@ import android.graphics.Typeface
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import okhttp3.OkHttpClient
+
+/** Maps provider language names/codes to ISO-639-1 tags understood by Media3. */
+internal fun normalizeSubtitleLanguage(value: String?): String {
+    val raw = value.orEmpty().trim().lowercase()
+    val normalized = raw.substringBefore('(').substringBefore('[').trim()
+    return when {
+        normalized == "id" || normalized.startsWith("indones") || normalized.startsWith("bahasa indonesia") -> "id"
+        normalized == "en" || normalized.startsWith("english") -> "en"
+        normalized == "ja" || normalized.startsWith("japan") || normalized.startsWith("日本") -> "ja"
+        normalized == "ko" || normalized.startsWith("korean") -> "ko"
+        normalized == "zh" || normalized.startsWith("chinese") || normalized.startsWith("mandarin") -> "zh"
+        normalized == "und" || normalized.isBlank() -> "und"
+        normalized.matches(Regex("^[a-z]{2,3}(-[a-z0-9]+)*$")) -> normalized.substringBefore('-')
+        else -> "und"
+    }
+}
+
+private fun preferredSubtitleLanguage(tracks: List<Map<String, Any?>>): String? {
+    val available = tracks.mapNotNull { track ->
+        val url = (track["url"] ?: track["file"] ?: track["src"])?.toString()
+        if (url.isNullOrBlank()) null else normalizeSubtitleLanguage(
+            (track["lang"] ?: track["language"] ?: track["label"])?.toString()
+        )
+    }
+    return when {
+        "id" in available -> "id"
+        "en" in available -> "en"
+        else -> null
+    }
+}
 import androidx.media3.ui.compose.ContentFrame
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.anisync.android.R
@@ -233,9 +263,8 @@ fun VideoPlayer(
     }
     LaunchedEffect(subtitleTracks) {
         FullscreenVideoBridge.subtitleTracks.value = subtitleTracks
-        if (FullscreenVideoBridge.selectedSubtitleLanguage.value !in subtitleTracks.mapNotNull { (it["lang"] ?: it["language"] ?: it["label"])?.toString() }) {
-            FullscreenVideoBridge.selectedSubtitleLanguage.value = null
-        }
+        // Prefer Indonesian, then English. If neither exists, keep subtitles disabled.
+        FullscreenVideoBridge.selectedSubtitleLanguage.value = preferredSubtitleLanguage(subtitleTracks)
     }
     LaunchedEffect(Unit) {
         FullscreenVideoBridge.subtitleSize.floatValue = PlayerPreferences.subtitleSize(context)
@@ -362,7 +391,8 @@ fun VideoPlayer(
             playerState = PlayerState.Loading
             val subtitleConfigurations = subtitleTracks.mapNotNull { subtitle ->
                 val subtitleUrl = (subtitle["url"] ?: subtitle["file"] ?: subtitle["src"])?.toString()?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: return@mapNotNull null
-                val language = (subtitle["lang"] ?: subtitle["language"] ?: subtitle["label"])?.toString()?.takeIf(String::isNotBlank) ?: "und"
+                val rawLanguage = (subtitle["lang"] ?: subtitle["language"] ?: subtitle["label"])?.toString()?.takeIf(String::isNotBlank) ?: "und"
+                val language = normalizeSubtitleLanguage(rawLanguage)
                 val lowerUrl = subtitleUrl.substringBefore('?').lowercase()
                 val subtitleMime = when {
                     lowerUrl.endsWith(".vtt") -> "text/vtt"
@@ -374,7 +404,7 @@ fun VideoPlayer(
                 MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(subtitleUrl))
                     .setMimeType(subtitleMime)
                     .setLanguage(language)
-                    .setLabel(language)
+                    .setLabel(rawLanguage)
                     .setSelectionFlags(0)
                     .build()
             }
@@ -809,10 +839,11 @@ fun VideoPlayer(
                 controlsTransitionKey = inlineMediaTransitionKey,
                 subtitleTracks = subtitleTracks,
                 onSelectSubtitle = { language ->
-                    FullscreenVideoBridge.selectedSubtitleLanguage.value = language
+                    val languageCode = language?.let(::normalizeSubtitleLanguage)
+                    FullscreenVideoBridge.selectedSubtitleLanguage.value = languageCode
                     exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, language == null)
-                        .apply { if (language != null) setPreferredTextLanguage(language) }
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, languageCode == null)
+                        .apply { if (languageCode != null) setPreferredTextLanguage(languageCode) }
                         .build()
                 }
             )
@@ -2034,8 +2065,9 @@ internal fun VideoControlsOverlay(
                                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             TextButton(onClick = { onSelectSubtitle(null); poke() }) { Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == null) "✓ Mati" else "Mati") }
                                             subtitleTracks.mapNotNull { sub ->
-                                                val lang = (sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()?.takeIf(String::isNotBlank)
-                                                lang?.let { it to it }
+                                                val label = (sub["label"] ?: sub["lang"] ?: sub["language"])?.toString()?.takeIf(String::isNotBlank)
+                                                val lang = normalizeSubtitleLanguage((sub["lang"] ?: sub["language"] ?: sub["label"])?.toString())
+                                                if (label == null || lang == "und") null else lang to label
                                             }.distinctBy { it.first }.forEach { (lang, label) ->
                                                 TextButton(onClick = { onSelectSubtitle(lang); poke() }) { Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == lang) "✓ $label" else label) }
                                             }
