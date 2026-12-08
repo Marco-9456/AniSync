@@ -2364,84 +2364,41 @@ internal fun VideoControlsOverlay(
 
                     val seekState = remember { SliderState(fraction) }
                     seekState.value = fraction
-                    Box(
+                    Slider(
+                        state = seekState,
+                        onValueChange = { poke(); onSeek(it) },
+                        onValueChangeFinished = onSeekFinished,
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = if (wide) 12.dp else 8.dp)
                             .height(if (wide) 40.dp else 32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        // One integrated, pill-shaped track: buffered and played portions share
-                        // the exact same thickness and rounded geometry instead of stacking a thin line.
-                        val seekTrackColor = MaterialTheme.colorScheme.primary
-                        androidx.compose.foundation.Canvas(
-                            modifier = Modifier.fillMaxWidth().height(40.dp)
-                        ) {
-                            val trackHeight = 8.dp.toPx()
-                            val top = (size.height - trackHeight) / 2f
-                            val radius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f)
-                            val playedX = size.width * fraction
-                            val bufferedX = size.width * bufferedFraction
-                            drawRoundRect(
-                                color = Color.White.copy(alpha = 0.30f),
-                                topLeft = androidx.compose.ui.geometry.Offset(0f, top),
-                                size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
-                                cornerRadius = radius
-                            )
-                            if (bufferedX > 0f) {
-                                drawRoundRect(
-                                    color = seekTrackColor.copy(alpha = 0.42f),
-                                    topLeft = androidx.compose.ui.geometry.Offset(0f, top),
-                                    size = androidx.compose.ui.geometry.Size(bufferedX.coerceAtMost(size.width), trackHeight),
-                                    cornerRadius = radius
-                                )
-                            }
-                            if (playedX > 0f) {
-                                drawRoundRect(
-                                    color = seekTrackColor,
-                                    topLeft = androidx.compose.ui.geometry.Offset(0f, top),
-                                    size = androidx.compose.ui.geometry.Size(playedX.coerceAtMost(size.width), trackHeight),
-                                    cornerRadius = radius
-                                )
-                            }
-                            // AniSkip OP/ED markers stay visible but use the exact same track thickness.
-                            skipSegments.forEach { segment ->
-                                val start = (segment.startMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f) * size.width
-                                val end = (segment.endMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f) * size.width
-                                if (end > start) {
-                                    drawRoundRect(
-                                        color = Color(0xFFFFD54F),
-                                        topLeft = androidx.compose.ui.geometry.Offset(start, top),
-                                        size = androidx.compose.ui.geometry.Size(end - start, trackHeight),
-                                        cornerRadius = radius
-                                    )
+                        // Keep the stock Material 3 Slider thumb and track. Draw OP/ED markers
+                        // inside the track slot so they do not replace or cover the standard thumb.
+                        track = { sliderState ->
+                            Box(contentAlignment = Alignment.Center) {
+                                SliderDefaults.Track(sliderState)
+                                androidx.compose.foundation.Canvas(
+                                    modifier = Modifier.fillMaxWidth().height(4.dp)
+                                ) {
+                                    val markerHeight = 4.dp.toPx()
+                                    val top = (size.height - markerHeight) / 2f
+                                    val radius = androidx.compose.ui.geometry.CornerRadius(markerHeight / 2f)
+                                    skipSegments.forEach { segment ->
+                                        val start = (segment.startMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f) * size.width
+                                        val end = (segment.endMs.toFloat() / durationMs.coerceAtLeast(1L)).coerceIn(0f, 1f) * size.width
+                                        if (end > start) {
+                                            drawRoundRect(
+                                                color = Color(0xFFFFD54F),
+                                                topLeft = androidx.compose.ui.geometry.Offset(start, top),
+                                                size = androidx.compose.ui.geometry.Size(end - start, markerHeight),
+                                                cornerRadius = radius
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                            // Use a clean circular playhead instead of Material's default
-                            // expressive slider thumb, which can render as a short vertical bar.
-                            drawCircle(
-                                color = Color.White,
-                                radius = 7.dp.toPx(),
-                                center = androidx.compose.ui.geometry.Offset(
-                                    playedX.coerceIn(7.dp.toPx(), (size.width - 7.dp.toPx()).coerceAtLeast(7.dp.toPx())),
-                                    size.height / 2f
-                                )
-                            )
                         }
-                        Slider(
-                            state = seekState,
-                            onValueChange = { poke(); onSeek(it) },
-                            onValueChangeFinished = onSeekFinished,
-                            modifier = Modifier.fillMaxSize(),
-                            colors = SliderDefaults.colors(
-                                thumbColor = Color.Transparent,
-                                activeTrackColor = Color.Transparent,
-                                inactiveTrackColor = Color.Transparent,
-                                activeTickColor = Color.Transparent,
-                                inactiveTickColor = Color.Transparent
-                            )
-                        )
-                    }
+                    )
 
                     Text(
                         text = formatTime(durationMs),
