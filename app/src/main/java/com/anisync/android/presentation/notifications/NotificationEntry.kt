@@ -62,11 +62,13 @@ data class NotificationEntry(
     val groupKind: NotificationGroupKind = NotificationGroupKind.SINGLE,
     val breakdown: List<EventBreakdownItem> = emptyList(),
     val isUnread: Boolean = false,
-    val unreadCount: Int = if (isUnread) all.size else 0,
 ) {
     val count: Int get() = all.size
     val isGrouped: Boolean get() = count > 1
     val isMixed: Boolean get() = breakdown.size > 1
+
+    /** Unread and read notifications never share an entry, so an unread entry is unread throughout. */
+    val unreadCount: Int get() = if (isUnread) count else 0
 
     /** Distinct aired episode numbers sorted ascending when this entry represents an airing group. */
     fun airedEpisodes(): List<Int> = all
@@ -124,10 +126,7 @@ fun buildNotificationEntries(
 
     val sorted = items.sortedWith(NotificationReadState.NEWEST_FIRST)
     if (!groupingEnabled) {
-        return sorted.map { n ->
-            val unread = readState != null && readState.isUnread(n)
-            singleEntry(n, isUnread = unread)
-        }
+        return sorted.map { n -> singleEntry(n, isUnread = readState != null && readState.isUnread(n)) }
     }
 
     if (readState == null) {
@@ -155,14 +154,30 @@ fun buildNotificationEntries(
     return newEntries + earlierEntries
 }
 
-private data class TargetBucket(
+/** Notifications that become one entry, collected newest first. */
+private class Bucket(
     val key: String,
-    val baseKey: String,
     val groupKind: NotificationGroupKind,
     val windowIndex: Int,
-    val members: MutableList<Notification>,
-    var oldestTimestamp: Int,
-)
+    first: Notification,
+) {
+    val members = mutableListOf(first)
+    var oldestTimestamp = first.createdAt
+
+    fun toEntry(isUnread: Boolean) = NotificationEntry(
+        key = key,
+        representative = members.first(),
+        all = members,
+        actors = prioritizedActors(members),
+        groupKind = if (members.size > 1) groupKind else NotificationGroupKind.SINGLE,
+        breakdown = buildBreakdown(members),
+        isUnread = isUnread,
+    )
+}
+
+private fun singleBucket(n: Notification) = Bucket("single_${n.id}", NotificationGroupKind.SINGLE, 0, n)
+
+private fun singleEntry(n: Notification, isUnread: Boolean) = singleBucket(n).toEntry(isUnread)
 
 private fun groupBucket(
     items: List<Notification>,
@@ -170,79 +185,28 @@ private fun groupBucket(
     isUnread: Boolean,
     windowSeconds: Int?,
 ): List<NotificationEntry> {
-    if (items.isEmpty()) return emptyList()
-
-    val output = mutableListOf<Any>()
-    val activeByTarget = mutableMapOf<String, TargetBucket>()
+    val output = mutableListOf<Bucket>()
+    val activeByTarget = mutableMapOf<String, Bucket>()
 
     for (n in items) {
         val target = targetOf(n)
         if (target == null) {
-            output += singleEntry(n, isUnread = isUnread)
+            output += singleBucket(n)
             continue
         }
         val (baseKey, kind) = target
         val existing = activeByTarget[baseKey]
-        val fitsWindow = existing != null && (
-            windowSeconds == null || (existing.oldestTimestamp - n.createdAt) <= windowSeconds
-            )
-        if (fitsWindow) {
+        if (existing != null && (windowSeconds == null || existing.oldestTimestamp - n.createdAt <= windowSeconds)) {
             existing.members += n
             existing.oldestTimestamp = n.createdAt
         } else {
-            val nextIndex = if (existing == null) 0 else existing.windowIndex + 1
-            val bucket = TargetBucket(
-                key = "${keyPrefix}${baseKey}_$nextIndex",
-                baseKey = baseKey,
-                groupKind = kind,
-                windowIndex = nextIndex,
-                members = mutableListOf(n),
-                oldestTimestamp = n.createdAt,
-            )
+            val index = if (existing == null) 0 else existing.windowIndex + 1
+            val bucket = Bucket("$keyPrefix${baseKey}_$index", kind, index, n)
             activeByTarget[baseKey] = bucket
             output += bucket
         }
     }
-
-    return output.map { item ->
-        when (item) {
-            is NotificationEntry -> item
-            is TargetBucket -> collapseBucket(item, isUnread)
-            else -> error("Unexpected bucket item")
-        }
-    }
-}
-
-private fun singleEntry(n: Notification, isUnread: Boolean): NotificationEntry {
-    val kind = eventKindOf(n)
-    return NotificationEntry(
-        key = "single_${n.id}",
-        representative = n,
-        all = listOf(n),
-        actors = listOfNotNull(actorOf(n)),
-        groupKind = NotificationGroupKind.SINGLE,
-        breakdown = kind?.let { listOf(EventBreakdownItem(it, 1)) } ?: emptyList(),
-        isUnread = isUnread,
-        unreadCount = if (isUnread) 1 else 0,
-    )
-}
-
-private fun collapseBucket(bucket: TargetBucket, isUnread: Boolean): NotificationEntry {
-    val members = bucket.members
-    val rep = members.first()
-    val breakdown = buildBreakdown(members)
-    val actors = prioritizedActors(members)
-    val kind = if (members.size > 1) bucket.groupKind else NotificationGroupKind.SINGLE
-    return NotificationEntry(
-        key = bucket.key,
-        representative = rep,
-        all = members,
-        actors = actors,
-        groupKind = kind,
-        breakdown = breakdown,
-        isUnread = isUnread,
-        unreadCount = if (isUnread) members.size else 0,
-    )
+    return output.map { it.toEntry(isUnread) }
 }
 
 private fun targetOf(n: Notification): Pair<String, NotificationGroupKind>? = when (n) {
@@ -372,11 +336,8 @@ fun buildExpandedRows(entry: NotificationEntry): List<ExpandedNotificationRow> {
         val visibleComments = comments.take(MAX_THREAD_SUBSCRIBED_ROWS)
         val extraComments = comments.drop(MAX_THREAD_SUBSCRIBED_ROWS)
 
-        val rows = mutableListOf<ExpandedNotificationRow>()
-        mentions.forEach { rows += toEventRow(it) }
-        replies.forEach { rows += toEventRow(it) }
-        visibleComments.forEach { rows += toEventRow(it) }
-
+        val rows: MutableList<ExpandedNotificationRow> =
+            (mentions + replies + visibleComments).mapTo(mutableListOf(), ::toEventRow)
         if (likes.size == 1 && extraComments.isEmpty()) {
             rows += toEventRow(likes.first())
         } else if (likes.isNotEmpty() || extraComments.isNotEmpty()) {
@@ -399,11 +360,8 @@ fun buildExpandedRows(entry: NotificationEntry): List<ExpandedNotificationRow> {
         it is ActivityLikeNotification || it is ActivityReplyLikeNotification
     }
 
-    val rows = mutableListOf<ExpandedNotificationRow>()
-    messages.forEach { rows += toEventRow(it) }
-    mentions.forEach { rows += toEventRow(it) }
-    replies.forEach { rows += toEventRow(it) }
-
+    val rows: MutableList<ExpandedNotificationRow> =
+        (messages + mentions + replies).mapTo(mutableListOf(), ::toEventRow)
     if (likes.size == 1) {
         rows += toEventRow(likes.first())
     } else if (likes.size > 1) {
