@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.anisync.android.presentation.components
 
 import androidx.compose.runtime.withFrameNanos
@@ -2382,9 +2384,7 @@ internal fun VideoControlsOverlay(
                                     size = fullSize,
                                     cornerRadius = radius
                                 )
-                                val progress = ((sliderState.value - sliderState.valueRange.start) /
-                                    (sliderState.valueRange.endInclusive - sliderState.valueRange.start))
-                                    .coerceIn(0f, 1f)
+                                val progress = sliderState.value.coerceIn(0f, 1f)
                                 if (progress > 0f) {
                                     drawRoundRect(
                                         color = activeTrackColor,
