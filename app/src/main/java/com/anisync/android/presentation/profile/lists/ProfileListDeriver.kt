@@ -26,6 +26,7 @@ class ProfileListsDerived(
 class ProfileListDeriver(private val comparesWithViewer: Boolean) {
     private var resultsKey: ResultsKey? = null
     private var results = ProfileListResults()
+    private var resultsTab: ProfileTab? = null
     private var comparisonKey: ComparisonKey? = null
     private var comparison: ListComparison? = null
     private var watchingSource: List<LibraryEntry>? = null
@@ -62,6 +63,9 @@ class ProfileListDeriver(private val comparesWithViewer: Boolean) {
                     key = "${listTab.name}_${shownStatus?.name ?: "ALL"}"
                 )
             }
+            // Keep the last completed list result while the user visits other profile tabs.
+            // Clearing it here made the list render one empty frame every time it was reopened.
+            resultsTab = listTab
         }
 
         val compares = comparesWithViewer && (tab == ProfileTab.OVERVIEW || tab == ProfileTab.COMPARE)
@@ -84,8 +88,8 @@ class ProfileListDeriver(private val comparesWithViewer: Boolean) {
         }
 
         return ProfileListsDerived(
-            results = if (listTab != null) results else ProfileListResults(),
-            resultsTab = listTab,
+            results = results,
+            resultsTab = resultsTab,
             comparison = if (compares) comparison else null,
             watching = watching
         )
