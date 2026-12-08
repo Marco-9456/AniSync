@@ -101,20 +101,9 @@ fun NotificationsScreen(
             total > 0 && last >= total - 4
         }
     }
-    LaunchedEffect(
-        shouldLoadMore,
-        uiState.items.size,
-        uiState.hasNextPage,
-        uiState.isPaginating,
-        uiState.errorMessage
-    ) {
-        if (
-            shouldLoadMore &&
-            !uiState.isPaginating &&
-            uiState.errorMessage == null &&
-            uiState.items.isNotEmpty() &&
-            uiState.hasNextPage
-        ) {
+    // Keyed on the raw items: a page whose notifications all fold into existing groups adds no row.
+    LaunchedEffect(shouldLoadMore, uiState.items.size, uiState.hasNextPage) {
+        if (shouldLoadMore && uiState.items.isNotEmpty() && uiState.hasNextPage) {
             viewModel.onAction(NotificationsAction.LoadNextPage)
         }
     }
