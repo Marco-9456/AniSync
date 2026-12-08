@@ -21,6 +21,7 @@ import com.anisync.android.domain.recap.songCandidates
 import com.anisync.android.presentation.navigation.RecapStory
 import com.anisync.android.ui.theme.resolveDarkTheme
 import com.anisync.android.ui.theme.seededColorScheme
+import com.anisync.android.util.onMeteredNetwork
 import com.anisync.android.worker.RecapNotifier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -190,7 +191,7 @@ class RecapStoryViewModel @Inject constructor(
     /** True when the story tries for a song: songs are on, the connection allows one and a title can lend it. */
     private fun songWanted(stored: StoredRecap): Boolean =
         appSettings.recapThemeSong.value &&
-            (!ThemeSongPlayer.onMeteredNetwork(context) || appSettings.recapSongsOnMobileData.value) &&
+            (!context.onMeteredNetwork() || appSettings.recapSongsOnMobileData.value) &&
             stored.recap.ranked.isNotEmpty()
 
     private class PreparedSong(val choice: ThemeSongChoice, val rank: Int, val muted: Boolean)

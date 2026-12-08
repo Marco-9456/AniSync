@@ -2,7 +2,6 @@ package com.anisync.android.presentation.recap
 
 import android.content.Context
 import android.media.AudioManager
-import android.net.ConnectivityManager
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -101,9 +100,5 @@ class ThemeSongPlayer(context: Context, url: String, muted: Boolean, cache: Cach
             if (own == 0) return true
             return audio.activePlaybackConfigurations.count { it.audioAttributes.usage in MusicUsages } > own
         }
-
-        /** True on a metered connection, where songs wait for the "Use mobile data for songs" setting. */
-        fun onMeteredNetwork(context: Context): Boolean =
-            (context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)?.isActiveNetworkMetered != false
     }
 }
