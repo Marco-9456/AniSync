@@ -102,6 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Your Own Profile From A Link** - A link to your own profile, or a tap on your own name, opened it as if it were someone else's, with Follow, Message and a comparison. It opens as your own now, with a way back.
 - **Signed Out For No Reason** - A short refusal from AniList could sign out every account on the device at once. The app now asks again for a minute before it treats an account as signed out, and signs nothing out while AniList refuses every account.
 - **Videos In Posts** - Coming back to a post with a video showed a placeholder for a moment before the video. Its picture is there at once now.
+- **Reply And Message Counts** - The alerts for new replies and messages, such as 3 new replies to your status, had a leftover string of the same name beside their counted forms. Weblate mixed the two up and flagged their translations as broken. The leftovers are gone and the counts translate cleanly. (#195)
 
 ## [3.4.0] - 2026-11-11
 
