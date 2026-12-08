@@ -686,7 +686,6 @@ displayedEpisodes.forEach { item ->
                             if (watchProgress > 0f) Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))) { Box(Modifier.fillMaxWidth(watchProgress).height(2.dp).background(MaterialTheme.colorScheme.primary)) }
                         }
                     }
-                }
             }
         }
     }
