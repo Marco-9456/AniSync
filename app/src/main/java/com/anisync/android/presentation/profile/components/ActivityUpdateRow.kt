@@ -34,8 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.anisync.android.R
+import com.anisync.android.domain.ListUpdateVerb
 import com.anisync.android.domain.UserActivity
-import com.anisync.android.domain.recap.parseProgress
+import com.anisync.android.domain.aniListWording
+import com.anisync.android.domain.countedListUpdate
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.activity.ActivityHandoffs
 import com.anisync.android.presentation.navigation.MorphCardHost
@@ -165,22 +167,14 @@ internal fun updateRowShape(top: Boolean, bottom: Boolean): Shape = RoundedCorne
  */
 @Composable
 private fun updateAction(status: String?, progress: String?): String {
-    val verb = status?.trim()?.lowercase().orEmpty()
-    val range = parseProgress(progress)
-    val phrase = when {
-        verb.startsWith("rewatched episode") -> R.string.profile_update_rewatched_one to R.string.profile_update_rewatched_range
-        verb.startsWith("watched episode") -> R.string.profile_update_watched_one to R.string.profile_update_watched_range
-        verb.startsWith("reread chapter") -> R.string.profile_update_reread_one to R.string.profile_update_reread_range
-        verb.startsWith("read chapter") -> R.string.profile_update_read_one to R.string.profile_update_read_range
-        else -> null
+    val counted = countedListUpdate(status, progress) ?: return aniListWording(status, progress)
+    val (one, range) = when (counted.verb) {
+        ListUpdateVerb.WATCHED -> R.string.profile_update_watched_one to R.string.profile_update_watched_range
+        ListUpdateVerb.REWATCHED -> R.string.profile_update_rewatched_one to R.string.profile_update_rewatched_range
+        ListUpdateVerb.READ -> R.string.profile_update_read_one to R.string.profile_update_read_range
+        ListUpdateVerb.REREAD -> R.string.profile_update_reread_one to R.string.profile_update_reread_range
     }
-    if (phrase != null && range != null) {
-        return if (range.first == range.last) {
-            stringResource(phrase.first, range.first)
-        } else {
-            stringResource(phrase.second, range.first, range.last)
-        }
-    }
-    val capitalised = verb.replaceFirstChar { it.titlecase() }
-    return listOfNotNull(capitalised.takeIf { it.isNotBlank() }, progress?.takeIf { it.isNotBlank() }).joinToString(" ")
+    val first = counted.range.first
+    val last = counted.range.last
+    return if (first == last) stringResource(one, first) else stringResource(range, first, last)
 }
