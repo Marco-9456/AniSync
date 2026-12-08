@@ -97,11 +97,24 @@ fun NotificationsScreen(
     val shouldLoadMore by remember {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            last >= uiState.entries.size - 4
+            val total = listState.layoutInfo.totalItemsCount
+            total > 0 && last >= total - 4
         }
     }
-    LaunchedEffect(shouldLoadMore, uiState.entries.size, uiState.hasNextPage) {
-        if (shouldLoadMore && uiState.entries.isNotEmpty() && uiState.hasNextPage) {
+    LaunchedEffect(
+        shouldLoadMore,
+        uiState.items.size,
+        uiState.hasNextPage,
+        uiState.isPaginating,
+        uiState.errorMessage
+    ) {
+        if (
+            shouldLoadMore &&
+            !uiState.isPaginating &&
+            uiState.errorMessage == null &&
+            uiState.items.isNotEmpty() &&
+            uiState.hasNextPage
+        ) {
             viewModel.onAction(NotificationsAction.LoadNextPage)
         }
     }
@@ -141,8 +154,8 @@ fun NotificationsScreen(
                 }
             }
         },
-        titleTrailing = if (newEntries.isNotEmpty()) {
-            { NewCountPill(count = newEntries.size) }
+        titleTrailing = if (uiState.unreadNotificationCount > 0) {
+            { NewCountPill(count = uiState.unreadNotificationCount) }
         } else {
             null
         },
@@ -252,7 +265,7 @@ fun NotificationsScreen(
     }
 }
 
-/** "2 new" beside the screen title. Counts the rows on screen, so filtering narrows it. */
+/** "14 new" beside the screen title. Counts unread notifications across visible rows. */
 @Composable
 private fun NewCountPill(count: Int) {
     val amount = if (count > 99) {

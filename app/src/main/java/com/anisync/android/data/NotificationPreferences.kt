@@ -82,6 +82,10 @@ class NotificationPreferences @Inject constructor(
     private val _submissionUpdatesEnabled = MutableStateFlow(prefs.getBoolean(KEY_SUBMISSION_UPDATES_ENABLED, true))
     val submissionUpdatesEnabled: StateFlow<Boolean> = _submissionUpdatesEnabled.asStateFlow()
 
+    private val _inboxGroupingEnabled =
+        MutableStateFlow(prefs.getBoolean(KEY_INBOX_GROUPING, true))
+    val inboxGroupingEnabled: StateFlow<Boolean> = _inboxGroupingEnabled.asStateFlow()
+
     // Inbox - keep a local record of which notifications have been read.
     // AniList serves one unread count and no per-notification flag, so New/Earlier, the dots and
     // Mark all read all run off state this device keeps. Off, the inbox carries no read state and
@@ -194,6 +198,11 @@ class NotificationPreferences @Inject constructor(
         return nowSeconds
     }
 
+    fun setInboxGroupingEnabled(enabled: Boolean) {
+        _inboxGroupingEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_INBOX_GROUPING, enabled).apply()
+    }
+
     fun setInboxReadTrackingEnabled(enabled: Boolean) {
         _inboxReadTrackingEnabled.value = enabled
         prefs.edit().putBoolean(KEY_INBOX_READ_TRACKING, enabled).apply()
@@ -229,6 +238,7 @@ class NotificationPreferences @Inject constructor(
         setFollowsEnabled(true)
         setFollowRequestsEnabled(true)
         setStreamingDelayMinutes(0)
+        setInboxGroupingEnabled(true)
         setInboxReadTrackingEnabled(true)
         setInboxMarkReadOnOpen(false)
     }
@@ -253,6 +263,7 @@ class NotificationPreferences @Inject constructor(
         private const val KEY_SUBMISSION_UPDATES_ENABLED = "submission_updates_enabled"
         private const val KEY_MEDIA_ALERTS_SINCE = "media_alerts_since"
         private const val KEY_STREAMING_DELAY_MINUTES = "streaming_delay_minutes"
+        private const val KEY_INBOX_GROUPING = "inbox_grouping"
         private const val KEY_INBOX_READ_TRACKING = "inbox_read_tracking"
         private const val KEY_INBOX_MARK_READ_ON_OPEN = "inbox_mark_read_on_open"
         const val MIN_STREAMING_DELAY_MINUTES = 0

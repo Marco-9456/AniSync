@@ -35,7 +35,7 @@ import javax.inject.Inject
  * Read state is not derived here. It belongs to [NotificationReadStore], which persists it per
  * account, so leaving the screen, killing the process or receiving a new notification cannot turn
  * an already-read row new again. This ViewModel only reports what the user did (opened a row,
- * marked the inbox read) and re-flags the list whenever the stored state changes.
+ * marked the inbox read) and rebuilds entries whenever the stored state or grouping preference changes.
  */
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
@@ -52,6 +52,7 @@ class NotificationsViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(
         NotificationsUiState(
+            groupingEnabled = notificationPreferences.inboxGroupingEnabled.value,
             readTrackingEnabled = notificationPreferences.inboxReadTrackingEnabled.value
         )
     )
@@ -94,14 +95,22 @@ class NotificationsViewModel @Inject constructor(
     private var clearedOnOpen = false
 
     init {
-        viewModelScope.launch { readState.collect { reflag() } }
+        viewModelScope.launch { readState.collect { rebuildEntries() } }
+        viewModelScope.launch {
+            notificationPreferences.inboxGroupingEnabled.collect { enabled ->
+                if (_uiState.value.groupingEnabled != enabled) {
+                    _uiState.update { it.copy(groupingEnabled = enabled) }
+                    rebuildEntries()
+                }
+            }
+        }
         viewModelScope.launch {
             notificationPreferences.inboxReadTrackingEnabled.collect { enabled ->
                 _uiState.update { it.copy(readTrackingEnabled = enabled) }
                 // Switched on while the inbox is open: the record was dropped when it went off, so
                 // it needs placing again before the list can say what is new.
                 if (enabled) badgeStore.serverUnreadCount.value?.let { count -> anchor(count) }
-                reflag()
+                rebuildEntries()
             }
         }
         // An account this device has no record of needs AniList's unread count to place its first
@@ -133,6 +142,7 @@ class NotificationsViewModel @Inject constructor(
             NotificationsAction.Retry -> load(reset = true, isInitial = true)
             NotificationsAction.MarkAllRead -> markAllRead()
             is NotificationsAction.MarkRead -> markRead(action.key)
+            is NotificationsAction.MarkNotificationsRead -> markNotificationsRead(action.notificationIds)
             is NotificationsAction.AnswerFollowRequest -> answerFollowRequest(action.userId, action.accept)
         }
     }
@@ -167,14 +177,23 @@ class NotificationsViewModel @Inject constructor(
             if (it is FollowRequestNotification && it.user?.id == userId) it.copy(pending = false) else it
         }
         unfiltered = unfiltered.settled()
-        val flags = readState.value.takeIf { _uiState.value.readTrackingEnabled }
+        val state = _uiState.value
+        val activeRead = readState.value.takeIf { state.readTrackingEnabled }
         for ((filter, snapshot) in snapshots.toList()) {
             val items = snapshot.items.settled()
-            snapshots[filter] = snapshot.copy(items = items, entries = groupNotifications(items).flagUnread(flags))
+            snapshots[filter] = snapshot.copy(
+                items = items,
+                entries = buildNotificationEntries(items, activeRead, state.groupingEnabled)
+            )
         }
-        _uiState.update { state ->
-            val items = state.items.settled()
-            state.copy(items = items).withEntries(groupNotifications(items))
+        _uiState.update { current ->
+            val items = current.items.settled()
+            val entries = buildNotificationEntries(
+                items = items,
+                readState = readState.value.takeIf { current.readTrackingEnabled },
+                groupingEnabled = current.groupingEnabled
+            )
+            current.copy(items = items).withEntries(entries)
         }
     }
 
@@ -196,6 +215,15 @@ class NotificationsViewModel @Inject constructor(
         readStore.markRead(entry.all, known())
     }
 
+    private fun markNotificationsRead(notificationIds: List<Int>) {
+        if (!_uiState.value.readTrackingEnabled || notificationIds.isEmpty()) return
+        val idSet = notificationIds.toSet()
+        val allKnown = known()
+        val targets = allKnown.filter { it.id in idSet }
+        if (targets.isEmpty()) return
+        readStore.markRead(targets, allKnown)
+    }
+
     /** Everything loaded, across filters. Unread rows are the newest, so they are all in here. */
     private fun known(): List<Notification> =
         (unfiltered + _uiState.value.items).distinctBy { it.id }
@@ -207,21 +235,30 @@ class NotificationsViewModel @Inject constructor(
         readStore.anchor(unfiltered, serverUnreadCount, unfilteredHasMore)
     }
 
-    /** Re-applies read state to the visible list and to every filter held in reserve. */
-    private fun reflag() {
-        _uiState.update { it.withEntries(it.entries) }
-        val state = readState.value.takeIf { _uiState.value.readTrackingEnabled }
+    /** Rebuilds entries in memory for the visible list and every cached filter snapshot. */
+    private fun rebuildEntries() {
+        val current = _uiState.value
+        val activeRead = readState.value.takeIf { current.readTrackingEnabled }
+        val grouping = current.groupingEnabled
+        val rebuilt = buildNotificationEntries(current.items, activeRead, grouping)
+        _uiState.update { it.withEntries(rebuilt) }
         for ((filter, snapshot) in snapshots.toList()) {
-            snapshots[filter] = snapshot.copy(entries = snapshot.entries.flagUnread(state))
+            snapshots[filter] = snapshot.copy(
+                entries = buildNotificationEntries(snapshot.items, activeRead, grouping)
+            )
         }
     }
 
     private fun NotificationsUiState.withEntries(
         entries: List<NotificationEntry>
     ): NotificationsUiState {
-        val flagged = entries.flagUnread(readState.value.takeIf { readTrackingEnabled })
-        val (new, earlier) = flagged.partition { it.isUnread }
-        return copy(entries = flagged, newEntries = new, earlierEntries = earlier)
+        val (new, earlier) = entries.partition { it.isUnread }
+        return copy(
+            entries = entries,
+            newEntries = new,
+            earlierEntries = earlier,
+            unreadNotificationCount = new.sumOf { it.unreadCount }
+        )
     }
 
     private fun selectFilter(filter: NotificationFilter) {
@@ -315,12 +352,10 @@ class NotificationsViewModel @Inject constructor(
                     val state = _uiState.value
                     if (reset) fetchedFor(filter).fetched()
                     // Dedupe by id: new notifications push older ones across page boundaries, so a
-                    // page can re-deliver an item already held. Ungrouped rows key off "single_<id>",
-                    // and a duplicate id crashes the LazyColumn with a duplicate key.
+                    // page can re-deliver an item already held.
                     val merged =
                         if (reset) page.items
                         else (state.items + page.items).distinctBy { it.id }
-                    val grouped = withContext(Dispatchers.Default) { groupNotifications(merged) }
 
                     if (filter == NotificationFilter.ALL) {
                         unfiltered = merged
@@ -330,6 +365,12 @@ class NotificationsViewModel @Inject constructor(
                     if (resetCount) {
                         clearedOnOpen = true
                         badgeStore.markedAllRead()
+                    }
+
+                    val activeRead = readState.value.takeIf { _uiState.value.readTrackingEnabled }
+                    val grouping = _uiState.value.groupingEnabled
+                    val grouped = withContext(Dispatchers.Default) {
+                        buildNotificationEntries(merged, activeRead, grouping)
                     }
 
                     _uiState.update {
