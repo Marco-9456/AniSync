@@ -87,6 +87,12 @@ internal object PlayerPreferences {
     private const val CINEMATIC_RESOLUTION = "cinematic_resolution_percent"
     private const val STRETCH_SCALE = "stretch_scale"
     private const val REMEMBER_PLAYBACK_STATE = "remember_playback_state"
+    private const val SUBTITLE_SIZE = "subtitle_size"
+    private const val SUBTITLE_POSITION = "subtitle_position"
+    private const val SUBTITLE_OUTLINE = "subtitle_outline"
+    private const val SUBTITLE_OPACITY = "subtitle_opacity"
+    private const val SUBTITLE_OUTLINE_OPACITY = "subtitle_outline_opacity"
+    private const val SUBTITLE_BOLD = "subtitle_bold"
 
     private fun prefs(context: android.content.Context) =
         context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
@@ -137,6 +143,18 @@ internal object PlayerPreferences {
     fun setRememberPlaybackState(context: android.content.Context, value: Boolean) {
         prefs(context).edit().putBoolean(REMEMBER_PLAYBACK_STATE, value).apply()
     }
+    fun subtitleSize(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_SIZE, 5.5f).coerceIn(2.5f, 9f)
+    fun setSubtitleSize(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_SIZE, value.coerceIn(2.5f, 9f)).apply() }
+    fun subtitlePosition(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_POSITION, 0.08f).coerceIn(0.02f, 0.35f)
+    fun setSubtitlePosition(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_POSITION, value.coerceIn(0.02f, 0.35f)).apply() }
+    fun subtitleOutline(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE, 2f).coerceIn(0f, 4f)
+    fun setSubtitleOutline(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE, value.coerceIn(0f, 4f)).apply() }
+    fun subtitleOpacity(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OPACITY, 1f).coerceIn(0.1f, 1f)
+    fun setSubtitleOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OPACITY, value.coerceIn(0.1f, 1f)).apply() }
+    fun subtitleOutlineOpacity(context: android.content.Context) = prefs(context).getFloat(SUBTITLE_OUTLINE_OPACITY, 1f).coerceIn(0f, 1f)
+    fun setSubtitleOutlineOpacity(context: android.content.Context, value: Float) { prefs(context).edit().putFloat(SUBTITLE_OUTLINE_OPACITY, value.coerceIn(0f, 1f)).apply() }
+    fun subtitleBold(context: android.content.Context) = prefs(context).getBoolean(SUBTITLE_BOLD, false)
+    fun setSubtitleBold(context: android.content.Context, value: Boolean) { prefs(context).edit().putBoolean(SUBTITLE_BOLD, value).apply() }
     fun stretchScale(context: android.content.Context) = prefs(context).getFloat(STRETCH_SCALE, 1f).coerceIn(0.45f, 2.5f)
     fun setStretchScale(context: android.content.Context, value: Float) {
         prefs(context).edit().putFloat(STRETCH_SCALE, value.coerceIn(0.45f, 2.5f)).apply()
@@ -183,6 +201,14 @@ internal object FullscreenVideoBridge {
     val episodePopupEventId = mutableIntStateOf(0)
     var handledEpisodePopupEventId: Int = 0
     val youtubeVideoId = mutableStateOf<String?>(null)
+    val subtitleTracks = mutableStateOf<List<Map<String, Any?>>>(emptyList())
+    val selectedSubtitleLanguage = mutableStateOf<String?>(null)
+    val subtitleSize = mutableFloatStateOf(5.5f)
+    val subtitlePosition = mutableFloatStateOf(0.08f)
+    val subtitleOutline = mutableFloatStateOf(2f)
+    val subtitleOpacity = mutableFloatStateOf(1f)
+    val subtitleOutlineOpacity = mutableFloatStateOf(1f)
+    val subtitleBold = mutableStateOf(false)
 }
 
 /**
@@ -235,6 +261,12 @@ internal fun FullscreenVideoContent(
         FullscreenVideoBridge.cinematicVignette.floatValue = PlayerPreferences.cinematicVignette(context)
         FullscreenVideoBridge.cinematicZoom.floatValue = PlayerPreferences.cinematicZoom(context)
         FullscreenVideoBridge.cinematicResolutionPercent.floatValue = PlayerPreferences.cinematicResolutionPercent(context)
+        FullscreenVideoBridge.subtitleSize.floatValue = PlayerPreferences.subtitleSize(context)
+        FullscreenVideoBridge.subtitlePosition.floatValue = PlayerPreferences.subtitlePosition(context)
+        FullscreenVideoBridge.subtitleOutline.floatValue = PlayerPreferences.subtitleOutline(context)
+        FullscreenVideoBridge.subtitleOpacity.floatValue = PlayerPreferences.subtitleOpacity(context)
+        FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = PlayerPreferences.subtitleOutlineOpacity(context)
+        FullscreenVideoBridge.subtitleBold.value = PlayerPreferences.subtitleBold(context)
     }
     var displayMode by remember { mutableStateOf(PlayerPreferences.displayMode(context)) }
     // Seeded from the launch extra, then corrected off the player itself, so the fitted box tracks
@@ -530,7 +562,15 @@ internal fun FullscreenVideoContent(
                 onToggleFullscreen = closeFullscreenOnce,
                 onBack = closeFullscreenOnce,
                 openInYouTubeVideoId = FullscreenVideoBridge.youtubeVideoId.value,
-                controlsTransitionKey = mediaTransitionKey
+                controlsTransitionKey = mediaTransitionKey,
+                subtitleTracks = FullscreenVideoBridge.subtitleTracks.value,
+                onSelectSubtitle = { language ->
+                    FullscreenVideoBridge.selectedSubtitleLanguage.value = language
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, language == null)
+                        .apply { if (language != null) setPreferredTextLanguage(language) }
+                        .build()
+                }
             )
         }
     }
