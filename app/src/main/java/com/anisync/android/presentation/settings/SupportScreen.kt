@@ -86,8 +86,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.domain.Supporter
@@ -292,10 +290,7 @@ private fun SupportHero(onHeadlineBottom: (Int) -> Unit) {
 @Composable
 private fun DeveloperMark() {
     val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    val avatar = remember(context) {
-        ImageRequest.Builder(context).data(DEVELOPER_AVATAR_URL).crossfade(true).build()
-    }
+    val avatar = rememberDeveloperAvatar()
     val cookie = MaterialShapes.Cookie9Sided.fitted()
     val turn = rememberCookieTurn()
     Box(

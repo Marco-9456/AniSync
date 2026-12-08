@@ -85,8 +85,6 @@ import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.anisync.android.BuildConfig
 import com.anisync.android.R
 import com.anisync.android.presentation.util.LocalAppSettings
@@ -146,9 +144,6 @@ private class ExpressiveMorphShape(
 
 private enum class HeroState { Idle, Pressed, Revealed }
 
-/** The developer's GitHub picture, behind About's easter egg and on Support AniSync. */
-internal const val DEVELOPER_AVATAR_URL = "https://avatars.githubusercontent.com/u/41828058?v=4"
-
 // The thread AniList's own footer links as its community guidelines.
 private const val COMMUNITY_GUIDELINES_URL = "https://anilist.co/forum/thread/14"
 
@@ -160,13 +155,9 @@ private fun AboutHero(
     val haptics = rememberHapticFeedback()
     var heroState by remember { mutableStateOf(HeroState.Idle) }
 
-    // Preload the avatar image to ensure it's instantly available when the easter egg triggers
-    LaunchedEffect(Unit) {
-        val request = ImageRequest.Builder(context)
-            .data(DEVELOPER_AVATAR_URL)
-            .build()
-        context.imageLoader.enqueue(request)
-    }
+    // Preloaded, so the avatar is already in memory when the easter egg flips the logo over
+    val avatar = rememberDeveloperAvatar()
+    LaunchedEffect(avatar) { context.imageLoader.enqueue(avatar) }
 
     val transition = updateTransition(targetState = heroState, label = "HeroTransition")
 
@@ -302,10 +293,7 @@ private fun AboutHero(
                             .clip(ExpressiveMorphShape(vertices, roundness))
                     ) {
                         AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(DEVELOPER_AVATAR_URL)
-                                .crossfade(true)
-                                .build(),
+                            model = avatar,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
@@ -318,10 +306,7 @@ private fun AboutHero(
 
                     // Head Layer: Pops out of the shape
                     AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(DEVELOPER_AVATAR_URL)
-                            .crossfade(true)
-                            .build(),
+                        model = avatar,
                         contentDescription = stringResource(R.string.cd_developer_avatar),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
