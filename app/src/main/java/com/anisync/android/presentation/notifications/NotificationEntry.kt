@@ -9,11 +9,17 @@ import com.anisync.android.domain.ActivityReplyNotification
 import com.anisync.android.domain.ActivityReplySubscribedNotification
 import com.anisync.android.domain.ActivitySnapshot
 import com.anisync.android.domain.AiringNotification
+import com.anisync.android.domain.CharacterSubmissionUpdateNotification
 import com.anisync.android.domain.FollowRequestAcceptedNotification
 import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowingNotification
+import com.anisync.android.domain.MediaDataChangeNotification
+import com.anisync.android.domain.MediaDeletionNotification
+import com.anisync.android.domain.MediaMergeNotification
+import com.anisync.android.domain.MediaSubmissionUpdateNotification
 import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationReadState
+import com.anisync.android.domain.StaffSubmissionUpdateNotification
 import com.anisync.android.domain.ThreadCommentLikeNotification
 import com.anisync.android.domain.ThreadCommentMentionNotification
 import com.anisync.android.domain.ThreadCommentNotification
@@ -81,16 +87,7 @@ data class NotificationEntry(
         .sorted()
 
     /** Picks the richest ActivitySnapshot across all members of an activity group. */
-    fun bestActivitySnapshot(): ActivitySnapshot? = all.firstNotNullOfOrNull { n ->
-        when (n) {
-            is ActivityLikeNotification -> n.activity
-            is ActivityReplyNotification -> n.activity
-            is ActivityReplySubscribedNotification -> n.activity
-            is ActivityReplyLikeNotification -> n.activity
-            is ActivityMentionNotification -> n.activity
-            else -> null
-        }
-    }
+    fun bestActivitySnapshot(): ActivitySnapshot? = all.firstNotNullOfOrNull(::activitySnapshotOf)
 
     /** Picks a message preview if an ActivityMessageNotification is part of the group. */
     fun bestMessagePreview(): String? = all
@@ -219,6 +216,30 @@ private fun targetOf(n: Notification): Pair<String, NotificationGroupKind>? = wh
     is AiringNotification -> n.media?.id?.takeIf { it > 0 }?.let { "airing_$it" to NotificationGroupKind.AIRING }
     else -> null
 }
+
+/** The activity a notification is about, when it carries one. */
+private fun activitySnapshotOf(n: Notification): ActivitySnapshot? = when (n) {
+    is ActivityLikeNotification -> n.activity
+    is ActivityReplyNotification -> n.activity
+    is ActivityReplySubscribedNotification -> n.activity
+    is ActivityReplyLikeNotification -> n.activity
+    is ActivityMentionNotification -> n.activity
+    else -> null
+}
+
+/** The rich text a card flattens into previews, so a page can be parsed before it is shown. */
+internal fun Notification.richTextBodies(): List<String> = when (this) {
+    is ActivityMessageNotification -> listOfNotNull(messagePreview)
+    is ActivityNotification -> activitySnapshotOf(this)?.let { listOfNotNull(it.text, it.message) }.orEmpty()
+    is ThreadCommentNotification -> listOfNotNull(commentPreview)
+    is MediaDataChangeNotification -> listOf(reason)
+    is MediaMergeNotification -> listOf(reason)
+    is MediaDeletionNotification -> listOf(reason)
+    is MediaSubmissionUpdateNotification -> listOf(notes)
+    is StaffSubmissionUpdateNotification -> listOf(notes)
+    is CharacterSubmissionUpdateNotification -> listOf(notes)
+    else -> emptyList()
+}.filter { it.isNotBlank() }
 
 internal fun eventKindOf(n: Notification): NotificationEventKind? = when (n) {
     is ActivityMessageNotification -> NotificationEventKind.MESSAGE

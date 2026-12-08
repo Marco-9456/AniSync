@@ -349,4 +349,18 @@ class NotificationEntryTest {
         assertEquals(3, rows.size)
         assertTrue(rows.all { it is ExpandedNotificationRow.Event && it.kind == NotificationEventKind.LIKE })
     }
+
+    @Test
+    fun `rich text bodies list what the cards flatten and skip the rest`() {
+        val m = media(99)
+        val reply = ThreadCommentReplyNotification(1, NotificationType.THREAD_COMMENT_REPLY, 100, "replied", user(1), 42, "Ep 28", commentId = 301, commentPreview = "<p>Reply</p>")
+        val change = MediaDataChangeNotification(2, NotificationType.MEDIA_DATA_CHANGE, 100, "changed", "Reason A", 99, m)
+        val blank = MediaDataChangeNotification(3, NotificationType.MEDIA_DATA_CHANGE, 100, "changed", " ", 99, m)
+        val like = activityLike(id = 4, activityId = 7, createdAt = 100, u = user(2))
+
+        assertEquals(listOf("<p>Reply</p>"), reply.richTextBodies())
+        assertEquals(listOf("Reason A"), change.richTextBodies())
+        assertEquals(emptyList<String>(), blank.richTextBodies())
+        assertEquals(listOf("<p>Hello</p>"), like.richTextBodies())
+    }
 }

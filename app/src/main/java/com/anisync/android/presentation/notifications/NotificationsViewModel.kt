@@ -15,6 +15,7 @@ import com.anisync.android.domain.Notification
 import com.anisync.android.domain.NotificationFilter
 import com.anisync.android.domain.NotificationReadState
 import com.anisync.android.domain.Result
+import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.presentation.components.alert.ToastManager
 import com.anisync.android.presentation.components.alert.ToastType
 import com.anisync.android.presentation.util.RevisitCooldown
@@ -366,7 +367,11 @@ class NotificationsViewModel @Inject constructor(
                     }
 
                     val current = _uiState.value
-                    val grouped = withContext(Dispatchers.Default) { entriesFor(merged, current) }
+                    val grouped = withContext(Dispatchers.Default) {
+                        // Cards flatten these while composing, so the parse happens here instead.
+                        page.items.forEach { it.richTextBodies().forEach(RichTextPlainText::preview) }
+                        entriesFor(merged, current)
+                    }
 
                     _uiState.update {
                         it.copy(
