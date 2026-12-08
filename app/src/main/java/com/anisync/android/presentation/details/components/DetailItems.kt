@@ -389,7 +389,7 @@ fun RelationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
             .padding(bottom = dimensionResource(R.dimen.spacing_small))
     ) {
@@ -406,12 +406,12 @@ fun RelationItem(
                         clipInOverlayDuringTransition = OverlayClip(imageShape)
                     )
                     .clip(imageShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
             }
         } else {
             imageSizeModifier
                 .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
         }
 
         Box(modifier = Modifier.clip(imageShape)) {
@@ -478,7 +478,7 @@ fun RecommendationItem(
         modifier = modifier
             .then(widthModifier)
             .clip(imageShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .bouncyClickable(
                 onClick = onClick,
                 role = Role.Button,
@@ -489,7 +489,7 @@ fun RecommendationItem(
         Box(
             modifier = imageSizeModifier
                 .clip(imageShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
         ) {
             AsyncImage(
                 model = recommendation.cover.url() ?: recommendation.coverUrl,
