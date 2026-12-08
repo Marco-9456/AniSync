@@ -662,8 +662,7 @@ internal fun CloudStreamWatchContent(
                 }
             }
             // Keep the default episode card layout; alternative layouts were removed.
-            if (true) {
-displayedEpisodes.forEach { item ->
+            displayedEpisodes.forEach { item ->
                     val n = (item["episode"] as? Number)?.toInt()
                     val meta = n?.let { metadata[it] }
                     val rawEpisodeTitle = (meta?.title?.takeIf(String::isNotBlank) ?: item["name"]?.toString()?.takeIf(String::isNotBlank))?.takeUnless { Regex("\\bepisode\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) }
@@ -686,7 +685,6 @@ displayedEpisodes.forEach { item ->
                             if (watchProgress > 0f) Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))) { Box(Modifier.fillMaxWidth(watchProgress).height(2.dp).background(MaterialTheme.colorScheme.primary)) }
                         }
                     }
-            }
         }
     }
 
