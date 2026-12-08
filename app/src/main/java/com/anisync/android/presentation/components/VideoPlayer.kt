@@ -233,6 +233,17 @@ fun VideoPlayer(
     }
     LaunchedEffect(subtitleTracks) {
         FullscreenVideoBridge.subtitleTracks.value = subtitleTracks
+        if (FullscreenVideoBridge.selectedSubtitleLanguage.value !in subtitleTracks.mapNotNull { (it["lang"] ?: it["language"] ?: it["label"])?.toString() }) {
+            FullscreenVideoBridge.selectedSubtitleLanguage.value = null
+        }
+    }
+    LaunchedEffect(Unit) {
+        FullscreenVideoBridge.subtitleSize.floatValue = PlayerPreferences.subtitleSize(context)
+        FullscreenVideoBridge.subtitlePosition.floatValue = PlayerPreferences.subtitlePosition(context)
+        FullscreenVideoBridge.subtitleOutline.floatValue = PlayerPreferences.subtitleOutline(context)
+        FullscreenVideoBridge.subtitleOpacity.floatValue = PlayerPreferences.subtitleOpacity(context)
+        FullscreenVideoBridge.subtitleOutlineOpacity.floatValue = PlayerPreferences.subtitleOutlineOpacity(context)
+        FullscreenVideoBridge.subtitleBold.value = PlayerPreferences.subtitleBold(context)
     }
 
     var isMuted by remember { mutableStateOf(startMuted) }
