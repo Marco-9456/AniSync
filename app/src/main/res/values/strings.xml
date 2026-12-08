@@ -2440,6 +2440,14 @@
     <string name="notifications_media_gif_badge">GIF</string>
     <string name="notifications_media_author_prefix">%1$s: %2$s</string>
     <string name="notifications_media_with_detail">%1$s · %2$s</string>
+    <string name="notifications_update_watched_one">Watched episode %1$d</string>
+    <string name="notifications_update_watched_range">Watched episodes %1$d to %2$d</string>
+    <string name="notifications_update_rewatched_one">Rewatched episode %1$d</string>
+    <string name="notifications_update_rewatched_range">Rewatched episodes %1$d to %2$d</string>
+    <string name="notifications_update_read_one">Read chapter %1$d</string>
+    <string name="notifications_update_read_range">Read chapters %1$d to %2$d</string>
+    <string name="notifications_update_reread_one">Reread chapter %1$d</string>
+    <string name="notifications_update_reread_range">Reread chapters %1$d to %2$d</string>
     <!-- Site-wide media changes announced by AniList moderators -->
     <string name="notifications_item_media_added_fallback">A new title</string>
     <string name="notifications_item_media_added_context">was added to the site</string>

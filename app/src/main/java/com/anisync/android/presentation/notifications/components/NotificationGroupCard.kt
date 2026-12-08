@@ -100,6 +100,7 @@ import com.anisync.android.domain.CharacterSubmissionUpdateNotification
 import com.anisync.android.domain.FollowRequestAcceptedNotification
 import com.anisync.android.domain.FollowRequestNotification
 import com.anisync.android.domain.FollowingNotification
+import com.anisync.android.domain.ListUpdateVerb
 import com.anisync.android.domain.MediaDataChangeNotification
 import com.anisync.android.domain.MediaDeletionNotification
 import com.anisync.android.domain.MediaMergeNotification
@@ -114,6 +115,8 @@ import com.anisync.android.domain.ThreadLikeNotification
 import com.anisync.android.domain.ThreadNotification
 import com.anisync.android.domain.UnknownNotification
 import com.anisync.android.domain.User
+import com.anisync.android.domain.aniListWording
+import com.anisync.android.domain.countedListUpdate
 import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.domain.parser.RichTextPreview
 import com.anisync.android.domain.parser.RichTextPreviewMedia
@@ -1527,6 +1530,7 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
             userName = rep.user?.name
         )
         is ActivityLikeNotification -> singleActivityPayload(
+            res = res,
             user = rep.user,
             badgeKind = NotificationEventKind.LIKE,
             headline = res.getString(
@@ -1538,6 +1542,7 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
             activityId = rep.activityId
         )
         is ActivityReplyLikeNotification -> singleActivityPayload(
+            res = res,
             user = rep.user,
             badgeKind = NotificationEventKind.LIKE,
             headline = res.getString(R.string.notifications_item_liked_reply, actorName(res, rep.user)),
@@ -1545,6 +1550,7 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
             activityId = rep.activityId
         )
         is ActivityReplyNotification -> singleActivityPayload(
+            res = res,
             user = rep.user,
             badgeKind = NotificationEventKind.REPLY,
             headline = res.getString(
@@ -1556,6 +1562,7 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
             activityId = rep.activityId
         )
         is ActivityReplySubscribedNotification -> singleActivityPayload(
+            res = res,
             user = rep.user,
             badgeKind = NotificationEventKind.REPLY,
             headline = res.getString(
@@ -1566,6 +1573,7 @@ private fun NotificationEntry.toPayload(res: Resources, context: Context): Group
             activityId = rep.activityId
         )
         is ActivityMentionNotification -> singleActivityPayload(
+            res = res,
             user = rep.user,
             badgeKind = NotificationEventKind.MENTION,
             headline = res.getString(
@@ -1760,7 +1768,7 @@ private fun NotificationEntry.groupedActivityPayload(res: Resources, context: Co
     val listMedia = snapshot?.listMedia
     return GroupPayload(
         headline = headline,
-        insetContext = activityInsetContext(snapshot, messagePreview),
+        insetContext = activityInsetContext(res, snapshot, messagePreview),
         groupExpandLabel = res.getQuantityStringOrDefault(context, expandPlural, count, count),
         avatarBadgeKind = if (isMixed) null else singleKind,
         actors = actors,
@@ -1905,6 +1913,7 @@ private fun submissionPayload(
 )
 
 private fun singleActivityPayload(
+    res: Resources,
     user: User?,
     badgeKind: NotificationEventKind,
     headline: String,
@@ -1917,7 +1926,7 @@ private fun singleActivityPayload(
     if (isListWithMedia) {
         return GroupPayload(
             headline = headline,
-            insetContext = activityInsetContext(activity, null),
+            insetContext = activityInsetContext(res, activity, null),
             avatarBadgeKind = badgeKind,
             actors = listOfNotNull(user),
             fallbackIcon = Icons.Default.Person,
@@ -1928,7 +1937,7 @@ private fun singleActivityPayload(
             userName = user?.name
         )
     }
-    val (plain, html) = activitySubtitle(activity)
+    val (plain, html) = activitySubtitle(res, activity)
     val preview = html?.let(RichTextPlainText::preview)
     if (preview != null && preview.media != null) {
         return GroupPayload(
@@ -1989,6 +1998,7 @@ private fun threadCommentPayload(
 }
 
 private fun activityInsetContext(
+    res: Resources,
     activity: ActivitySnapshot?,
     messagePreview: String?
 ): InsetContextData? {
@@ -1996,7 +2006,7 @@ private fun activityInsetContext(
         when (activity.kind) {
             ActivityKind.ANIME_LIST, ActivityKind.MANGA_LIST -> {
                 val media = activity.listMedia
-                val statusLine = formatListStatusOnly(activity)
+                val statusLine = listUpdateLine(res, activity)
                 if (media != null) {
                     return InsetContextData(
                         title = media.title,
@@ -2004,8 +2014,7 @@ private fun activityInsetContext(
                         coverUrl = media.coverUrl
                     )
                 }
-                val fallback = formatListActivity(activity)
-                return fallback?.let { InsetContextData(bodyPlain = it) }
+                return statusLine?.let { InsetContextData(bodyPlain = it) }
             }
             ActivityKind.TEXT -> {
                 val html = activity.text?.takeIf { it.isNotBlank() } ?: return null
@@ -2198,35 +2207,32 @@ private fun activityNoun(
     }
 )
 
-private fun activitySubtitle(activity: ActivitySnapshot?): Pair<String?, String?> {
+private fun activitySubtitle(res: Resources, activity: ActivitySnapshot?): Pair<String?, String?> {
     if (activity == null) return null to null
     return when (activity.kind) {
         ActivityKind.TEXT -> null to activity.text?.takeIf { it.isNotBlank() }
         ActivityKind.MESSAGE -> null to activity.message?.takeIf { it.isNotBlank() }
-        ActivityKind.ANIME_LIST, ActivityKind.MANGA_LIST -> formatListActivity(activity) to null
+        ActivityKind.ANIME_LIST, ActivityKind.MANGA_LIST -> listUpdateLine(res, activity) to null
         ActivityKind.UNKNOWN -> null to null
     }
 }
 
-private fun formatListStatusOnly(activity: ActivitySnapshot): String? {
-    val rawStatus = activity.listStatus?.trim().orEmpty()
-    val progress = activity.listProgress?.trim().orEmpty()
-    if (rawStatus.isEmpty() && progress.isEmpty()) return null
-    val status = rawStatus.replaceFirstChar { it.uppercase() }
-    return if (progress.isNotEmpty()) "$status $progress".trim() else status
-}
-
-private fun formatListActivity(activity: ActivitySnapshot): String? {
-    val rawStatus = activity.listStatus?.trim().orEmpty()
-    val progress = activity.listProgress?.trim().orEmpty()
-    val title = activity.listMedia?.title.orEmpty()
-    if (rawStatus.isEmpty() && title.isEmpty()) return null
-    val status = rawStatus.replaceFirstChar { it.uppercase() }
-    return when {
-        progress.isNotEmpty() && title.isNotEmpty() -> "$status $progress of $title"
-        progress.isNotEmpty() -> "$status $progress".trim()
-        title.isNotEmpty() && status.isNotEmpty() -> "$status $title"
-        title.isNotEmpty() -> title
-        else -> status
+/**
+ * A list update as the inbox words it, "Watched episodes 1 to 3". Verbs without a count, such as
+ * completed, keep AniList's wording. Null when AniList sent neither.
+ */
+private fun listUpdateLine(res: Resources, activity: ActivitySnapshot): String? {
+    val status = activity.listStatus
+    val progress = activity.listProgress
+    val counted = countedListUpdate(status, progress)
+        ?: return aniListWording(status, progress).takeIf { it.isNotBlank() }
+    val (one, range) = when (counted.verb) {
+        ListUpdateVerb.WATCHED -> R.string.notifications_update_watched_one to R.string.notifications_update_watched_range
+        ListUpdateVerb.REWATCHED -> R.string.notifications_update_rewatched_one to R.string.notifications_update_rewatched_range
+        ListUpdateVerb.READ -> R.string.notifications_update_read_one to R.string.notifications_update_read_range
+        ListUpdateVerb.REREAD -> R.string.notifications_update_reread_one to R.string.notifications_update_reread_range
     }
+    val first = counted.range.first
+    val last = counted.range.last
+    return if (first == last) res.getString(one, first) else res.getString(range, first, last)
 }
