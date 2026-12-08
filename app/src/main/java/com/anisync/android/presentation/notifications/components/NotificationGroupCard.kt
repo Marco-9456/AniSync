@@ -178,6 +178,10 @@ fun NotificationGroupCard(
     }
 
     var expanded by rememberSaveable(entry.key) { mutableStateOf(false) }
+    if (entry.groupKind == NotificationGroupKind.FOLLOWS && isUnread && expanded) {
+        // A follow burst has no page to open, so opening it reads everyone in it. It keeps its place.
+        LaunchedEffect(entry.all.size) { onMarkNotificationsRead(entry.all.map { it.id }) }
+    }
     val containerColor = if (isUnread) {
         MaterialTheme.colorScheme.surfaceContainerHigh
     } else {
