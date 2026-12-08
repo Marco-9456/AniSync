@@ -22,7 +22,6 @@ import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -250,19 +249,6 @@ class VideoThumbnailCache @Inject constructor(@ApplicationContext private val co
         private const val MAX_MEM_ENTRIES = 128
         private const val MAX_DISK_THUMBS = 100
         private const val MAX_CONCURRENT_PROBES = 2
-    }
-}
-
-/** Formats a positive clip duration in milliseconds as `m:ss` or `h:mm:ss`. */
-fun formatVideoDuration(durationMs: Long): String {
-    val totalSeconds = ((durationMs + 500L) / 1000L).coerceAtLeast(1L)
-    val hours = totalSeconds / 3600L
-    val minutes = (totalSeconds % 3600L) / 60L
-    val seconds = totalSeconds % 60L
-    return if (hours > 0L) {
-        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.US, "%d:%02d", minutes, seconds)
     }
 }
 

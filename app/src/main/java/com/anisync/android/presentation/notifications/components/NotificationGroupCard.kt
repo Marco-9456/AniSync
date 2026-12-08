@@ -86,7 +86,6 @@ import coil3.gif.repeatCount
 import coil3.request.ImageRequest
 import com.anisync.android.R
 import com.anisync.android.data.media.VideoThumbnailCache
-import com.anisync.android.data.media.formatVideoDuration
 import com.anisync.android.domain.ActivityKind
 import com.anisync.android.domain.ActivityLikeNotification
 import com.anisync.android.domain.ActivityMentionNotification
@@ -128,6 +127,7 @@ import com.anisync.android.presentation.notifications.NotificationEventKind
 import com.anisync.android.presentation.notifications.NotificationGroupKind
 import com.anisync.android.presentation.notifications.NotificationTarget
 import com.anisync.android.presentation.notifications.buildExpandedRows
+import com.anisync.android.presentation.util.formatClipLength
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.emphasis
@@ -697,7 +697,8 @@ private fun InsetContextCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     val metaLine = when (media) {
-                        is RichTextPreviewMedia.Video -> videoThumb?.durationMs?.let(::formatVideoDuration)
+                        is RichTextPreviewMedia.Video -> videoThumb?.durationMs
+                            ?.let { formatClipLength(it, res.configuration.locales[0]) }
                         is RichTextPreviewMedia.Spoiler -> media.label
                         else -> null
                     }
@@ -2058,7 +2059,11 @@ private fun mediaSummaryLabel(
     val base = mediaPrimaryLabel(res, context, media)
     return when {
         media is RichTextPreviewMedia.Video && durationMs != null ->
-            res.getString(R.string.notifications_media_spoiler_labeled, base, formatVideoDuration(durationMs))
+            res.getString(
+                R.string.notifications_media_spoiler_labeled,
+                base,
+                formatClipLength(durationMs, res.configuration.locales[0])
+            )
         media is RichTextPreviewMedia.Spoiler && !media.label.isNullOrBlank() ->
             res.getString(R.string.notifications_media_spoiler_labeled, base, media.label)
         else -> base

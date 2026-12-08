@@ -73,6 +73,21 @@ fun formatCountdownAdaptive(totalSeconds: Int): String {
     }
 }
 
+/** A clock reading of [totalSeconds] in [locale]'s digits, "4:05", or "1:02:09" from an hour up. */
+fun formatClock(totalSeconds: Long, locale: Locale): String {
+    val seconds = totalSeconds.coerceAtLeast(0L)
+    val hours = seconds / 3600
+    return if (hours > 0) {
+        String.format(locale, "%d:%02d:%02d", hours, seconds % 3600 / 60, seconds % 60)
+    } else {
+        String.format(locale, "%d:%02d", seconds / 60, seconds % 60)
+    }
+}
+
+/** A clip's length on a label, rounded to the nearest second and never shown as 0:00. */
+fun formatClipLength(durationMs: Long, locale: Locale): String =
+    formatClock(((durationMs + 500) / 1000).coerceAtLeast(1), locale)
+
 /**
  * Compact human-readable number: 1234 -> "1.2K", 1500000 -> "1.5M".
  * Integer values stay integer ("1K" not "1.0K").

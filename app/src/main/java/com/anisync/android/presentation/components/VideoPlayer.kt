@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +92,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.ContentFrame
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.anisync.android.R
+import com.anisync.android.presentation.util.formatClock
 import com.anisync.android.presentation.util.shimmerEffect
 import kotlinx.coroutines.delay
 
@@ -712,6 +714,7 @@ internal fun VideoControlsOverlay(
                 }
 
                 // Bottom bar: elapsed · scrubber · duration · fullscreen toggle.
+                val locale = LocalConfiguration.current.locales[0]
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -721,7 +724,7 @@ internal fun VideoControlsOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = formatTime(positionMs),
+                        text = formatClock(positionMs / 1000, locale),
                         style = timeStyle,
                         color = Color.White
                     )
@@ -750,7 +753,7 @@ internal fun VideoControlsOverlay(
                     )
 
                     Text(
-                        text = formatTime(durationMs),
+                        text = formatClock(durationMs / 1000, locale),
                         style = timeStyle,
                         color = Color.White
                     )
@@ -769,12 +772,4 @@ internal fun VideoControlsOverlay(
             }
         }
     }
-}
-
-/** Formats a millisecond position as `m:ss` (or `0:00` when unknown). */
-internal fun formatTime(ms: Long): String {
-    val totalSeconds = (ms / 1000).coerceAtLeast(0)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%d:%02d".format(minutes, seconds)
 }

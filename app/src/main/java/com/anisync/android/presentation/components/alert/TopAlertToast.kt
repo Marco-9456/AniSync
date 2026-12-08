@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.formatClock
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -316,7 +317,7 @@ private fun CountdownLabel(remaining: State<Long>, accent: Color) {
     // composition is running under rather than the process default.
     val locale = LocalConfiguration.current.locales[0]
     Text(
-        text = String.format(locale, "%d:%02d", seconds / 60, seconds % 60),
+        text = formatClock(seconds, locale),
         style = MaterialTheme.typography.labelLarge,
         color = accent,
         modifier = Modifier
