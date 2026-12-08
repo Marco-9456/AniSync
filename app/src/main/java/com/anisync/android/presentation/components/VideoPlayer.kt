@@ -1406,8 +1406,7 @@ internal fun PlayerStatusVisuals(
                 // one uninterrupted second of loading or buffering.
                 if (showLoadingIndicator) {
                     LoadingIndicator(
-                        modifier = Modifier.size(48.dp),
-                        color = Color.White
+                        modifier = Modifier.size(48.dp)
                     )
                 }
             }
@@ -1423,9 +1422,8 @@ internal fun PlayerStatusVisuals(
                 contentAlignment = Alignment.Center
             ) {
                 LoadingIndicator(
-                    modifier = Modifier.size(48.dp),
-                    color = Color.White
-                )
+                        modifier = Modifier.size(48.dp)
+                    )
             }
         }
 
