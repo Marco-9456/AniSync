@@ -69,6 +69,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -1370,6 +1372,7 @@ internal fun PlayerSurface(
  * Non-interactive (except retry) status layer: loading skeleton, mid-playback buffering spinner, and
  * error card. Shared by the inline and fullscreen presentations.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlayerStatusVisuals(
     isLoading: Boolean,
@@ -1402,10 +1405,9 @@ internal fun PlayerStatusVisuals(
                 // Keep the loading background responsive, but only show the spinner after
                 // one uninterrupted second of loading or buffering.
                 if (showLoadingIndicator) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(36.dp),
-                        color = Color.White,
-                        strokeWidth = 3.dp
+                    LoadingIndicator(
+                        modifier = Modifier.size(48.dp),
+                        color = Color.White
                     )
                 }
             }
@@ -1420,19 +1422,10 @@ internal fun PlayerStatusVisuals(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.48f),
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(30.dp),
-                            color = Color.White,
-                            strokeWidth = 3.dp
-                        )
-                    }
-                }
+                LoadingIndicator(
+                    modifier = Modifier.size(48.dp),
+                    color = Color.White
+                )
             }
         }
 
