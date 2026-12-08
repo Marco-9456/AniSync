@@ -126,6 +126,9 @@ import android.graphics.Typeface
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import okhttp3.OkHttpClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.anisync.android.util.SubtitleTranslationUtils
 
 /** Maps provider language names/codes to ISO-639-1 tags understood by Media3. */
 internal fun normalizeSubtitleLanguage(value: String?): String {
@@ -263,7 +266,9 @@ fun VideoPlayer(
     }
     LaunchedEffect(subtitleTracks) {
         FullscreenVideoBridge.subtitleTracks.value = subtitleTracks
-        // Prefer Indonesian, then English. If neither exists, keep subtitles disabled.
+        FullscreenVideoBridge.translatedSubtitleAvailable.value = false
+        FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
+        // Prefer native Indonesian, then English while an automatic translation is prepared.
         FullscreenVideoBridge.selectedSubtitleLanguage.value = preferredSubtitleLanguage(subtitleTracks)
     }
     LaunchedEffect(Unit) {
@@ -422,6 +427,64 @@ fun VideoPlayer(
                 .build()
             exoPlayer.prepare()
             exoPlayer.playWhenReady = true
+
+            // If the provider has English but no Indonesian track, translate it in the background.
+            val hasNativeIndonesian = subtitleTracks.any { sub ->
+                normalizeSubtitleLanguage((sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()) == "id"
+            }
+            val englishTrack = subtitleTracks.firstOrNull { sub ->
+                normalizeSubtitleLanguage((sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()) == "en" &&
+                    ((sub["url"] ?: sub["file"] ?: sub["src"])?.toString()?.startsWith("http") == true)
+            }
+            if (!hasNativeIndonesian && englishTrack != null) {
+                val englishUrl = (englishTrack["url"] ?: englishTrack["file"] ?: englishTrack["src"]).toString()
+                FullscreenVideoBridge.translatedSubtitleAvailable.value = false
+                FullscreenVideoBridge.subtitleTranslationProgress.floatValue = 0f
+                val translatedFile = runCatching {
+                    withContext(Dispatchers.IO) {
+                        SubtitleTranslationUtils.translateEnglishSubtitle(
+                            context = context,
+                            url = englishUrl,
+                            headers = headers,
+                            httpClient = httpClient
+                        ) { percent ->
+                            FullscreenVideoBridge.subtitleTranslationProgress.floatValue = percent.toFloat()
+                        }
+                    }
+                }.getOrNull()
+
+                if (translatedFile != null &&
+                    exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == url
+                ) {
+                    val translatedMime = if (translatedFile.extension.equals("vtt", true)) "text/vtt" else "application/x-subrip"
+                    val translatedConfiguration = MediaItem.SubtitleConfiguration.Builder(android.net.Uri.fromFile(translatedFile))
+                        .setMimeType(translatedMime)
+                        .setLanguage("id")
+                        .setLabel("Indonesia (otomatis)")
+                        .setSelectionFlags(0)
+                        .build()
+                    val resumePosition = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    val shouldResume = exoPlayer.playWhenReady
+                    exoPlayer.setMediaItem(
+                        MediaItem.Builder()
+                            .setUri(url)
+                            .setMimeType(mimeType)
+                            .setSubtitleConfigurations(subtitleConfigurations + translatedConfiguration)
+                            .build(),
+                        resumePosition
+                    )
+                    exoPlayer.prepare()
+                    exoPlayer.playWhenReady = shouldResume
+                    exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        .setPreferredTextLanguage("id")
+                        .build()
+                    FullscreenVideoBridge.selectedSubtitleLanguage.value = "id"
+                    FullscreenVideoBridge.translatedSubtitleAvailable.value = true
+                }
+                delay(500L)
+                FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
+            }
         }
         // Restore after Media3 is ready; the player may already have been created with this URL.
         if (initialPositionMs > 0L) {
@@ -1278,6 +1341,24 @@ internal fun PlayerSurface(
             },
             modifier = Modifier.fillMaxSize()
         )
+        val translationProgress = FullscreenVideoBridge.subtitleTranslationProgress.floatValue
+        if (translationProgress >= 0f) {
+            Surface(
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = Color.Black.copy(alpha = 0.78f),
+                contentColor = Color.White
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(17.dp), strokeWidth = 2.dp)
+                    Text("Menerjemahkan subtitle… ${translationProgress.toInt()}%")
+                }
+            }
+        }
     }
 }
 
@@ -2064,6 +2145,11 @@ internal fun VideoControlsOverlay(
                                         Text("Subtitle")
                                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             TextButton(onClick = { onSelectSubtitle(null); poke() }) { Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == null) "✓ Mati" else "Mati") }
+                                            if (FullscreenVideoBridge.translatedSubtitleAvailable.value) {
+                                                TextButton(onClick = { onSelectSubtitle("id"); poke() }) {
+                                                    Text(if (FullscreenVideoBridge.selectedSubtitleLanguage.value == "id") "✓ Indonesia (otomatis)" else "Indonesia (otomatis)")
+                                                }
+                                            }
                                             subtitleTracks.mapNotNull { sub ->
                                                 val label = (sub["label"] ?: sub["lang"] ?: sub["language"])?.toString()?.takeIf(String::isNotBlank)
                                                 val lang = normalizeSubtitleLanguage((sub["lang"] ?: sub["language"] ?: sub["label"])?.toString())
