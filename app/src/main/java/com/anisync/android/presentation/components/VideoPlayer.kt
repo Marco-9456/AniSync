@@ -135,8 +135,8 @@ internal fun normalizeSubtitleLanguage(value: String?): String {
     val raw = value.orEmpty().trim().lowercase()
     val normalized = raw.substringBefore('(').substringBefore('[').trim()
     return when {
-        normalized == "id" || normalized.startsWith("indones") || normalized.startsWith("bahasa indonesia") -> "id"
-        normalized == "en" || normalized.startsWith("english") -> "en"
+        normalized == "id" || normalized == "in" || normalized == "ind" || normalized.startsWith("indones") || normalized.startsWith("bahasa indonesia") -> "id"
+        normalized == "en" || normalized == "eng" || normalized.startsWith("english") -> "en"
         normalized == "ja" || normalized.startsWith("japan") || normalized.startsWith("日本") -> "ja"
         normalized == "ko" || normalized.startsWith("korean") -> "ko"
         normalized == "zh" || normalized.startsWith("chinese") || normalized.startsWith("mandarin") -> "zh"
@@ -413,7 +413,10 @@ fun VideoPlayer(
                     .setSelectionFlags(0)
                     .build()
             }
-            val selectedLanguage = FullscreenVideoBridge.selectedSubtitleLanguage.value
+            FullscreenVideoBridge.translatedSubtitleAvailable.value = false
+            FullscreenVideoBridge.subtitleTranslationProgress.floatValue = -1f
+            val selectedLanguage = preferredSubtitleLanguage(subtitleTracks)
+            FullscreenVideoBridge.selectedSubtitleLanguage.value = selectedLanguage
             exoPlayer.setMediaItem(
                 MediaItem.Builder()
                     .setUri(url)
@@ -430,7 +433,8 @@ fun VideoPlayer(
 
             // If the provider has English but no Indonesian track, translate it in the background.
             val hasNativeIndonesian = subtitleTracks.any { sub ->
-                normalizeSubtitleLanguage((sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()) == "id"
+                normalizeSubtitleLanguage((sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()) == "id" &&
+                    ((sub["url"] ?: sub["file"] ?: sub["src"])?.toString()?.startsWith("http") == true)
             }
             val englishTrack = subtitleTracks.firstOrNull { sub ->
                 normalizeSubtitleLanguage((sub["lang"] ?: sub["language"] ?: sub["label"])?.toString()) == "en" &&
