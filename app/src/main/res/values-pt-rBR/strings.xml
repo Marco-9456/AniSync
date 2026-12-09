@@ -1051,7 +1051,7 @@
     <string name="themes_variant_subbed">Legendado</string>
     <string name="themes_variant_lyrics">Letras</string>
     <string name="themes_open_source">Abrir em AnimeThemes</string>
-    <string name="themes_attribution">Dados de tema e vídeo de AnimeThemes.moe</string>
+    <string name="themes_attribution">Dados do tema e vídeo por AnimeThemes.moe</string>
     <string name="themes_actions_label">Outro lugar</string>
     <string name="themes_action_youtube">YouTube</string>
     <string name="themes_action_animethemes">AnimeThemes</string>
@@ -2445,10 +2445,10 @@
     <string name="profile_read_more">Ler mais</string>
     <string name="profile_post_status">Postar um status</string>
     <string name="profile_overview_watching">Assistindo</string>
-    <string name="profile_row_finished">finalizado %1$s</string>
-    <string name="profile_row_updated">atualizado %1$s</string>
-    <string name="profile_row_started">iniciado %1$s</string>
-    <string name="profile_row_added">adicionado %1$s</string>
+    <string name="profile_row_finished">finalizado em %1$s</string>
+    <string name="profile_row_updated">atualizado em %1$s</string>
+    <string name="profile_row_started">iniciado em %1$s</string>
+    <string name="profile_row_added">adicionado em %1$s</string>
     <string name="profile_row_no_score">sem nota ainda</string>
     <string name="profile_row_not_started">não iniciado ainda</string>
     <string name="profile_list_loading">Carregando a lista</string>
@@ -2469,10 +2469,10 @@
     <string name="profile_list_sort">Ordenar</string>
     <string name="profile_list_score_floor_chip">%1$d ou mais</string>
     <string name="profile_order_updated">último atualizado primeiro</string>
-    <string name="profile_order_their_score">nota do usuário primeiro</string>
+    <string name="profile_order_their_score">maior nota do usuário primeiro</string>
     <string name="profile_order_score">nota mais alta primeiro</string>
-    <string name="profile_order_your_score">sua nota primeiro</string>
-    <string name="profile_order_average">nota média primeiro</string>
+    <string name="profile_order_your_score">sua nota mais alta primeiro</string>
+    <string name="profile_order_average">nota média mais alta primeiro</string>
     <string name="profile_order_popularity">mais popular primeiro</string>
     <string name="profile_order_release">lançamento mais novo primeiro</string>
     <string name="profile_order_added">adicionado mais recente primeiro</string>
