@@ -585,4 +585,111 @@
         <item quantity="many">de %d requisições nesse minuto</item>
         <item quantity="other">de %d requisições nesse minuto</item>
     </plurals>
+    <plurals name="onboarding_sync_entry_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="many">%1$d itens</item>
+        <item quantity="other">%1$d itens</item>
+    </plurals>
+    <plurals name="notifications_group_pill_mentions">
+        <item quantity="one">%d menção</item>
+        <item quantity="few">%d wzmianki</item>
+        <item quantity="many">%d menções</item>
+        <item quantity="other">%d menções</item>
+    </plurals>
+    <plurals name="notifications_group_pill_replies">
+        <item quantity="one">%d resposta</item>
+        <item quantity="few">%d odpowiedzi</item>
+        <item quantity="many">%d respostas</item>
+        <item quantity="other">%d respostas</item>
+    </plurals>
+    <plurals name="notifications_group_pill_messages">
+        <item quantity="one">%d mensagem</item>
+        <item quantity="few">%d wiadomości</item>
+        <item quantity="many">%d mensagens</item>
+        <item quantity="other">%d mensagens</item>
+    </plurals>
+    <plurals name="notifications_group_pill_comments">
+        <item quantity="one">%d comentário</item>
+        <item quantity="few">%d komentarze</item>
+        <item quantity="many">%d comentários</item>
+        <item quantity="other">%d comentários</item>
+    </plurals>
+    <plurals name="notifications_group_pill_likes">
+        <item quantity="one">%d curtida</item>
+        <item quantity="few">%d polubienia</item>
+        <item quantity="many">%d curtidas</item>
+        <item quantity="other">%d curtidas</item>
+    </plurals>
+    <plurals name="notifications_group_pill_followers">
+        <item quantity="one">%d seguidor</item>
+        <item quantity="few">%d obserwujących</item>
+        <item quantity="many">%d seguidores</item>
+        <item quantity="other">%d seguidores</item>
+    </plurals>
+    <plurals name="notifications_group_episodes_pill">
+        <item quantity="one">%d episódio</item>
+        <item quantity="few">%d odcinki</item>
+        <item quantity="many">%d episódios</item>
+        <item quantity="other">%d episódios</item>
+    </plurals>
+    <plurals name="notifications_group_expand_updates">
+        <item quantity="one">Mostrar %d atualização</item>
+        <item quantity="few">Pokaż %d aktualizacje</item>
+        <item quantity="many">Mostrar %d atualizações</item>
+        <item quantity="other">Mostrar %d atualizações</item>
+    </plurals>
+    <plurals name="notifications_group_expand_likes">
+        <item quantity="one">Mostrar %d curtida</item>
+        <item quantity="few">Pokaż %d polubienia</item>
+        <item quantity="many">Mostrar %d curtidas</item>
+        <item quantity="other">Mostrar %d curtidas</item>
+    </plurals>
+    <plurals name="notifications_group_expand_replies">
+        <item quantity="one">Mostrar %d resposta</item>
+        <item quantity="few">Pokaż %d odpowiedzi</item>
+        <item quantity="many">Mostrar %d respostas</item>
+        <item quantity="other">Mostrar %d respostas</item>
+    </plurals>
+    <plurals name="notifications_group_expand_comments">
+        <item quantity="one">Mostrar %d comentário</item>
+        <item quantity="few">Pokaż %d komentarze</item>
+        <item quantity="many">Mostrar %d comentários</item>
+        <item quantity="other">Mostrar %d comentários</item>
+    </plurals>
+    <plurals name="notifications_group_expand_people">
+        <item quantity="one">Mostrar %d pessoa</item>
+        <item quantity="few">Pokaż %d osoby</item>
+        <item quantity="many">Mostrar %d pessoas</item>
+        <item quantity="other">Mostrar %d pessoas</item>
+    </plurals>
+    <plurals name="notifications_group_more_comments">
+        <item quantity="one">mais %d comentário</item>
+        <item quantity="few">jeszcze %d komentarze</item>
+        <item quantity="many">mais %d comentários</item>
+        <item quantity="other">mais %d comentários</item>
+    </plurals>
+    <plurals name="notifications_media_videos">
+        <item quantity="one">Vídeo</item>
+        <item quantity="few">%d filmy</item>
+        <item quantity="many">%d vídeos</item>
+        <item quantity="other">%d vídeos</item>
+    </plurals>
+    <plurals name="notifications_media_youtube_videos">
+        <item quantity="one">Vídeo do YouTube</item>
+        <item quantity="few">%d film na YouTube</item>
+        <item quantity="many">%d vídeos do YouTube</item>
+        <item quantity="other">%d vídeos do YouTube</item>
+    </plurals>
+    <plurals name="notifications_media_photos">
+        <item quantity="one">Foto</item>
+        <item quantity="few">%d zdjęcia</item>
+        <item quantity="many">%d fotos</item>
+        <item quantity="other">%d fotos</item>
+    </plurals>
+    <plurals name="notifications_media_gifs">
+        <item quantity="one">GIF</item>
+        <item quantity="few">%d GIF-y</item>
+        <item quantity="many">%d GIFs</item>
+        <item quantity="other">%d GIFs</item>
+    </plurals>
 </resources>
