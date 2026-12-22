@@ -1,116 +1,102 @@
-# AniSync
-
 <p align="center">
   <img src=".github/hero.png" alt="AniSync, a native AniList client for Android" width="100%">
 </p>
 
 <p align="center">
-  <strong>A native Android client for AniList — track your anime and manga the way you want</strong>
+  <a href="https://github.com/Marco-9456/AniSync/releases/latest"><img src=".github/badges/badge-github.png" height="35" alt="GitHub Releases"></a>&nbsp;
+  <a href="https://f-droid.org/packages/com.anisync.android/"><img src=".github/badges/badge-fdroid.png" height="35" alt="F-Droid"></a>&nbsp;
+  <a href="#download"><img src=".github/badges/badge-android.png" height="35" alt="Android 8+"></a>&nbsp;
+  <a href="docs/CHANGELOG.md"><img src=".github/badges/badge-changelog.png" height="35" alt="Changelog"></a>&nbsp;
+  <a href="https://hosted.weblate.org/engage/anisync/"><img src=".github/badges/badge-weblate.png" height="35" alt="Weblate"></a>&nbsp;
+  <a href="LICENSE"><img src=".github/badges/badge-license.png" height="35" alt="GPLv3 License"></a>&nbsp;
+  <a href="https://github.com/Marco-9456/AniSync/stargazers"><img src=".github/badges/badge-stars.png" height="35" alt="Star on GitHub"></a>
+</p>
+
+AniSync is a native Android client for [AniList](https://anilist.co), written in Kotlin with Jetpack Compose and Material 3 Expressive. It runs on Android 8.0 (API 26) and newer, is free and open source with no ads or trackers, and is not affiliated with AniList.
+
+## Download
+
+AniSync is officially available in two places:
+
+- **[F-Droid](https://f-droid.org/packages/com.anisync.android/)**: Official F-Droid package with reproducible builds. Updates usually show up a few days after a GitHub release.
+- **[GitHub Releases](https://github.com/Marco-9456/AniSync/releases/latest)**: APKs go up as soon as a release is tagged. Includes a built-in updater (stable and pre-release channels) and works with [Obtainium](https://github.com/ImranR98/Obtainium).
+
+On GitHub, most modern Android phones use `arm64-v8a`. If you aren't sure what your device needs, install the `universal` APK. Avoid third-party APK mirror sites.
+
+See [CHANGELOG.md](docs/CHANGELOG.md) or the [releases page](https://github.com/Marco-9456/AniSync/releases) for full release notes.
+
+## Features
+
+- Anime and manga tracking across all AniList statuses and custom lists, with one-tap progress buttons on cards, scores (including advanced scoring), volumes, rewatches, watch priority, notes, and bulk editing.
+- Discovery and search for trending, seasonal, upcoming, and newly added titles, plus a weekly airing calendar and genre/tag filters.
+- Media, character, staff, and studio pages with dub-language voice actor filtering, reviews, recommendations, streaming links, and opening/ending previews via [AnimeThemes](https://animethemes.moe).
+- Following and global feeds, full AniList forums, direct messages, and follow requests, with rich-text formatting, spoiler tags, and image/GIF/video uploads.
+- Profiles with activity heatmaps, browsable lists, and side-by-side list comparison with other users.
+- Watch statistics, monthly and yearly story recaps generated locally on-device, and a Share Studio for exporting shareable cards.
+- Five home-screen widgets (Up Next, Airing Today, Weekly Calendar, Trending, and Watch Progress) and grouped airing, social, and forum notifications.
+- Multi-account switching, adaptive two-pane layouts on tablets and foldables, and optional app lock using your device's biometrics or screen lock.
+- Material 3 Expressive theming with dynamic color, pure-black AMOLED mode, custom palettes, artwork and profile tinting, and Expressive or Standard motion.
+- Data-usage controls for automatic refreshes, background polling intervals, and request pacing against AniList's rate limits.
+
+<p align="center">
+  <img src=".github/showcase.png" width="100%" alt="AniSync feature overview: library, artwork-tinted media details, discover, community and grouped notifications, profiles, stats and monthly recaps, and look and feel">
 </p>
 
 <p align="center">
-  <a href="https://www.android.com/"><img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat&logo=android&logoColor=white" alt="Platform"></a>
-  <a href="https://developer.android.com/about/versions/oreo/"><img src="https://img.shields.io/badge/Min%20SDK-26-blue?style=flat" alt="Min SDK"></a>
-  <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?style=flat&logo=kotlin&logoColor=white" alt="Kotlin"></a>
-  <a href="https://developer.android.com/jetpack/compose"><img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat&logo=jetpackcompose&logoColor=white" alt="Compose"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat" alt="License"></a>
+  <img src=".github/share-cards.png" width="100%" alt="AniSync Share Studio customizer, exported Bento share card, and November monthly recap story slide">
 </p>
 
-<p align="center">
-  <a href="https://github.com/Marco-9456/AniSync/releases"><img src="https://img.shields.io/github/downloads/Marco-9456/AniSync/total?style=flat&logo=github&color=brightgreen&label=Downloads" alt="Total Downloads"></a>
-  <a href="https://github.com/Marco-9456/AniSync/releases/latest"><img src="https://img.shields.io/github/v/release/Marco-9456/AniSync?style=flat&logo=github&label=Latest" alt="Latest Release"></a>
-  <a href="https://f-droid.org/packages/com.anisync.android/"><img alt="F-Droid Version" src="https://img.shields.io/f-droid/v/com.anisync.android?style=flat&logo=f-droid&logoColor=%239BB9CC&color=%23CC8F91"></a>
-  <a href="https://github.com/Marco-9456/AniSync/stargazers"><img src="https://img.shields.io/github/stars/Marco-9456/AniSync?style=flat&logo=github&color=yellow" alt="Stars"></a>
-  <a href="https://hosted.weblate.org/engage/anisync/"><img src="https://hosted.weblate.org/widget/anisync/app/svg-badge.svg" alt="Translation status"></a>
-</p>
+## Translations
 
-<p align="center">
-  <a href="https://ko-fi.com/marco_9456"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=flat&logo=ko-fi&logoColor=white" alt="Ko-Fi"></a>
-  <a href="https://github.com/sponsors/Marco-9456"><img src="https://img.shields.io/badge/GitHub-Sponsor-EA4AAA?style=flat&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors"></a>
-</p>
+AniSync is translated by the community on [Weblate](https://hosted.weblate.org/engage/anisync/). You can pick an app language independently of your phone's system language under **Settings > General > App language**.
 
-AniSync is a native Android app for [AniList.co](https://anilist.co) — a fast way to track your anime and manga, discover new stuff, and keep up with the community. No browser tab required.
+[![AniSync translation status on Weblate](https://hosted.weblate.org/widget/anisync/app/multi-auto.svg)](https://hosted.weblate.org/engage/anisync/)
 
-> [!NOTE]
-> AniSync is not affiliated with AniList. It's a third-party client built for the AniList community.
-
----
-
-<p align="center">
-  <img src=".github/showcase.png" width="100%" alt="AniSync screens: library, media details, discover, feed and forums, profile, home-screen widgets and notifications">
-</p>
-
-<p align="center">
-  <img src=".github/share-cards.png" width="100%" alt="AniSync share cards for media, characters, staff, reviews, favourites and stats">
-</p>
-
----
-
-## :sparkles: Features
-
-Everything you'd want from an AniList client, in one app:
-
-- **Tracking** — obviously. Statuses, scores, progress, notes, and custom lists for your anime and manga.
-- **Search & Discovery** — trending, seasonal, and upcoming titles, plus proper filters for when you know exactly what you're after.
-- **Media Details** — characters, voice actors, staff, trailers, reviews, recommendations, and where to watch.
-- **Feed** — see what your friends are watching and judge them accordingly.
-- **Forums** — browse, post, like, and subscribe without ever leaving the app.
-- **Stats** — nice charts that prove you watch too much anime.
-- **Widgets & Notifications** — airing schedules on your home screen and reminders before episodes drop.
-
----
-
-## :scroll: Changelog
-
-Curious what's new (or what broke and got fixed)? Check the [CHANGELOG](docs/CHANGELOG.md) or the [releases page](https://github.com/Marco-9456/AniSync/releases).
-
----
+To help translate or clean up wording, pick a language on [Weblate](https://hosted.weblate.org/engage/anisync/) and edit directly in the browser (no Git or coding setup needed). If your language isn't listed yet, request it in [GitHub Discussions](https://github.com/Marco-9456/AniSync/discussions).
 
 ## Contributing
 
-Contributions are welcome! Read [CONTRIBUTING.md](docs/CONTRIBUTING.md), fork, branch, and open a PR.
+Bug reports and feature requests belong in [GitHub Issues](https://github.com/Marco-9456/AniSync/issues). For questions or general discussion, use [GitHub Discussions](https://github.com/Marco-9456/AniSync/discussions).
 
----
+If you want to contribute code or build the app from source, check [CONTRIBUTING.md](docs/CONTRIBUTING.md) for setup, style conventions, and PR guidelines. Building locally doesn't require any API keys; `./gradlew assembleStableDebug` produces a debug build (`com.anisync.android.debug`) that installs alongside the release app.
 
-## License
+## Support
 
-This project's source code is licensed under the **GNU General Public License v3.0** — see the [LICENSE](LICENSE) file for details.
+AniSync is free, ad-free, and developed in my spare time. Tips are completely optional, with no perks or locked features attached.
 
-> [!WARNING]
-> **Brand & Naming Guidelines**
->
-> While the source code is freely available under the GPLv3, the **AniSync** name and brand identity are protected. Any derivative works — including forks and unofficial builds — are strictly prohibited from using "AniSync" as the name for an AniList client application.
+<p>
+  <a href="https://ko-fi.com/marco_9456"><img src=".github/badges/support-kofi.png" height="96" alt="Support on Ko-fi - Leave a one-off tip"></a>&nbsp;&nbsp;
+  <a href="https://github.com/sponsors/Marco-9456"><img src=".github/badges/support-github.png" height="96" alt="GitHub Sponsors - Tip through GitHub"></a>
+</p>
 
----
+Starring the repo, reporting bugs, or helping translate on Weblate helps just as much.
+
+## FAQ
+
+**Why isn't AniSync on the Play Store?**  
+I need MONEY <img src="https://files.catbox.moe/uqa4ad.jpg" width="50" alt="Dutch van der Linde">, and rent or a new laptop comes before paying Google.
+
+**Is it free? Are there ads or trackers?**  
+Yes, completely free and open source under GPLv3. No ads, analytics, or telemetry.
+
+**Is it safe to log in?**  
+Sign-in goes through AniList's official OAuth page, so AniSync never sees your password. Your access token is encrypted locally with AES-256-GCM and is only sent to AniList's API.
+
+**Will it come to iOS?**  
+Probably not. I don't want to port it with Compose Multiplatform, and learning Swift and SwiftUI isn't in my plans right now, so it's staying Android-only.
+
+**Why isn't AniSync on the AniList clients list?**  
+I submitted it to be listed, and a moderator turned it down, initially over the release thread and later because they thought the app was vibecoded. I asked how they came to that conclusion and didn't hear back. If another mod reviews the repo down the line and changes their mind, great; if not, no hard feelings. I still love AniList.
 
 ## Acknowledgments
 
-- [AniList](https://anilist.co) for the excellent GraphQL API
-- [Material Design 3](https://m3.material.io) for the design system
-- [Seal](https://github.com/JunkFood02/Seal) and [ReadYou](https://github.com/ReadYouApp/ReadYou) for UI/UX inspiration
-- The Android and Kotlin communities for amazing tools and libraries
+- [AniList](https://anilist.co) for its GraphQL API
+- [AnimeThemes](https://animethemes.moe) for opening and ending theme data
+- [Seal](https://github.com/JunkFood02/Seal) and [ReadYou](https://github.com/ReadYouApp/ReadYou) for UI inspiration
+- [Weblate](https://hosted.weblate.org/engage/anisync/) and everyone who has contributed code, bug reports, or translations
 
----
+## License
 
-## The FAQ
+AniSync's source code is licensed under the [GNU General Public License v3.0](LICENSE).
 
-* *Why isn't the app on the Play Store?*
-  * I need MONEY <img src="https://files.catbox.moe/uqa4ad.jpg" width="50" alt="DUTCH"> — and a new laptop or rent matters more to me than handing it to Google.
-* *Where do I actually get it, then?*
-  * F-Droid or the GitHub releases page — the badges up top link straight to both. That's it. No sketchy APK mirror sites, please.
-* *Is it free? Any ads or tracking?*
-  * Completely free and open source under GPLv3. No ads, no trackers, no analytics, no telemetry — I don't collect anything about you.
-* *Is it safe to log in?*
-  * Yep. Login goes through AniList's official OAuth, so the app never sees your password. Your access token is encrypted on-device with AES-256-GCM and only ever talks to AniList's API — nothing else.
-* *Why isn't the app on the AniList clients list?*
-  * It's a bit complicated, but long story short: a mod told me the app wasn't getting added because the release thread was AI-generated. I rewrote it, let them know, and then didn't hear anything for quite a while. When I followed up recently, the same mod now says the app is vibecoded, so they won't add it. I asked right away how they reached that conclusion — and never heard back again.
-
-  Getting told your first open-source project is "vibecoded" stung, not gonna lie. But whatever. If a mod with actual front-end and back-end experience reviews the app down the line and changes their mind, great; if not, no hard feelings either. I still love AniList :)
-* *Why another AniList client? Aren't there enough?*
-  * Maybe! But I wanted one that felt genuinely native and looked like a proper Material 3 app. Building it turned out to be way more fun than I expected, so here we are.
-* *Found a bug or want a feature?*
-  * Open an issue on GitHub. I actually read them and usually reply fast (see the vibecoded saga above). No promises on every feature, but good ideas tend to make it in.
-* *Can I help translate?*
-  * Please do — AniSync is on Weblate (badge's up top). Pick your language and go, no coding required.
-* *Will it ever come to iOS?*
-  * Probably not. Compose Multiplatform exists, but I don't want to touch it — every multiplatform app I've tried ran noticeably worse than native Android, since the iOS side wasn't native. Unless I actually learn Swift and SwiftUI (not happening any time soon), it's staying Android-only.
+While the source code is free to fork and modify under GPLv3, the **AniSync** name and branding are reserved. Forks and unofficial builds may not use "AniSync" as the name for an AniList client.
