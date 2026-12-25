@@ -1,3 +1,678 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="episodes_behind">
+        <item quantity="one">%d EP PENDENTE</item>
+        <item quantity="many">%d EPS PENDENTES</item>
+        <item quantity="other">%d EPS PENDENTES</item>
+    </plurals>
+    <plurals name="time_days">
+        <item quantity="one">%dd</item>
+        <item quantity="many">%dd</item>
+        <item quantity="other">%dd</item>
+    </plurals>
+    <plurals name="time_hours">
+        <item quantity="one">%dh</item>
+        <item quantity="many">%dh</item>
+        <item quantity="other">%dh</item>
+    </plurals>
+    <plurals name="time_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="many">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <plurals name="stats_unit_anime">
+        <item quantity="one">anime</item>
+        <item quantity="many">animes</item>
+        <item quantity="other">animes</item>
+    </plurals>
+    <plurals name="stats_unit_manga">
+        <item quantity="one">mangá</item>
+        <item quantity="many">mangás</item>
+        <item quantity="other">mangás</item>
+    </plurals>
+    <plurals name="stats_hours">
+        <item quantity="one">%d hora</item>
+        <item quantity="many">%d horas</item>
+        <item quantity="other">%d horas</item>
+    </plurals>
+    <plurals name="stats_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <plurals name="stats_hero_chapters_read">
+        <item quantity="one">%1$s capítulo lido</item>
+        <item quantity="many">%1$s capítulos lidos</item>
+        <item quantity="other">%1$s capítulos lidos</item>
+    </plurals>
+    <plurals name="stats_hero_stale">
+        <item quantity="one">O AniList recalcula esses dados a cada dois dias mais ou menos, então uma alteração desta semana ainda não aparece.</item>
+        <item quantity="many">O AniList recalcula esses dados a cada dois dias mais ou menos, então as %d alterações desta semana ainda não aparecem.</item>
+        <item quantity="other">O AniList recalcula esses dados a cada dois dias mais ou menos, então as %d alterações desta semana ainda não aparecem.</item>
+    </plurals>
+    <plurals name="stats_day_streak">
+        <item quantity="one">dia seguido</item>
+        <item quantity="many">dias seguidos</item>
+        <item quantity="other">dias seguidos</item>
+    </plurals>
+    <plurals name="stats_active_days">
+        <item quantity="one">dia ativo</item>
+        <item quantity="many">dias ativos</item>
+        <item quantity="other">dias ativos</item>
+    </plurals>
+    <plurals name="stats_busiest_on_count">
+        <item quantity="one">Mais ativo às %1$s, %2$d atividade</item>
+        <item quantity="many">Mais ativo às %1$s, %2$d atividades</item>
+        <item quantity="other">Mais ativo às %1$s, %2$d atividades</item>
+    </plurals>
+    <plurals name="stats_teaser_top_genre">
+        <item quantity="one">o seu top gênero, %d título</item>
+        <item quantity="many">o seu top gênero, %d títulos</item>
+        <item quantity="other">o seu top gênero, %d títulos</item>
+    </plurals>
+    <plurals name="stats_teaser_top_genre_other">
+        <item quantity="one">top gênero do usuário, %d título</item>
+        <item quantity="many">top gênero do usuário, %d títulos</item>
+        <item quantity="other">top gênero do usuário, %d títulos</item>
+    </plurals>
+    <plurals name="stats_teaser_century">
+        <item quantity="one">um século de anime, %1$s década</item>
+        <item quantity="many">um século de anime, %1$s décadas</item>
+        <item quantity="other">um século de anime, %1$s décadas</item>
+    </plurals>
+    <plurals name="stats_teaser_decades_peak">
+        <item quantity="one">%1$s década, pico em %2$s</item>
+        <item quantity="many">%1$s décadas, pico em %2$s</item>
+        <item quantity="other">%1$s décadas, pico em %2$s</item>
+    </plurals>
+    <plurals name="stats_roles">
+        <item quantity="one">%d cargo</item>
+        <item quantity="many">%d cargos</item>
+        <item quantity="other">%d cargos</item>
+    </plurals>
+    <plurals name="stats_weekday_share">
+        <item quantity="one">%1$s da sua única atividade.</item>
+        <item quantity="many">%1$s das suas %2$s atividades.</item>
+        <item quantity="other">%1$s das suas %2$s atividades.</item>
+    </plurals>
+    <plurals name="stats_weekday_share_other">
+        <item quantity="one">%1$s da única atividade do usuário.</item>
+        <item quantity="many">%1$s de %2$s atividades do usuário.</item>
+        <item quantity="other">%1$s de %2$s atividades do usuário.</item>
+    </plurals>
+    <plurals name="stats_busiest_day_detail">
+        <item quantity="one">%d atividade. Toque para ver qual foi.</item>
+        <item quantity="many">%d atividades. Toque para ver quais foram.</item>
+        <item quantity="other">%d atividades. Toque para ver quais foram.</item>
+    </plurals>
+    <plurals name="stats_spread_count">
+        <item quantity="one">%1$s nota %2$s</item>
+        <item quantity="many">%1$s notas %2$s</item>
+        <item quantity="other">%1$s notas %2$s</item>
+    </plurals>
+    <plurals name="stats_spread_perfect">
+        <item quantity="one">%1$s nota 100 perfeita</item>
+        <item quantity="many">%1$s notas 100 perfeitas</item>
+        <item quantity="other">%1$s notas 100 perfeitas</item>
+    </plurals>
+    <plurals name="stats_best_rated">
+        <item quantity="one">Melhor avaliado, com %d título ou mais</item>
+        <item quantity="many">Melhores avaliados, com %d títulos ou mais</item>
+        <item quantity="other">Melhores avaliados, com %d títulos ou mais</item>
+    </plurals>
+    <plurals name="stats_tags_show_more">
+        <item quantity="one">Mostrar mais %d</item>
+        <item quantity="many">Mostrar mais %d</item>
+        <item quantity="other">Mostrar mais %d</item>
+    </plurals>
+    <plurals name="stats_unit_days">
+        <item quantity="one">dia</item>
+        <item quantity="many">dias</item>
+        <item quantity="other">dias</item>
+    </plurals>
+    <plurals name="stats_unit_hours">
+        <item quantity="one">hora</item>
+        <item quantity="many">horas</item>
+        <item quantity="other">horas</item>
+    </plurals>
+    <plurals name="stats_unit_minutes">
+        <item quantity="one">minuto</item>
+        <item quantity="many">minutos</item>
+        <item quantity="other">minutos</item>
+    </plurals>
+    <plurals name="stats_unit_chapters">
+        <item quantity="one">capítulo</item>
+        <item quantity="many">capítulos</item>
+        <item quantity="other">capítulos</item>
+    </plurals>
+    <plurals name="stats_hours_total">
+        <item quantity="one">%1$s hora</item>
+        <item quantity="many">%1$s horas</item>
+        <item quantity="other">%1$s horas</item>
+    </plurals>
+    <plurals name="stats_episodes_total">
+        <item quantity="one">%1$s episódio</item>
+        <item quantity="many">%1$s episódios</item>
+        <item quantity="other">%1$s episódios</item>
+    </plurals>
+    <plurals name="stats_hero_volumes">
+        <item quantity="one">%1$s volume</item>
+        <item quantity="many">%1$s volumes</item>
+        <item quantity="other">%1$s volumes</item>
+    </plurals>
+    <plurals name="stats_works">
+        <item quantity="one">%1$s trabalho</item>
+        <item quantity="many">%1$s trabalhos</item>
+        <item quantity="other">%1$s trabalhos</item>
+    </plurals>
+    <plurals name="stats_titles">
+        <item quantity="one">%1$s título</item>
+        <item quantity="many">%1$s títulos</item>
+        <item quantity="other">%1$s títulos</item>
+    </plurals>
+    <plurals name="stats_chapters_short">
+        <item quantity="one">%1$s capítulo</item>
+        <item quantity="many">%1$s capítulos</item>
+        <item quantity="other">%1$s capítulos</item>
+    </plurals>
+    <plurals name="stats_length_episodes">
+        <item quantity="one">%d episódio</item>
+        <item quantity="many">%d episódios</item>
+        <item quantity="other">%d episódios</item>
+    </plurals>
+    <plurals name="stats_length_chapters">
+        <item quantity="one">%d capítulo</item>
+        <item quantity="many">%d capítulos</item>
+        <item quantity="other">%d capítulos</item>
+    </plurals>
+    <plurals name="stats_lengths_unknown">
+        <item quantity="one">%d título ainda não tem contagem de episódios no AniList.</item>
+        <item quantity="many">%d títulos ainda não tem contagem de episódios no AniList.</item>
+        <item quantity="other">%d títulos ainda não tem contagem de episódios no AniList.</item>
+    </plurals>
+    <plurals name="stats_lengths_unknown_manga">
+        <item quantity="one">%d título ainda não tem contagem de capítulos no AniList.</item>
+        <item quantity="many">%d títulos ainda não tem contagem de capítulos no AniList.</item>
+        <item quantity="other">%d títulos ainda não tem contagem de capítulos no AniList.</item>
+    </plurals>
+    <plurals name="stats_eras_decades_anime">
+        <item quantity="one">%1$s década de anime.</item>
+        <item quantity="many">%1$s décadas de anime.</item>
+        <item quantity="other">%1$s décadas de anime.</item>
+    </plurals>
+    <plurals name="stats_eras_decades_manga">
+        <item quantity="one">%1$s década de mangá.</item>
+        <item quantity="many">%1$s décadas de mangá.</item>
+        <item quantity="other">%1$s décadas de mangá.</item>
+    </plurals>
+    <plurals name="stats_eras_peak_titles">
+        <item quantity="one">pico, %1$s título</item>
+        <item quantity="many">pico, %1$s títulos</item>
+        <item quantity="other">pico, %1$s títulos</item>
+    </plurals>
+    <plurals name="stats_spread_focused_body">
+        <item quantity="one">As suas notas estão bem próximas, a maioria a %1$d ponto de %2$s.</item>
+        <item quantity="many">As suas notas estão bem próximas, a maioria a %1$d pontos de %2$s.</item>
+        <item quantity="other">As suas notas estão bem próximas, a maioria a %1$d pontos de %2$s.</item>
+    </plurals>
+    <plurals name="stats_spread_focused_body_other">
+        <item quantity="one">As notas do usuário estão bem próximas, a maioria a %1$d ponto de %2$s.</item>
+        <item quantity="many">As notas do usuário estão bem próximas, a maioria a %1$d pontos de %2$s.</item>
+        <item quantity="other">As notas do usuário estão bem próximas, a maioria a %1$d pontos de %2$s.</item>
+    </plurals>
+    <plurals name="stats_spread_balanced_body">
+        <item quantity="one">A maioria das suas notas ficam entre %1$d ponto da sua média de %2$s.</item>
+        <item quantity="many">A maioria das suas notas ficam entre %1$d pontos da sua média de %2$s.</item>
+        <item quantity="other">A maioria das suas notas ficam entre %1$d pontos da sua média de %2$s.</item>
+    </plurals>
+    <plurals name="stats_spread_balanced_body_other">
+        <item quantity="one">A maioria das notas do utilizador ficam entre %1$d ponto da sua média de %2$s.</item>
+        <item quantity="many">A maioria das notas do utilizador ficam entre %1$d pontos da sua média de %2$s.</item>
+        <item quantity="other">A maioria das notas do utilizador ficam entre %1$d pontos da sua média de %2$s.</item>
+    </plurals>
+    <plurals name="a11y_timeline_bar">
+        <item quantity="one">%1$d, %2$d título</item>
+        <item quantity="many">%1$d, %2$d títulos</item>
+        <item quantity="other">%1$d, %2$d títulos</item>
+    </plurals>
+    <plurals name="share_progress_episodes_of">
+        <item quantity="one">%1$s de %2$s episódio</item>
+        <item quantity="many">%1$s de %2$s episódios</item>
+        <item quantity="other">%1$s de %2$s episódios</item>
+    </plurals>
+    <plurals name="share_progress_chapters_of">
+        <item quantity="one">%1$s de %2$s capítulo</item>
+        <item quantity="many">%1$s de %2$s capítulos</item>
+        <item quantity="other">%1$s de %2$s capítulos</item>
+    </plurals>
+    <plurals name="share_media_episode_count">
+        <item quantity="one">%1$s episódio</item>
+        <item quantity="many">%1$s episódios</item>
+        <item quantity="other">%1$s episódios</item>
+    </plurals>
+    <plurals name="share_media_chapter_count">
+        <item quantity="one">%1$s capítulo</item>
+        <item quantity="many">%1$s capítulos</item>
+        <item quantity="other">%1$s capítulos</item>
+    </plurals>
+    <plurals name="share_duration_days">
+        <item quantity="one">%1$s dia</item>
+        <item quantity="many">%1$s dias</item>
+        <item quantity="other">%1$s dias</item>
+    </plurals>
+    <plurals name="share_duration_hours">
+        <item quantity="one">%1$s hora</item>
+        <item quantity="many">%1$s horas</item>
+        <item quantity="other">%1$s horas</item>
+    </plurals>
+    <plurals name="share_stats_sentence_manga">
+        <item quantity="one">mangá, %1$s capítulo lido</item>
+        <item quantity="many">mangá, %1$s capítulos lidos</item>
+        <item quantity="other">mangá, %1$s capítulos lidos</item>
+    </plurals>
+    <plurals name="share_stats_title_count">
+        <item quantity="one">%1$s título</item>
+        <item quantity="many">%1$s títulos</item>
+        <item quantity="other">%1$s títulos</item>
+    </plurals>
+    <plurals name="share_favourites_count">
+        <item quantity="one">%1$s favorito</item>
+        <item quantity="many">%1$s favoritos</item>
+        <item quantity="other">%1$s favoritos</item>
+    </plurals>
+    <plurals name="share_known_for_more">
+        <item quantity="one">e em mais %1$s título</item>
+        <item quantity="many">e em mais %1$s títulos</item>
+        <item quantity="other">e em mais %1$s títulos</item>
+    </plurals>
+    <plurals name="share_review_helpful">
+        <item quantity="one">%1$s · %2$s achou útil</item>
+        <item quantity="many">%1$s · %2$s acharam útil</item>
+        <item quantity="other">%1$s · %2$s acharam útil</item>
+    </plurals>
+    <plurals name="share_recap_episodes_word">
+        <item quantity="one">episódio</item>
+        <item quantity="many">episódios</item>
+        <item quantity="other">episódios</item>
+    </plurals>
+    <plurals name="share_recap_titles_word">
+        <item quantity="one">título</item>
+        <item quantity="many">títulos</item>
+        <item quantity="other">títulos</item>
+    </plurals>
+    <plurals name="share_recap_finished_word">
+        <item quantity="one">finalizado</item>
+        <item quantity="many">finalizados</item>
+        <item quantity="other">finalizados</item>
+    </plurals>
+    <plurals name="share_recap_episode_count">
+        <item quantity="one">%1$s episódio</item>
+        <item quantity="many">%1$s episódios</item>
+        <item quantity="other">%1$s episódios</item>
+    </plurals>
+    <plurals name="share_recap_hour_count">
+        <item quantity="one">%1$s hora</item>
+        <item quantity="many">%1$s horas</item>
+        <item quantity="other">%1$s horas</item>
+    </plurals>
+    <plurals name="share_recap_busiest_month">
+        <item quantity="one">%1$s foi o seu mês mais ativo: %2$s episódio.</item>
+        <item quantity="many">%1$s foi o seu mês mais ativo: %2$s episódios.</item>
+        <item quantity="other">%1$s foi o seu mês mais ativo: %2$s episódios.</item>
+    </plurals>
+    <plurals name="share_recap_manga_chapters">
+        <item quantity="one">capítulo de mangá</item>
+        <item quantity="many">capítulos de mangá</item>
+        <item quantity="other">capítulos de mangá</item>
+    </plurals>
+    <plurals name="recap_opener_franchise">
+        <item quantity="one">%1$s, %2$s e %3$s %4$s elemento.</item>
+        <item quantity="many">%1$s, %2$s e %3$s %4$s elementos.</item>
+        <item quantity="other">%1$s, %2$s e %3$s %4$s elementos.</item>
+    </plurals>
+    <plurals name="recap_hour_count">
+        <item quantity="one">%1$s hora</item>
+        <item quantity="many">%1$s horas</item>
+        <item quantity="other">%1$s horas</item>
+    </plurals>
+    <plurals name="recap_minute_count">
+        <item quantity="one">%1$s minuto</item>
+        <item quantity="many">%1$s minutos</item>
+        <item quantity="other">%1$s minutos</item>
+    </plurals>
+    <plurals name="recap_day_count">
+        <item quantity="one">%1$s dia</item>
+        <item quantity="many">%1$s dias</item>
+        <item quantity="other">%1$s dias</item>
+    </plurals>
+    <plurals name="recap_franchise_took">
+        <item quantity="one">Com %1$s, a franquia representou %2$s do seu %3$s título.</item>
+        <item quantity="many">Com %1$s, a franquia representou %2$s dos seus %3$s títulos.</item>
+        <item quantity="other">Com %1$s, a franquia representou %2$s dos seus %3$s títulos.</item>
+    </plurals>
+    <plurals name="recap_franchise_named_took">
+        <item quantity="one">%1$s representou %2$s do seu %3$s título.</item>
+        <item quantity="many">%1$s representou %2$s dos seus %3$s títulos.</item>
+        <item quantity="other">%1$s representou %2$s dos seus %3$s títulos.</item>
+    </plurals>
+    <plurals name="recap_note_shorts_film">
+        <item quantity="one">Ordenado por tempo, então %1$s curta de %2$s minutos nunca fica à frente de um longa-metragem.</item>
+        <item quantity="many">Ordenado por tempo, então %1$s curtas de %2$s minutos nunca ficam à frente de um longa-metragem.</item>
+        <item quantity="other">Ordenado por tempo, então %1$s curtas de %2$s minutos nunca ficam à frente de um longa-metragem.</item>
+    </plurals>
+    <plurals name="recap_note_shorts">
+        <item quantity="one">Ordenado por tempo, então %1$s curta de %2$s minutos nunca fica à frente de um episódio completo.</item>
+        <item quantity="many">Ordenado por tempo, então %1$s curtas de %2$s minutos nunca ficam à frente de um episódio completo.</item>
+        <item quantity="other">Ordenado por tempo, então %1$s curtas de %2$s minutos nunca ficam à frente de um episódio completo.</item>
+    </plurals>
+    <plurals name="recap_started_count">
+        <item quantity="one">e começou %1$s</item>
+        <item quantity="many">e começou %1$s</item>
+        <item quantity="other">e começou %1$s</item>
+    </plurals>
+    <plurals name="recap_more_finished">
+        <item quantity="one">E mais %1$s, %2$s</item>
+        <item quantity="many">E mais %1$s, de %2$s a %3$s</item>
+        <item quantity="other">E mais %1$s, de %2$s a %3$s</item>
+    </plurals>
+    <plurals name="recap_days_with_anime">
+        <item quantity="one">%1$s dia com anime</item>
+        <item quantity="many">%1$s dias com anime</item>
+        <item quantity="other">%1$s dias com anime</item>
+    </plurals>
+    <plurals name="recap_days_in_a_row">
+        <item quantity="one">%1$s dia em sequência</item>
+        <item quantity="many">%1$s dias em sequência</item>
+        <item quantity="other">%1$s dias em sequência</item>
+    </plurals>
+    <plurals name="recap_of_your_episodes">
+        <item quantity="one">%1$s do seu único episódio</item>
+        <item quantity="many">%1$s dos seus %2$s episódios</item>
+        <item quantity="other">%1$s dos seus %2$s episódios</item>
+    </plurals>
+    <plurals name="recap_kept_up">
+        <item quantity="one">Acompanhou %1$s anime enquanto era exibido</item>
+        <item quantity="many">Acompanhou %1$s animes enquanto eram exibidos</item>
+        <item quantity="other">Acompanhou %1$s animes enquanto eram exibidos</item>
+    </plurals>
+    <plurals name="recap_manga_chapter_count">
+        <item quantity="one">%1$s capítulo de mangá</item>
+        <item quantity="many">%1$s capítulos de mangá</item>
+        <item quantity="other">%1$s capítulos de mangá</item>
+    </plurals>
+    <plurals name="recap_quietest_month">
+        <item quantity="one">%1$s foi o mês mais tranquilo, com %2$s episódio.</item>
+        <item quantity="many">%1$s foi o mês mais tranquilo, com %2$s episódios.</item>
+        <item quantity="other">%1$s foi o mês mais tranquilo, com %2$s episódios.</item>
+    </plurals>
+    <plurals name="recap_episodes_so_far">
+        <item quantity="one">%1$s episódio até agora.</item>
+        <item quantity="many">%1$s episódios até agora.</item>
+        <item quantity="other">%1$s episódios até agora.</item>
+    </plurals>
+    <plurals name="recap_episodes_so_far_short">
+        <item quantity="one">%1$s episódio até agora</item>
+        <item quantity="many">%1$s episódios até agora</item>
+        <item quantity="other">%1$s episódios até agora</item>
+    </plurals>
+    <plurals name="recap_finished_so_far">
+        <item quantity="one">%1$s título finalizado até agora.</item>
+        <item quantity="many">%1$s títulos finalizados até agora.</item>
+        <item quantity="other">%1$s títulos finalizados até agora.</item>
+    </plurals>
+    <plurals name="recap_finished_chip">
+        <item quantity="one">%1$s finalizado</item>
+        <item quantity="many">%1$s finalizados</item>
+        <item quantity="other">%1$s finalizados</item>
+    </plurals>
+    <plurals name="recap_updates_chip">
+        <item quantity="one">%1$s atualização</item>
+        <item quantity="many">%1$s atualizações</item>
+        <item quantity="other">%1$s atualizações</item>
+    </plurals>
+    <plurals name="recap_settings_stored_desc">
+        <item quantity="one">%1$s mês mantido, %2$s. Uma retrospectiva limpa é refeita através do AniList quando abre</item>
+        <item quantity="many">%1$s meses mantidos, %2$s. Uma retrospectiva limpa é refeita através do AniList quando abre</item>
+        <item quantity="other">%1$s meses mantidos, %2$s. Uma retrospectiva limpa é refeita através do AniList quando abre</item>
+    </plurals>
+    <plurals name="a11y_rewatch_count">
+        <item quantity="one">Revisto %1$d vez</item>
+        <item quantity="many">Revisto %1$d vezes</item>
+        <item quantity="other">Revisto %1$d vezes</item>
+    </plurals>
+    <plurals name="a11y_reread_count">
+        <item quantity="one">Relido %1$d vez</item>
+        <item quantity="many">Relido %1$d vezes</item>
+        <item quantity="other">Relido %1$d vezes</item>
+    </plurals>
+    <plurals name="settings_sponsors_count">
+        <item quantity="one">Obrigado a %1$d apoiador</item>
+        <item quantity="many">Obrigado aos %1$d apoiadores</item>
+        <item quantity="other">Obrigado aos %1$d apoiadores</item>
+    </plurals>
+    <plurals name="support_thanks_people">
+        <item quantity="one">pessoa</item>
+        <item quantity="many">pessoas</item>
+        <item quantity="other">pessoas</item>
+    </plurals>
+    <plurals name="profile_list_titles">
+        <item quantity="one">%1$s título</item>
+        <item quantity="many">%1$s títulos</item>
+        <item quantity="other">%1$s títulos</item>
+    </plurals>
+    <plurals name="profile_list_results_for">
+        <item quantity="one">%1$s resultado para %2$s</item>
+        <item quantity="many">%1$s resultados para %2$s</item>
+        <item quantity="other">%1$s resultados para %2$s</item>
+    </plurals>
+    <plurals name="profile_days_watched">
+        <item quantity="one">%1$s dia assistido</item>
+        <item quantity="many">%1$s dias assistidos</item>
+        <item quantity="other">%1$s dias assistidos</item>
+    </plurals>
+    <plurals name="profile_metric_days">
+        <item quantity="one">Dia</item>
+        <item quantity="many">Dias</item>
+        <item quantity="other">Dias</item>
+    </plurals>
+    <plurals name="profile_previous_names_count">
+        <item quantity="one">%1$d nome anterior</item>
+        <item quantity="many">%1$d nomes anteriores</item>
+        <item quantity="other">%1$d nomes anteriores</item>
+    </plurals>
+    <plurals name="profile_people_count">
+        <item quantity="one">%1$s pessoa</item>
+        <item quantity="many">%1$s pessoas</item>
+        <item quantity="other">%1$s pessoas</item>
+    </plurals>
+    <plurals name="profile_favorites_count_titles">
+        <item quantity="one">%1$s título</item>
+        <item quantity="many">%1$s títulos</item>
+        <item quantity="other">%1$s títulos</item>
+    </plurals>
+    <plurals name="profile_favorites_count_characters">
+        <item quantity="one">%1$s personagem</item>
+        <item quantity="many">%1$s personagens</item>
+        <item quantity="other">%1$s personagens</item>
+    </plurals>
+    <plurals name="profile_favorites_count_staff">
+        <item quantity="one">%1$s membro da equipe</item>
+        <item quantity="many">%1$s membros da equipe</item>
+        <item quantity="other">%1$s membros da equipe</item>
+    </plurals>
+    <plurals name="profile_favorites_count_studios">
+        <item quantity="one">%1$s estúdio</item>
+        <item quantity="many">%1$s estúdios</item>
+        <item quantity="other">%1$s estúdios</item>
+    </plurals>
+    <plurals name="profile_compare_shared_anime">
+        <item quantity="one">do seu %1$s anime está na lista de %2$s</item>
+        <item quantity="many">dos seus %1$s animes estão na lista de %2$s</item>
+        <item quantity="other">dos seus %1$s animes estão na lista de %2$s</item>
+    </plurals>
+    <plurals name="profile_compare_shared_manga">
+        <item quantity="one">do seu %1$s mangá está na lista de %2$s</item>
+        <item quantity="many">dos seus %1$s mangás estão na lista de %2$s</item>
+        <item quantity="other">dos seus %1$s mangás estão na lista de %2$s</item>
+    </plurals>
+    <plurals name="profile_compare_shared_anime_too">
+        <item quantity="one">do seu %1$s anime também está na lista de %2$s</item>
+        <item quantity="many">dos seus %1$s animes também estão na lista de %2$s</item>
+        <item quantity="other">dos seus %1$s animes também estão na lista de %2$s</item>
+    </plurals>
+    <plurals name="profile_compare_shared_manga_too">
+        <item quantity="one">do seu %1$s mangá também está na lista de %2$s</item>
+        <item quantity="many">dos seus %1$s mangás também estão na lista de %2$s</item>
+        <item quantity="other">dos seus %1$s mangás também estão na lista de %2$s</item>
+    </plurals>
+    <plurals name="profile_compare_their_tens">
+        <item quantity="one">%1$s título que %2$s deu nota 10 ainda não está na sua lista</item>
+        <item quantity="many">%1$s títulos que %2$s deu nota 10 ainda não estão na sua lista</item>
+        <item quantity="other">%1$s títulos que %2$s deu nota 10 ainda não estão na sua lista</item>
+    </plurals>
+    <plurals name="profile_compare_theirs_not_yours_anime">
+        <item quantity="one">%1$s tem %2$s anime que não adicionou</item>
+        <item quantity="many">%1$s tem %2$s animes que não adicionou</item>
+        <item quantity="other">%1$s tem %2$s animes que não adicionou</item>
+    </plurals>
+    <plurals name="profile_compare_theirs_not_yours_manga">
+        <item quantity="one">%1$s tem %2$s mangá que não adicionou</item>
+        <item quantity="many">%1$s tem %2$s mangás que não adicionou</item>
+        <item quantity="other">%1$s tem %2$s mangás que não adicionou</item>
+    </plurals>
+    <plurals name="profile_compare_yours_not_theirs">
+        <item quantity="one">Tem %1$s que %2$s não tem adicionado</item>
+        <item quantity="many">Tem %1$s que %2$s não tem adicionados</item>
+        <item quantity="other">Tem %1$s que %2$s não tem adicionados</item>
+    </plurals>
+    <plurals name="profile_row_episodes">
+        <item quantity="one">%d episódio</item>
+        <item quantity="many">%d episódios</item>
+        <item quantity="other">%d episódios</item>
+    </plurals>
+    <plurals name="profile_row_chapters">
+        <item quantity="one">%d capítulo</item>
+        <item quantity="many">%d capítulos</item>
+        <item quantity="other">%d capítulos</item>
+    </plurals>
+    <plurals name="profile_row_rewatched">
+        <item quantity="one">revisto uma vez</item>
+        <item quantity="many">revisto %d vezes</item>
+        <item quantity="other">revisto %d vezes</item>
+    </plurals>
+    <plurals name="profile_row_reread">
+        <item quantity="one">relido uma vez</item>
+        <item quantity="many">relido %d vezes</item>
+        <item quantity="other">relido %d vezes</item>
+    </plurals>
+    <plurals name="account_new_notifications">
+        <item quantity="one">%d nova notificação</item>
+        <item quantity="many">%d novas notificações</item>
+        <item quantity="other">%d novas notificações</item>
+    </plurals>
+    <plurals name="data_usage_budget_resets">
+        <item quantity="one">Renova em %d segundo</item>
+        <item quantity="many">Renova em %d segundos</item>
+        <item quantity="other">Renova em %d segundos</item>
+    </plurals>
+    <plurals name="data_usage_budget_blocked">
+        <item quantity="one">A aguardar, requisições retornam em %d segundo</item>
+        <item quantity="many">A aguardar, requisições retornam em %d segundos</item>
+        <item quantity="other">A aguardar, requisições retornam em %d segundos</item>
+    </plurals>
+    <plurals name="data_usage_budget_limit">
+        <item quantity="one">de %d requisição nesse minuto</item>
+        <item quantity="many">de %d requisições nesse minuto</item>
+        <item quantity="other">de %d requisições nesse minuto</item>
+    </plurals>
+    <plurals name="onboarding_sync_entry_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="many">%1$d elementos</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
+    <plurals name="notifications_group_pill_mentions">
+        <item quantity="one">%d menção</item>
+        <item quantity="many">%d menções</item>
+        <item quantity="other">%d menções</item>
+    </plurals>
+    <plurals name="notifications_group_pill_replies">
+        <item quantity="one">%d resposta</item>
+        <item quantity="many">%d respostas</item>
+        <item quantity="other">%d respostas</item>
+    </plurals>
+    <plurals name="notifications_group_pill_messages">
+        <item quantity="one">%d mensagem</item>
+        <item quantity="many">%d mensagens</item>
+        <item quantity="other">%d mensagens</item>
+    </plurals>
+    <plurals name="notifications_group_pill_comments">
+        <item quantity="one">%d comentário</item>
+        <item quantity="many">%d comentários</item>
+        <item quantity="other">%d comentários</item>
+    </plurals>
+    <plurals name="notifications_group_pill_likes">
+        <item quantity="one">%d curtida</item>
+        <item quantity="many">%d curtidas</item>
+        <item quantity="other">%d curtidas</item>
+    </plurals>
+    <plurals name="notifications_group_pill_followers">
+        <item quantity="one">%d seguidor</item>
+        <item quantity="many">%d seguidores</item>
+        <item quantity="other">%d seguidores</item>
+    </plurals>
+    <plurals name="notifications_group_episodes_pill">
+        <item quantity="one">%d episódio</item>
+        <item quantity="many">%d episódios</item>
+        <item quantity="other">%d episódios</item>
+    </plurals>
+    <plurals name="notifications_group_expand_updates">
+        <item quantity="one">Mostrar %d atualização</item>
+        <item quantity="many">Mostrar %d atualizações</item>
+        <item quantity="other">Mostrar %d atualizações</item>
+    </plurals>
+    <plurals name="notifications_group_expand_likes">
+        <item quantity="one">Mostrar %d curtida</item>
+        <item quantity="many">Mostrar %d curtidas</item>
+        <item quantity="other">Mostrar %d curtidas</item>
+    </plurals>
+    <plurals name="notifications_group_expand_replies">
+        <item quantity="one">Mostrar %d resposta</item>
+        <item quantity="many">Mostrar %d respostas</item>
+        <item quantity="other">Mostrar %d respostas</item>
+    </plurals>
+    <plurals name="notifications_group_expand_comments">
+        <item quantity="one">Mostrar %d comentário</item>
+        <item quantity="many">Mostrar %d comentários</item>
+        <item quantity="other">Mostrar %d comentários</item>
+    </plurals>
+    <plurals name="notifications_group_expand_people">
+        <item quantity="one">Mostrar %d pessoa</item>
+        <item quantity="many">Mostrar %d pessoas</item>
+        <item quantity="other">Mostrar %d pessoas</item>
+    </plurals>
+    <plurals name="notifications_group_more_comments">
+        <item quantity="one">mais %d comentário</item>
+        <item quantity="many">mais %d comentários</item>
+        <item quantity="other">mais %d comentários</item>
+    </plurals>
+    <plurals name="notifications_media_videos">
+        <item quantity="one">Vídeo</item>
+        <item quantity="many">%d vídeos</item>
+        <item quantity="other">%d vídeos</item>
+    </plurals>
+    <plurals name="notifications_media_youtube_videos">
+        <item quantity="one">Vídeo do YouTube</item>
+        <item quantity="many">%d vídeos do YouTube</item>
+        <item quantity="other">%d vídeos do YouTube</item>
+    </plurals>
+    <plurals name="notifications_media_photos">
+        <item quantity="one">Foto</item>
+        <item quantity="many">%d fotos</item>
+        <item quantity="other">%d fotos</item>
+    </plurals>
+    <plurals name="notifications_media_gifs">
+        <item quantity="one">GIF</item>
+        <item quantity="many">%d GIFs</item>
+        <item quantity="other">%d GIFs</item>
+    </plurals>
 </resources>
