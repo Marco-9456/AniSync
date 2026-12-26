@@ -75,4 +75,10 @@
     <string name="toggle_view">Cambia visualizzazione</string>
     <string name="sort_title_az">Titolo</string>
     <string name="sort_progress">Progresso</string>
+    <string name="feed_empty_global_title">Ancora nessuna attività</string>
+    <string name="feed_empty_following_title">Ancora nessuno da seguire</string>
+    <string name="feed_empty_following_action">Vedi il feed globale</string>
+    <string name="feed_empty_offline_title">Nessun caricamento</string>
+    <string name="feed_empty_offline_desc">Questo feed ha bisogno della rete. Controlla la tua connessione e aggiorna.</string>
+    <string name="feed_group_summary">%1$s · %2$s</string>
 </resources>
