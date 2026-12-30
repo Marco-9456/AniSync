@@ -39,6 +39,8 @@ fun LibraryEntry.releaseStatusLabel(): String? = mediaStatus
     ?.toLabel()
 
 /** The community score on the ten-point scale result cards print it in: "8.7". */
-fun LibraryEntry.communityScoreLabel(): String? = averageScore
+fun LibraryEntry.communityScoreLabel(): String? = communityScoreLabel(averageScore)
+
+fun communityScoreLabel(averageScore: Int?): String? = averageScore
     ?.takeIf { it > 0 }
     ?.let { String.format(Locale.US, "%.1f", it / 10.0) }

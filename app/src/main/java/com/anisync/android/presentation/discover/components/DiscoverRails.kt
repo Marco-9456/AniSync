@@ -46,6 +46,7 @@ import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.components.AverageScoreBadge
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
@@ -309,6 +310,8 @@ private fun MarkerCard(
                     )
                 }
             }
+
+            AverageScoreBadge(item.averageScore, Modifier.align(Alignment.TopEnd).padding(12.dp))
 
             listStatus?.let { status ->
                 ListIndicator(

@@ -49,6 +49,7 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.AiringEpisode
+import com.anisync.android.presentation.components.AverageScoreBadge
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
@@ -326,6 +327,7 @@ private fun AiringCard(
                         .align(Alignment.BottomStart)
                         .padding(12.dp)
                 )
+                AverageScoreBadge(episode.averageScore, Modifier.align(Alignment.TopEnd).padding(12.dp))
                 episode.listStatus?.let { status ->
                     ListIndicator(
                         status = status,

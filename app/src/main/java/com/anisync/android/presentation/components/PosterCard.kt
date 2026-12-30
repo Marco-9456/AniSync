@@ -163,6 +163,8 @@ fun PosterCard(
                         )
                     }
 
+                    AverageScoreBadge(item.averageScore, Modifier.align(Alignment.TopEnd).padding(8.dp))
+
                     // Title at bottom
                     Text(
                         text = title,
