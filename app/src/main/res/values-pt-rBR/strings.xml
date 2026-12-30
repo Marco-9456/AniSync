@@ -835,7 +835,7 @@
     <string name="media_stats_watchers_chart_a11y">Gráfico de espectadores por episódio, entre os episódios %1$d a %2$d, com pico de %3$s no episódio %4$d</string>
     <string name="media_stats_score_dist_a11y">Histograma de distribuição da nota, nota mais comum de %1$d com %2$s avaliações</string>
     <string name="library_view_show_score">Mostrar nota</string>
-    <string name="library_view_show_score_desc">Mostrar sua nota na lista ou na grade</string>
+    <string name="library_view_show_score_desc">Mostrar sua nota na lista e na grade</string>
     <string name="share_action_save">Salvar</string>
     <string name="share_action_copy">Copiar</string>
     <string name="share_action_share">Compartilhar</string>
@@ -2728,4 +2728,8 @@
     <string name="notifications_update_read_range">Leu os capítulos %1$d a %2$d</string>
     <string name="notifications_update_reread_one">Releu o capítulo %1$d</string>
     <string name="notifications_update_reread_range">Releu os capítulos %1$d a %2$d</string>
+    <string name="library_view_show_average_score">Mostrar nota média</string>
+    <string name="library_view_show_average_score_desc">Mostrar a média do AniList na lista e nas capas da grade</string>
+    <string name="a11y_average_score">Nota média %1$s</string>
+    <string name="a11y_action_read_note">Ler anotação</string>
 </resources>
