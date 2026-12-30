@@ -299,14 +299,15 @@ private val ACTIVITY_BODY_COLLAPSED_MAX = 240.dp
  * collapsed height is fixed — the card stops re-growing as embedded images/videos finish loading,
  * which is what made the lazy list snap from one post to another mid-scroll. Short bodies that fit
  * under the cap render in full with no toggle. Expand state is keyed by the lazy item, so it
- * survives scrolling the card off and back on.
+ * survives scrolling the card off and back on. Without an [onBodyClick] a tap on the preview
+ * expands it.
  */
 @Composable
-private fun CollapsibleActivityBody(
+internal fun CollapsibleActivityBody(
     collapsedMaxHeight: Dp,
     fadeColor: Color,
-    onBodyClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onBodyClick: (() -> Unit)? = null,
     content: @Composable (visibleHeight: Dp) -> Unit
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -358,7 +359,7 @@ private fun CollapsibleActivityBody(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .clickable { onBodyClick() }
+                        .clickable { if (onBodyClick != null) onBodyClick() else expanded = true }
                 )
             }
         }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Edit
@@ -24,22 +23,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anisync.android.R
-import com.anisync.android.presentation.components.ReadMoreToggle
+import com.anisync.android.presentation.components.AsyncRichTextRenderer
+import com.anisync.android.presentation.profile.components.CollapsibleActivityBody
+
+/** About four lines, so a short note never needs the toggle. */
+private val CollapsedNoteHeight = 96.dp
 
 /**
  * The viewer's own freeform note on a media entry.
@@ -60,13 +58,8 @@ import com.anisync.android.presentation.components.ReadMoreToggle
 fun UserNotesCard(
     notes: String,
     onEditClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    collapsedMaxLines: Int = 3
+    modifier: Modifier = Modifier
 ) {
-    var expanded by rememberSaveable(notes) { mutableStateOf(false) }
-    // Only show the toggle when the collapsed note actually overflows.
-    var hasOverflow by remember(notes) { mutableStateOf(false) }
-
     val cardShape = RoundedCornerShape(dimensionResource(R.dimen.corner_radius_large))
     Surface(
         shape = cardShape,
@@ -120,26 +113,19 @@ fun UserNotesCard(
 
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
 
-            SelectionContainer {
-                Text(
-                    text = notes,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                    maxLines = if (expanded) Int.MAX_VALUE else collapsedMaxLines,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { result ->
-                        if (!expanded) hasOverflow = result.hasVisualOverflow
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            if (hasOverflow || expanded) {
-                Spacer(Modifier.height(dimensionResource(R.dimen.spacing_normal)))
-                ReadMoreToggle(
-                    expanded = expanded,
-                    onToggle = { expanded = !expanded }
-                )
+            key(notes) {
+                CollapsibleActivityBody(
+                    collapsedMaxHeight = CollapsedNoteHeight,
+                    fadeColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ) { visibleHeight ->
+                    AsyncRichTextRenderer(
+                        html = notes,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                        visibleHeight = visibleHeight
+                    )
+                }
             }
         }
     }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
+import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.ui.theme.emphasis
 
 private val StarColor = Color(0xFFFFC107)
@@ -105,8 +105,9 @@ fun ScoreChip(score: Double?, format: ScoreFormat?, modifier: Modifier = Modifie
 }
 
 /**
- * One-line preview of a freeform note. Plain text while it fits; once the single line overflows it
- * gains a trailing chevron and becomes tappable, calling [onOpen] to read the rest in a sheet.
+ * One-line preview of a freeform note. Plain text while it fits; once the single line overflows, or
+ * leaves out formatting or media, it gains a trailing chevron and becomes tappable, calling [onOpen]
+ * to read the note in a sheet.
  */
 @Composable
 fun NotePreview(
@@ -114,11 +115,14 @@ fun NotePreview(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val text = remember(note) { RichTextPlainText.markdownExcerpt(note) }
+    val formatted = remember(note) { text != note.trim().replace(Regex("\\s+"), " ") }
     var overflowed by remember(note) { mutableStateOf(false) }
+    val opens = overflowed || formatted
 
     Row(
         modifier = modifier.then(
-            if (overflowed) Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onOpen)
+            if (opens) Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onOpen)
             else Modifier
         ),
         verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +135,7 @@ fun NotePreview(
             modifier = Modifier.size(13.dp)
         )
         Text(
-            text = note,
+            text = text.ifEmpty { stringResource(R.string.notes) },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             lineHeight = 16.sp,
@@ -140,7 +144,7 @@ fun NotePreview(
             onTextLayout = { overflowed = it.hasVisualOverflow },
             modifier = Modifier.weight(1f, fill = false)
         )
-        if (overflowed) {
+        if (opens) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
@@ -199,13 +203,12 @@ fun NoteBottomSheet(note: String, heading: String, onDismiss: () -> Unit) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            SelectionContainer {
-                Text(
-                    text = note,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
-                )
-            }
+            AsyncRichTextRenderer(
+                html = note,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+            )
         }
     }
 }

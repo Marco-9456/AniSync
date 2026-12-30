@@ -47,6 +47,13 @@ object RichTextPlainText {
     private val RAW_IMG_REGEX = Regex("""img\d*%?\((https?://[^)\s]+)\)""", RegexOption.IGNORE_CASE)
     private val WHITESPACE = Regex("\\s+")
 
+    private val MARKDOWN_EMBED = Regex("""(img|youtube|webm)\d*%?\([^)]*\)""", RegexOption.IGNORE_CASE)
+    private val MARKDOWN_LINK = Regex("""\[([^\]]*)]\([^)]*\)""")
+    private val HTML_TAG = Regex("""</?[a-zA-Z][^>]*>""")
+    private val MARKDOWN_LINE_START = Regex("""^\s*(#{1,6}(?!\d)|>+)\s*""", RegexOption.MULTILINE)
+    private val MARKDOWN_FENCE = Regex("""~{2,}|\*{2,}|_{2,}|`+""")
+    private val MARKDOWN_EMPHASIS = Regex("""(?<![\w*])([*_])(?=\S)([^*_\n]+?)(?<=\S)\1(?![\w*])""")
+
     private enum class MediaKind { VIDEO, YOUTUBE, IMAGE }
 
     /**
@@ -74,6 +81,20 @@ object RichTextPlainText {
         synchronized(memory) { memory[html] = preview }
         return preview
     }
+
+    /**
+     * Markdown as its owner typed it, on one line and without its marks. List entry notes come this
+     * way, AniList has no HTML for them. A lone asterisk or underscore is text and stays.
+     */
+    fun markdownExcerpt(markdown: String): String = withoutSpoilers(markdown)
+        .replace(MARKDOWN_EMBED, " ")
+        .replace(MARKDOWN_LINK, "$1")
+        .replace(HTML_TAG, " ")
+        .replace(MARKDOWN_LINE_START, "")
+        .replace(MARKDOWN_FENCE, "")
+        .replace(MARKDOWN_EMPHASIS, "$2")
+        .replace(WHITESPACE, " ")
+        .trim()
 
     /** Markdown (or AniList HTML) with every spoiler cut out, the rest left as it was. */
     fun withoutSpoilers(text: String): String = RichTextSpoilers.stripSpoilers(text)

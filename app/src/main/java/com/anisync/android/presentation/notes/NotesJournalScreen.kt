@@ -31,6 +31,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -58,6 +59,7 @@ import coil3.request.crossfade
 import com.anisync.android.R
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
+import com.anisync.android.domain.parser.RichTextPlainText
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.EmptyStateWithAction
 import com.anisync.android.presentation.components.SearchField
@@ -249,7 +251,8 @@ private fun NoteJournalCard(
     modifier: Modifier = Modifier
 ) {
     val title = entry.getTitle(titleLanguage)
-    val snippet = entry.notes.orEmpty().replace("\n", " ").trim()
+    val snippet = remember(entry.notes) { RichTextPlainText.markdownExcerpt(entry.notes.orEmpty()) }
+        .ifEmpty { stringResource(R.string.notes) }
     val edited = entry.updatedAt?.takeIf { it > 0L }?.let { formatProfileRelativeTime(it) }
     val coverShape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp)
 
