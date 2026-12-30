@@ -362,7 +362,8 @@ fun LibraryScreen(
             // Phones keep two actions in the bar, as Material's search bar asks, and choose the
             // view from the overflow instead.
             showViewToggle = !compactBar,
-            showOverflowDot = compactBar && WhatsNewItem.LIBRARY_VIEW_MOVED in whatsNew,
+            showOverflowDot = (compactBar && WhatsNewItem.LIBRARY_VIEW_MOVED in whatsNew) ||
+                WhatsNewItem.LIBRARY_AVERAGE_SCORE in whatsNew,
             // The arrow shows the way the list really runs, as the sort sheet's toggle does.
             isAscending = sortOption.flipDirection(isAscending),
             showListManagement = showListManagement,
@@ -759,10 +760,12 @@ fun LibraryScreen(
         autoColumns = LocalGridColumnsAuto.current,
         columnCount = LocalGridColumnCount.current,
         showScore = uiState.showScoreOnCards,
+        showAverageScore = uiState.showAverageScoreOnCards,
         onSetGridView = { viewModel.onAction(LibraryAction.SetGridView(it)) },
         onSetAutoColumns = { appSettings.setGridColumnsAuto(it) },
         onSetColumnCount = { appSettings.setGridColumnCount(it) },
         onSetShowScore = { appSettings.setShowScoreOnCards(it) },
+        onSetShowAverageScore = { appSettings.setShowAverageScoreOnCards(it) },
         onDismiss = { showViewOptions = false }
     )
 
@@ -936,6 +939,7 @@ private fun LibraryTabContent(
                         mediaType = mediaType,
                         titleLanguage = titleLanguage,
                         showScore = uiState.showScoreOnCards,
+                        showAverageScore = uiState.showAverageScoreOnCards,
                         scoreFormat = uiState.userScoreFormat,
                         showListIndicator = tab is LibraryTab.All || tab is LibraryTab.Custom,
                         showPriority = showPriority,
@@ -968,6 +972,7 @@ private fun LibraryTabContent(
                         mediaType = mediaType,
                         titleLanguage = titleLanguage,
                         showPriority = showPriority,
+                        showAverageScore = uiState.showAverageScoreOnCards,
                         onClick = { onEntryClick(entry) },
                         onIncrement = if (hasQuickProgress) {
                             { onIncrement(entry.mediaId) }

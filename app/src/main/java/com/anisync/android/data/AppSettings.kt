@@ -569,6 +569,11 @@ class AppSettings @Inject constructor(
     private val _showScoreOnCards = MutableStateFlow(prefs.getBoolean(KEY_SHOW_SCORE_ON_CARDS, true))
     val showScoreOnCards: StateFlow<Boolean> = _showScoreOnCards.asStateFlow()
 
+    // Off until asked for: Library cards already carry the user's own score.
+    private val _showAverageScoreOnCards =
+        MutableStateFlow(prefs.getBoolean(KEY_SHOW_AVERAGE_SCORE_ON_CARDS, false))
+    val showAverageScoreOnCards: StateFlow<Boolean> = _showAverageScoreOnCards.asStateFlow()
+
     // Two-pane list/detail split, stored as the list pane's width fraction so a resized split
     // survives app restarts (M3 panes guidance). Only real split widths are written here; the
     // fully-collapsed state is a transient per-session toggle, not a width preference.
@@ -1418,6 +1423,12 @@ class AppSettings @Inject constructor(
         prefs.edit().putBoolean(KEY_SHOW_SCORE_ON_CARDS, show).apply()
     }
 
+    /** Toggle AniList's average score on Library list/grid cards. */
+    fun setShowAverageScoreOnCards(show: Boolean) {
+        _showAverageScoreOnCards.value = show
+        prefs.edit().putBoolean(KEY_SHOW_AVERAGE_SCORE_ON_CARDS, show).apply()
+    }
+
     /** Persist the two-pane list/detail split as the list pane's width fraction (coerced to 0..1). */
     fun setPaneListFraction(fraction: Float) {
         val coerced = fraction.coerceIn(0f, 1f)
@@ -1749,6 +1760,7 @@ companion object {
         private const val KEY_GRID_COLUMNS_AUTO = "grid_columns_auto"
         private const val KEY_GRID_COLUMN_COUNT = "grid_column_count"
         private const val KEY_SHOW_SCORE_ON_CARDS = "show_score_on_cards"
+        private const val KEY_SHOW_AVERAGE_SCORE_ON_CARDS = "show_average_score_on_cards"
         const val MIN_GRID_COLUMNS = 2
         const val MAX_GRID_COLUMNS = 8
         const val DEFAULT_GRID_COLUMNS = 3

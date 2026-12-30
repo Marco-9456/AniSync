@@ -59,6 +59,8 @@ import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.components.AverageScoreBadge
+import com.anisync.android.presentation.components.CoverScoreBadge
 import com.anisync.android.presentation.components.LibraryCoverBadges
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorCorner
@@ -79,7 +81,6 @@ import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.ListIndicatorKind
-import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.ui.theme.listIndicatorColor
 import com.anisync.android.util.getTitle
 
@@ -103,6 +104,7 @@ fun LibraryPosterCard(
     modifier: Modifier = Modifier,
     titleLanguage: TitleLanguage = LocalTitleLanguage.current,
     showScore: Boolean = false,
+    showAverageScore: Boolean = false,
     scoreFormat: ScoreFormat = ScoreFormat.POINT_10_DECIMAL,
     showListIndicator: Boolean = false,
     /** Off wherever the view already states the priority, which is the Priority sort's headers. */
@@ -195,6 +197,7 @@ fun LibraryPosterCard(
                 total = total,
                 aired = aired,
                 showScore = showScore,
+                showAverageScore = showAverageScore,
                 scoreFormat = scoreFormat,
                 showListIndicator = showListIndicator,
                 showPriority = showPriority,
@@ -232,6 +235,7 @@ private fun PosterArt(
     total: Int?,
     aired: Int?,
     showScore: Boolean,
+    showAverageScore: Boolean,
     scoreFormat: ScoreFormat,
     showListIndicator: Boolean,
     showPriority: Boolean,
@@ -303,12 +307,21 @@ private fun PosterArt(
             )
         }
 
-        if (showScore && (entry.score ?: 0.0) > 0.0) {
-            ScorePosterBadge(
-                score = entry.score,
-                format = scoreFormat,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-            )
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (showScore && (entry.score ?: 0.0) > 0.0) {
+                // The formats that already read as stars or smileys go without the leading star.
+                CoverScoreBadge(
+                    label = formatScore(entry.score, scoreFormat),
+                    icon = Icons.Default.Star.takeIf {
+                        scoreFormat != ScoreFormat.POINT_5 && scoreFormat != ScoreFormat.POINT_3
+                    }
+                )
+            }
+            if (showAverageScore) AverageScoreBadge(entry.averageScore, besideOwnScore = true)
         }
 
         // The bottom-start corner is the only one the action and the indicator leave free, and a
@@ -582,44 +595,6 @@ private fun PosterSelectionCheck(selected: Boolean) {
                 Color.White.copy(alpha = 0.85f)
             },
             modifier = Modifier.size(22.dp)
-        )
-    }
-}
-
-/**
- * Score overlaid on the cover's top corner. Own dark scrim and white text because it sits on
- * artwork rather than a surface. The leading star is dropped for the formats that already read as
- * stars or smileys.
- */
-@Composable
-private fun ScorePosterBadge(
-    score: Double?,
-    format: ScoreFormat,
-    modifier: Modifier = Modifier
-) {
-    val showStar = format != ScoreFormat.POINT_5 && format != ScoreFormat.POINT_3
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.55f))
-            .padding(horizontal = 6.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        if (showStar) {
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = null,
-                tint = StarGold,
-                modifier = Modifier.size(11.dp)
-            )
-        }
-        Text(
-            text = formatScore(score, format),
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
         )
     }
 }

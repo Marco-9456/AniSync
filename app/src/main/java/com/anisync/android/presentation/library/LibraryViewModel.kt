@@ -184,6 +184,10 @@ class LibraryViewModel @Inject constructor(
             _uiState.update { it.copy(showScoreOnCards = show) }
         }.launchIn(viewModelScope)
 
+        appSettings.showAverageScoreOnCards.onEach { show ->
+            _uiState.update { it.copy(showAverageScoreOnCards = show) }
+        }.launchIn(viewModelScope)
+
         appSettings.libraryGridView.onEach { isGrid ->
             _uiState.update { it.copy(isGridView = isGrid) }
         }.launchIn(viewModelScope)

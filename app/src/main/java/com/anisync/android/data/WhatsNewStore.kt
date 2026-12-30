@@ -39,7 +39,8 @@ enum class WhatsNewItem(val sinceVersionCode: Int, val kind: Kind, val place: Pl
     NOTIFICATIONS_FOLLOW_REQUESTS(24, Kind.NEW),
     NOTIFICATIONS_GROUPING(24, Kind.NEW),
     ANILIST_SENT_FOLLOW_REQUESTS(24, Kind.NEW),
-    SETTINGS_DATA_USAGE(24, Kind.NEW);
+    SETTINGS_DATA_USAGE(24, Kind.NEW),
+    LIBRARY_AVERAGE_SCORE(25, Kind.NEW, Place.LIBRARY);
 
     enum class Kind { NEW, MOVED }
 

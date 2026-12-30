@@ -130,6 +130,7 @@ data class LibraryUiState(
     val activeSearchCategory: String = LIBRARY_ALL_TAB_ID,
     val showPrivateEntries: Boolean = true,
     val showScoreOnCards: Boolean = true,
+    val showAverageScoreOnCards: Boolean = false,
     /** An entry a + just finished with no score on it, waiting on the score sheet. */
     val scorePromptEntry: LibraryEntry? = null,
     /** The entry the edit sheet is open on, checked against AniList before it opened. */

@@ -84,6 +84,7 @@ fun LibraryResultRow(
     mediaType: MediaType,
     titleLanguage: TitleLanguage,
     showScore: Boolean,
+    showAverageScore: Boolean,
     scoreFormat: ScoreFormat,
     onClick: () -> Unit,
     onIncrement: () -> Unit,
@@ -111,7 +112,8 @@ fun LibraryResultRow(
                 priority = entry.priorityLevel,
                 sharedTransitionScope = LocalNavSharedScope.current,
                 animatedVisibilityScope = LocalNavAnimatedScope.current,
-                transitionPrefix = TransitionKeys.LIBRARY_SEARCH
+                transitionPrefix = TransitionKeys.LIBRARY_SEARCH,
+                showAverageScore = showAverageScore
             )
         },
         trailing = {

@@ -64,6 +64,7 @@ import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.url
+import com.anisync.android.presentation.components.AverageScoreBadge
 import com.anisync.android.presentation.components.LibraryCoverBadges
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.navigation.MorphCardHost
@@ -117,6 +118,7 @@ fun LibraryQueueRow(
     titleLanguage: TitleLanguage = LocalTitleLanguage.current,
     /** Off wherever the view already states the priority, which is the Priority sort's headers. */
     showPriority: Boolean = false,
+    showAverageScore: Boolean = false,
     onIncrement: (() -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
@@ -209,7 +211,8 @@ fun LibraryQueueRow(
                 priority = entry.priorityLevel.takeIf { showPriority },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
-                notesOpen = !selectionMode
+                notesOpen = !selectionMode,
+                showAverageScore = showAverageScore
             )
 
             Spacer(Modifier.width(12.dp))
@@ -276,7 +279,8 @@ internal fun QueueCover(
     animatedVisibilityScope: AnimatedVisibilityScope?,
     /** The source the cover flies from, which its image is also cached under for the page. */
     transitionPrefix: String = TransitionKeys.LIBRARY,
-    notesOpen: Boolean = true
+    notesOpen: Boolean = true,
+    showAverageScore: Boolean = false
 ) {
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
@@ -326,6 +330,14 @@ internal fun QueueCover(
             notesOpen = notesOpen,
             modifier = Modifier.align(Alignment.TopStart)
         )
+
+        if (showAverageScore) {
+            AverageScoreBadge(
+                averageScore = entry.averageScore,
+                besideOwnScore = true,
+                modifier = Modifier.align(Alignment.BottomStart).padding(4.dp)
+            )
+        }
     }
 }
 

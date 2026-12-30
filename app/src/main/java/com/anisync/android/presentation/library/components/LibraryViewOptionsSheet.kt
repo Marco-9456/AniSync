@@ -19,13 +19,18 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
 import com.anisync.android.data.AppSettings
+import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.components.LocalWhatsNew
+import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.SegmentedTabGroup
 import com.anisync.android.presentation.components.rememberControlledSliderState
 import kotlin.math.roundToInt
@@ -47,13 +52,19 @@ fun LibraryViewOptionsSheet(
     autoColumns: Boolean,
     columnCount: Int,
     showScore: Boolean,
+    showAverageScore: Boolean,
     onSetGridView: (Boolean) -> Unit,
     onSetAutoColumns: (Boolean) -> Unit,
     onSetColumnCount: (Int) -> Unit,
     onSetShowScore: (Boolean) -> Unit,
+    onSetShowAverageScore: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
+    val whatsNewStore = LocalWhatsNew.current
+    // Read as the sheet opens, so the pill stays up while it is open and is gone the next time.
+    val averageScoreNew = remember { WhatsNewItem.LIBRARY_AVERAGE_SCORE in whatsNewStore.active.value }
+    LaunchedEffect(Unit) { whatsNewStore.markSeen(WhatsNewItem.LIBRARY_AVERAGE_SCORE) }
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -154,6 +165,34 @@ fun LibraryViewOptionsSheet(
                 Switch(
                     checked = showScore,
                     onCheckedChange = onSetShowScore
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.library_view_show_average_score),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (averageScoreNew) WhatsNewPill(WhatsNewItem.Kind.NEW)
+                    }
+                    Text(
+                        text = stringResource(R.string.library_view_show_average_score_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = showAverageScore,
+                    onCheckedChange = onSetShowAverageScore
                 )
             }
         }

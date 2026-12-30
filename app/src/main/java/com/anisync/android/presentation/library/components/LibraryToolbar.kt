@@ -17,8 +17,10 @@ import androidx.compose.ui.res.stringResource
 import com.anisync.android.R
 import com.anisync.android.data.WhatsNewItem
 import com.anisync.android.presentation.components.LocalWhatsNew
+import com.anisync.android.presentation.components.WhatsNewDot
 import com.anisync.android.presentation.components.WhatsNewPill
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.components.rememberActiveWhatsNew
 import com.anisync.android.presentation.library.LibrarySort
 
 @Composable
@@ -65,6 +67,7 @@ fun LibraryOverflowMenu(
     LaunchedEffect(showViewMoved) {
         if (showViewMoved) whatsNewStore.markSeen(WhatsNewItem.LIBRARY_VIEW_MOVED)
     }
+    val averageScoreNew = WhatsNewItem.LIBRARY_AVERAGE_SCORE in rememberActiveWhatsNew()
     Menu(expanded = expanded, onDismissRequest = onDismiss) {
         item(
             text = stringResource(R.string.calendar_open),
@@ -119,6 +122,7 @@ fun LibraryOverflowMenu(
         item(
             text = stringResource(R.string.library_card_options),
             leadingIcon = Icons.Default.Tune,
+            trailing = if (averageScoreNew) ({ WhatsNewDot() }) else null,
             onClick = {
                 onDismiss()
                 onCardOptions()
