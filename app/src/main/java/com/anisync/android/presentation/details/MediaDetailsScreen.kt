@@ -127,6 +127,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.anisync.android.R
+import com.anisync.android.data.CoverQuality
 import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.ExternalLinkType
 import com.anisync.android.domain.ForumThread
@@ -957,8 +958,9 @@ fun DetailsPageContent(
     var showImageViewer by rememberSaveable { mutableStateOf(false) }
     var showScoreInfo by rememberSaveable { mutableStateOf(false) }
     var viewerIndex by rememberSaveable { mutableIntStateOf(0) }
-    val viewerImages = remember(details.cover.url() ?: details.coverUrl, details.bannerUrl) {
-        listOfNotNull(details.coverUrl, details.bannerUrl)
+    val viewerCoverUrl = details.cover?.preferred(CoverQuality.EXTRA_LARGE) ?: details.coverUrl
+    val viewerImages = remember(viewerCoverUrl, details.bannerUrl) {
+        listOfNotNull(viewerCoverUrl, details.bannerUrl)
     }
 
     var showAllReviewsSheet by remember { mutableStateOf(false) }
