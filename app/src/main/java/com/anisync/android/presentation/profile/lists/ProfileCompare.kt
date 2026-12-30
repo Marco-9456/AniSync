@@ -55,7 +55,7 @@ fun compareLists(
     val mine = yours
         .filter { it.type == null || it.type == type }
         .distinctBy { it.mediaId }
-        .map { if (it.scoreFormat == null) it.copy(scoreFormat = yourFormat) else it }
+        .withScoreFormat(yourFormat)
     val shared = mine.mapNotNull { entry -> theirByMedia[entry.mediaId]?.let { SharedTitle(it, entry) } }
     val (bothScored, alsoShared) = shared.partition {
         it.theirs.scoreOutOf100() != null && it.yours.scoreOutOf100() != null

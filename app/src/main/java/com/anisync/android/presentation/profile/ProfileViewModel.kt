@@ -56,6 +56,7 @@ import com.anisync.android.presentation.profile.lists.ProfileListSheet
 import com.anisync.android.presentation.profile.lists.ProfileListTools
 import com.anisync.android.presentation.profile.lists.ProfileListView
 import com.anisync.android.presentation.profile.lists.ProfileListsDerived
+import com.anisync.android.presentation.profile.lists.withScoreFormat
 import com.anisync.android.presentation.statistics.bucketActivityDays
 import com.anisync.android.presentation.util.RecentPages
 import com.anisync.android.type.MediaType
@@ -2216,7 +2217,7 @@ class ProfileViewModel @Inject constructor(
     private suspend fun loadList(type: MediaType, username: String): Result<List<LibraryEntry>> {
         if (targetUsername.isNullOrBlank()) {
             val rows = libraryRepository.observeLibrary(username, type).first()
-            if (rows.isNotEmpty()) return Result.Success(rows)
+            if (rows.isNotEmpty()) return Result.Success(rows.withScoreFormat(appSettings.userScoreFormat.value))
         }
         return if (type == MediaType.MANGA) {
             profileRepository.getUserMangaList(username)

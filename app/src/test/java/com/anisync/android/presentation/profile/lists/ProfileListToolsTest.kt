@@ -53,6 +53,14 @@ class ProfileListToolsTest {
     ) = applyListTools(all, status, tools, viewer, TitleLanguage.ROMAJI)
 
     @Test
+    fun `a row without a scale takes the viewer's and one that has its own keeps it`() {
+        val own = horimiya.copy(scoreFormat = null)
+        val scaled = listOf(own, madoka).withScoreFormat(ScoreFormat.POINT_10_DECIMAL)
+        assertEquals(listOf(ScoreFormat.POINT_10_DECIMAL, ScoreFormat.POINT_10), scaled.map { it.scoreFormat })
+        assertEquals(80.0, scaled.first().scoreOutOf100())
+    }
+
+    @Test
     fun `the chip narrows to one status and counts what it holds`() {
         val result = run(status = LibraryStatus.COMPLETED)
         assertEquals(listOf(horimiya, madoka, rebellion), result.items)

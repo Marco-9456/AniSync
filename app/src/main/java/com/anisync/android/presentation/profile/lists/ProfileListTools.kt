@@ -89,6 +89,10 @@ data class ProfileListResults(
     val key: String? = null
 )
 
+/** Library rows keep the raw score without its scale, which is the viewer's own [format]. */
+internal fun List<LibraryEntry>.withScoreFormat(format: ScoreFormat): List<LibraryEntry> =
+    map { if (it.scoreFormat == null) it.copy(scoreFormat = format) else it }
+
 internal fun LibraryEntry.scoreOutOf100(): Double? {
     val raw = score ?: return null
     if (raw <= 0.0) return null
