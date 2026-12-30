@@ -64,8 +64,7 @@ import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.domain.url
-import com.anisync.android.presentation.components.CoverBadgeRibbon
-import com.anisync.android.presentation.components.coverBadges
+import com.anisync.android.presentation.components.LibraryCoverBadges
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.coverFlight
@@ -209,7 +208,8 @@ fun LibraryQueueRow(
                 dimmed = selected,
                 priority = entry.priorityLevel.takeIf { showPriority },
                 sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope
+                animatedVisibilityScope = animatedVisibilityScope,
+                notesOpen = !selectionMode
             )
 
             Spacer(Modifier.width(12.dp))
@@ -275,7 +275,8 @@ internal fun QueueCover(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
     /** The source the cover flies from, which its image is also cached under for the page. */
-    transitionPrefix: String = TransitionKeys.LIBRARY
+    transitionPrefix: String = TransitionKeys.LIBRARY,
+    notesOpen: Boolean = true
 ) {
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     // A list thumbnail this small takes the shape scale's list-item radius, not the 18dp poster
@@ -318,13 +319,11 @@ internal fun QueueCover(
 
         // Spot an annotated or prioritised entry while scanning, without opening anything
         // (#75, #131). Both marks share this corner, so they stack rather than fight for it.
-        CoverBadgeRibbon(
-            badges = coverBadges(
-                hasNotes = !entry.notes.isNullOrBlank(),
-                priority = priority,
-                rewatches = entry.rewatches,
-                isManga = entry.type == MediaType.MANGA
-            ),
+        LibraryCoverBadges(
+            entry = entry,
+            title = title,
+            priority = priority,
+            notesOpen = notesOpen,
             modifier = Modifier.align(Alignment.TopStart)
         )
     }

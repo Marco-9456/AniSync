@@ -59,11 +59,10 @@ import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.formatScore
 import com.anisync.android.domain.url
-import com.anisync.android.presentation.components.CoverBadgeRibbon
+import com.anisync.android.presentation.components.LibraryCoverBadges
 import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorCorner
 import com.anisync.android.presentation.components.ListIndicatorStyle
-import com.anisync.android.presentation.components.coverBadges
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.coverFlight
@@ -293,13 +292,11 @@ private fun PosterArt(
         } else {
             // Same corner as the tab, so only one of the two ever draws. The list tabs that show
             // the corner tab are answering "which list is this on", not "how soon".
-            CoverBadgeRibbon(
-                badges = coverBadges(
-                    hasNotes = !entry.notes.isNullOrBlank(),
-                    priority = entry.priorityLevel.takeIf { showPriority },
-                    rewatches = entry.rewatches,
-                    isManga = entry.type == MediaType.MANGA
-                ),
+            LibraryCoverBadges(
+                entry = entry,
+                title = title,
+                priority = entry.priorityLevel.takeIf { showPriority },
+                notesOpen = !selectionMode,
                 iconSize = 16.dp,
                 cellPadding = 5.dp,
                 modifier = Modifier.align(Alignment.TopStart)

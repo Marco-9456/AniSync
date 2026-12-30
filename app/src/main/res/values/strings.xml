@@ -913,6 +913,7 @@
     <string name="your_notes">Your notes</string>
     <string name="a11y_edit_notes">Edit notes</string>
     <string name="a11y_has_notes">Has notes</string>
+    <string name="a11y_action_read_note">Read note</string>
     <!-- Notes journal -->
     <string name="notes_journal_title">Notes</string>
     <string name="a11y_open_notes_journal">Open notes</string>

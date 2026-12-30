@@ -1,6 +1,7 @@
 package com.anisync.android.presentation.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -16,22 +17,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anisync.android.R
+import com.anisync.android.domain.LibraryEntry
 import com.anisync.android.domain.LibraryPriority
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
 import com.anisync.android.presentation.util.toIconRes
 import com.anisync.android.presentation.util.toLabel
+import com.anisync.android.type.MediaType
 
 /** One cell of a [CoverBadgeRibbon]. */
 @Immutable
@@ -41,7 +49,9 @@ data class CoverBadge(
     val content: Color,
     val contentDescription: String?,
     /** A count printed after the icon, such as how many times a title was rewatched. */
-    val label: String? = null
+    val label: String? = null,
+    val onClick: (() -> Unit)? = null,
+    val onClickLabel: String? = null
 )
 
 /**
@@ -72,7 +82,19 @@ fun CoverBadgeRibbon(
                     RoundedCornerShape(0.dp)
                 },
                 color = badge.container,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (badge.onClick != null) {
+                            Modifier.clickable(
+                                onClickLabel = badge.onClickLabel,
+                                role = Role.Button,
+                                onClick = badge.onClick
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 Row(
                     modifier = Modifier
@@ -110,11 +132,13 @@ fun CoverBadgeRibbon(
 
 /** The notes mark: this entry carries a note worth spotting without opening it (#75). */
 @Composable
-fun notesBadge(): CoverBadge = CoverBadge(
+fun notesBadge(onOpen: (() -> Unit)? = null): CoverBadge = CoverBadge(
     icon = R.drawable.ic_note_stack_24px,
     container = MaterialTheme.colorScheme.primaryContainer,
     content = MaterialTheme.colorScheme.onPrimaryContainer,
-    contentDescription = stringResource(R.string.a11y_has_notes)
+    contentDescription = stringResource(R.string.a11y_has_notes),
+    onClick = onOpen,
+    onClickLabel = stringResource(R.string.a11y_action_read_note)
 )
 
 /**
@@ -169,10 +193,43 @@ fun coverBadges(
     hasNotes: Boolean,
     priority: LibraryPriority? = null,
     rewatches: Int = 0,
-    isManga: Boolean = false
+    isManga: Boolean = false,
+    onOpenNotes: (() -> Unit)? = null
 ): List<CoverBadge> =
     buildList {
-        if (hasNotes) add(notesBadge())
+        if (hasNotes) add(notesBadge(onOpenNotes))
         priority?.let { level -> priorityBadge(level)?.let(::add) }
         rewatchBadge(rewatches, isManga)?.let(::add)
     }
+
+/** The ribbon on one of the viewer's own covers, whose notes mark opens the note over the list. */
+@Composable
+fun LibraryCoverBadges(
+    entry: LibraryEntry,
+    title: String,
+    priority: LibraryPriority?,
+    modifier: Modifier = Modifier,
+    /** Off while selecting, when a tap anywhere on the card picks it. */
+    notesOpen: Boolean = true,
+    iconSize: Dp = 14.dp,
+    cellPadding: Dp = 4.dp
+) {
+    val note = entry.notes?.takeIf { it.isNotBlank() }
+    var reading by rememberSaveable(entry.mediaId) { mutableStateOf(false) }
+
+    CoverBadgeRibbon(
+        badges = coverBadges(
+            hasNotes = note != null,
+            priority = priority,
+            rewatches = entry.rewatches,
+            isManga = entry.type == MediaType.MANGA,
+            onOpenNotes = if (notesOpen) ({ reading = true }) else null
+        ),
+        modifier = modifier,
+        iconSize = iconSize,
+        cellPadding = cellPadding
+    )
+    if (reading && note != null) {
+        NoteBottomSheet(note = note, heading = title, onDismiss = { reading = false })
+    }
+}
