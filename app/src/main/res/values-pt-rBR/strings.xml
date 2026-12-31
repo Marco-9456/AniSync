@@ -546,7 +546,7 @@
     <string name="cd_go_back_one_level">Voltar um nível</string>
     <string name="cd_thread_depth">Profundidade do tópico: %d níveis de profundidade. Toque para voltar.</string>
     <string name="statistics_status_breakdown">Detalhamento de Status</string>
-    <string name="nav_feed">Feed</string>
+    <string name="nav_feed">Alimentação</string>
     <string name="feed_filter_status">Status</string>
     <string name="feed_scope_global">Global</string>
     <string name="forum_jump">Ir</string>
@@ -2730,4 +2730,13 @@
     <string name="library_view_show_average_score_desc">Mostrar a média do AniList na lista e nas capas da grade</string>
     <string name="a11y_average_score">Nota média %1$s</string>
     <string name="a11y_action_read_note">Ler anotação</string>
+    <string name="edit_entry_add_title">Adicionar à lista</string>
+    <string name="edit_entry_updated">Entrada atualizada</string>
+    <string name="edit_entry_load_failed_title">Nada carregado</string>
+    <string name="edit_entry_load_failed_desc">O editor precisa da rede. Verifique sua conexão e tente novamente.</string>
+    <string name="edit_entry_retry">Repito</string>
+    <string name="edit_entry_hold_tip">Mantenha qualquer capa para editar sua entrada</string>
+    <string name="a11y_edit_entry_loading">Carregando sua entrada</string>
+    <string name="a11y_hold_edit_entry">Editar entrada da biblioteca</string>
+    <string name="a11y_hold_add_entry">Adicionar à lista</string>
 </resources>
