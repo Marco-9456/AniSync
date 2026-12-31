@@ -60,11 +60,11 @@ class EntryEditor internal constructor(
     /** [card] is the title as the cover shows it, on whoever's list the cover sits. */
     fun open(card: LibraryEntry, place: SheetPlace) = onOpen(card, place)
 
-    internal fun tipShowsOn(mediaId: Int): Boolean = tip.pendingFor == mediaId
+    internal fun tipShowsOn(mediaId: Int, source: String): Boolean = tip.showsOn(mediaId, source)
 
-    internal fun claimTip(mediaId: Int): Boolean = tip.claim(mediaId)
+    internal fun claimTip(mediaId: Int, source: String): Boolean = tip.claim(mediaId, source)
 
-    internal fun releaseTip(mediaId: Int) = tip.release(mediaId)
+    internal fun releaseTip(mediaId: Int, source: String) = tip.release(mediaId, source)
 }
 
 val LocalEntryEditor = staticCompositionLocalOf<EntryEditor?> { null }
@@ -141,18 +141,19 @@ fun rememberEntryHold(mediaId: Int, card: () -> LibraryEntry): EntryHold? {
 
 /**
  * The tip that covers can be held, drawn under this cover when it is the one to show it, see
- * [EntryHoldTip]. Call it last inside the cover's box. Every other cover composes nothing here.
+ * [EntryHoldTip]. [source] is the source this cover opens its title page with. Call it last inside
+ * the cover's box. Every other cover composes nothing here.
  */
 @Composable
-fun BoxScope.EntryHoldTipAnchor(mediaId: Int) {
+fun BoxScope.EntryHoldTipAnchor(mediaId: Int, source: String) {
     val editor = LocalEntryEditor.current ?: return
-    if (!editor.tipShowsOn(mediaId)) return
-    HoldTip(editor, mediaId)
+    if (!editor.tipShowsOn(mediaId, source)) return
+    HoldTip(editor, mediaId, source)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BoxScope.HoldTip(editor: EntryEditor, mediaId: Int) {
+private fun BoxScope.HoldTip(editor: EntryEditor, mediaId: Int, source: String) {
     val state = rememberTooltipState(isPersistent = true)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var inView by remember { mutableStateOf(false) }
@@ -161,33 +162,34 @@ private fun BoxScope.HoldTip(editor: EntryEditor, mediaId: Int) {
     LaunchedEffect(inView) {
         if (!inView) return@LaunchedEffect
         lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
-        if (!editor.claimTip(mediaId)) return@LaunchedEffect
+        if (!editor.claimTip(mediaId, source)) return@LaunchedEffect
         try {
             withTimeoutOrNull(TipDurationMillis) { state.show() }
         } finally {
-            editor.releaseTip(mediaId)
+            editor.releaseTip(mediaId, source)
         }
     }
-    TooltipBox(
-        positionProvider = rememberBelowStartPositionProvider(),
-        tooltip = {
-            ProvideDisplaySize {
-                PlainTooltip(maxWidth = TipMaxWidth) { Text(stringResource(R.string.edit_entry_hold_tip)) }
-            }
-        },
-        state = state,
-        // Never in the way: touches pass through, and any tap or scroll puts it away.
-        focusable = false,
-        enableUserInput = false,
-        modifier = Modifier
-            .matchParentSize()
-            .onGloballyPositioned { inView = it.isMostlyInView() },
-    ) {
-        Box(Modifier.fillMaxSize())
+    // The tooltip box sizes itself to its anchor, so the anchor is what spans the cover.
+    Box(Modifier.matchParentSize().onGloballyPositioned { inView = it.isMostlyInView() }) {
+        TooltipBox(
+            positionProvider = rememberBelowStartPositionProvider(),
+            tooltip = {
+                ProvideDisplaySize {
+                    PlainTooltip(maxWidth = TipMaxWidth) { Text(stringResource(R.string.edit_entry_hold_tip)) }
+                }
+            },
+            state = state,
+            // Never in the way: touches pass through, and any tap or scroll puts it away.
+            focusable = false,
+            enableUserInput = false,
+        ) {
+            Box(Modifier.fillMaxSize())
+        }
     }
 }
 
 private fun LayoutCoordinates.isMostlyInView(): Boolean {
+    if (size.width == 0 || size.height == 0) return false
     val shown = boundsInWindow()
     return shown.width >= size.width * 0.9f && shown.height >= size.height * 0.9f
 }

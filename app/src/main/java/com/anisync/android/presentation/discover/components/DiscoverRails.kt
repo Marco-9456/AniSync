@@ -326,7 +326,7 @@ private fun MarkerCard(
                     modifier = Modifier.align(Alignment.BottomEnd)
                 )
             }
-            EntryHoldTipAnchor(item.mediaId)
+            EntryHoldTipAnchor(item.mediaId, transitionPrefix)
         }
 
         Text(

@@ -185,7 +185,7 @@ private fun OverviewTile(
                     .clip(CoverShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             )
-            titleSource?.let { (_, mediaId) -> EntryHoldTipAnchor(mediaId) }
+            titleSource?.let { (source, mediaId) -> EntryHoldTipAnchor(mediaId, source) }
         }
         belowImage?.invoke()
         Text(

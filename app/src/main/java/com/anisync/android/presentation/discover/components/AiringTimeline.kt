@@ -345,7 +345,7 @@ private fun AiringCard(
                         modifier = Modifier.align(Alignment.BottomEnd)
                     )
                 }
-                EntryHoldTipAnchor(episode.mediaId)
+                EntryHoldTipAnchor(episode.mediaId, TransitionKeys.DISCOVER_AIRING)
             }
             Spacer(Modifier.height(8.dp))
             Text(

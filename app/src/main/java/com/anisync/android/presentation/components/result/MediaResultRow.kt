@@ -198,7 +198,7 @@ fun DiscoverResultRow(
                     animatedVisibilityScope = LocalNavAnimatedScope.current,
                     transitionPrefix = TransitionKeys.DISCOVER
                 )
-                EntryHoldTipAnchor(entry.mediaId)
+                EntryHoldTipAnchor(entry.mediaId, TransitionKeys.DISCOVER)
             }
         },
         trailing = {

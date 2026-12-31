@@ -332,7 +332,7 @@ fun DiscoverSpotlight(
                 modifier = Modifier.size(22.dp)
             )
         }
-        EntryHoldTipAnchor(item.mediaId)
+        EntryHoldTipAnchor(item.mediaId, TransitionKeys.DISCOVER_SPOTLIGHT)
     }
     }
 }

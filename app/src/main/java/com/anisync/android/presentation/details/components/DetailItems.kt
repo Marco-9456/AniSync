@@ -463,7 +463,7 @@ fun RelationItem(
                         modifier = Modifier.align(Alignment.BottomEnd)
                     )
                 }
-                EntryHoldTipAnchor(relation.id)
+                EntryHoldTipAnchor(relation.id, transitionPrefix)
             }
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
             Text(
@@ -566,7 +566,7 @@ fun RecommendationItem(
                         modifier = Modifier.align(Alignment.BottomEnd)
                     )
                 }
-                EntryHoldTipAnchor(recommendation.id)
+                EntryHoldTipAnchor(recommendation.id, transitionPrefix)
             }
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
             Text(

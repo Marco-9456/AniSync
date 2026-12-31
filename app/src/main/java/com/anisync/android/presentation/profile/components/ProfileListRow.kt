@@ -149,7 +149,7 @@ fun ProfileListRow(
                         .clip(ExpressiveShapes.mediaCover)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 )
-                EntryHoldTipAnchor(entry.mediaId)
+                transitionPrefix?.let { EntryHoldTipAnchor(entry.mediaId, it) }
             }
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),

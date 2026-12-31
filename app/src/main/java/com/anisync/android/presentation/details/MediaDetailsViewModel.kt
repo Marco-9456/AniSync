@@ -554,7 +554,7 @@ class MediaDetailsViewModel @Inject constructor(
         _editLoading.value = false
         _editLoadFailed.value = false
         // The Library keeps its hold for selecting, so a page opened from it has no cover to point at.
-        if (!sourceScreen.startsWith(TransitionKeys.LIBRARY)) entryHoldTip.offer(mediaId)
+        if (!sourceScreen.startsWith(TransitionKeys.LIBRARY)) entryHoldTip.offer(mediaId, sourceScreen)
     }
 
     fun saveLibraryEntry(entry: LibraryEntry) {

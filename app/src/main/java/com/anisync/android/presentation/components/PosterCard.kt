@@ -182,7 +182,7 @@ fun PosterCard(
                             .align(Alignment.BottomStart)
                             .padding(8.dp)
                     )
-                    EntryHoldTipAnchor(item.mediaId)
+                    EntryHoldTipAnchor(item.mediaId, transitionPrefix)
                 }
             }
         }

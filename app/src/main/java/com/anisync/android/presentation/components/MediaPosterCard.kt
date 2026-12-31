@@ -211,7 +211,7 @@ fun MediaPosterCard(
                     modifier = Modifier.align(Alignment.BottomEnd)
                 )
             }
-            EntryHoldTipAnchor(item.mediaId)
+            EntryHoldTipAnchor(item.mediaId, transitionPrefix)
         }
 
         // Sized to what the title actually needs, so a short title keeps its meta row directly

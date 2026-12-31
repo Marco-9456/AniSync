@@ -138,7 +138,7 @@ fun AiringEpisodeCard(
                         .coverFlight(TransitionKeys.cover(TransitionKeys.CALENDAR, episode.mediaId), ExpressiveShapes.mediaCover)
                         .clip(ExpressiveShapes.mediaCover)
                 )
-                EntryHoldTipAnchor(episode.mediaId)
+                EntryHoldTipAnchor(episode.mediaId, TransitionKeys.CALENDAR)
             }
 
             Spacer(Modifier.width(12.dp))

@@ -141,7 +141,7 @@ fun DiscoverResultPoster(
                     AddToListButton(onClick = onAddToList, size = 48.dp, corner = 16.dp, hold = hold)
                 }
             }
-            EntryHoldTipAnchor(entry.mediaId)
+            EntryHoldTipAnchor(entry.mediaId, TransitionKeys.DISCOVER)
         }
         PosterText(title = title) {
             val score = entry.communityScoreLabel()

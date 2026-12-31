@@ -404,7 +404,7 @@ fun FeaturedMediaItem(
                     modifier = Modifier.align(Alignment.BottomEnd)
                 )
             }
-            EntryHoldTipAnchor(mediaId)
+            EntryHoldTipAnchor(mediaId, transitionPrefix)
         }
         Spacer(modifier = Modifier.height(8.dp))
         val roleText = buildString {

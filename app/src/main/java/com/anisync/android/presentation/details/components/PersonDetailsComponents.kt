@@ -980,7 +980,7 @@ fun AppearanceRow(
                         .clip(ThumbShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
-                EntryHoldTipAnchor(mediaId)
+                EntryHoldTipAnchor(mediaId, transitionPrefix)
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1222,7 +1222,7 @@ fun CreditRow(
                         .clip(ThumbShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
-                EntryHoldTipAnchor(mediaId)
+                EntryHoldTipAnchor(mediaId, TransitionKeys.STAFF)
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
