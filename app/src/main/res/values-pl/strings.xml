@@ -2754,4 +2754,8 @@
     <string name="notifications_update_read_range">Przeczytano odcinki od %1$d do %2$d</string>
     <string name="notifications_update_reread_one">Przeczytano ponownie rozdział %1$d</string>
     <string name="notifications_update_reread_range">Przeczytano ponownie rozdziały od %1$d do %2$d</string>
+    <string name="library_view_show_average_score">Pokarz średnią ocenę</string>
+    <string name="library_view_show_average_score_desc">Pokarz średnią ocenę z AniList na okładkach</string>
+    <string name="a11y_average_score">Średnia ocena %1$s</string>
+    <string name="a11y_action_read_note">Czytaj notatkę</string>
 </resources>
