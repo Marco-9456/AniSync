@@ -2252,7 +2252,6 @@
     <string name="profile_count_anime">%1$s anime</string>
     <string name="profile_count_manga">%1$s mang</string>
     <string name="profile_people">Obserwowani i obserwujący</string>
-    <string name="profile_add_to_planning">Dodaj do Planowanych</string>
     <string name="profile_people_title_own">Twoi ludzie</string>
     <string name="profile_favorites_title_own">Twoje ulubione</string>
     <string name="profile_favorites_order_own">w twojej kolejności</string>
@@ -2304,7 +2303,6 @@
     <string name="profile_people_phrase_name">po nazwie</string>
     <string name="profile_people_share_own">Udostępnij swój profil</string>
     <string name="profile_people_counts">%1$s obserwowanych · %2$s obserwujących</string>
-    <string name="a11y_action_more_actions">Więcej akcji</string>
     <string name="profile_offline_never_saved">Brak połączenia, a ten profil nie był nigdy otwierany.</string>
     <string name="profile_unfollow_title">Przestać obserwować %1$s?</string>
     <string name="profile_unfollow_confirm">Przestań obserwować</string>
@@ -2754,4 +2752,17 @@
     <string name="notifications_update_read_range">Przeczytano odcinki od %1$d do %2$d</string>
     <string name="notifications_update_reread_one">Przeczytano ponownie rozdział %1$d</string>
     <string name="notifications_update_reread_range">Przeczytano ponownie rozdziały od %1$d do %2$d</string>
+    <string name="library_view_show_average_score">Pokarz średnią ocenę</string>
+    <string name="library_view_show_average_score_desc">Pokarz średnią ocenę z AniList na okładkach</string>
+    <string name="a11y_average_score">Średnia ocena %1$s</string>
+    <string name="a11y_action_read_note">Czytaj notatkę</string>
+    <string name="edit_entry_add_title">Dodaj do listy</string>
+    <string name="edit_entry_updated">Aktualizacja</string>
+    <string name="edit_entry_load_failed_title">Nic nie załadowano</string>
+    <string name="edit_entry_load_failed_desc">Redaktor potrzebuje sieci. Poznaj swój związek i spróbować ponownie.</string>
+    <string name="edit_entry_retry">Ponów</string>
+    <string name="edit_entry_hold_tip">Wszystko cokolwiek okładki do edytowania swojego wpisu na wpisie</string>
+    <string name="a11y_edit_entry_loading">Powiedzcie waszej wpisy</string>
+    <string name="a11y_hold_edit_entry">Edytuj w wpis w bibliotece</string>
+    <string name="a11y_hold_add_entry">Dodaj do listy</string>
 </resources>

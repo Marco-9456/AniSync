@@ -1899,7 +1899,6 @@
     <string name="profile_report_on_anilist">Laporkan atau blokir di AniList</string>
     <string name="profile_count_anime">%1$s anime</string>
     <string name="profile_people">Mengikuti dan pengikut</string>
-    <string name="profile_add_to_planning">Tambahkan ke rencana</string>
     <string name="profile_people_title">%1$s orang</string>
     <string name="profile_people_title_own">Orangmu</string>
     <string name="profile_favorites_title">%1$s favorit</string>
@@ -2111,7 +2110,7 @@
     <string name="recap_opener_across">%1$s dari %2$s.</string>
     <string name="recap_opener_year_busy">%1$s, %2$s, dan %3$s yang sangat sibuk.</string>
     <string name="recap_time_eyebrow">Di %1$s kamu menonton</string>
-    <string name="recap_time_across">Sepanjang %1$ pada %2$ bulan ini.</string>
+    <string name="recap_time_across">Sepanjang %1$s pada %2$s bulan ini.</string>
     <string name="recap_compare_almost_twice">Hampir dua kali lipat %1$s</string>
     <string name="recap_compare_twice">Dua kali lipat %1$s</string>
     <string name="recap_compare_more_than_twice">Lebih dari dua kali lipat %1$s</string>
