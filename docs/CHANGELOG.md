@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Hold To Edit** - Holding a title's cover now opens your list editor for it, so its status, progress, score or notes can change without opening the title. It works on Discover, in its search and See all lists, on the calendar, in a title's relations and recommendations, on character, staff and studio pages, on profiles, and on the cover at the top of a title's own page. A title on none of your lists opens as Add to list, set to Planning, and the sheet checks your entry with AniList as it opens, so it starts from your latest progress. After you edit a title on its page, its cover on the page you came from points out the hold, once. In the Library a long press still selects. On someone else's profile, holding a list row opens the editor in place of the Add to Planning menu. (#214)
+- **Average Score On Covers** - Covers in Discover now show the title's average score in the top right corner, on Trending now, Airing today and the See all pages. A title with no score yet shows none. In the Library it is off by default, because your own score is already on the covers, and Card options in the three dots menu has a Show average score switch. (#211)
+- **Formatted Notes** - Notes on list entries now show their formatting, so headings, bold text, links, spoilers and YouTube videos look the way they do in a bio or a post. That goes for the lists on profiles and for your own notes on a title's page. In the Library a tap on the note mark of a cover opens the note right there. (#209)
+
+### Fixed
+
+- **Your Own List Scores** - Scores on your own lists on your profile showed out of 100 whatever scoring system you picked on AniList, because the copy saved on your phone did not say which one they were in. They now follow your scoring system, so an 8 shows as 8.0 / 10, and the lowest score filter on your own lists follows it too. (#212)
+- **Full Size Cover** - A title opened from the Feed or from a title's related section kept the small thumbnail of the card in its full screen cover viewer after the page had loaded. It now opens the full size cover. (#213)
 
 ## [3.5.0] - 2026-12-08
 
