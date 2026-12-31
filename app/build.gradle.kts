@@ -68,8 +68,8 @@ android {
         applicationId = "com.anisync.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 24
-        versionName = "3.5.0"
+        versionCode = 25
+        versionName = "3.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

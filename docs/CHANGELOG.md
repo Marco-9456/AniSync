@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-31
+
 ### Added
 
 - **Hold To Edit** - Holding a title's cover now opens your list editor for it, so its status, progress, score or notes can change without opening the title. It works on Discover, in its search and See all lists, on the calendar, in a title's relations and recommendations, on character, staff and studio pages, on profiles, and on the cover at the top of a title's own page. A title on none of your lists opens as Add to list, set to Planning, and the sheet checks your entry with AniList as it opens, so it starts from your latest progress. After you edit a title on its page, its cover on the page you came from points out the hold, once. In the Library a long press still selects. On someone else's profile, holding a list row opens the editor in place of the Add to Planning menu. (#214)

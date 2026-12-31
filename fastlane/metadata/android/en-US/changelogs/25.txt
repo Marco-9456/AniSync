@@ -1,0 +1,8 @@
+Added:
+- Hold any cover to edit your entry, or to add the title to your list.
+- Average scores on Discover covers, and a switch to show them in the Library.
+- Notes show their formatting, and a tap on a cover's note mark opens the note.
+
+Fixed:
+- Scores on your own lists on your profile follow your scoring system.
+- The full size cover opens from the Feed and from related titles.
