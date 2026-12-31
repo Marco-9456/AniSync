@@ -15,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -188,6 +189,7 @@ import com.anisync.android.presentation.details.components.WEIGHTED_SCORE_THREAD
 import com.anisync.android.presentation.details.components.WatchOnRow
 import com.anisync.android.presentation.details.components.WatchOnRowPlaceholder
 import com.anisync.android.presentation.details.components.mediaStatsTabContent
+import com.anisync.android.presentation.entryeditor.entryHoldLabel
 import com.anisync.android.presentation.forum.ThreadHandoffs
 import com.anisync.android.presentation.library.components.ScoreOnCompleteSheet
 import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
@@ -259,6 +261,10 @@ fun MediaDetailsScreen(
     val titleLanguage by viewModel.titleLanguage.collectAsStateWithLifecycle()
     val showEditSheet by viewModel.showEditSheet.collectAsStateWithLifecycle()
     val draftEntry by viewModel.draftEntry.collectAsStateWithLifecycle()
+    val editLoading by viewModel.editLoading.collectAsStateWithLifecycle()
+    val editLoadFailed by viewModel.editLoadFailed.collectAsStateWithLifecycle()
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
+    val canHoldCover by viewModel.canHoldCover.collectAsStateWithLifecycle()
     val scorePromptEntry by viewModel.scorePromptEntry.collectAsStateWithLifecycle()
     val userScoreFormat by viewModel.userScoreFormat.collectAsStateWithLifecycle()
     val animeCustomLists by viewModel.animeCustomLists.collectAsStateWithLifecycle()
@@ -615,6 +621,7 @@ fun MediaDetailsScreen(
                                         viewModel.updateProgress(progress.coerceAtLeast(0))
                                     },
                                     onEditEntry = viewModel::openEditSheet,
+                                    onCoverHold = if (canHoldCover) viewModel::openEditSheet else null,
                                     onRemoveEntry = viewModel::deleteMediaListEntry,
                                     onRateRecommendation = viewModel::rateRecommendation,
                                     sharedTransitionScope = sharedTransitionScope,
@@ -657,12 +664,16 @@ fun MediaDetailsScreen(
                         } else {
                             animeAdvancedScoring
                         },
+                        loading = editLoading,
+                        loadFailed = editLoadFailed,
+                        saving = isSaving,
                         onDismiss = viewModel::closeEditSheet,
                         onSave = viewModel::saveLibraryEntry,
                         onDelete = {
                             viewModel.deleteMediaListEntry()
                             viewModel.closeEditSheet()
-                        }
+                        },
+                        onRetry = viewModel::retryEditSheet
                     )
                 }
             }
@@ -928,6 +939,7 @@ fun DetailsPageContent(
     onStatusSelect: (LibraryStatus) -> Unit,
     onProgressChange: (Int) -> Unit,
     onEditEntry: () -> Unit,
+    onCoverHold: (() -> Unit)?,
     onRemoveEntry: () -> Unit,
     onRateRecommendation: (Int, com.anisync.android.type.RecommendationRating) -> Unit,
     sharedTransitionScope: SharedTransitionScope,
@@ -1111,6 +1123,7 @@ fun DetailsPageContent(
                         viewerIndex = 0
                         showImageViewer = true
                     },
+                    onCoverHold = onCoverHold,
                     onBannerClick = {
                         viewerIndex = viewerImages.indexOf(details.bannerUrl).coerceAtLeast(0)
                         showImageViewer = true
@@ -1811,6 +1824,7 @@ fun PageHeaderSection(
     animatedVisibilityScope: AnimatedVisibilityScope,
     titleLanguage: TitleLanguage,
     onCoverClick: () -> Unit = {},
+    onCoverHold: (() -> Unit)? = null,
     onBannerClick: () -> Unit = {},
     onScoreClick: () -> Unit = {},
     bannerBleed: Dp = 0.dp,
@@ -1878,6 +1892,7 @@ fun PageHeaderSection(
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
                 onCoverClick = onCoverClick,
+                onCoverHold = onCoverHold,
                 onScoreClick = onScoreClick,
                 factsKnown = factsKnown
             )
@@ -2166,6 +2181,7 @@ private fun ContentRow(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     onCoverClick: () -> Unit = {},
+    onCoverHold: (() -> Unit)? = null,
     onScoreClick: () -> Unit = {},
     factsKnown: Boolean
 ) {
@@ -2185,6 +2201,8 @@ private fun ContentRow(
     }
     val titleClipLabel = stringResource(R.string.clip_label_title)
     val copiedTitleMessage = stringResource(R.string.copied_title)
+    val haptic = rememberHapticFeedback()
+    val holdLabel = entryHoldLabel(onList = details.listEntryId != null)
 
     Row(
         modifier = Modifier
@@ -2212,7 +2230,17 @@ private fun ContentRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clickable { onCoverClick() }
+                        .combinedClickable(
+                            onLongClickLabel = holdLabel.takeIf { onCoverHold != null },
+                            hapticFeedbackEnabled = false,
+                            onLongClick = onCoverHold?.let { hold ->
+                                {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    hold()
+                                }
+                            },
+                            onClick = onCoverClick,
+                        )
                 )
             }
         }

@@ -553,12 +553,12 @@ internal suspend fun ScenarioNetwork.s12EditEntryOnTitlePage() = withRequestSour
 }
 
 /**
- * DT3 and DT16. Open the sheet on a title the library has no row for, and add it. The details
- * fetch on open guards a blind overwrite and writes the row if AniList already has an entry. A new
- * entry gets its row from the answer to the save, so nothing follows it.
+ * DT3 and DT16. Open the sheet on a title the library has no row for, and add it. Asking for the
+ * viewer's entry on open guards a blind overwrite and writes the row if AniList already has one. A
+ * new entry gets its row from the answer to the save, so nothing follows it.
  */
 internal suspend fun ScenarioNetwork.s12cEditNewEntry() = withRequestSource("title.edit") {
-    get(details(11))
+    get(GetViewerListEntryQuery(mediaId = 11), store = false)
     send(saveEntry(11, status = MediaListStatus.PLANNING))
 }
 

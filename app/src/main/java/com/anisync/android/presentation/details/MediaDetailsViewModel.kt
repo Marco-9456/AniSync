@@ -27,10 +27,15 @@ import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.domain.shouldAskForScore
 import com.anisync.android.domain.withCompletionScore
 import com.anisync.android.presentation.components.alert.ToastType
+import com.anisync.android.presentation.entryeditor.EntryDraft
+import com.anisync.android.presentation.entryeditor.EntryEditorLoader
+import com.anisync.android.presentation.entryeditor.EntryHoldTip
+import com.anisync.android.presentation.entryeditor.asEntryCard
 import com.anisync.android.presentation.library.progressChangedElsewhere
 import com.anisync.android.presentation.util.ProgressBurst
 import com.anisync.android.presentation.util.RecentPages
 import com.anisync.android.presentation.util.RevisitCooldown
+import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.retryRateLimited
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.MediaArtworkSchemes
@@ -40,6 +45,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,7 +61,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 @HiltViewModel
@@ -70,6 +75,8 @@ class MediaDetailsViewModel @Inject constructor(
     private val forumRepository: ForumRepository,
     private val artworkSchemes: MediaArtworkSchemes,
     private val recentPages: RecentPages,
+    private val entryEditorLoader: EntryEditorLoader,
+    private val entryHoldTip: EntryHoldTip,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -103,6 +110,19 @@ class MediaDetailsViewModel @Inject constructor(
 
     private val _draftEntry = MutableStateFlow<LibraryEntry?>(null)
     val draftEntry: StateFlow<LibraryEntry?> = _draftEntry.asStateFlow()
+
+    private val _editLoading = MutableStateFlow(false)
+    val editLoading: StateFlow<Boolean> = _editLoading.asStateFlow()
+
+    private val _editLoadFailed = MutableStateFlow(false)
+    val editLoadFailed: StateFlow<Boolean> = _editLoadFailed.asStateFlow()
+
+    private var editLoadJob: Job? = null
+
+    /** Holding the cover opens the editor, which needs an account to keep the entry on. */
+    val canHoldCover: StateFlow<Boolean> = accountStore.activeAccount
+        .map { it != null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, accountStore.activeAccount.value != null)
 
     /** An entry a quick action just finished with no score on it, waiting on the score sheet. */
     private val _scorePromptEntry = MutableStateFlow<LibraryEntry?>(null)
@@ -178,6 +198,8 @@ class MediaDetailsViewModel @Inject constructor(
     private val mediaId: Int = checkNotNull(savedStateHandle["mediaId"]) {
         "Media ID is required for MediaDetailsViewModel"
     }
+
+    private val sourceScreen: String = savedStateHandle["sourceScreen"] ?: ""
 
     private fun ownerId(): Int = accountStore.activeOwnerId()
 
@@ -488,60 +510,55 @@ class MediaDetailsViewModel @Inject constructor(
         _scorePromptEntry.value = null
     }
 
+    /**
+     * Opens the edit sheet at once, its controls waiting while AniList is asked for the entry, see
+     * [EntryEditorLoader].
+     */
     fun openEditSheet() {
-        viewModelScope.launch {
-            val details = shownDetails() ?: return@launch
-
-            var existingEntry = libraryRepository.getEntry(mediaId)
-            if (existingEntry == null) {
-                // No library row to edit. AniList can still have an entry added elsewhere since the
-                // last sync, even while this page shows none, and a blank draft would save over it.
-                // Fetching writes the row.
-                val result = detailsRepository.refreshMediaDetails(mediaId)
-                if (result is Result.Error) {
-                    toastManager.showResultError(result)
-                    return@launch
-                }
-                existingEntry = libraryRepository.getEntry(mediaId)
-            } else {
-                // The page skips a row synced in the last minute, and a change made elsewhere in
-                // that minute would show here as the old progress. A slow check opens on the row.
-                withTimeoutOrNull(EDITOR_CHECK_TIMEOUT_MS) {
-                    withRequestPriority(RequestPriority.Prefetch) {
-                        detailsRepository.checkListEntry(mediaId)
-                    }
-                }
-                existingEntry = libraryRepository.getEntry(mediaId) ?: existingEntry
-            }
-            val draft = existingEntry ?: LibraryEntry(
-                id = 0,
-                mediaId = details.id,
-                titleRomaji = details.titleRomaji,
-                titleEnglish = details.titleEnglish,
-                titleNative = details.titleNative,
-                titleUserPreferred = details.titleUserPreferred,
-                coverUrl = details.coverUrl,
-                progress = 0,
-                totalEpisodes = details.episodes,
-                totalChapters = details.chapters,
-                totalVolumes = details.volumes,
-                type = details.type,
-                status = LibraryStatus.PLANNING,
-                isPrivate = false,
-                hiddenFromStatusLists = false
-            )
-
-            _draftEntry.value = draft
+        if (_showEditSheet.value) return
+        val details = shownDetails() ?: return
+        val card = details.asEntryCard()
+        editLoadJob?.cancel()
+        editLoadJob = viewModelScope.launch {
+            // The heading tells a title on a list from one on none while the controls still wait.
+            _draftEntry.value = libraryRepository.getEntry(mediaId) ?: card
+            _editLoadFailed.value = false
+            _editLoading.value = true
             _showEditSheet.value = true
+            loadDraft(card)
         }
     }
 
+    fun retryEditSheet() {
+        val card = shownDetails()?.asEntryCard() ?: return
+        editLoadJob?.cancel()
+        editLoadJob = viewModelScope.launch {
+            _editLoadFailed.value = false
+            _editLoading.value = true
+            loadDraft(card)
+        }
+    }
+
+    private suspend fun loadDraft(card: LibraryEntry) {
+        when (val draft = entryEditorLoader.load(card, source = "title.edit")) {
+            is EntryDraft.Ready -> _draftEntry.value = draft.entry
+            is EntryDraft.Failed -> _editLoadFailed.value = true
+        }
+        _editLoading.value = false
+    }
+
     fun closeEditSheet() {
+        editLoadJob?.cancel()
         _showEditSheet.value = false
         _draftEntry.value = null
+        _editLoading.value = false
+        _editLoadFailed.value = false
+        // The Library keeps its hold for selecting, so a page opened from it has no cover to point at.
+        if (!sourceScreen.startsWith(TransitionKeys.LIBRARY)) entryHoldTip.offer(mediaId)
     }
 
     fun saveLibraryEntry(entry: LibraryEntry) {
+        if (_editLoading.value || _isSaving.value) return
         val baseline = _draftEntry.value?.takeIf { it.mediaId == entry.mediaId }
         viewModelScope.launch {
             _isSaving.value = true
@@ -644,8 +661,6 @@ class MediaDetailsViewModel @Inject constructor(
 
         // AniList caps nested character/staff connections at 25 per page.
         private const val PEOPLE_PAGE_SIZE = 25
-
-        private const val EDITOR_CHECK_TIMEOUT_MS = 2_000L
     }
 
     fun rateRecommendation(recommendationId: Int, rating: com.anisync.android.type.RecommendationRating) {
