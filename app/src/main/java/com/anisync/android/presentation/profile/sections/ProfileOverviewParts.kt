@@ -37,6 +37,9 @@ import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.HeaderLevel
 import com.anisync.android.presentation.components.SectionHeader
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHold
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
@@ -44,7 +47,7 @@ import com.anisync.android.presentation.navigation.rememberMorphSource
 import com.anisync.android.presentation.profile.components.ActivityUpdateRow
 import com.anisync.android.presentation.profile.components.progressText
 import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.type.MediaType
@@ -86,6 +89,7 @@ internal fun WatchingRow(
                 imageUrl = entry.cover.url() ?: entry.coverUrl,
                 name = entry.getTitle(titleLanguage),
                 titleSource = Morphs.PROFILE_WATCHING to entry.mediaId,
+                hold = rememberEntryHold(entry.mediaId) { entry },
                 detail = if (entry.progress == 0) {
                     stringResource(R.string.profile_watching_not_started)
                 } else {
@@ -139,7 +143,8 @@ private fun OverviewTile(
     /** The source and title a title tile opens, which it grows into, see [Morphs]. */
     titleSource: Pair<String, Int>? = null,
     /** The person page a portrait opens, which it grows into: its kind and id. */
-    personPage: Pair<String, Int>? = null
+    personPage: Pair<String, Int>? = null,
+    hold: EntryHold? = null
 ) {
     val morph = titleSource?.let { (source, mediaId) -> rememberMorphSource(Morphs.TITLE, mediaId, source) }
         ?: personPage?.let { (kind, id) -> rememberMorphSource(kind, id, Morphs.PROFILE_FAVOURITES) }
@@ -147,36 +152,41 @@ private fun OverviewTile(
     Column(
         modifier = Modifier
             .width(width)
-            .bouncyClickable(
+            .bouncyCombinedClickable(
                 onClick = {
                     morph?.offer()
                     onClick()
                 },
-                onClickLabel = name
+                onClickLabel = name,
+                onLongClickLabel = hold?.label,
+                onLongClick = hold?.onHold
             )
             .morphCard(morph?.key, CoverShape)
     ) {
         val context = LocalContext.current
-        AsyncImage(
-            model = remember(imageUrl, cacheKey) {
-                ImageRequest.Builder(context)
-                    .data(imageUrl)
-                    .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
-                    .build()
-            },
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .width(width)
-                .height(height)
-                .then(
-                    titleSource?.let { (source, mediaId) ->
-                        Modifier.coverFlight(TransitionKeys.cover(source, mediaId), CoverShape)
-                    } ?: Modifier
-                )
-                .clip(CoverShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-        )
+        Box {
+            AsyncImage(
+                model = remember(imageUrl, cacheKey) {
+                    ImageRequest.Builder(context)
+                        .data(imageUrl)
+                        .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
+                        .build()
+                },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .width(width)
+                    .height(height)
+                    .then(
+                        titleSource?.let { (source, mediaId) ->
+                            Modifier.coverFlight(TransitionKeys.cover(source, mediaId), CoverShape)
+                        } ?: Modifier
+                    )
+                    .clip(CoverShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            )
+            titleSource?.let { (_, mediaId) -> EntryHoldTipAnchor(mediaId) }
+        }
         belowImage?.invoke()
         Text(
             text = name,
@@ -260,6 +270,7 @@ internal fun FavouritePosterRow(
                 imageUrl = entry.cover.url() ?: entry.coverUrl,
                 name = entry.getTitle(titleLanguage),
                 titleSource = Morphs.PROFILE_FAVOURITES to entry.mediaId,
+                hold = rememberEntryHold(entry.mediaId) { entry },
                 detail = entry.formatAndYear(),
                 width = CoverWidth,
                 height = CoverHeight,

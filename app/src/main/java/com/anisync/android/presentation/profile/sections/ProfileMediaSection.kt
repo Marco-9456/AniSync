@@ -20,11 +20,7 @@ import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -36,7 +32,6 @@ import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.ScoreFormat
 import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.MediaTypeToggle
-import com.anisync.android.presentation.components.menu.Menu
 import com.anisync.android.presentation.details.offerAsHandoff
 import com.anisync.android.presentation.library.LibraryTab
 import com.anisync.android.presentation.library.components.LibraryRailChip
@@ -53,7 +48,6 @@ import com.anisync.android.presentation.profile.lists.ProfileListTools
 import com.anisync.android.presentation.profile.lists.ProfileListView
 import com.anisync.android.presentation.util.selectedPaneItem
 import com.anisync.android.presentation.util.toLabel
-import com.anisync.android.presentation.util.toListIcon
 import com.anisync.android.type.MediaType
 import com.anisync.android.ui.theme.ExpressiveShapes
 
@@ -131,7 +125,6 @@ fun LazyListScope.profileMediaTab(
     transitionPrefix: String,
     listColumns: Int = 1,
     gridColumns: Int = 2,
-    onAddToPlanning: ((LibraryEntry) -> Unit)? = null,
     ownerAvatar: String? = null,
     yourAvatar: String? = null,
     onRemoveFilter: (ProfileListFilters) -> Unit = {},
@@ -255,41 +248,25 @@ fun LazyListScope.profileMediaTab(
         ) {
             row.forEach { item ->
                 key(item.mediaId) {
-                    val canPlan = onAddToPlanning != null && item.mediaId !in viewer
-                    var menuOpen by remember { mutableStateOf(false) }
-                    Box(modifier = Modifier.weight(1f)) {
-                        ProfileListRow(
-                            entry = item,
-                            mediaType = mediaType,
-                            ownerAvatar = ownerAvatar,
-                            transitionPrefix = Morphs.PROFILE_LIST,
-                            onClick = {
-                                item.offerAsHandoff()
-                                onMediaClick(item.mediaId)
-                            },
-                            modifier = Modifier.selectedPaneItem(selected = item.mediaId == selectedMediaId),
-                            titleLanguage = titleLanguage,
-                            showStatus = showStatus,
-                            yours = if (isOwnProfile) null else viewer[item.mediaId],
-                            yourAvatar = yourAvatar,
-                            yourScoreFormat = yourScoreFormat,
-                            dateSort = tools.sort,
-                            onLongClick = if (canPlan) ({ menuOpen = true }) else null
-                        )
-                        if (canPlan) {
-                            val planningLabel = stringResource(R.string.profile_add_to_planning)
-                            Menu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                item(
-                                    text = planningLabel,
-                                    leadingIcon = LibraryStatus.PLANNING.toListIcon(),
-                                    onClick = {
-                                        menuOpen = false
-                                        onAddToPlanning(item)
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    ProfileListRow(
+                        entry = item,
+                        mediaType = mediaType,
+                        ownerAvatar = ownerAvatar,
+                        transitionPrefix = Morphs.PROFILE_LIST,
+                        onClick = {
+                            item.offerAsHandoff()
+                            onMediaClick(item.mediaId)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .selectedPaneItem(selected = item.mediaId == selectedMediaId),
+                        titleLanguage = titleLanguage,
+                        showStatus = showStatus,
+                        yours = if (isOwnProfile) null else viewer[item.mediaId],
+                        yourAvatar = yourAvatar,
+                        yourScoreFormat = yourScoreFormat,
+                        dateSort = tools.sort
+                    )
                 }
             }
             repeat(listColumns - row.size) {

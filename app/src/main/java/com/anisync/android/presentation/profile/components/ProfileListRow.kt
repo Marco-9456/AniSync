@@ -2,6 +2,7 @@ package com.anisync.android.presentation.profile.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +44,8 @@ import com.anisync.android.presentation.components.MediaPosterCardDefaults
 import com.anisync.android.presentation.components.NoteBottomSheet
 import com.anisync.android.presentation.components.NotePreview
 import com.anisync.android.presentation.components.UserAvatar
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -87,7 +90,6 @@ fun ProfileListRow(
     yourScoreFormat: ScoreFormat = ScoreFormat.POINT_100,
     /** The date their line ends on, none when null. */
     dateSort: ProfileListSort? = ProfileListSort.UPDATED,
-    onLongClick: (() -> Unit)? = null,
     /** Leads the facts line, which then leaves the length out to make room. */
     factsLead: String? = null,
     /** The source the row opens its title from, see [Morphs]. Null leaves the page to slide in. */
@@ -98,6 +100,7 @@ fun ProfileListRow(
     val coverUrl = entry.cover.url() ?: entry.coverUrl
     val cacheKey = transitionPrefix?.let { coverCacheKey(it, entry.mediaId, coverUrl) }
     val morph = rememberMorphSource(Morphs.TITLE, entry.mediaId, transitionPrefix)
+    val hold = rememberEntryHold(entry.mediaId) { entry }
     var noteOpen by remember(entry.id) { mutableStateOf(false) }
     MorphCardHost(modifier = modifier) {
     Surface(
@@ -113,8 +116,8 @@ fun ProfileListRow(
                 },
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                onLongClick = onLongClick,
-                onLongClickLabel = onLongClick?.let { stringResource(R.string.a11y_action_more_actions) },
+                onLongClick = hold?.onHold,
+                onLongClickLabel = hold?.label,
                 pressedScale = 0.98f
             )
             .morphCard(morph?.key, shape)
@@ -124,27 +127,30 @@ fun ProfileListRow(
             modifier = Modifier.padding(12.dp)
         ) {
             val context = LocalContext.current
-            AsyncImage(
-                model = remember(coverUrl, cacheKey) {
-                    ImageRequest.Builder(context)
-                        .data(coverUrl)
-                        .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
-                        .build()
-                },
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 56.dp, height = 80.dp)
-                    .then(
-                        if (transitionPrefix != null) {
-                            Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, entry.mediaId), ExpressiveShapes.mediaCover)
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .clip(ExpressiveShapes.mediaCover)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            )
+            Box {
+                AsyncImage(
+                    model = remember(coverUrl, cacheKey) {
+                        ImageRequest.Builder(context)
+                            .data(coverUrl)
+                            .apply { cacheKey?.let { placeholderMemoryCacheKey(it).memoryCacheKey(it) } }
+                            .build()
+                    },
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 56.dp, height = 80.dp)
+                        .then(
+                            if (transitionPrefix != null) {
+                                Modifier.coverFlight(TransitionKeys.cover(transitionPrefix, entry.mediaId), ExpressiveShapes.mediaCover)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .clip(ExpressiveShapes.mediaCover)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                )
+                EntryHoldTipAnchor(entry.mediaId)
+            }
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.weight(1f)

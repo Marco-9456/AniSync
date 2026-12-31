@@ -1547,7 +1547,6 @@
     <string name="profile_count_anime">%1$s anime</string>
     <string name="profile_count_manga">%1$s manga</string>
     <string name="profile_people">Following and followers</string>
-    <string name="profile_add_to_planning">Add to Planning</string>
     <string name="profile_people_title">%1$s\'s people</string>
     <string name="profile_people_title_own">Your people</string>
     <string name="profile_favorites_title">%1$s\'s favorites</string>
@@ -2533,7 +2532,6 @@
     <string name="select_all">Select all</string>
     <string name="media_status_releasing">Releasing</string>
     <string name="a11y_action_select_entry">Select entry</string>
-    <string name="a11y_action_more_actions">More actions</string>
     <string name="a11y_action_mark_episode">Mark episode %1$d watched</string>
     <string name="library_all_caught_up">Up to date</string>
     <string name="library_episode_count">%1$d eps</string>
