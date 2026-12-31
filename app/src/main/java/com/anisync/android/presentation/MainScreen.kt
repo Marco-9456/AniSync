@@ -104,6 +104,7 @@ import com.anisync.android.presentation.components.alert.RateLimitNotice
 import com.anisync.android.presentation.components.alert.TopToastHost
 import com.anisync.android.presentation.components.navigation.CompactNavBar
 import com.anisync.android.presentation.components.navigation.CompactNavBarItem
+import com.anisync.android.presentation.entryeditor.EntryEditorHost
 import com.anisync.android.presentation.navigation.AniSyncNavHost
 import com.anisync.android.presentation.navigation.Discover
 import com.anisync.android.presentation.navigation.Feed
@@ -415,14 +416,16 @@ private fun MainNavHost(
     startDestination: Any,
     modifier: Modifier = Modifier
 ) {
-    AniSyncNavHost(
-        navController = navController,
-        startDestination = startDestination,
-        onMediaClick = { mediaId, sourceScreen ->
-            navController.navigateSafely(MediaDetails(mediaId, sourceScreen))
-        },
-        modifier = modifier
-    )
+    EntryEditorHost {
+        AniSyncNavHost(
+            navController = navController,
+            startDestination = startDestination,
+            onMediaClick = { mediaId, sourceScreen ->
+                navController.navigateSafely(MediaDetails(mediaId, sourceScreen))
+            },
+            modifier = modifier
+        )
+    }
 }
 
 /**

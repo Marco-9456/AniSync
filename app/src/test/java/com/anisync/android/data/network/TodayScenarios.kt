@@ -562,6 +562,21 @@ internal suspend fun ScenarioNetwork.s12cEditNewEntry() = withRequestSource("tit
     send(saveEntry(11, status = MediaListStatus.PLANNING))
 }
 
+/**
+ * Hold a cover of a title on no list and add it from the sheet. The sheet waits on the viewer's
+ * entry, as the title page's does, and the save's answer writes the row.
+ */
+internal suspend fun ScenarioNetwork.s12gHoldToAdd() {
+    withRequestSource("editor.open") { get(GetViewerListEntryQuery(mediaId = 21), store = false) }
+    withRequestSource("editor.save") { send(saveEntry(21, status = MediaListStatus.PLANNING)) }
+}
+
+/** Hold the cover of a tracked title and change its progress. The row opens the sheet, checked first. */
+internal suspend fun ScenarioNetwork.s12hHoldToEdit() {
+    prefetch("editor.open") { get(GetViewerListEntryQuery(mediaId = 11), store = false) }
+    withRequestSource("editor.save") { send(saveEntry(11, progress = 4)) }
+}
+
 /** DT4. Delete the entry from the title page. The row and the title's copy of it are cleared locally. */
 internal suspend fun ScenarioNetwork.s12dDeleteEntry() = withRequestSource("title.edit") {
     send(DeleteMediaListEntryMutation(id = Optional.present(4711)))

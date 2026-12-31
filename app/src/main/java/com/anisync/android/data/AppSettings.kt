@@ -980,6 +980,23 @@ class AppSettings @Inject constructor(
         prefs.edit().putBoolean(KEY_BACK_TRAIL_OPENED, true).apply()
     }
 
+    // ==========================================================================
+    // HOLD TO EDIT TIP: shown once, and never once a cover has been held
+    // ==========================================================================
+
+    /** Whether a cover may still point at its hold. */
+    fun entryHoldTipAllowed(): Boolean =
+        !prefs.getBoolean(KEY_ENTRY_HOLD_TIP_SHOWN, false) && !prefs.getBoolean(KEY_ENTRY_HELD, false)
+
+    fun noteEntryHoldTipShown() {
+        prefs.edit().putBoolean(KEY_ENTRY_HOLD_TIP_SHOWN, true).apply()
+    }
+
+    fun noteEntryHeld() {
+        if (prefs.getBoolean(KEY_ENTRY_HELD, false)) return
+        prefs.edit().putBoolean(KEY_ENTRY_HELD, true).apply()
+    }
+
     /**
      * The last build the old support card recorded, or 0 if it never ran. Nothing writes it any
      * more: [WhatsNewStore] and [SupportPromptStore] read it once, to tell an update from one of
@@ -1710,6 +1727,8 @@ companion object {
         private const val KEY_BACK_TRAIL_TIPS_SHOWN = "back_trail_tips_shown"
         private const val KEY_BACK_TRAIL_FIRST_TIP = "back_trail_first_tip_shown"
         private const val KEY_BACK_TRAIL_OPENED = "back_trail_opened"
+        private const val KEY_ENTRY_HOLD_TIP_SHOWN = "entry_hold_tip_shown"
+        private const val KEY_ENTRY_HELD = "entry_held"
         private const val MAX_BACK_TRAIL_TIPS = 3
 
         private const val KEY_NOTIFICATIONS_ENABLED = "notifications_enabled"

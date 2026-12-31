@@ -550,6 +550,14 @@ class ScenarioBaselineTest {
         scenario("S12f", "recommend a title from the title page", 2) { s12fRecommendTitle() }
     }
 
+    @Test fun s12gHoldACoverToAdd() = runTest {
+        scenario("S12g", "hold a cover of a title on no list and add it", 2) { s12gHoldToAdd() }
+    }
+
+    @Test fun s12hHoldACoverToEdit() = runTest {
+        scenario("S12h", "hold the cover of a tracked title and edit it", 2) { s12hHoldToEdit() }
+    }
+
     @Test fun s13AddToPlanningFromACard() = runTest {
         // Was 2: the save, then the title's full details.
         scenario("S13", "add to planning from a Discover card", 1) { s13AddToPlanning() }

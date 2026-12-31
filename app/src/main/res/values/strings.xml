@@ -2875,5 +2875,8 @@
     <string name="edit_entry_load_failed_title">Nothing loaded</string>
     <string name="edit_entry_load_failed_desc">The editor needs the network. Check your connection and try again.</string>
     <string name="edit_entry_retry">Retry</string>
+    <string name="edit_entry_hold_tip">Hold any cover to edit your entry</string>
     <string name="a11y_edit_entry_loading">Loading your entry</string>
+    <string name="a11y_hold_edit_entry">Edit library entry</string>
+    <string name="a11y_hold_add_entry">Add to list</string>
 </resources>
