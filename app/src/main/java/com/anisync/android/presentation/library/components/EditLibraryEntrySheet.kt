@@ -1,6 +1,11 @@
 package com.anisync.android.presentation.library.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -28,9 +34,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -60,6 +68,8 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -71,15 +81,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -89,6 +107,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -108,6 +127,7 @@ import com.anisync.android.domain.snap
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.components.AppAlertDialog
 import com.anisync.android.presentation.components.AppModalBottomSheet
+import com.anisync.android.presentation.components.EmptyState
 import com.anisync.android.presentation.components.alert.LocalToastManager
 import com.anisync.android.presentation.components.alert.OverlayToastHost
 import com.anisync.android.presentation.components.iconRes
@@ -139,6 +159,9 @@ private val ControlShape = RoundedCornerShape(16.dp)
  * Ordered by what the sheet is actually opened for: progress leads, Save is pinned to the top bar
  * so it never scrolls out of reach, and the fields that are rarely touched fold away behind More
  * options. Remove lives at the bottom of that fold rather than beside Save.
+ *
+ * An [entry] with id 0 is a title on no list yet. The sheet then reads Add to list and Save is ready
+ * as it opens, while closing it untouched still adds nothing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,27 +171,35 @@ fun EditLibraryEntrySheet(
     scoreFormat: ScoreFormat = ScoreFormat.POINT_100,
     availableCustomLists: List<String> = emptyList(),
     advancedScoringCategories: List<String> = emptyList(),
+    /** AniList is still being asked for the entry. Every control waits as a placeholder. */
+    loading: Boolean = false,
+    /** The entry could not be loaded, and the controls give way to the error block. */
+    loadFailed: Boolean = false,
+    /** A save is on its way. */
+    saving: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (LibraryEntry) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onRetry: () -> Unit = {}
 ) {
-    var status by rememberSaveable(entry.id) { mutableStateOf(entry.status) }
-    var progress by rememberSaveable(entry.id) { mutableIntStateOf(entry.progress) }
-    var progressVolumes by rememberSaveable(entry.id) { mutableIntStateOf(entry.progressVolumes ?: 0) }
-    var score by rememberSaveable(entry.id) { mutableDoubleStateOf(entry.score ?: 0.0) }
-    var notes by rememberSaveable(entry.id) { mutableStateOf(entry.notes.orEmpty()) }
-    var startedAt by rememberSaveable(entry.id) { mutableStateOf(entry.startedAt) }
-    var completedAt by rememberSaveable(entry.id) { mutableStateOf(entry.completedAt) }
-    var rewatches by rememberSaveable(entry.id) { mutableIntStateOf(entry.rewatches) }
+    // The form starts over from the entry AniList sent once it arrives, whatever the placeholder held.
+    var status by rememberSaveable(entry.id, loading) { mutableStateOf(entry.status) }
+    var progress by rememberSaveable(entry.id, loading) { mutableIntStateOf(entry.progress) }
+    var progressVolumes by rememberSaveable(entry.id, loading) { mutableIntStateOf(entry.progressVolumes ?: 0) }
+    var score by rememberSaveable(entry.id, loading) { mutableDoubleStateOf(entry.score ?: 0.0) }
+    var notes by rememberSaveable(entry.id, loading) { mutableStateOf(entry.notes.orEmpty()) }
+    var startedAt by rememberSaveable(entry.id, loading) { mutableStateOf(entry.startedAt) }
+    var completedAt by rememberSaveable(entry.id, loading) { mutableStateOf(entry.completedAt) }
+    var rewatches by rememberSaveable(entry.id, loading) { mutableIntStateOf(entry.rewatches) }
     // Raw, not the level: an untouched foreign 3..255 has to survive, and the repository decides
     // whether to send the field by comparing it to what was there before.
-    var priority by rememberSaveable(entry.id) { mutableIntStateOf(entry.priority) }
-    var isPrivate by rememberSaveable(entry.id) { mutableStateOf(entry.isPrivate) }
-    var hiddenFromStatusLists by rememberSaveable(entry.id) { mutableStateOf(entry.hiddenFromStatusLists) }
-    var selectedCustomLists by remember(entry.id) { mutableStateOf(entry.customLists.toSet()) }
-    var advancedScores by remember(entry.id) { mutableStateOf(entry.advancedScores) }
+    var priority by rememberSaveable(entry.id, loading) { mutableIntStateOf(entry.priority) }
+    var isPrivate by rememberSaveable(entry.id, loading) { mutableStateOf(entry.isPrivate) }
+    var hiddenFromStatusLists by rememberSaveable(entry.id, loading) { mutableStateOf(entry.hiddenFromStatusLists) }
+    var selectedCustomLists by remember(entry.id, loading) { mutableStateOf(entry.customLists.toSet()) }
+    var advancedScores by remember(entry.id, loading) { mutableStateOf(entry.advancedScores) }
 
-    var finishPromptDismissed by rememberSaveable(entry.id) { mutableStateOf(false) }
+    var finishPromptDismissed by rememberSaveable(entry.id, loading) { mutableStateOf(false) }
     var moreExpanded by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
@@ -178,9 +209,11 @@ fun EditLibraryEntrySheet(
 
     val isAnime = entry.type != MediaType.MANGA
     val total = if (isAnime) entry.totalEpisodes else entry.totalChapters
+    val isNew = entry.id == 0
     val haptics = rememberHapticFeedback()
+    val placeholder = if (loading) rememberPlaceholder() else null
 
-    val hasChanges by remember(entry.id) {
+    val hasChanges by remember(entry, loading) {
         derivedStateOf {
             status != entry.status ||
                 progress != entry.progress ||
@@ -256,8 +289,8 @@ fun EditLibraryEntrySheet(
 
         Column(modifier = Modifier.fillMaxWidth().imePadding()) {
             EditEntryTopBar(
-                title = stringResource(R.string.edit_entry),
-                saveEnabled = hasChanges,
+                title = stringResource(if (isNew) R.string.edit_entry_add_title else R.string.edit_entry),
+                saveEnabled = !loading && !loadFailed && !saving && (isNew || hasChanges),
                 onClose = { if (hasChanges) showDiscardDialog = true else onDismiss() },
                 onSave = {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -265,12 +298,19 @@ fun EditLibraryEntrySheet(
                 }
             )
 
-            Column(
+            val loadingLabel = stringResource(R.string.a11y_edit_entry_loading)
+            if (loadFailed) {
+                LoadFailedBody(entry = entry, titleLanguage = titleLanguage, onRetry = onRetry)
+            } else Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 24.dp, end = 24.dp, bottom = 20.dp)
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    .then(
+                        // The controls hold no entry yet, so a screen reader hears them as one line.
+                        if (loading) Modifier.clearAndSetSemantics { contentDescription = loadingLabel } else Modifier
+                    ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MediaRow(entry = entry, titleLanguage = titleLanguage)
@@ -281,6 +321,7 @@ fun EditLibraryEntrySheet(
                     isAnime = isAnime,
                     volumes = if (isAnime) null else progressVolumes,
                     totalVolumes = entry.totalVolumes,
+                    placeholder = placeholder,
                     onProgressChange = {
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         progress = it.coerceIn(0, total ?: Int.MAX_VALUE)
@@ -296,7 +337,7 @@ fun EditLibraryEntrySheet(
 
                 val atTheEnd = total != null && total > 0 && progress >= total
                 AnimatedVisibility(
-                    visible = atTheEnd && status != LibraryStatus.COMPLETED && !finishPromptDismissed
+                    visible = !loading && atTheEnd && status != LibraryStatus.COMPLETED && !finishPromptDismissed
                 ) {
                     FinishPrompt(
                         isAnime = isAnime,
@@ -315,6 +356,7 @@ fun EditLibraryEntrySheet(
                 StatusGrid(
                     status = status,
                     isAnime = isAnime,
+                    placeholder = placeholder,
                     onSelect = {
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         status = it
@@ -323,6 +365,7 @@ fun EditLibraryEntrySheet(
 
                 PriorityRow(
                     priority = LibraryPriority.of(priority),
+                    placeholder = placeholder,
                     onSelect = {
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         priority = it.raw
@@ -333,6 +376,7 @@ fun EditLibraryEntrySheet(
                     CustomListsRow(
                         available = availableCustomLists,
                         selectedLists = selectedCustomLists,
+                        placeholder = placeholder,
                         onToggle = { name ->
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             selectedCustomLists = if (name in selectedCustomLists) {
@@ -362,12 +406,14 @@ fun EditLibraryEntrySheet(
                         val rated = next.values.filter { it > 0.0 }
                         if (rated.isNotEmpty()) score = scoreFormat.snap(rated.average())
                     },
-                    onTypeRequest = { numberPrompt = NumberPrompt.Score(score, scoreFormat) }
+                    onTypeRequest = { numberPrompt = NumberPrompt.Score(score, scoreFormat) },
+                    placeholder = placeholder
                 )
 
                 DateChips(
                     startedAt = startedAt,
                     completedAt = completedAt,
+                    placeholder = placeholder,
                     onPickStart = { showStartPicker = true },
                     onPickCompleted = { showCompletedPicker = true },
                     onClearStart = { startedAt = null },
@@ -377,6 +423,7 @@ fun EditLibraryEntrySheet(
                 MoreOptionsRow(
                     expanded = moreExpanded,
                     isAnime = isAnime,
+                    placeholder = placeholder,
                     onToggle = { moreExpanded = !moreExpanded }
                 )
 
@@ -399,14 +446,17 @@ fun EditLibraryEntrySheet(
                             onHiddenChange = { hiddenFromStatusLists = it }
                         )
 
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        // A title on no list has nothing to remove.
+                        if (!isNew) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                        RemoveRow(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showDeleteDialog = true
-                            }
-                        )
+                            RemoveRow(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showDeleteDialog = true
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -664,7 +714,8 @@ private fun ProgressCard(
     totalVolumes: Int?,
     onProgressChange: (Int) -> Unit,
     onVolumesChange: (Int) -> Unit,
-    onTypeRequest: () -> Unit
+    onTypeRequest: () -> Unit,
+    placeholder: Placeholder? = null
 ) {
     val remaining = total?.let { (it - progress).coerceAtLeast(0) }
     val progressDescription = stringResource(
@@ -685,12 +736,14 @@ private fun ProgressCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SectionLabel(
-                    text = stringResource(
-                        if (isAnime) R.string.edit_entry_episodes_watched else R.string.edit_entry_chapters_read
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
+                Box(modifier = Modifier.weight(1f)) {
+                    SectionLabel(
+                        text = stringResource(
+                            if (isAnime) R.string.edit_entry_episodes_watched else R.string.edit_entry_chapters_read
+                        ),
+                        modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
+                    )
+                }
                 if (remaining != null) {
                     Text(
                         text = if (remaining == 0) {
@@ -699,7 +752,8 @@ private fun ProgressCard(
                             stringResource(R.string.edit_entry_remaining, remaining)
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
                     )
                 }
             }
@@ -713,21 +767,24 @@ private fun ProgressCard(
                     icon = Icons.Default.Remove,
                     contentDescription = stringResource(R.string.cd_decrease_progress),
                     enabled = progress > 0,
-                    onClick = { onProgressChange(progress - 1) }
+                    onClick = { onProgressChange(progress - 1) },
+                    placeholder = placeholder
                 )
 
                 ValueField(
                     value = progress.toString(),
                     suffix = total?.let { stringResource(R.string.edit_entry_of_total, it) },
                     onClick = onTypeRequest,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    placeholder = placeholder
                 )
 
                 StepperButton(
                     icon = Icons.Default.Add,
                     contentDescription = stringResource(R.string.cd_increase_progress),
                     enabled = total == null || progress < total,
-                    onClick = { onProgressChange(progress + 1) }
+                    onClick = { onProgressChange(progress + 1) },
+                    placeholder = placeholder
                 )
             }
 
@@ -735,7 +792,8 @@ private fun ProgressCard(
                 VolumesRow(
                     volumes = volumes,
                     totalVolumes = totalVolumes,
-                    onChange = onVolumesChange
+                    onChange = onVolumesChange,
+                    placeholder = placeholder
                 )
             }
 
@@ -744,7 +802,8 @@ private fun ProgressCard(
                     progress = { progress.toFloat() / total.toFloat() },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(8.dp),
+                        .height(8.dp)
+                        .placeholder(placeholder),
                     // The default track is a container tone, which at zero progress reads as a
                     // full bar. This one has to read as empty at a glance.
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -760,21 +819,24 @@ private fun ProgressCard(
 private fun VolumesRow(
     volumes: Int,
     totalVolumes: Int?,
-    onChange: (Int) -> Unit
+    onChange: (Int) -> Unit,
+    placeholder: Placeholder? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        SectionLabel(
-            text = stringResource(R.string.edit_entry_volumes_read),
-            modifier = Modifier.weight(1f)
-        )
+        Box(modifier = Modifier.weight(1f)) {
+            SectionLabel(
+                text = stringResource(R.string.edit_entry_volumes_read),
+                modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
+            )
+        }
         FilledTonalIconButton(
             onClick = { onChange(volumes - 1) },
-            enabled = volumes > 0,
-            modifier = Modifier.size(36.dp)
+            enabled = volumes > 0 && placeholder == null,
+            modifier = Modifier.size(36.dp).placeholder(placeholder, CircleShape)
         ) {
             Icon(
                 imageVector = Icons.Default.Remove,
@@ -790,12 +852,12 @@ private fun VolumesRow(
             },
             style = MaterialTheme.typography.titleSmall,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.width(64.dp)
+            modifier = Modifier.width(64.dp).placeholder(placeholder, barHeight = LabelBarHeight)
         )
         FilledTonalIconButton(
             onClick = { onChange(volumes + 1) },
-            enabled = totalVolumes == null || volumes < totalVolumes,
-            modifier = Modifier.size(36.dp)
+            enabled = (totalVolumes == null || volumes < totalVolumes) && placeholder == null,
+            modifier = Modifier.size(36.dp).placeholder(placeholder, CircleShape)
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
@@ -811,12 +873,13 @@ private fun StepperButton(
     icon: ImageVector,
     contentDescription: String,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    placeholder: Placeholder? = null
 ) {
     FilledTonalIconButton(
         onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(48.dp)
+        enabled = enabled && placeholder == null,
+        modifier = Modifier.size(48.dp).placeholder(placeholder, CircleShape)
     ) {
         Icon(imageVector = icon, contentDescription = contentDescription)
     }
@@ -830,11 +893,13 @@ private fun ValueField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     stretch: Boolean = true,
-    emphasised: Boolean = true
+    emphasised: Boolean = true,
+    placeholder: Placeholder? = null
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        enabled = placeholder == null,
+        modifier = modifier.height(48.dp).placeholder(placeholder, ControlShape),
         shape = ControlShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -930,7 +995,8 @@ private fun FinishPrompt(
 private fun StatusGrid(
     status: LibraryStatus,
     isAnime: Boolean,
-    onSelect: (LibraryStatus) -> Unit
+    onSelect: (LibraryStatus) -> Unit,
+    placeholder: Placeholder? = null
 ) {
     val rows = listOf(
         listOf(LibraryStatus.CURRENT, LibraryStatus.REPEATING, LibraryStatus.COMPLETED),
@@ -938,7 +1004,10 @@ private fun StatusGrid(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = stringResource(R.string.filter_status))
+        SectionLabel(
+            text = stringResource(R.string.filter_status),
+            modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
+        )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             rows.forEach { row ->
                 Row(
@@ -951,7 +1020,8 @@ private fun StatusGrid(
                             isAnime = isAnime,
                             isSelected = option == status,
                             onClick = { onSelect(option) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            placeholder = placeholder
                         )
                     }
                 }
@@ -966,7 +1036,8 @@ private fun StatusCell(
     isAnime: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    placeholder: Placeholder? = null
 ) {
     val kind = status.toIndicatorKind()
     val listColors = listIndicatorColor(kind)
@@ -974,8 +1045,10 @@ private fun StatusCell(
 
     Surface(
         onClick = onClick,
+        enabled = placeholder == null,
         modifier = modifier
             .height(64.dp)
+            .placeholder(placeholder, ControlShape)
             .semantics { selected = isSelected },
         shape = ControlShape,
         color = if (isSelected) listColors.container else MaterialTheme.colorScheme.surfaceContainer,
@@ -1026,10 +1099,14 @@ private fun LibraryStatus.labelRes(isAnime: Boolean): Int = when (this) {
 @Composable
 private fun PriorityRow(
     priority: LibraryPriority,
-    onSelect: (LibraryPriority) -> Unit
+    onSelect: (LibraryPriority) -> Unit,
+    placeholder: Placeholder? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = stringResource(R.string.priority))
+        SectionLabel(
+            text = stringResource(R.string.priority),
+            modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1039,7 +1116,8 @@ private fun PriorityRow(
                     level = level,
                     isSelected = level == priority,
                     onClick = { onSelect(level) },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    placeholder = placeholder
                 )
             }
         }
@@ -1051,12 +1129,15 @@ private fun PriorityCell(
     level: LibraryPriority,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    placeholder: Placeholder? = null
 ) {
     Surface(
         onClick = onClick,
+        enabled = placeholder == null,
         modifier = modifier
             .height(56.dp)
+            .placeholder(placeholder, ControlShape)
             .semantics { selected = isSelected },
         shape = ControlShape,
         color = if (isSelected) {
@@ -1102,12 +1183,16 @@ private fun PriorityCell(
 private fun CustomListsRow(
     available: List<String>,
     selectedLists: Set<String>,
-    onToggle: (String) -> Unit
+    onToggle: (String) -> Unit,
+    placeholder: Placeholder? = null
 ) {
     val listColors = listIndicatorColor(ListIndicatorKind.CUSTOM)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel(text = stringResource(R.string.custom_lists))
+        SectionLabel(
+            text = stringResource(R.string.custom_lists),
+            modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
+        )
         // Custom lists are user defined and unbounded, so they scroll rather than wrap the sheet
         // taller with every list the viewer owns.
         Row(
@@ -1121,6 +1206,7 @@ private fun CustomListsRow(
                 FilterChip(
                     selected = isSelected,
                     onClick = { onToggle(name) },
+                    enabled = placeholder == null,
                     label = { Text(name) },
                     shape = RoundedCornerShape(10.dp),
                     leadingIcon = if (isSelected) {
@@ -1145,7 +1231,9 @@ private fun CustomListsRow(
                             borderColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     },
-                    modifier = Modifier.semantics { selected = isSelected }
+                    modifier = Modifier
+                        .placeholder(placeholder, RoundedCornerShape(10.dp))
+                        .semantics { selected = isSelected }
                 )
             }
         }
@@ -1163,7 +1251,8 @@ private fun ScoreCard(
     onScoreChange: (Double) -> Unit,
     onClear: () -> Unit,
     onCategoryChange: (String, Double) -> Unit,
-    onTypeRequest: () -> Unit
+    onTypeRequest: () -> Unit,
+    placeholder: Placeholder? = null
 ) {
     Surface(shape = CardShape, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
@@ -1181,7 +1270,12 @@ private fun ScoreCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SectionLabel(text = stringResource(R.string.stat_score), modifier = Modifier.weight(1f))
+                Box(modifier = Modifier.weight(1f)) {
+                    SectionLabel(
+                        text = stringResource(R.string.stat_score),
+                        modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
+                    )
+                }
 
                 if (glyphFormat) {
                     Text(
@@ -1191,7 +1285,8 @@ private fun ScoreCard(
                             stringResource(R.string.no_score)
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
                     )
                 } else {
                     ValueField(
@@ -1199,20 +1294,33 @@ private fun ScoreCard(
                         suffix = if (score > 0) stringResource(R.string.edit_entry_of_total, scoreFormat.max.toInt()) else null,
                         onClick = onTypeRequest,
                         stretch = false,
-                        emphasised = score > 0
+                        emphasised = score > 0,
+                        placeholder = placeholder
                     )
                 }
 
                 if (score > 0) {
-                    TextButton(onClick = onClear) {
+                    TextButton(
+                        onClick = onClear,
+                        enabled = placeholder == null,
+                        modifier = Modifier.placeholder(placeholder, barHeight = LabelBarHeight)
+                    ) {
                         Text(text = stringResource(R.string.edit_entry_clear_score))
                     }
                 }
             }
 
             when (scoreFormat) {
-                ScoreFormat.POINT_5 -> StarRow(score = score.toInt(), onScoreChange = { onScoreChange(it.toDouble()) })
-                ScoreFormat.POINT_3 -> SmileyRow(score = score.toInt(), onScoreChange = { onScoreChange(it.toDouble()) })
+                ScoreFormat.POINT_5 -> StarRow(
+                    score = score.toInt(),
+                    onScoreChange = { onScoreChange(it.toDouble()) },
+                    placeholder = placeholder
+                )
+                ScoreFormat.POINT_3 -> SmileyRow(
+                    score = score.toInt(),
+                    onScoreChange = { onScoreChange(it.toDouble()) },
+                    placeholder = placeholder
+                )
                 else -> Slider(
                     state = rememberControlledSliderState(
                         value = score.toFloat().coerceIn(0f, scoreFormat.max.toFloat()),
@@ -1220,7 +1328,10 @@ private fun ScoreCard(
                         steps = scoreFormat.sliderSteps
                     ),
                     onValueChange = { onScoreChange(scoreFormat.snap(it.toDouble())) },
-                    modifier = Modifier.fillMaxWidth()
+                    enabled = placeholder == null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .placeholder(placeholder, barHeight = TrackBarHeight)
                 )
             }
 
@@ -1229,7 +1340,8 @@ private fun ScoreCard(
                     categories = categories,
                     scores = advancedScores,
                     scoreFormat = scoreFormat,
-                    onCategoryChange = onCategoryChange
+                    onCategoryChange = onCategoryChange,
+                    placeholder = placeholder
                 )
             }
         }
@@ -1245,9 +1357,14 @@ private fun CategoryScores(
     categories: List<String>,
     scores: Map<String, Double>,
     scoreFormat: ScoreFormat,
-    onCategoryChange: (String, Double) -> Unit
+    onCategoryChange: (String, Double) -> Unit,
+    placeholder: Placeholder? = null
 ) {
-    Surface(shape = ControlShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(
+        shape = ControlShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.placeholder(placeholder, ControlShape)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1289,6 +1406,7 @@ private fun CategoryScores(
                             steps = scoreFormat.sliderSteps
                         ),
                         onValueChange = { onCategoryChange(category, scoreFormat.snap(it.toDouble())) },
+                        enabled = placeholder == null,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -1299,14 +1417,18 @@ private fun CategoryScores(
 
 /** Tapping the star that is already the score clears it, which is the only way back to unrated. */
 @Composable
-private fun StarRow(score: Int, onScoreChange: (Int) -> Unit) {
+private fun StarRow(score: Int, onScoreChange: (Int) -> Unit, placeholder: Placeholder? = null) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         (1..5).forEach { star ->
-            IconButton(onClick = { onScoreChange(if (score == star) 0 else star) }) {
+            IconButton(
+                onClick = { onScoreChange(if (score == star) 0 else star) },
+                enabled = placeholder == null,
+                modifier = Modifier.placeholder(placeholder, CircleShape)
+            ) {
                 Icon(
                     imageVector = if (star <= score) Icons.Default.Star else Icons.Default.StarBorder,
                     contentDescription = stringResource(R.string.edit_entry_score_of_max, star, 5),
@@ -1324,7 +1446,7 @@ private fun StarRow(score: Int, onScoreChange: (Int) -> Unit) {
 
 /** The same three faces [formatScore] prints, sized as targets instead of thirds of a track. */
 @Composable
-private fun SmileyRow(score: Int, onScoreChange: (Int) -> Unit) {
+private fun SmileyRow(score: Int, onScoreChange: (Int) -> Unit, placeholder: Placeholder? = null) {
     val faces = listOf(1 to ":(", 2 to ":|", 3 to ":)")
 
     Row(
@@ -1335,9 +1457,11 @@ private fun SmileyRow(score: Int, onScoreChange: (Int) -> Unit) {
             val selected = score == value
             Surface(
                 onClick = { onScoreChange(if (selected) 0 else value) },
+                enabled = placeholder == null,
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp),
+                    .height(52.dp)
+                    .placeholder(placeholder, ControlShape),
                 shape = ControlShape,
                 color = if (selected) {
                     MaterialTheme.colorScheme.primary
@@ -1371,7 +1495,8 @@ private fun DateChips(
     onPickStart: () -> Unit,
     onPickCompleted: () -> Unit,
     onClearStart: () -> Unit,
-    onClearCompleted: () -> Unit
+    onClearCompleted: () -> Unit,
+    placeholder: Placeholder? = null
 ) {
     // Fuzzy-date millis are UTC anchored (see DataMappers, issue #85), so the formatter has to read
     // them in UTC or it renders the day before for anyone behind the line.
@@ -1388,14 +1513,16 @@ private fun DateChips(
             date = startedAt?.let { formatter.format(Date(it)) },
             onClick = onPickStart,
             onClear = onClearStart,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            placeholder = placeholder
         )
         DateChip(
             label = stringResource(R.string.edit_entry_finished),
             date = completedAt?.let { formatter.format(Date(it)) },
             onClick = onPickCompleted,
             onClear = onClearCompleted,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            placeholder = placeholder
         )
     }
 }
@@ -1406,11 +1533,13 @@ private fun DateChip(
     date: String?,
     onClick: () -> Unit,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    placeholder: Placeholder? = null
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(56.dp),
+        enabled = placeholder == null,
+        modifier = modifier.height(56.dp).placeholder(placeholder, ControlShape),
         shape = ControlShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = if (date == null) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
@@ -1472,13 +1601,16 @@ private fun DateChip(
 private fun MoreOptionsRow(
     expanded: Boolean,
     isAnime: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    placeholder: Placeholder? = null
 ) {
     Surface(
         onClick = onToggle,
+        enabled = placeholder == null,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
+            .placeholder(placeholder, ControlShape),
         shape = ControlShape,
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
@@ -1858,3 +1990,85 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 
 /** Fuzzy dates are UTC anchored, so "today" has to be UTC midnight and not the local one. */
 private fun todayUtcMillis(): Long = LocalDate.now(ZoneOffset.UTC).toEpochDay() * 86_400_000L
+
+// ================== LOADING ==================
+
+private val LabelBarHeight = 12.dp
+private val TrackBarHeight = 16.dp
+private val PillShape = RoundedCornerShape(50)
+private const val ShimmerSpan = 500f
+
+/**
+ * One shimmer for every control while the sheet waits for AniList. [placeholder] draws it in each
+ * control's own bounds, so the sheet keeps its layout and nothing moves when the entry arrives.
+ */
+@Stable
+private class Placeholder(private val colors: List<Color>, private val travel: State<Float>) {
+    // Read while drawing, so the shimmer redraws the placeholders without recomposing the sheet.
+    val brush: Brush
+        get() {
+            val at = travel.value
+            return Brush.linearGradient(
+                colors = colors,
+                start = Offset(at - ShimmerSpan, at - ShimmerSpan),
+                end = Offset(at, at)
+            )
+        }
+}
+
+@Composable
+private fun rememberPlaceholder(): Placeholder {
+    val scheme = MaterialTheme.colorScheme
+    val colors = remember(scheme.surfaceContainerHighest, scheme.surfaceContainerHigh) {
+        listOf(scheme.surfaceContainerHighest, scheme.surfaceContainerHigh, scheme.surfaceContainerHighest)
+    }
+    // The pace and sweep of shimmerEffect, which the other skeletons use.
+    val travel = rememberInfiniteTransition(label = "placeholder").animateFloat(
+        initialValue = 0f,
+        targetValue = 1000f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 1200, easing = LinearEasing)),
+        label = "placeholderTravel"
+    )
+    return remember(colors, travel) { Placeholder(colors, travel) }
+}
+
+/**
+ * Draws [placeholder] in place of this control, filling [shape] or, with a [barHeight], as a bar across
+ * the middle for a line of text or a track. With no placeholder the control draws as it always does.
+ */
+private fun Modifier.placeholder(
+    placeholder: Placeholder?,
+    shape: Shape = PillShape,
+    barHeight: Dp? = null
+): Modifier = if (placeholder == null) this else drawWithCache {
+    val height = barHeight?.toPx()?.coerceAtMost(size.height) ?: size.height
+    val outline = shape.createOutline(Size(size.width, height), layoutDirection, this)
+    val top = (size.height - height) / 2f
+    onDrawWithContent {
+        translate(top = top) { drawOutline(outline, placeholder.brush) }
+    }
+}
+
+/** In place of the controls when the entry could not be loaded, since a blank form would save over it. */
+@Composable
+private fun LoadFailedBody(entry: LibraryEntry, titleLanguage: TitleLanguage, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, bottom = 20.dp)
+            .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        MediaRow(entry = entry, titleLanguage = titleLanguage)
+        EmptyState(
+            icon = Icons.Default.CloudOff,
+            title = stringResource(R.string.edit_entry_load_failed_title),
+            description = stringResource(R.string.edit_entry_load_failed_desc),
+            actionLabel = stringResource(R.string.edit_entry_retry),
+            actionIcon = Icons.Default.Refresh,
+            onAction = onRetry,
+            emblemShape = RoundedCornerShape(22.dp)
+        )
+    }
+}

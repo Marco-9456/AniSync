@@ -2869,4 +2869,10 @@
     <string name="recap_settings_stored">Recaps on this device</string>
     <string name="recap_settings_stored_empty">None yet. A recap is built from AniList the first time you open it</string>
     <string name="dev_recap_open_story">Open the story</string>
+    <!-- Hold a cover to edit its entry -->
+    <string name="edit_entry_add_title">Add to list</string>
+    <string name="edit_entry_load_failed_title">Nothing loaded</string>
+    <string name="edit_entry_load_failed_desc">The editor needs the network. Check your connection and try again.</string>
+    <string name="edit_entry_retry">Retry</string>
+    <string name="a11y_edit_entry_loading">Loading your entry</string>
 </resources>
