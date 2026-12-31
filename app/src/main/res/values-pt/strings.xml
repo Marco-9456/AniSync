@@ -1943,7 +1943,6 @@
     <string name="profile_count_anime">%1$s animes</string>
     <string name="profile_count_manga">%1$s mangás</string>
     <string name="profile_people">Seguir e seguidores</string>
-    <string name="profile_add_to_planning">Adicionar ao Planeado</string>
     <string name="profile_people_title">Pessoas de %1$s</string>
     <string name="profile_people_title_own">As suas pessoas</string>
     <string name="profile_favorites_title">Favoritos de %1$s</string>
@@ -2467,7 +2466,6 @@
     <string name="dev_ledger_clear">Limpar sessão</string>
     <string name="dev_ledger_entry_cost">%1$d unidades, %2$s</string>
     <string name="dev_ledger_entry_detail">%1$s · %2$s · %3$s · aguardou %4$d ms · restante %5$s</string>
-    <string name="a11y_action_more_actions">Mais ações</string>
     <string name="library_filter_exclude_hint">Toque para incluir, toque novamente para excluir. Segure para excluir.</string>
     <string name="filter_hint_with_counts">%1$s. %2$s</string>
     <string name="filter_chip_value">%1$s · %2$s</string>

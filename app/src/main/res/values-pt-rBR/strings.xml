@@ -2425,7 +2425,6 @@
     <string name="profile_count_anime">%1$s animes</string>
     <string name="profile_count_manga">%1$s mangás</string>
     <string name="profile_people">Seguindo e seguidores</string>
-    <string name="profile_add_to_planning">Adicionar ao Planejado</string>
     <string name="profile_people_title">Pessoas de %1$s</string>
     <string name="profile_people_title_own">Suas pessoas</string>
     <string name="profile_favorites_title">Favoritos de %1$s</string>
@@ -2539,7 +2538,6 @@
     <string name="profile_people_counts">%1$s seguindo · %2$s seguidores</string>
     <string name="stats_view_how_they_watch">Como o usuário assiste</string>
     <string name="stats_view_how_they_read">Como o usuário lê</string>
-    <string name="a11y_action_more_actions">Mais ações</string>
     <string name="search_recent_title">Buscas recentes</string>
     <string name="search_recent_clear_all">Limpar tudo</string>
     <string name="a11y_search_recent_clear_all">Limpar todas as buscas recentes</string>
