@@ -146,3 +146,40 @@ data class LibraryEntry(
             return if (remaining > 0) remaining else null
         }
 }
+
+/**
+ * The title half of [this] with no list entry on it, the way a title that is on no list reads. A card
+ * on someone else's list carries their status, progress and score, none of which are the viewer's.
+ */
+fun LibraryEntry.titleOnly(): LibraryEntry = LibraryEntry(
+    id = 0,
+    mediaId = mediaId,
+    titleRomaji = titleRomaji,
+    titleEnglish = titleEnglish,
+    titleNative = titleNative,
+    titleUserPreferred = titleUserPreferred,
+    coverUrl = coverUrl,
+    cover = cover,
+    progress = 0,
+    totalEpisodes = totalEpisodes,
+    totalChapters = totalChapters,
+    totalVolumes = totalVolumes,
+    type = type,
+    format = format,
+    status = LibraryStatus.UNKNOWN,
+    nextAiringEpisode = nextAiringEpisode,
+    timeUntilAiring = timeUntilAiring,
+    nextAiringEpisodeTime = nextAiringEpisodeTime,
+    mediaStatus = mediaStatus,
+    averageScore = averageScore,
+    popularity = popularity,
+    mediaStartDate = mediaStartDate,
+    genres = genres,
+    bannerUrl = bannerUrl,
+    seasonYear = seasonYear,
+    season = season,
+    coverColor = coverColor,
+    trailer = trailer,
+    duration = duration,
+    headerFetched = headerFetched
+)

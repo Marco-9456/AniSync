@@ -61,6 +61,7 @@ import com.anisync.android.domain.Tag
 import com.anisync.android.domain.Trailer
 import com.anisync.android.domain.VoiceActor
 import com.anisync.android.domain.VoicedCharacter
+import com.anisync.android.domain.titleOnly
 import com.anisync.android.fragment.PersonHeightFields
 import com.anisync.android.fragment.StaffProductionMediaFields
 import com.anisync.android.fragment.StaffVoicedCharacterFields
@@ -502,6 +503,34 @@ class DetailsRepositoryImpl @Inject constructor(
                 .Media ?: return@safeApiCall
             if (accountStore.activeAccount.value?.id != owner) return@safeApiCall
             syncLibraryEntry(owner, local.toDomain(), local, media.mediaListEntry?.viewerListEntryFields, askedAt)
+        }
+    }
+
+    override suspend fun loadListEntry(card: LibraryEntry): Result<LibraryEntry> {
+        val owner = accountStore.activeAccount.value?.id ?: return Result.Success(card.titleOnly())
+        return safeApiCall {
+            val rowWhenAsked = libraryDao.getEntry(owner, card.mediaId)
+            val askedAt = System.currentTimeMillis()
+            val media = apolloClient.query(GetViewerListEntryQuery(mediaId = card.mediaId))
+                .fetchPolicy(FetchPolicy.NetworkOnly)
+                .doNotStore(true)
+                .execute()
+                .dataOrThrow()
+                .Media ?: throw IllegalStateException("No media ${card.mediaId}")
+            val title = card.titleOnly().copy(
+                type = media.type ?: card.type,
+                format = media.format ?: card.format,
+                totalEpisodes = media.episodes ?: card.totalEpisodes,
+                totalChapters = media.chapters ?: card.totalChapters,
+                totalVolumes = media.volumes ?: card.totalVolumes,
+            )
+            // After a switch while the check was out, the rows belong to the other account.
+            if (accountStore.activeAccount.value?.id != owner) return@safeApiCall title
+            val base = mediaHalfForSave(rowWhenAsked, mediaDetailsDao.getById(card.mediaId), title) ?: title
+            syncLibraryEntry(owner, base, rowWhenAsked, media.mediaListEntry?.viewerListEntryFields, askedAt)
+            val row = libraryDao.getEntry(owner, card.mediaId)
+            if ((rowWhenAsked == null) != (row == null)) pageReads.listMembershipChanged(owner)
+            row?.toDomain()?.withTotalsFrom(title) ?: base.titleOnly().withTotalsFrom(title)
         }
     }
 

@@ -1,5 +1,6 @@
 # The viewer's own entry for one title, with every field the library row keeps, so a title page can
-# bring that row up to date without pulling the whole list again.
+# bring that row up to date without pulling the whole list again. The type and totals let a cover
+# open the editor on a title the library has no row for.
 
 fragment ViewerListEntryFields on MediaList {
   id
@@ -31,6 +32,11 @@ fragment ViewerListEntryFields on MediaList {
 query GetViewerListEntry($mediaId: Int!) {
   Media(id: $mediaId) {
     id
+    type
+    format
+    episodes
+    chapters
+    volumes
     mediaListEntry {
       ...ViewerListEntryFields
     }

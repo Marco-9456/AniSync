@@ -90,3 +90,12 @@ internal fun mediaHalfForSave(
     ?: card?.takeIf { it.type != null }?.let { shown ->
         shown.copy(mediaStatus = shown.mediaStatus?.takeIf { name -> MediaStatus.entries.any { it.name == name } })
     }
+
+/** [this] with the type, format and totals of [title] wherever [title] knows them. */
+internal fun LibraryEntry.withTotalsFrom(title: LibraryEntry): LibraryEntry = copy(
+    type = title.type ?: type,
+    format = title.format ?: format,
+    totalEpisodes = title.totalEpisodes ?: totalEpisodes,
+    totalChapters = title.totalChapters ?: totalChapters,
+    totalVolumes = title.totalVolumes ?: totalVolumes,
+)
