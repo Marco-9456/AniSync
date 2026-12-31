@@ -54,12 +54,16 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.asEntryCard
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
+import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.TitleUtils
@@ -230,6 +234,9 @@ private fun AiringCard(
         DateFormat.getTimeFormat(context).format(Date(episode.airingAt * 1000))
     }
     val cacheKey = coverCacheKey(TransitionKeys.DISCOVER_AIRING, episode.mediaId, episode.coverImageUrl)
+    // The library moves with every save, the schedule only with its next sync.
+    val listStatus = LocalLibraryStatuses.current[episode.mediaId] ?: episode.listStatus
+    val hold = rememberEntryHold(episode.mediaId) { episode.asEntryCard() }
 
     val coverModifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
         Modifier.coverFlight(TransitionKeys.cover(TransitionKeys.DISCOVER_AIRING, episode.mediaId), sharedTransitionScope, animatedVisibilityScope, shape)
@@ -288,14 +295,16 @@ private fun AiringCard(
                     .aspectRatio(PosterAspect)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .bouncyClickable(
+                    .bouncyCombinedClickable(
                         onClick = {
                             episode.offerAsHandoff()
                             onClick()
                         },
                         role = Role.Button,
                         onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                        clipShape = shape
+                        onLongClickLabel = hold?.label,
+                        clipShape = shape,
+                        onLongClick = hold?.onHold
                     )
             ) {
                 AsyncImage(
@@ -328,7 +337,7 @@ private fun AiringCard(
                         .padding(12.dp)
                 )
                 AverageScoreBadge(episode.averageScore, Modifier.align(Alignment.TopEnd).padding(12.dp))
-                episode.listStatus?.let { status ->
+                listStatus?.let { status ->
                     ListIndicator(
                         status = status,
                         type = com.anisync.android.type.MediaType.ANIME,
@@ -336,6 +345,7 @@ private fun AiringCard(
                         modifier = Modifier.align(Alignment.BottomEnd)
                     )
                 }
+                EntryHoldTipAnchor(episode.mediaId)
             }
             Spacer(Modifier.height(8.dp))
             Text(

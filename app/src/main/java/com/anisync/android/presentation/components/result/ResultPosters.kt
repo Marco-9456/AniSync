@@ -45,6 +45,9 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHold
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.library.components.PosterAspect
 import com.anisync.android.presentation.library.components.PosterFacts
 import com.anisync.android.presentation.library.components.PosterStateChip
@@ -56,7 +59,7 @@ import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAndYear
@@ -82,6 +85,7 @@ fun DiscoverResultPoster(
     PrepareArtworkPalette(entry.coverColor)
     val title = entry.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[entry.mediaId]
+    val hold = rememberEntryHold(entry.mediaId) { entry }
     val coverUrl = entry.cover.url() ?: entry.coverUrl
     val cacheKey = coverCacheKey(TransitionKeys.DISCOVER, entry.mediaId, coverUrl)
 
@@ -94,7 +98,8 @@ fun DiscoverResultPoster(
         onClick = open,
         selected = selected,
         modifier = modifier,
-        morphKey = Morphs.titleKey(TransitionKeys.DISCOVER, entry.mediaId)
+        morphKey = Morphs.titleKey(TransitionKeys.DISCOVER, entry.mediaId),
+        hold = hold
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -133,9 +138,10 @@ fun DiscoverResultPoster(
                 )
             } else {
                 Box(modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)) {
-                    AddToListButton(onClick = onAddToList, size = 48.dp, corner = 16.dp)
+                    AddToListButton(onClick = onAddToList, size = 48.dp, corner = 16.dp, hold = hold)
                 }
             }
+            EntryHoldTipAnchor(entry.mediaId)
         }
         PosterText(title = title) {
             val score = entry.communityScoreLabel()
@@ -242,6 +248,7 @@ private fun PosterFrame(
     selected: Boolean = false,
     /** The key the card shares with the page it grows into, see [Morphs]. */
     morphKey: String? = null,
+    hold: EntryHold? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = ExpressiveShapes.mediaCover
@@ -253,11 +260,13 @@ private fun PosterFrame(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectedPaneItem(selected, shape)
-                .bouncyClickable(
+                .bouncyCombinedClickable(
                     onClick = onClick,
                     role = Role.Button,
                     onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                    clipShape = shape
+                    onLongClickLabel = hold?.label,
+                    clipShape = shape,
+                    onLongClick = hold?.onHold
                 )
                 .morphCard(morphKey, shape)
         ) {

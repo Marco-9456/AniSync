@@ -43,6 +43,8 @@ import com.anisync.android.domain.LibraryStatus
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.LocalNavAnimatedScope
 import com.anisync.android.presentation.navigation.LocalNavSharedScope
 import com.anisync.android.presentation.navigation.MorphCardHost
@@ -54,7 +56,7 @@ import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -133,6 +135,7 @@ fun MediaPosterCard(
 ) {
     PrepareArtworkPalette(item.coverColor)
     val title = item.getTitle(titleLanguage)
+    val hold = rememberEntryHold(item.mediaId) { item }
     // A card that is not handed the scopes flies and morphs in the page it sits on.
     val sharedTransitionScope = sharedTransitionScope ?: LocalNavSharedScope.current
     val animatedVisibilityScope = animatedVisibilityScope ?: LocalNavAnimatedScope.current
@@ -172,7 +175,7 @@ fun MediaPosterCard(
     MorphCardHost(modifier = modifier) {
     Column(
         modifier = Modifier
-            .bouncyClickable(
+            .bouncyCombinedClickable(
                 onClick = {
                     item.offerAsHandoff(onList = listStatus)
                     MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
@@ -180,7 +183,9 @@ fun MediaPosterCard(
                     onClick()
                 },
                 role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title)
+                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                onLongClickLabel = hold?.label,
+                onLongClick = hold?.onHold
             )
             .then(morphModifier),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -206,6 +211,7 @@ fun MediaPosterCard(
                     modifier = Modifier.align(Alignment.BottomEnd)
                 )
             }
+            EntryHoldTipAnchor(item.mediaId)
         }
 
         // Sized to what the title actually needs, so a short title keeps its meta row directly

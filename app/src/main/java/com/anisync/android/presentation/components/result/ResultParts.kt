@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.anisync.android.R
 import com.anisync.android.domain.LibraryStatus
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.entryeditor.EntryHold
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.toListIcon
 import java.text.NumberFormat
@@ -34,7 +35,7 @@ import java.text.NumberFormat
  * tap produces and this is the mark the title then carries everywhere else.
  */
 @Composable
-internal fun AddToListButton(onClick: () -> Unit, size: Dp, corner: Dp) {
+internal fun AddToListButton(onClick: () -> Unit, size: Dp, corner: Dp, hold: EntryHold? = null) {
     val haptic = rememberHapticFeedback()
     val shape = RoundedCornerShape(corner)
     val label = stringResource(R.string.discover_add_to_list)
@@ -43,14 +44,17 @@ internal fun AddToListButton(onClick: () -> Unit, size: Dp, corner: Dp) {
         color = MaterialTheme.colorScheme.secondaryContainer,
         modifier = Modifier
             .size(size)
-            .bouncyClickable(
+            .bouncyCombinedClickable(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
                 },
                 role = Role.Button,
                 onClickLabel = label,
-                clipShape = shape
+                onLongClickLabel = hold?.label,
+                clipShape = shape,
+                // The whole card answers a hold, this button too.
+                onLongClick = hold?.onHold
             )
     ) {
         Box(contentAlignment = Alignment.Center) {

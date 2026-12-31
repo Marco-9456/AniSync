@@ -43,6 +43,9 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHold
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.library.components.EditButton
 import com.anisync.android.presentation.library.components.EpisodeProgressBar
 import com.anisync.android.presentation.library.components.IncrementButton
@@ -59,6 +62,7 @@ import com.anisync.android.presentation.navigation.morphCard
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.formatAndYear
 import com.anisync.android.presentation.util.formatTimeUntilAiring
@@ -170,6 +174,7 @@ fun DiscoverResultRow(
     PrepareArtworkPalette(entry.coverColor)
     val title = entry.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[entry.mediaId]
+    val hold = rememberEntryHold(entry.mediaId) { entry }
     val open = {
         entry.offerAsHandoff(onList = listStatus)
         onClick()
@@ -181,22 +186,26 @@ fun DiscoverResultRow(
         selected = selected,
         modifier = modifier,
         morphKey = Morphs.titleKey(TransitionKeys.DISCOVER, entry.mediaId),
+        hold = hold,
         cover = {
-            QueueCover(
-                entry = entry,
-                title = title,
-                dimmed = false,
-                priority = null,
-                sharedTransitionScope = LocalNavSharedScope.current,
-                animatedVisibilityScope = LocalNavAnimatedScope.current,
-                transitionPrefix = TransitionKeys.DISCOVER
-            )
+            Box {
+                QueueCover(
+                    entry = entry,
+                    title = title,
+                    dimmed = false,
+                    priority = null,
+                    sharedTransitionScope = LocalNavSharedScope.current,
+                    animatedVisibilityScope = LocalNavAnimatedScope.current,
+                    transitionPrefix = TransitionKeys.DISCOVER
+                )
+                EntryHoldTipAnchor(entry.mediaId)
+            }
         },
         trailing = {
         if (listStatus != null) {
             ListIndicator(status = listStatus, type = entry.type, style = ListIndicatorStyle.Chip)
         } else {
-            AddToListButton(onClick = onAddToList, size = 56.dp, corner = 18.dp)
+            AddToListButton(onClick = onAddToList, size = 56.dp, corner = 18.dp, hold = hold)
         }
     }
     ) {
@@ -310,6 +319,7 @@ private fun ResultRowFrame(
     selected: Boolean = false,
     /** The key the row shares with the page it grows into, see [Morphs]. */
     morphKey: String? = null,
+    hold: EntryHold? = null,
     cover: @Composable () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
     band: @Composable () -> Unit
@@ -323,11 +333,13 @@ private fun ResultRowFrame(
                 .fillMaxWidth()
                 .height(RowHeight)
                 .selectedPaneItem(selected, RowShape)
-                .bouncyClickable(
+                .bouncyCombinedClickable(
                     onClick = onClick,
                     role = Role.Button,
                     onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                    clipShape = RowShape
+                    onLongClickLabel = hold?.label,
+                    clipShape = RowShape,
+                    onLongClick = hold?.onHold
                 )
                 .morphCard(morphKey, RowShape)
         ) {

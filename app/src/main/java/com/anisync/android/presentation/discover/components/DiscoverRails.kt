@@ -52,6 +52,8 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -59,7 +61,7 @@ import com.anisync.android.presentation.navigation.coverMorphCard
 import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
@@ -232,18 +234,21 @@ private fun MarkerCard(
     }
 
     val listStatus = LocalLibraryStatuses.current[item.mediaId]
+    val hold = rememberEntryHold(item.mediaId) { item }
     MorphCardHost(modifier = modifier) {
     Column(
         modifier = Modifier
             .width(cardWidth)
-            .bouncyClickable(
+            .bouncyCombinedClickable(
                 onClick = {
                     item.offerAsHandoff(onList = listStatus)
                     MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
                     onClick()
                 },
                 role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title)
+                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                onLongClickLabel = hold?.label,
+                onLongClick = hold?.onHold
             )
             .then(morphModifier),
         verticalArrangement = Arrangement.spacedBy(CoverToTitleGap)
@@ -321,6 +326,7 @@ private fun MarkerCard(
                     modifier = Modifier.align(Alignment.BottomEnd)
                 )
             }
+            EntryHoldTipAnchor(item.mediaId)
         }
 
         Text(

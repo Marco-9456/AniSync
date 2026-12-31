@@ -4,7 +4,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,8 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -62,6 +65,7 @@ import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.communityScoreLabel
 import com.anisync.android.presentation.util.coverCacheKey
+import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.presentation.util.toLabel
 import com.anisync.android.presentation.util.toListIcon
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -167,6 +171,14 @@ fun DiscoverSpotlight(
     }
 
     val isCompact = LocalAdaptiveInfo.current.isCompact
+    val hold = rememberEntryHold(item.mediaId) { item }
+    val haptic = rememberHapticFeedback()
+    val onHold = hold?.let {
+        {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            it.onHold()
+        }
+    }
     MorphCardHost(modifier = modifier) {
     Box(
         modifier = morphModifier
@@ -177,14 +189,17 @@ fun DiscoverSpotlight(
             )
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(
+            .combinedClickable(
                 onClick = {
                     item.offerAsHandoff(onList = listStatus)
                     morph?.offer()
                     onClick()
                 },
                 role = Role.Button,
-                onClickLabel = stringResource(R.string.a11y_action_open_details, title)
+                onClickLabel = stringResource(R.string.a11y_action_open_details, title),
+                onLongClickLabel = hold?.label,
+                hapticFeedbackEnabled = false,
+                onLongClick = onHold
             )
             .semantics(mergeDescendants = true) {
                 contentDescription = title
@@ -297,10 +312,14 @@ fun DiscoverSpotlight(
                 .size(44.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer)
-                .clickable(
+                .combinedClickable(
                     onClick = onAddClick,
                     role = Role.Button,
-                    onClickLabel = stringResource(R.string.discover_add_to_list)
+                    onClickLabel = stringResource(R.string.discover_add_to_list),
+                    onLongClickLabel = hold?.label,
+                    hapticFeedbackEnabled = false,
+                    // The whole card answers a hold, this button too.
+                    onLongClick = onHold
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -313,6 +332,7 @@ fun DiscoverSpotlight(
                 modifier = Modifier.size(22.dp)
             )
         }
+        EntryHoldTipAnchor(item.mediaId)
     }
     }
 }

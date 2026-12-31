@@ -40,6 +40,8 @@ import com.anisync.android.data.TitleLanguage
 import com.anisync.android.domain.url
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -48,7 +50,7 @@ import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.util.getTitle
@@ -85,6 +87,7 @@ fun PosterCard(
     val spatialSpec = AppMotion.rememberSlowSpatialSpec()
     val title = item.getTitle(titleLanguage)
     val listStatus = LocalLibraryStatuses.current[item.mediaId]
+    val hold = rememberEntryHold(item.mediaId) { item }
 
     val coverKey = TransitionKeys.cover(transitionPrefix, item.mediaId)
     val coverData = item.cover.url() ?: item.coverUrl
@@ -109,7 +112,7 @@ fun PosterCard(
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .bouncyClickable(
+                    .bouncyCombinedClickable(
                         onClick = {
                             item.offerAsHandoff(onList = listStatus)
                             MediaHandoffs.offerCoverKey(item.mediaId, cacheKey)
@@ -117,7 +120,9 @@ fun PosterCard(
                         },
                         role = Role.Button,
                         onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                        clipShape = shape
+                        onLongClickLabel = hold?.label,
+                        clipShape = shape,
+                        onLongClick = hold?.onHold
                     )
                     .then(coverMorphCard(Morphs.titleKey(transitionPrefix, item.mediaId), animatedVisibilityScope, shape))
             ) {
@@ -177,6 +182,7 @@ fun PosterCard(
                             .align(Alignment.BottomStart)
                             .padding(8.dp)
                     )
+                    EntryHoldTipAnchor(item.mediaId)
                 }
             }
         }
