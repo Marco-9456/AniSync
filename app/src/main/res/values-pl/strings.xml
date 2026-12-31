@@ -2756,4 +2756,13 @@
     <string name="library_view_show_average_score_desc">Pokarz średnią ocenę z AniList na okładkach</string>
     <string name="a11y_average_score">Średnia ocena %1$s</string>
     <string name="a11y_action_read_note">Czytaj notatkę</string>
+    <string name="edit_entry_add_title">Dodaj do listy</string>
+    <string name="edit_entry_updated">Aktualizacja</string>
+    <string name="edit_entry_load_failed_title">Nic nie załadowano</string>
+    <string name="edit_entry_load_failed_desc">Redaktor potrzebuje sieci. Poznaj swój związek i spróbować ponownie.</string>
+    <string name="edit_entry_retry">Ponów</string>
+    <string name="edit_entry_hold_tip">Wszystko cokolwiek okładki do edytowania swojego wpisu na wpisie</string>
+    <string name="a11y_edit_entry_loading">Powiedzcie waszej wpisy</string>
+    <string name="a11y_hold_edit_entry">Edytuj w wpis w bibliotece</string>
+    <string name="a11y_hold_add_entry">Dodaj do listy</string>
 </resources>
