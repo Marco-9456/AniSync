@@ -2,6 +2,7 @@ package com.anisync.android.presentation.calendar.components
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,12 +40,16 @@ import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.components.ScoreBadge
 import com.anisync.android.presentation.components.StatusBadge
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.asEntryCard
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
 import com.anisync.android.presentation.navigation.morphCard
+import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.bouncyClickable
+import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatTimeUntilAiring
 import com.anisync.android.ui.theme.ExpressiveShapes
@@ -86,6 +91,9 @@ fun AiringEpisodeCard(
 
     // The page opens from the card, its cover flying to the header, see Morphs.
     val cacheKey = coverCacheKey(TransitionKeys.CALENDAR, episode.mediaId, episode.coverImageUrl)
+    // The library moves with every save, the schedule only with its next sync.
+    val listStatus = LocalLibraryStatuses.current[episode.mediaId] ?: episode.listStatus
+    val hold = rememberEntryHold(episode.mediaId) { episode.asEntryCard() }
 
     MorphCardHost(modifier = modifier) {
     Card(
@@ -95,13 +103,15 @@ fun AiringEpisodeCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .bouncyClickable(
+            .bouncyCombinedClickable(
                 onClick = {
                     episode.offerAsHandoff()
                     onClick()
                 },
                 onClickLabel = stringResource(R.string.a11y_action_open_details, title),
-                clipShape = RoundedCornerShape(16.dp)
+                onLongClickLabel = hold?.label,
+                clipShape = RoundedCornerShape(16.dp),
+                onLongClick = hold?.onHold
             )
             .morphCard(Morphs.titleKey(TransitionKeys.CALENDAR, episode.mediaId), RoundedCornerShape(16.dp))
     ) {
@@ -112,21 +122,24 @@ fun AiringEpisodeCard(
                 .alpha(if (hasAired) 0.55f else 1f),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(episode.coverImageUrl)
-                    .crossfade(true)
-                    .placeholderMemoryCacheKey(cacheKey)
-                    .memoryCacheKey(cacheKey)
-                    .build(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .width(58.dp)
-                    .aspectRatio(0.7f)
-                    .coverFlight(TransitionKeys.cover(TransitionKeys.CALENDAR, episode.mediaId), ExpressiveShapes.mediaCover)
-                    .clip(ExpressiveShapes.mediaCover)
-            )
+            Box {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(episode.coverImageUrl)
+                        .crossfade(true)
+                        .placeholderMemoryCacheKey(cacheKey)
+                        .memoryCacheKey(cacheKey)
+                        .build(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .width(58.dp)
+                        .aspectRatio(0.7f)
+                        .coverFlight(TransitionKeys.cover(TransitionKeys.CALENDAR, episode.mediaId), ExpressiveShapes.mediaCover)
+                        .clip(ExpressiveShapes.mediaCover)
+                )
+                EntryHoldTipAnchor(episode.mediaId)
+            }
 
             Spacer(Modifier.width(12.dp))
 
@@ -146,7 +159,7 @@ fun AiringEpisodeCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                val statusLabelRes = when (episode.listStatus) {
+                val statusLabelRes = when (listStatus) {
                     LibraryStatus.CURRENT, LibraryStatus.REPEATING -> R.string.calendar_chip_watching
                     LibraryStatus.PLANNING -> R.string.calendar_chip_planning
                     else -> null
