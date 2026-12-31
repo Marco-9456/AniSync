@@ -599,6 +599,7 @@ private fun StaffDetailsContent(
                             enabled = firstCredits[credit.mediaId] == credit,
                         )
                         CreditRow(
+                            mediaId = credit.mediaId,
                             title = credit.getTitle(titleLanguage),
                             role = credit.staffRole,
                             meta = creditMeta(credit),

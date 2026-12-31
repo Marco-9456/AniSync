@@ -69,11 +69,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -95,6 +97,10 @@ import com.anisync.android.presentation.components.ListIndicator
 import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.SteadyAsyncImage
 import com.anisync.android.presentation.components.menu.Menu
+import com.anisync.android.presentation.entryeditor.EntryHold
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.entryCard
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -104,6 +110,7 @@ import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.copyOnLongPress
 import com.anisync.android.presentation.util.pluralStringResourceOrDefault
+import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.ui.theme.StarGold
 import com.anisync.android.ui.theme.emphasis
 import java.text.NumberFormat
@@ -943,32 +950,38 @@ fun AppearanceRow(
     } else {
         Modifier
     }
+    val hold = rememberEntryHold(mediaId) {
+        entryCard(mediaId = mediaId, titleUserPreferred = title, coverUrl = coverUrl, cover = cover)
+    }
 
     MorphCardHost(modifier = modifier) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .height(PersonRowHeight)
-            .then(morphModifier),
+            .then(morphModifier)
+            .then(rowClick(onClick, hold)),
         shape = RowShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        onClick = onClick
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(
             modifier = Modifier.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = cover.url() ?: coverUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .width(56.dp)
-                    .height(80.dp)
-                    .then(coverModifier)
-                    .clip(ThumbShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            )
+            Box {
+                AsyncImage(
+                    model = cover.url() ?: coverUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(80.dp)
+                        .then(coverModifier)
+                        .clip(ThumbShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+                EntryHoldTipAnchor(mediaId)
+            }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1150,9 +1163,28 @@ fun PersonCharacterRow(
     }
 }
 
+/** A row's tap, and the hold that opens the entry editor where there is one. */
+@Composable
+private fun rowClick(onClick: () -> Unit, hold: EntryHold?): Modifier {
+    val haptic = rememberHapticFeedback()
+    return Modifier.clip(RowShape).combinedClickable(
+        role = Role.Button,
+        onLongClickLabel = hold?.label,
+        hapticFeedbackEnabled = false,
+        onLongClick = hold?.let {
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                it.onHold()
+            }
+        },
+        onClick = onClick
+    )
+}
+
 /** One production credit: the role is the headline, the title carries it. */
 @Composable
 fun CreditRow(
+    mediaId: Int,
     title: String,
     role: String?,
     meta: String,
@@ -1163,29 +1195,35 @@ fun CreditRow(
     /** The key the title page it opens grows out of, see [Morphs]. Null slides the page in. */
     morphKey: String? = null
 ) {
+    val hold = rememberEntryHold(mediaId) {
+        entryCard(mediaId = mediaId, titleUserPreferred = title, coverUrl = coverUrl, cover = cover)
+    }
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .height(PersonRowHeight)
-            .morphCard(morphKey, RowShape),
+            .morphCard(morphKey, RowShape)
+            .then(rowClick(onClick, hold)),
         shape = RowShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        onClick = onClick
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(
             modifier = Modifier.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = cover.url() ?: coverUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .width(56.dp)
-                    .height(80.dp)
-                    .clip(ThumbShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            )
+            Box {
+                AsyncImage(
+                    model = cover.url() ?: coverUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(80.dp)
+                        .clip(ThumbShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+                EntryHoldTipAnchor(mediaId)
+            }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

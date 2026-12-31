@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -61,6 +62,9 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.ReadMoreToggle
 import com.anisync.android.presentation.components.TranslateIconButton
 import com.anisync.android.presentation.details.MediaHandoffs
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.entryCard
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -70,6 +74,7 @@ import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.TransitionKeys
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.rememberCopyToClipboard
+import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import java.text.NumberFormat
@@ -323,6 +328,21 @@ fun FeaturedMediaItem(
         MediaHandoffs.offerCoverKey(mediaId, cacheKey)
         onClick()
     }
+    val hold = rememberEntryHold(mediaId) {
+        entryCard(mediaId = mediaId, titleUserPreferred = title, coverUrl = coverUrl, cover = cover)
+    }
+    val haptic = rememberHapticFeedback()
+    val clickModifier = Modifier.combinedClickable(
+        onLongClickLabel = hold?.label,
+        hapticFeedbackEnabled = false,
+        onLongClick = hold?.let {
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                it.onHold()
+            }
+        },
+        onClick = open
+    )
 
     // Fill the grid cell at a uniform 3:4 cover ratio in a See-all grid; keep the natural
     // fixed width in the horizontal preview rail so cards scroll side by side.
@@ -344,14 +364,14 @@ fun FeaturedMediaItem(
             Modifier
                 .then(widthModifier)
                 .clip(cardShape)
-                .clickable(onClick = open)
+                .then(clickModifier)
                 .then(coverMorphCard(Morphs.titleKey(transitionPrefix, mediaId), animatedVisibilityScope!!, cardShape))
         }
     } else {
         Modifier
             .then(widthModifier)
             .clip(cardShape)
-            .clickable(onClick = open)
+            .then(clickModifier)
     }
     val coverModifier = if (shared) {
         Modifier.coverFlight(coverKey, sharedTransitionScope!!, animatedVisibilityScope!!, cardShape, spec = spatialSpec!!)
@@ -384,6 +404,7 @@ fun FeaturedMediaItem(
                     modifier = Modifier.align(Alignment.BottomEnd)
                 )
             }
+            EntryHoldTipAnchor(mediaId)
         }
         Spacer(modifier = Modifier.height(8.dp))
         val roleText = buildString {

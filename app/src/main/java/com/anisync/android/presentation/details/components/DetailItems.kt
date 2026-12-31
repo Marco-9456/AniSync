@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -71,6 +72,9 @@ import com.anisync.android.presentation.components.ListIndicatorStyle
 import com.anisync.android.presentation.components.PrepareArtworkPalette
 import com.anisync.android.presentation.details.MediaHandoffs
 import com.anisync.android.presentation.details.offerAsHandoff
+import com.anisync.android.presentation.entryeditor.EntryHoldTipAnchor
+import com.anisync.android.presentation.entryeditor.asEntryCard
+import com.anisync.android.presentation.entryeditor.rememberEntryHold
 import com.anisync.android.presentation.navigation.MorphCardHost
 import com.anisync.android.presentation.navigation.Morphs
 import com.anisync.android.presentation.navigation.coverFlight
@@ -81,11 +85,11 @@ import com.anisync.android.presentation.util.AppMotion
 import com.anisync.android.presentation.util.LocalLibraryStatuses
 import com.anisync.android.presentation.util.LocalTitleLanguage
 import com.anisync.android.presentation.util.TransitionKeys
-import com.anisync.android.presentation.util.bouncyClickable
 import com.anisync.android.presentation.util.bouncyCombinedClickable
 import com.anisync.android.presentation.util.coverCacheKey
 import com.anisync.android.presentation.util.formatAsTitle
 import com.anisync.android.presentation.util.rememberCopyToClipboard
+import com.anisync.android.presentation.util.rememberHapticFeedback
 import com.anisync.android.ui.theme.ExpressiveShapes
 import com.anisync.android.ui.theme.emphasis
 import com.anisync.android.util.getTitle
@@ -367,6 +371,8 @@ fun RelationItem(
     val title = relation.getTitle(LocalTitleLanguage.current)
     val imageShape = ExpressiveShapes.mediaCover
     val listStatus = LocalLibraryStatuses.current[relation.id]
+    val hold = rememberEntryHold(relation.id) { relation.asEntryCard() }
+    val haptic = rememberHapticFeedback()
     val coverData = relation.cover.url() ?: relation.coverUrl
     val cacheKey = coverCacheKey(transitionPrefix, relation.id, coverData)
     val context = LocalContext.current
@@ -407,11 +413,21 @@ fun RelationItem(
             modifier = Modifier
                 .then(widthModifier)
                 .clip(imageShape)
-                .clickable {
-                    relation.offerAsHandoff(onList = listStatus)
-                    MediaHandoffs.offerCoverKey(relation.id, cacheKey)
-                    onClick()
-                }
+                .combinedClickable(
+                    onLongClickLabel = hold?.label,
+                    hapticFeedbackEnabled = false,
+                    onLongClick = hold?.let {
+                        {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            it.onHold()
+                        }
+                    },
+                    onClick = {
+                        relation.offerAsHandoff(onList = listStatus)
+                        MediaHandoffs.offerCoverKey(relation.id, cacheKey)
+                        onClick()
+                    }
+                )
                 .then(morphModifier)
                 .padding(bottom = dimensionResource(R.dimen.spacing_small))
         ) {
@@ -447,6 +463,7 @@ fun RelationItem(
                         modifier = Modifier.align(Alignment.BottomEnd)
                     )
                 }
+                EntryHoldTipAnchor(relation.id)
             }
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
             Text(
@@ -479,6 +496,7 @@ fun RecommendationItem(
     val title = recommendation.getTitle(LocalTitleLanguage.current)
     val imageShape = ExpressiveShapes.mediaCover
     val listStatus = LocalLibraryStatuses.current[recommendation.id]
+    val hold = rememberEntryHold(recommendation.id) { recommendation.asEntryCard() }
     val coverData = recommendation.cover.url() ?: recommendation.coverUrl
     val cacheKey = coverCacheKey(transitionPrefix, recommendation.id, coverData)
     val context = LocalContext.current
@@ -513,14 +531,16 @@ fun RecommendationItem(
             modifier = Modifier
                 .then(widthModifier)
                 .clip(imageShape)
-                .bouncyClickable(
+                .bouncyCombinedClickable(
                     onClick = {
                         recommendation.offerAsHandoff(onList = listStatus)
                         MediaHandoffs.offerCoverKey(recommendation.id, cacheKey)
                         onClick()
                     },
                     role = Role.Button,
-                    onClickLabel = title
+                    onClickLabel = title,
+                    onLongClickLabel = hold?.label,
+                    onLongClick = hold?.onHold
                 )
                 .morphCard(Morphs.titleKey(transitionPrefix, recommendation.id), imageShape)
                 .padding(bottom = dimensionResource(R.dimen.spacing_small))
@@ -546,6 +566,7 @@ fun RecommendationItem(
                         modifier = Modifier.align(Alignment.BottomEnd)
                     )
                 }
+                EntryHoldTipAnchor(recommendation.id)
             }
             Spacer(Modifier.height(dimensionResource(R.dimen.spacing_small)))
             Text(
